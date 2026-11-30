@@ -29,4 +29,60 @@
     <string name="text_tag_98296">日</string>
     <string name="text_woche_7b220">週</string>
     <string name="text_zuruck_40806">戻る</string>
+    <string name="import_skipped_entries">読み取れずスキップした項目: %1$s</string>
+    <string name="state_try_again">もう一度お試しください。</string>
+    <string name="state_import_summary">追加済み · 予定: %1$s · タスク: %2$s · メモ: %3$s · テンプレート: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="other">%1$s件の予定</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="other">%1$s件のタスク</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="other">%1$s件のメモ</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="other">%1$s件のテンプレート</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="other">%1$s件の祝日</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="other">%1$s件の項目</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="other">%1$s件の個別変更</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="other">%1$s件の予定リマインダー</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="other">%1$s日</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="other">今日の予定 %1$s件</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="other">未完了のタスク %1$s件</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="other">期限切れのタスク %1$s件</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="other">最大 %1$s件</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="other">%1$s分前に通知</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="other">%1$s時間前に通知</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="other">%1$s日前に通知</item>
+    </plurals>
+    <string name="count_add_question">%1$sを追加しますか？</string>
+    <string name="count_added">追加しました: %1$s</string>
+    <string name="ui_filter">フィルター</string>
+    <string name="ui_colour_swatch">色 %1$s</string>
+    <string name="holiday_year_unavailable">この年の祝日は提供元から取得できません。</string>
 </resources>

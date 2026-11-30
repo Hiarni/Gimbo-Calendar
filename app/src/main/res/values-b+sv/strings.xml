@@ -29,4 +29,76 @@
     <string name="text_tag_98296">Dag</string>
     <string name="text_woche_7b220">Vecka</string>
     <string name="text_zuruck_40806">Tillbaka</string>
+    <string name="import_skipped_entries">Oläsliga poster hoppades över: %1$s</string>
+    <string name="state_try_again">Försök igen.</string>
+    <string name="state_import_summary">Tillagt · Händelser: %1$s · Uppgifter: %2$s · Anteckningar: %3$s · Mallar: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s händelse</item>
+        <item quantity="other">%1$s händelser</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s uppgift</item>
+        <item quantity="other">%1$s uppgifter</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s anteckning</item>
+        <item quantity="other">%1$s anteckningar</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s mall</item>
+        <item quantity="other">%1$s mallar</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s helgdag</item>
+        <item quantity="other">%1$s helgdagar</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s post</item>
+        <item quantity="other">%1$s poster</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s enskild ändring</item>
+        <item quantity="other">%1$s enskilda ändringar</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s händelsepåminnelse</item>
+        <item quantity="other">%1$s händelsepåminnelser</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s dag</item>
+        <item quantity="other">%1$s dagar</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s händelse i dag</item>
+        <item quantity="other">%1$s händelser i dag</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s öppen uppgift</item>
+        <item quantity="other">%1$s öppna uppgifter</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s försenad uppgift</item>
+        <item quantity="other">%1$s försenade uppgifter</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Högst %1$s post</item>
+        <item quantity="other">Högst %1$s poster</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Påminnelse %1$s minut innan</item>
+        <item quantity="other">Påminnelse %1$s minuter innan</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Påminnelse %1$s timme innan</item>
+        <item quantity="other">Påminnelse %1$s timmar innan</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Påminnelse %1$s dag innan</item>
+        <item quantity="other">Påminnelse %1$s dagar innan</item>
+    </plurals>
+    <string name="count_add_question">Lägga till %1$s?</string>
+    <string name="count_added">Tillagt: %1$s</string>
+    <string name="ui_filter">Filter</string>
+    <string name="ui_colour_swatch">Färg %1$s</string>
+    <string name="holiday_year_unavailable">Leverantören har inga helgdagar för det här året.</string>
 </resources>

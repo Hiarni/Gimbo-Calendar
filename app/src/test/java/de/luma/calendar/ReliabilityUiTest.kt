@@ -53,10 +53,12 @@ class ReliabilityUiTest {
 
     @Test fun completionCounterRestartsWithTheViewModelAfterProcessDeath() {
         val restoration = StateRestorationTester(compose)
-        var base = 3L; val delta = mutableLongStateOf(0); var completed = 0
-        restoration.setContent { CompletionEffect(base + delta.longValue) { completed++ } }
+        var base = 3L; var token = "first"; val delta = mutableLongStateOf(0); var completed = 0
+        restoration.setContent { CompletionEffect(base + delta.longValue, token) { completed++ } }
         compose.waitForIdle(); assertEquals(0, completed)
-        base = 0
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle(); assertEquals(0, completed)
+        base = 0; token = "second"
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle(); assertEquals(0, completed)
         compose.runOnIdle { delta.longValue = 1 }

@@ -29,4 +29,60 @@
     <string name="text_tag_98296">วัน</string>
     <string name="text_woche_7b220">สัปดาห์</string>
     <string name="text_zuruck_40806">ย้อนกลับ</string>
+    <string name="import_skipped_entries">รายการที่อ่านไม่ได้และถูกข้าม: %1$s</string>
+    <string name="state_try_again">โปรดลองอีกครั้ง</string>
+    <string name="state_import_summary">เพิ่มแล้ว · กิจกรรม: %1$s · งาน: %2$s · บันทึก: %3$s · เทมเพลต: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="other">%1$s กิจกรรม</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="other">%1$s งาน</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="other">%1$s บันทึก</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="other">%1$s เทมเพลต</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="other">%1$s วันหยุด</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="other">%1$s รายการ</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="other">%1$s การเปลี่ยนแปลงเฉพาะครั้ง</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="other">%1$s การแจ้งเตือนกิจกรรม</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="other">%1$s วัน</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="other">วันนี้ %1$s กิจกรรม</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="other">%1$s งานที่ยังเปิดอยู่</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="other">%1$s งานที่เลยกำหนด</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="other">สูงสุด %1$s รายการ</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="other">เตือนก่อน %1$s นาที</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="other">เตือนก่อน %1$s ชั่วโมง</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="other">เตือนก่อน %1$s วัน</item>
+    </plurals>
+    <string name="count_add_question">เพิ่ม %1$s ไหม</string>
+    <string name="count_added">เพิ่มแล้ว: %1$s</string>
+    <string name="ui_filter">ตัวกรอง</string>
+    <string name="ui_colour_swatch">สี %1$s</string>
+    <string name="holiday_year_unavailable">ผู้ให้บริการไม่มีวันหยุดสำหรับปีนี้</string>
 </resources>

@@ -29,4 +29,92 @@
     <string name="text_tag_98296">Zi</string>
     <string name="text_woche_7b220">Săptămână</string>
     <string name="text_zuruck_40806">Înapoi</string>
+    <string name="import_skipped_entries">Intrări ilizibile omise: %1$s</string>
+    <string name="state_try_again">Încercați din nou.</string>
+    <string name="state_import_summary">Adăugat · Evenimente: %1$s · Sarcini: %2$s · Notițe: %3$s · Șabloane: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s eveniment</item>
+        <item quantity="few">%1$s evenimente</item>
+        <item quantity="other">%1$s de evenimente</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s sarcină</item>
+        <item quantity="few">%1$s sarcini</item>
+        <item quantity="other">%1$s de sarcini</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s notă</item>
+        <item quantity="few">%1$s note</item>
+        <item quantity="other">%1$s de note</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s șablon</item>
+        <item quantity="few">%1$s șabloane</item>
+        <item quantity="other">%1$s de șabloane</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s sărbătoare</item>
+        <item quantity="few">%1$s sărbători</item>
+        <item quantity="other">%1$s de sărbători</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s intrare</item>
+        <item quantity="few">%1$s intrări</item>
+        <item quantity="other">%1$s de intrări</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s modificare individuală</item>
+        <item quantity="few">%1$s modificări individuale</item>
+        <item quantity="other">%1$s de modificări individuale</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s memento de eveniment</item>
+        <item quantity="few">%1$s mementouri de evenimente</item>
+        <item quantity="other">%1$s de mementouri de evenimente</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s zi</item>
+        <item quantity="few">%1$s zile</item>
+        <item quantity="other">%1$s de zile</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s eveniment azi</item>
+        <item quantity="few">%1$s evenimente azi</item>
+        <item quantity="other">%1$s de evenimente azi</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s sarcină deschisă</item>
+        <item quantity="few">%1$s sarcini deschise</item>
+        <item quantity="other">%1$s de sarcini deschise</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s sarcină restantă</item>
+        <item quantity="few">%1$s sarcini restante</item>
+        <item quantity="other">%1$s de sarcini restante</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Cel mult %1$s intrare</item>
+        <item quantity="few">Cel mult %1$s intrări</item>
+        <item quantity="other">Cel mult %1$s de intrări</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Memento cu %1$s minut înainte</item>
+        <item quantity="few">Memento cu %1$s minute înainte</item>
+        <item quantity="other">Memento cu %1$s de minute înainte</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Memento cu %1$s oră înainte</item>
+        <item quantity="few">Memento cu %1$s ore înainte</item>
+        <item quantity="other">Memento cu %1$s de ore înainte</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Memento cu %1$s zi înainte</item>
+        <item quantity="few">Memento cu %1$s zile înainte</item>
+        <item quantity="other">Memento cu %1$s de zile înainte</item>
+    </plurals>
+    <string name="count_add_question">Adăugați %1$s?</string>
+    <string name="count_added">Adăugat: %1$s</string>
+    <string name="ui_filter">Filtru</string>
+    <string name="ui_colour_swatch">Culoare %1$s</string>
+    <string name="holiday_year_unavailable">Furnizorul nu are sărbători pentru acest an.</string>
 </resources>

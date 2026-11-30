@@ -15,9 +15,9 @@ data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
             end = LocalDate.parse(anchor).plusDays(1).atStartOfDay().toString(), allDay = true, repeat = repeat, interval = interval), LocalDate.parse(due).atStartOfDay())) { "Wiederholende Aufgaben benötigen ein Datum." }
         return copy(title = title.trim())
     }
-    fun finish(): CalendarTask {
+    fun finish(today: LocalDate = LocalDate.now()): CalendarTask {
         if (repeat == Repeat.NONE) return copy(completed = !completed)
-        val original = LocalDate.parse(anchor).atStartOfDay(); val current = LocalDate.parse(due)
+        val original = LocalDate.parse(anchor).atStartOfDay(); val current = maxOf(LocalDate.parse(due), today.minusDays(1))
         var step = 0L
         while (step <= 240000) {
             val next = EventEngine.candidate(original, repeat, step++ * interval) ?: continue

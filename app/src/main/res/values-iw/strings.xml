@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gimbo_4d5fe285ee1a">הערה חדשה</string>
+    <string name="gimbo_4e1e15e17610">קטגוריות</string>
+    <string name="gimbo_5aab5a8bd851">ביחד</string>
+    <string name="gimbo_6e5d3eca855c">פנקס</string>
+    <string name="gimbo_7e458d013900">הערות</string>
+    <string name="gimbo_b70135a46abd">רשימת בדיקה</string>
+    <string name="gimbo_cb27327d0207">סקירה</string>
+    <string name="next_b1cfc8318a">שיתוף</string>
+    <string name="next_c667f1f22a">משימות</string>
+    <string name="settings_label">הגדרות</string>
+    <string name="text_abbrechen_07af7">ביטול</string>
+    <string name="text_agenda_891e9">סדר יום</string>
+    <string name="text_alle_4c7a9">הכול</string>
+    <string name="text_bearbeiten_104f3">עריכה</string>
+    <string name="text_entfernen_f78b6">מחיקה</string>
+    <string name="text_feiertag_ad6e4">חג</string>
+    <string name="text_heute_1ab33">היום</string>
+    <string name="text_hinzufugen_f0d37">הוספה</string>
+    <string name="text_kalender_33fe9">לוח שנה</string>
+    <string name="text_monat_da136">חודש</string>
+    <string name="text_neuer_termin_d4e7b">אירוע חדש</string>
+    <string name="text_schlieen_44424">סגירה</string>
+    <string name="text_speichern_70b73">שמירה</string>
+    <string name="text_sprache_b28f6">שפה</string>
+    <string name="text_suche_fd281">חיפוש</string>
+    <string name="text_systemsprache_ef9a1">שפת המערכת</string>
+    <string name="text_tag_98296">יום</string>
+    <string name="text_woche_7b220">שבוע</string>
+    <string name="text_zuruck_40806">חזרה</string>
+    <string name="import_skipped_entries">רשומות לא קריאות שדולגו: %1$s</string>
+    <string name="state_try_again">נא לנסות שוב.</string>
+    <string name="state_import_summary">נוסף · אירועים: %1$s · משימות: %2$s · הערות: %3$s · תבניות: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s אירוע</item>
+        <item quantity="two">%1$s אירועים</item>
+        <item quantity="many">%1$s אירועים</item>
+        <item quantity="other">%1$s אירועים</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s משימה</item>
+        <item quantity="two">%1$s משימות</item>
+        <item quantity="many">%1$s משימות</item>
+        <item quantity="other">%1$s משימות</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s הערה</item>
+        <item quantity="two">%1$s הערות</item>
+        <item quantity="many">%1$s הערות</item>
+        <item quantity="other">%1$s הערות</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s תבנית</item>
+        <item quantity="two">%1$s תבניות</item>
+        <item quantity="many">%1$s תבניות</item>
+        <item quantity="other">%1$s תבניות</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s חג</item>
+        <item quantity="two">%1$s חגים</item>
+        <item quantity="many">%1$s חגים</item>
+        <item quantity="other">%1$s חגים</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s פריט</item>
+        <item quantity="two">%1$s פריטים</item>
+        <item quantity="many">%1$s פריטים</item>
+        <item quantity="other">%1$s פריטים</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s שינוי בודד</item>
+        <item quantity="two">%1$s שינויים בודדים</item>
+        <item quantity="many">%1$s שינויים בודדים</item>
+        <item quantity="other">%1$s שינויים בודדים</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s תזכורת לאירוע</item>
+        <item quantity="two">%1$s תזכורות לאירועים</item>
+        <item quantity="many">%1$s תזכורות לאירועים</item>
+        <item quantity="other">%1$s תזכורות לאירועים</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s יום</item>
+        <item quantity="two">%1$s ימים</item>
+        <item quantity="many">%1$s ימים</item>
+        <item quantity="other">%1$s ימים</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s אירוע היום</item>
+        <item quantity="two">%1$s אירועים היום</item>
+        <item quantity="many">%1$s אירועים היום</item>
+        <item quantity="other">%1$s אירועים היום</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s משימה פתוחה</item>
+        <item quantity="two">%1$s משימות פתוחות</item>
+        <item quantity="many">%1$s משימות פתוחות</item>
+        <item quantity="other">%1$s משימות פתוחות</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s משימה באיחור</item>
+        <item quantity="two">%1$s משימות באיחור</item>
+        <item quantity="many">%1$s משימות באיחור</item>
+        <item quantity="other">%1$s משימות באיחור</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">עד %1$s פריט</item>
+        <item quantity="two">עד %1$s פריטים</item>
+        <item quantity="many">עד %1$s פריטים</item>
+        <item quantity="other">עד %1$s פריטים</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">תזכורת %1$s דקה לפני</item>
+        <item quantity="two">תזכורת %1$s דקות לפני</item>
+        <item quantity="many">תזכורת %1$s דקות לפני</item>
+        <item quantity="other">תזכורת %1$s דקות לפני</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">תזכורת %1$s שעה לפני</item>
+        <item quantity="two">תזכורת %1$s שעות לפני</item>
+        <item quantity="many">תזכורת %1$s שעות לפני</item>
+        <item quantity="other">תזכורת %1$s שעות לפני</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">תזכורת %1$s יום לפני</item>
+        <item quantity="two">תזכורת %1$s ימים לפני</item>
+        <item quantity="many">תזכורת %1$s ימים לפני</item>
+        <item quantity="other">תזכורת %1$s ימים לפני</item>
+    </plurals>
+    <string name="count_add_question">להוסיף %1$s?</string>
+    <string name="count_added">נוספו: %1$s</string>
+    <string name="ui_filter">סינון</string>
+    <string name="ui_colour_swatch">צבע %1$s</string>
+    <string name="holiday_year_unavailable">לספק אין חגים לשנה זו.</string>
+</resources>

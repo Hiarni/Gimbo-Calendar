@@ -10,7 +10,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -36,7 +36,7 @@ import java.time.format.DateTimeFormatter
                 TextButton({ help = true }, Modifier.width(44.dp).height(48.dp).semantics { contentDescription = t("Wochenhilfe") }) { Text("?") }
                 days.forEach { day -> Column(Modifier.width(156.dp).padding(4.dp)) {
                     Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(day.format(DateTimeFormatter.ofPattern("EEE d MMM", t.locale)), Modifier.weight(1f).clickable { onDay(day) }, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                        Text(day.format(Formats.shortDay(t.locale)), Modifier.weight(1f).clickable { onDay(day) }, style = MaterialTheme.typography.titleSmall, maxLines = 2)
                         IconButton({ onAdd(day, 9) }) { Icon(Icons.Add, t("Termin am %1\$s hinzufügen", day.pretty(t.locale))) }
                     }
                     if (allDayHeight > 0.dp) Box(Modifier.height(allDayHeight)) { allDay[day].orEmpty().firstOrNull()?.let { o ->
@@ -46,7 +46,7 @@ import java.time.format.DateTimeFormatter
                 } }
             }
             Row(Modifier.verticalScroll(rememberScrollState(with(density) { (7 * hourHeight.value).dp.roundToPx() }))) {
-                Column(Modifier.width(44.dp)) { (0..23).forEach { hour -> Text("%02d:00".format(hour), Modifier.height(hourHeight), style = MaterialTheme.typography.labelSmall) } }
+                Column(Modifier.width(44.dp)) { (0..23).forEach { hour -> Text(LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.height(hourHeight), style = MaterialTheme.typography.labelSmall) } }
                 days.forEach { day ->
                     val blocks = remember(occurrences, day) { TimelineLayout.blocks(occurrences, day) }
                     Box(Modifier.width(156.dp).height(hourHeight * 24).border(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
@@ -56,7 +56,7 @@ import java.time.format.DateTimeFormatter
                             val currentBlock by rememberUpdatedState(block); val currentDay by rememberUpdatedState(day); val currentMove by rememberUpdatedState(onMove)
                             val width = 156.dp / block.lanes
                             val color = Color(block.occurrence.event.calendarColor(calendars))
-                            Surface(onClick = { onOpen(block.occurrence) }, color = color, contentColor = if (color.luminance() > .45f) Color(0xFF201A35) else Color.White,
+                            Surface(onClick = { onOpen(block.occurrence) }, color = color, contentColor = Color(textOnAccent(color.toArgb())),
                                 shape = RoundedCornerShape(8.dp), modifier = Modifier.offset { IntOffset(with(density) { (width * block.lane).roundToPx() }, with(density) { (hourHeight * (block.startMinute / 60f)).roundToPx() } + dragged.roundToInt()) }
                                     .width(width).height(maxOf(48.dp, hourHeight * ((block.endMinute - block.startMinute) / 60f))).padding(1.dp)
                                     .testTag("week-event-${block.occurrence.key}")

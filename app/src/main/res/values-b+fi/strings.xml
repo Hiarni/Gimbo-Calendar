@@ -29,4 +29,76 @@
     <string name="text_tag_98296">Päivä</string>
     <string name="text_woche_7b220">Viikko</string>
     <string name="text_zuruck_40806">Takaisin</string>
+    <string name="import_skipped_entries">Ohitetut lukukelvottomat merkinnät: %1$s</string>
+    <string name="state_try_again">Yritä uudelleen.</string>
+    <string name="state_import_summary">Lisätty · Tapahtumat: %1$s · Tehtävät: %2$s · Muistiinpanot: %3$s · Mallit: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s tapahtuma</item>
+        <item quantity="other">%1$s tapahtumaa</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s tehtävä</item>
+        <item quantity="other">%1$s tehtävää</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s muistiinpano</item>
+        <item quantity="other">%1$s muistiinpanoa</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s malli</item>
+        <item quantity="other">%1$s mallia</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s pyhäpäivä</item>
+        <item quantity="other">%1$s pyhäpäivää</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s merkintä</item>
+        <item quantity="other">%1$s merkintää</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s yksittäinen muutos</item>
+        <item quantity="other">%1$s yksittäistä muutosta</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s tapahtumamuistutus</item>
+        <item quantity="other">%1$s tapahtumamuistutusta</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s päivä</item>
+        <item quantity="other">%1$s päivää</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s tapahtuma tänään</item>
+        <item quantity="other">%1$s tapahtumaa tänään</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s avoin tehtävä</item>
+        <item quantity="other">%1$s avointa tehtävää</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s myöhässä oleva tehtävä</item>
+        <item quantity="other">%1$s myöhässä olevaa tehtävää</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Enintään %1$s merkintä</item>
+        <item quantity="other">Enintään %1$s merkintää</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Muistutus %1$s minuutti ennen</item>
+        <item quantity="other">Muistutus %1$s minuuttia ennen</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Muistutus %1$s tunti ennen</item>
+        <item quantity="other">Muistutus %1$s tuntia ennen</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Muistutus %1$s päivä ennen</item>
+        <item quantity="other">Muistutus %1$s päivää ennen</item>
+    </plurals>
+    <string name="count_add_question">Lisätäänkö %1$s?</string>
+    <string name="count_added">Lisätty: %1$s</string>
+    <string name="ui_filter">Suodatin</string>
+    <string name="ui_colour_swatch">Väri %1$s</string>
+    <string name="holiday_year_unavailable">Palveluntarjoajalla ei ole pyhäpäiviä tälle vuodelle.</string>
 </resources>

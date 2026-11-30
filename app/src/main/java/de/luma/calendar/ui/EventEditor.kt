@@ -12,6 +12,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -35,7 +37,7 @@ fun DatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onSelect: (Local
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurrence: Boolean = false, remoteError: String? = null, futureOccurrence: Boolean = false, templates: List<EventTemplate> = emptyList(), external: Boolean = false, externalCalendarName: String = "", sharedAttachment: Boolean = false, onSave: (Event) -> Unit) {
+fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurrence: Boolean = false, remoteError: String? = null, futureOccurrence: Boolean = false, templates: List<EventTemplate> = emptyList(), external: Boolean = false, externalCalendarName: String = "", sharedAttachment: Boolean = false, startsDirty: Boolean = false, onDirty: (Boolean) -> Unit = {}, onSave: (Event) -> Unit) {
     val t = texts()
     val locale = t.locale
     var templatePicker by remember { mutableStateOf(false) }
@@ -57,18 +59,20 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     var customReminder by rememberSaveable { mutableStateOf(false) }
     var reminder by rememberSaveable(event.id) { mutableIntStateOf(event.reminderMinutes) }
     var zone by rememberSaveable(event.id) { mutableStateOf(event.zone) }
-    var dateField by remember { mutableStateOf<String?>(null) }
-    var timeField by remember { mutableStateOf<String?>(null) }
-    var zonePicker by remember { mutableStateOf(false) }
-    var discard by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var dateField by rememberSaveable { mutableStateOf<String?>(null) }
+    var timeField by rememberSaveable { mutableStateOf<String?>(null) }
+    var zonePicker by rememberSaveable { mutableStateOf(false) }
+    var discard by rememberSaveable { mutableStateOf(false) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
     val start = LocalDateTime.parse(startText)
     val end = LocalDateTime.parse(endText)
     fun chosenReminders() = (listOf(reminder).filter { it >= 0 } + additionalReminders).distinct().sorted()
     fun chooseReminders(values: List<Int>) { val sorted = values.distinct().sorted(); reminder = sorted.firstOrNull() ?: -1; additionalReminders = sorted.drop(1) }
     val changed = categoryId != event.categoryId || additionalReminders != event.additionalReminders || reminderClock != event.allDayReminderTime || title != event.title || startText != event.start || endText != event.end || allDay != event.allDay || calendarId != event.calendarId ||
         location != event.location || notes != event.notes || repeat != event.repeat.name || interval != event.interval.toString() || until != event.until || reminder != event.reminderMinutes || zone != event.zone
-    fun close() { if (!busy) { if (changed) discard = true else onDismiss() } }
+    val dirty = changed || startsDirty
+    LaunchedEffect(dirty) { onDirty(dirty) }
+    fun close() { if (!busy) { if (dirty) discard = true else onDismiss() } }
     fun changeStart(value: LocalDateTime) {
         val duration = Duration.between(start, end)
         startText = value.toString(); endText = value.plus(duration).toString()
@@ -97,14 +101,14 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                     item { OutlinedTextField(title, { title = it.take(200) }, Modifier.fillMaxWidth(), label = { Text(t("Titel")) }, placeholder = { Text(t("Was hast du vor?")) }, singleLine = true, shape = RoundedCornerShape(16.dp), isError = error != null && title.isBlank()) }
                     if (error != null || remoteError != null) item { Text(error ?: remoteError!!, color = MaterialTheme.colorScheme.error) }
                     item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(t("Ganztägig"), Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                            Switch(allDay, { value ->
+                        Row(Modifier.fillMaxWidth().toggleable(allDay, role = Role.Switch) { value ->
                                 allDay = value
                                 if (value && event.id == 0L && reminderClock == "00:00") reminderClock = "09:00"
                                 if (value) { timedRange = startText to endText; startText = start.toLocalDate().atStartOfDay().toString(); endText = maxOf(start.toLocalDate().plusDays(1), end.toLocalDate().plusDays(if (end.toLocalTime() == LocalTime.MIDNIGHT) 0 else 1)).atStartOfDay().toString() }
                                 else timedAfterAllDay(start, timedRange).let { (from, to) -> startText = from; endText = to }
-                            })
+                            }, verticalAlignment = Alignment.CenterVertically) {
+                            Text(t("Ganztägig"), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                            Switch(allDay, null)
                         }
                         DateTimeRow(t("Beginn"), start, allDay, { dateField = "start" }, { timeField = "start" })
                         DateTimeRow(if (allDay) t("Letzter Tag") else t("Ende"), if (allDay) end.minusDays(1) else end, allDay, { dateField = "end" }, { timeField = "end" })
@@ -130,9 +134,9 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Repeat.entries.forEach { item -> FilterChip(repeat == item.name, { repeat = item.name }, { Text(t(item.label)) }) } }
                         if (repeat != Repeat.NONE.name) {
                             OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, Modifier.width(140.dp), label = { Text(t("Intervall (1–99)")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().toggleable(until != null, role = Role.Switch) { until = if (it) start.toLocalDate().plusYears(1).coerceAtMost(LocalDate.of(2100, 12, 31)).toString() else null }, verticalAlignment = Alignment.CenterVertically) {
                                 Text(t("Serie mit Enddatum"), Modifier.weight(1f))
-                                Switch(until != null, { until = if (it) start.toLocalDate().plusYears(1).coerceAtMost(LocalDate.of(2100, 12, 31)).toString() else null })
+                                Switch(until != null, null)
                             }
                             if (until != null) OutlinedButton({ dateField = "until" }) { Text(t("Bis %1\$s", LocalDate.parse(until).format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)))) }
                             if (repeat == Repeat.MONTHLY.name || repeat == Repeat.YEARLY.name) Text(t("Fehlende Kalendertage werden übersprungen (z. B. 31. Februar)."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -152,7 +156,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                             AssistChip({ customReminder = true }, { Text(t("Eigene Zeit")) }, leadingIcon = { Icon(Icons.Add, null, Modifier.size(16.dp)) }, enabled = chosenReminders().size < 5)
                         }
                         Text(t("Bis zu fünf Erinnerungen, maximal vier Wochen vorher."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (allDay && chosenReminders().isNotEmpty()) OutlinedButton({ timeField = "reminder" }) { Icon(Icons.Clock, null); Spacer(Modifier.width(8.dp)); Text(t("Ganztags-Erinnerung um %1\$s", reminderClock)) }
+                        if (allDay && chosenReminders().isNotEmpty()) OutlinedButton({ timeField = "reminder" }) { Icon(Icons.Clock, null); Spacer(Modifier.width(8.dp)); Text(t("Ganztags-Erinnerung um %1\$s", Formats.timeText(t.context, t.locale, reminderClock))) }
                         if (chosenReminders().isNotEmpty()) Text(t("Android-Benachrichtigungen müssen erlaubt sein. Ohne Freigabe genauer Alarme kann Android die Erinnerung verzögern."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (!allDay) item {
@@ -196,8 +200,8 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
         }
         timeField?.let { field ->
             val value = when (field) { "start" -> start; "reminder" -> start.toLocalDate().atTime(LocalTime.parse(reminderClock)); else -> end }
-            val time = rememberTimePickerState(value.hour, value.minute, true)
-            AlertDialog(onDismissRequest = { timeField = null }, title = { Text(if (field == "start") t("Beginn") else t("Ende")) },
+            val time = rememberTimePickerState(value.hour, value.minute, Formats.is24Hour(t.context))
+            AlertDialog(onDismissRequest = { timeField = null }, title = { Text(when (field) { "start" -> t("Beginn"); "reminder" -> t("Erinnerung"); else -> t("Ende") }) },
                 text = { TimeInput(time) }, confirmButton = { TextButton({
                     val chosen = value.toLocalDate().atTime(time.hour, time.minute)
                     if (field == "start") changeStart(chosen) else if (field == "reminder") reminderClock = chosen.toLocalTime().toString() else endText = chosen.toString()
@@ -222,7 +226,7 @@ private fun DateTimeRow(label: String, date: LocalDateTime, allDay: Boolean, onD
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.width(76.dp), style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onDate, Modifier.weight(1f)) { Text(date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))) }
-        if (!allDay) { Spacer(Modifier.width(8.dp)); OutlinedButton(onTime) { Text(date.format(DateTimeFormatter.ofPattern("HH:mm"))) } }
+        if (!allDay) { Spacer(Modifier.width(8.dp)); OutlinedButton(onTime) { Text(date.format(Formats.time(t.context, locale))) } }
     }
 }
 

@@ -18,8 +18,8 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun SeriesManager(state: CalendarState, model: CalendarViewModel, onBack: () -> Unit, onEdit: (Event) -> Unit, onManage: (Event) -> Unit) {
     val t = texts()
-    var deleting by remember { mutableStateOf<Event?>(null) }
-    LaunchedEffect(state.editCompletion) { deleting = null }
+    var deleting by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Event?>(null) }
+    CompletionEffect(state.editCompletion) { deleting = null }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             IconButton(onBack, enabled = !state.busy) { Icon(Icons.Back, t("Zurück")) }
@@ -34,7 +34,7 @@ fun SeriesManager(state: CalendarState, model: CalendarViewModel, onBack: () -> 
                     Column(Modifier.padding(16.dp)) {
                         Text(event.title, fontWeight = FontWeight.SemiBold)
                         Text(event.calendarDisplayName() + " · " + t(event.repeat.label), style = MaterialTheme.typography.bodySmall)
-                        Text(t("%1\$s Einzeländerungen", state.exceptions.count { it.eventId == event.id }), style = MaterialTheme.typography.bodySmall)
+                        Text(t.plural("%1\$s Einzeländerungen", state.exceptions.count { it.eventId == event.id }), style = MaterialTheme.typography.bodySmall)
                         OutlinedButton({ onEdit(event) }, enabled = !state.busy, modifier = Modifier.testTag("edit-series-${event.id}")) { Text(t("Gesamte Serie bearbeiten")) }
                         TextButton({ onManage(event) }, enabled = !state.busy, modifier = Modifier.testTag("series-exceptions-${event.id}")) { Text(t("Einzeländerungen ansehen")) }
                         TextButton({ deleting = event }, enabled = !state.busy) { Text(t("Gesamte Serie entfernen")) }
@@ -52,8 +52,8 @@ fun SeriesManager(state: CalendarState, model: CalendarViewModel, onBack: () -> 
 @Composable
 fun SeriesExceptions(parent: Event, changes: List<EventException>, busy: Boolean, onDismiss: () -> Unit, onRestore: (String) -> Unit) {
     val t = texts()
-    var restoring by remember { mutableStateOf<String?>(null) }
-    val format = DateTimeFormatter.ofPattern(if (t.locale.language == "de") "d. MMM yyyy, HH:mm" else "d MMM yyyy, HH:mm", t.locale)
+    var restoring by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val format = Formats.dateTime(t.context, t.locale)
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text(t("Einzeländerungen") + " · " + parent.title) }, text = {
         LazyColumn(Modifier.heightIn(max = 360.dp).testTag("exceptions-list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (changes.isEmpty()) item { Text(t("Keine Einzeländerungen. Alle Vorkommen folgen der Serie.")) }

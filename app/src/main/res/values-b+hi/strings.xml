@@ -29,4 +29,76 @@
     <string name="text_tag_98296">दिन</string>
     <string name="text_woche_7b220">सप्ताह</string>
     <string name="text_zuruck_40806">वापस</string>
+    <string name="import_skipped_entries">न पढ़ी जा सकी और छोड़ी गई प्रविष्टियाँ: %1$s</string>
+    <string name="state_try_again">कृपया फिर से कोशिश करें।</string>
+    <string name="state_import_summary">जोड़ा गया · इवेंट: %1$s · कार्य: %2$s · नोट्स: %3$s · टेम्पलेट: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s इवेंट</item>
+        <item quantity="other">%1$s इवेंट</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s कार्य</item>
+        <item quantity="other">%1$s कार्य</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s नोट</item>
+        <item quantity="other">%1$s नोट</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s टेम्पलेट</item>
+        <item quantity="other">%1$s टेम्पलेट</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s छुट्टी</item>
+        <item quantity="other">%1$s छुट्टियाँ</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s प्रविष्टि</item>
+        <item quantity="other">%1$s प्रविष्टियाँ</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s अलग बदलाव</item>
+        <item quantity="other">%1$s अलग बदलाव</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s इवेंट रिमाइंडर</item>
+        <item quantity="other">%1$s इवेंट रिमाइंडर</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s दिन</item>
+        <item quantity="other">%1$s दिन</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">आज %1$s इवेंट</item>
+        <item quantity="other">आज %1$s इवेंट</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s खुला कार्य</item>
+        <item quantity="other">%1$s खुले कार्य</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s अतिदेय कार्य</item>
+        <item quantity="other">%1$s अतिदेय कार्य</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">अधिकतम %1$s प्रविष्टि</item>
+        <item quantity="other">अधिकतम %1$s प्रविष्टियाँ</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">%1$s मिनट पहले रिमाइंडर</item>
+        <item quantity="other">%1$s मिनट पहले रिमाइंडर</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">%1$s घंटा पहले रिमाइंडर</item>
+        <item quantity="other">%1$s घंटे पहले रिमाइंडर</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">%1$s दिन पहले रिमाइंडर</item>
+        <item quantity="other">%1$s दिन पहले रिमाइंडर</item>
+    </plurals>
+    <string name="count_add_question">%1$s जोड़ें?</string>
+    <string name="count_added">जोड़ा गया: %1$s</string>
+    <string name="ui_filter">फ़िल्टर</string>
+    <string name="ui_colour_swatch">रंग %1$s</string>
+    <string name="holiday_year_unavailable">प्रदाता के पास इस वर्ष की छुट्टियाँ नहीं हैं।</string>
 </resources>

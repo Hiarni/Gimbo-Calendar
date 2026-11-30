@@ -45,7 +45,7 @@ fun CalendarManager(state: CalendarState, model: CalendarViewModel, onBack: () -
                         Box(Modifier.size(16.dp).background(Color(calendar.color), CircleShape))
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(name, fontWeight = FontWeight.Medium)
-                            Text(t("%1\$s Einträge", state.events.count { it.calendarId == calendar.id } + state.tasks.count { it.calendarId == calendar.id } + state.notes.count { it.calendarId == calendar.id } + state.templates.count { it.calendarId == calendar.id } + state.exceptions.count { it.calendarId == calendar.id }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(t.plural("%1\$s Einträge", state.events.count { it.calendarId == calendar.id } + state.tasks.count { it.calendarId == calendar.id } + state.notes.count { it.calendarId == calendar.id } + state.templates.count { it.calendarId == calendar.id } + state.exceptions.count { it.calendarId == calendar.id }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (defaultId == calendar.id) Text(t("Standard für neue Termine"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
                         RadioButton(defaultId == calendar.id, { model.defaultCalendar(calendar.id) }, enabled = !state.busy,

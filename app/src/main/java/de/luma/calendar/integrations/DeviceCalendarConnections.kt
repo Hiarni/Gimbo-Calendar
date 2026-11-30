@@ -19,7 +19,7 @@ class DeviceCalendarConnections(private val context: Context, private val scope:
     @Synchronized fun foreground(active: Boolean) {
         foreground?.cancel(); foreground = null
         if (active) foreground = scope.launch {
-            while (isActive) { delay(30000); if (DeviceCalendarLinksStore(context).read().isNotEmpty()) refresh() }
+            while (isActive) { delay(30000); if (DeviceCalendarLinksStore(context).read().isNotEmpty() && registrationChanged()) refresh() }
         }
     }
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -39,6 +39,7 @@ class DeviceCalendarConnections(private val context: Context, private val scope:
         changes.update { it + 1 }
         scope.launch { refreshWidgets() }
     }
+    @Synchronized private fun registrationChanged(): Boolean { val before = registered; reconcileObserver(); return before != registered }
     @Synchronized private fun reconcileObserver() {
         val needed = DeviceCalendarSources.allowed(context) && DeviceCalendarLinksStore(context).read().isNotEmpty()
         if (needed && !registered) {

@@ -79,11 +79,12 @@ object ReminderScheduler {
             if (parts.size == 2) alarm.cancel(pending(context, parts[0].toLong(), parts[1].toInt()))
         }
         events.forEach { alarm.cancel(pending(context, it.id)) }
-        val ready = ReminderLedger.ready(context, "events"); val delivered = ReminderLedger.delivered(context); val catching = ready && notificationsAllowed(context); val seen = mutableListOf<String>()
+        val ready = ReminderLedger.ready(context, "events"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
         fun due(id: Long, r: EventEngine.ScheduledReminder): Instant? {
             val key = ReminderLedger.key("event", id, r.trigger, "${r.minutes}|${r.occurrence.key}")
             if (!ready && r.trigger <= now) seen += key
-            return ReminderLedger.due(r.trigger, r.occurrence.end.toInstant(), now, !catching || key in delivered)
+            if (r.trigger > now) upcoming += key
+            return ReminderLedger.due(r.trigger, r.occurrence.end.toInstant(), now, !catching || key in delivered || key !in armed)
         }
         val reminders = events.flatMap { e -> EventEngine.nextReminders(e, now.minusMillis(ReminderLedger.GRACE_MILLIS), exceptions = exceptions).mapNotNull { first ->
             var r: EventEngine.ScheduledReminder? = first; var steps = 0
@@ -97,6 +98,7 @@ object ReminderScheduler {
         }
         writeSnoozes(context, retained)
         if (!ready) ReminderLedger.mark(context, seen, "events", now)
+        ReminderLedger.arm(context, upcoming, now)
         val chosen = AlarmBudget.plan(context, "events", reminders + retained.map { r -> Instant.ofEpochMilli(r.fireAt).coerceAtLeast(now).let { at -> Alarm(at, null) { schedule(context, at, pending(context, r.id, r.minutes, Instant.ofEpochMilli(r.start), r.key, r.fireAt)) } } }) { it.at }
         check(preferences(context).edit().putStringSet("scheduled", chosen.mapNotNull { it.identity }.toSet()).commit())
         chosen.forEach { it.set() }
@@ -137,7 +139,7 @@ object ReminderScheduler {
             if (record.fireAt > now.plusSeconds(60).toEpochMilli() || record.original != expected.toEpochMilli()) return@withLock
             writeSnoozes(context, snoozes(context).filterNot { it.identity == record.identity })
         } else if (expected > now.plusSeconds(60)) return@withLock
-        else ReminderLedger.mark(context, listOf(ReminderLedger.key("event", id, expected, "$minutes|${occurrence.key}")), now = now)
+        else { val key = ReminderLedger.key("event", id, expected, "$minutes|${occurrence.key}"); if (key in ReminderLedger.delivered(context)) return@withLock; ReminderLedger.mark(context, listOf(key), now = now) }
         if (!notificationsAllowed(context)) return@withLock
         val due = occurrences.filter { it.end.toInstant() >= now && it.event.reminderOffsets.any { offset -> it.event.reminderAt(it, offset) == expected } }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, context.text("Terminerinnerungen"), NotificationManager.IMPORTANCE_DEFAULT))
@@ -145,9 +147,14 @@ object ReminderScheduler {
             .putExtra("date", date.toString()).putExtra("eventId", id).putExtra("occurrenceKey", occurrence.key), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val snooze = PendingIntent.getBroadcast(context, 0, Intent(context, ReminderReceiver::class.java).setAction(SNOOZE).setData(Uri.parse("luma://snooze/$id/$minutes/${Uri.encode(occurrence.key)}"))
             .putExtra("id", id).putExtra("minutes", minutes).putExtra("start", startMillis).putExtra("occurrenceKey", occurrence.key).putExtra("original", expected.toEpochMilli()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        fun line(item: Occurrence): String = listOf(if (item.event.allDay) context.text("Ganztägig") else item.start.withZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")), item.event.title, item.event.location).filter { it.isNotBlank() }.joinToString(" · ")
+        val locale = context.resources.configuration.locales[0]
+        fun line(item: Occurrence): String {
+            val local = if (item.event.allDay) item.start.toLocalDateTime() else item.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime()
+            val day = if (local.toLocalDate() == LocalDate.now()) "" else local.toLocalDate().format(Formats.shortDay(locale))
+            return listOf(day, if (item.event.allDay) context.text("Ganztägig") else local.format(Formats.time(context, locale)), item.event.title, item.event.location).filter { it.isNotBlank() }.joinToString(" · ")
+        }
         val builder = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (due.size > 1) context.text("%1\$s Terminerinnerungen", due.size) else event.title)
+            .setContentTitle(if (due.size > 1) context.plural("%1\$s Terminerinnerungen", due.size) else event.title)
             .setContentText(if (due.size > 1) due.joinToString(" · ") { it.event.title } else line(occurrence)).setContentIntent(open).setAutoCancel(true)
         if (occurrence.end.toInstant() > now.plusSeconds(600)) builder.addAction(R.drawable.ic_notification, context.text("In 10 Min. erinnern"), snooze)
         if (due.size > 1) builder.setStyle(NotificationCompat.InboxStyle().also { inbox -> due.forEach { inbox.addLine(line(it)) } })

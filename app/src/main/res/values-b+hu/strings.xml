@@ -29,4 +29,76 @@
     <string name="text_tag_98296">Nap</string>
     <string name="text_woche_7b220">Hét</string>
     <string name="text_zuruck_40806">Vissza</string>
+    <string name="import_skipped_entries">Olvashatatlan, kihagyott bejegyzések: %1$s</string>
+    <string name="state_try_again">Kérjük, próbálja újra.</string>
+    <string name="state_import_summary">Hozzáadva · Események: %1$s · Feladatok: %2$s · Jegyzetek: %3$s · Sablonok: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s esemény</item>
+        <item quantity="other">%1$s esemény</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s feladat</item>
+        <item quantity="other">%1$s feladat</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s jegyzet</item>
+        <item quantity="other">%1$s jegyzet</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s sablon</item>
+        <item quantity="other">%1$s sablon</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s ünnepnap</item>
+        <item quantity="other">%1$s ünnepnap</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s bejegyzés</item>
+        <item quantity="other">%1$s bejegyzés</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s egyedi módosítás</item>
+        <item quantity="other">%1$s egyedi módosítás</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s eseményemlékeztető</item>
+        <item quantity="other">%1$s eseményemlékeztető</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s nap</item>
+        <item quantity="other">%1$s nap</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s esemény ma</item>
+        <item quantity="other">%1$s esemény ma</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s nyitott feladat</item>
+        <item quantity="other">%1$s nyitott feladat</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s lejárt feladat</item>
+        <item quantity="other">%1$s lejárt feladat</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Legfeljebb %1$s bejegyzés</item>
+        <item quantity="other">Legfeljebb %1$s bejegyzés</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Emlékeztető %1$s perccel előtte</item>
+        <item quantity="other">Emlékeztető %1$s perccel előtte</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Emlékeztető %1$s órával előtte</item>
+        <item quantity="other">Emlékeztető %1$s órával előtte</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Emlékeztető %1$s nappal előtte</item>
+        <item quantity="other">Emlékeztető %1$s nappal előtte</item>
+    </plurals>
+    <string name="count_add_question">%1$s hozzáadása?</string>
+    <string name="count_added">Hozzáadva: %1$s</string>
+    <string name="ui_filter">Szűrő</string>
+    <string name="ui_colour_swatch">Szín: %1$s</string>
+    <string name="holiday_year_unavailable">A szolgáltató ehhez az évhez nem ad ünnepnapokat.</string>
 </resources>

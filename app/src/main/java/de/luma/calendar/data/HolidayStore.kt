@@ -21,9 +21,9 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         val holidays = parseApiV4(download("https://nagerholidays.com/api/v4/Holidays/$country/$year"), country, year)
         write("$country-$year.json", holidays)
     }
-    fun importCalendarIcs(text: String, from: LocalDate = LocalDate.now().withDayOfYear(1)) {
+    fun importCalendarIcs(text: String, from: LocalDate = LocalDate.now().withDayOfYear(1), untitled: String = "Ohne Titel") {
         require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." }
-        val backup = IcsFiles.read(text, java.time.ZoneOffset.UTC)
+        val backup = IcsFiles.read(text, java.time.ZoneOffset.UTC, untitled)
         require(backup.events.all { it.allDay } && backup.exceptions.all { it.replacement?.allDay != false }) { "Nur ganztägige Feiertagstermine sind erlaubt." }
         val singles = backup.events.filter { it.repeat == Repeat.NONE }.map { event ->
             Holiday("import/${event.id}/${event.start}", java.time.LocalDateTime.parse(event.start).toLocalDate(), java.time.LocalDateTime.parse(event.end).toLocalDate(), event.title, imported = true)
@@ -47,6 +47,7 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
     companion object {
         private val storageLock = Any()
         const val MAX_BYTES = 2 * 1024 * 1024
+        const val NO_YEAR = "Für dieses Jahr liefert der Anbieter keine Feiertage."
 
         val COUNTRIES = setOf("AT", "DE", "CH", "GB", "US", "CA", "AU", "NZ", "IE", "FR", "IT", "ES", "NL", "BE", "DK", "SE", "NO", "FI", "PL", "PT", "CZ", "HU", "SK", "SI", "HR", "LU")
         fun boundedText(input: InputStream): String {
@@ -180,6 +181,7 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "application/json")
             try {
+                check(connection.responseCode != 400 && connection.responseCode != 404) { NO_YEAR }
                 check(connection.responseCode == 200) { "Feiertage konnten nicht geladen werden. Bereits geladene Daten bleiben erhalten." }
                 return connection.inputStream.use { boundedText(it) }
             } finally { connection.disconnect() }

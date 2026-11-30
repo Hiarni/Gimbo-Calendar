@@ -21,9 +21,9 @@ class PlanningPersistenceTest {
     private val event = Event(title = "Meeting", start = "2026-10-01T09:00", end = "2026-10-01T10:30", calendarId = 2, repeat = Repeat.WEEKLY, until = "2026-10-15")
     @Test fun recurringTasksSkipMissingDatesKeepAnchorAndSimpleTasksCanBeReopened() {
         val task = CalendarTask(title = "Monthly", due = "2026-01-31", repeat = Repeat.MONTHLY).checked()
-        val next = task.finish(); assertEquals("2026-03-31", next.due); assertEquals("2026-01-31", next.anchor)
-        assertEquals("2026-05-31", next.finish().due)
-        assertEquals("2028-02-29", CalendarTask(title = "Leap", due = "2024-02-29", repeat = Repeat.YEARLY).checked().finish().due)
+        val next = task.finish(LocalDate.parse("2026-01-01")); assertEquals("2026-03-31", next.due); assertEquals("2026-01-31", next.anchor)
+        assertEquals("2026-05-31", next.finish(LocalDate.parse("2026-01-01")).due)
+        assertEquals("2028-02-29", CalendarTask(title = "Leap", due = "2024-02-29", repeat = Repeat.YEARLY).checked().finish(LocalDate.parse("2024-01-01")).due)
         assertFalse(CalendarTask(title = "One-off").finish().finish().completed)
         assertThrows(IllegalArgumentException::class.java) { CalendarTask(title = "Bad", repeat = Repeat.WEEKLY).checked() }
     }

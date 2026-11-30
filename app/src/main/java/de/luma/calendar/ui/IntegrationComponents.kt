@@ -4,6 +4,7 @@ import android.content.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -52,9 +53,9 @@ import de.luma.calendar.model.*
                     Text(p.incoming.task.title)
                     Text(t(when (p.change) { TaskChange.NEW -> "Neu"; TaskChange.UPDATE -> "Aktualisieren"; TaskChange.UNCHANGED -> "Unverändert"; TaskChange.LOCAL_CHANGED -> "Lokal geändert"; TaskChange.CONFLICT -> "Beide Seiten geändert" }), style = MaterialTheme.typography.bodySmall)
                     if (p.change in setOf(TaskChange.LOCAL_CHANGED, TaskChange.CONFLICT)) {
-                        fun summary(task: CalendarTask) = "${task.title} · ${task.due ?: t("Ohne Datum")} · ${task.reminderTime ?: t("Aus")} · ${t(task.repeat.label)} × ${task.interval} · ${task.anchor ?: "—"} · ${t(if (task.completed) "Erledigt" else "Nicht erledigt")}"
+                        fun summary(task: CalendarTask) = "${task.title} · ${task.due?.let { mediumDate(it, t.locale) } ?: t("Ohne Datum")} · ${task.reminderTime ?: t("Aus")} · ${t(task.repeat.label)} × ${task.interval} · ${task.anchor ?: "—"} · ${t(if (task.completed) "Erledigt" else "Nicht erledigt")}"
                         Text(t("Lokal: %1\$s · Datei: %2\$s", p.local?.let(::summary).orEmpty(), summary(p.incoming.task)), style = MaterialTheme.typography.bodySmall)
-                        Row { Checkbox(p.incoming.uid in replace, { yes -> replace = if (yes) replace + p.incoming.uid else replace - p.incoming.uid }); Text(t("Datei übernehmen und lokale Aufgabe ersetzen")) }
+                        Row(Modifier.toggleable(p.incoming.uid in replace, role = androidx.compose.ui.semantics.Role.Checkbox) { yes -> replace = if (yes) replace + p.incoming.uid else replace - p.incoming.uid }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Checkbox(p.incoming.uid in replace, null); Text(t("Datei übernehmen und lokale Aufgabe ersetzen")) }
                     }
                 }
             }

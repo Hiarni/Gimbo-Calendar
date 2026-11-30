@@ -52,7 +52,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
                         saving = true
                         lifecycleScope.launch {
                             try {
-                                withContext(Dispatchers.IO) { store.write(id, options); CalendarWidgets.update(this@WidgetConfigurationActivity) }
+                                withContext(Dispatchers.IO) { store.write(id, options); de.luma.calendar.logged("Cannot update widgets") { CalendarWidgets.update(this@WidgetConfigurationActivity) } }
                                 setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)); finish()
                             } catch (cancelled: CancellationException) { throw cancelled }
                             catch (_: Exception) { error = t("Widget konnte nicht gespeichert werden."); saving = false }
@@ -86,8 +86,8 @@ class WidgetConfigurationActivity : ComponentActivity() {
                         }
                         if (tab == 1) {
                             item { WidgetSection("Termine und Aufgaben") {
-                                WidgetSlider(t("Höchstens %1\$s Einträge", options.entries), options.entries, 1..15, 13) { options = options.copy(entries = it) }
-                                WidgetChoices(listOf(1, 7, 14, 30, 90), options.horizon, { t("%1\$s Tage", it) }) { options = options.copy(horizon = it) }
+                                WidgetSlider(t.plural("Höchstens %1\$s Einträge", options.entries), options.entries, 1..15, 13) { options = options.copy(entries = it) }
+                                WidgetChoices(listOf(1, 7, 14, 30, 90), options.horizon, { t.plural("%1\$s Tage", it) }) { options = options.copy(horizon = it) }
                                 WidgetToggle("Aufgaben anzeigen", options.tasks) { options = options.copy(tasks = it) }
                                 WidgetToggle("Kalendernamen anzeigen", options.calendarNames) { options = options.copy(calendarNames = it) }
                                 WidgetToggle("Orte anzeigen", options.locations) { options = options.copy(locations = it) }

@@ -29,4 +29,108 @@
     <string name="text_tag_98296">Deň</string>
     <string name="text_woche_7b220">Týždeň</string>
     <string name="text_zuruck_40806">Späť</string>
+    <string name="import_skipped_entries">Nečitateľné a preskočené položky: %1$s</string>
+    <string name="state_try_again">Skúste to znova.</string>
+    <string name="state_import_summary">Pridané · Udalosti: %1$s · Úlohy: %2$s · Poznámky: %3$s · Šablóny: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s udalosť</item>
+        <item quantity="few">%1$s udalosti</item>
+        <item quantity="many">%1$s udalosti</item>
+        <item quantity="other">%1$s udalostí</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s úloha</item>
+        <item quantity="few">%1$s úlohy</item>
+        <item quantity="many">%1$s úlohy</item>
+        <item quantity="other">%1$s úloh</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s poznámka</item>
+        <item quantity="few">%1$s poznámky</item>
+        <item quantity="many">%1$s poznámky</item>
+        <item quantity="other">%1$s poznámok</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s šablóna</item>
+        <item quantity="few">%1$s šablóny</item>
+        <item quantity="many">%1$s šablóny</item>
+        <item quantity="other">%1$s šablón</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s sviatok</item>
+        <item quantity="few">%1$s sviatky</item>
+        <item quantity="many">%1$s sviatku</item>
+        <item quantity="other">%1$s sviatkov</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s položka</item>
+        <item quantity="few">%1$s položky</item>
+        <item quantity="many">%1$s položky</item>
+        <item quantity="other">%1$s položiek</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s jednotlivá zmena</item>
+        <item quantity="few">%1$s jednotlivé zmeny</item>
+        <item quantity="many">%1$s jednotlivej zmeny</item>
+        <item quantity="other">%1$s jednotlivých zmien</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s pripomenutie udalosti</item>
+        <item quantity="few">%1$s pripomenutia udalostí</item>
+        <item quantity="many">%1$s pripomenutia udalostí</item>
+        <item quantity="other">%1$s pripomenutí udalostí</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s deň</item>
+        <item quantity="few">%1$s dni</item>
+        <item quantity="many">%1$s dňa</item>
+        <item quantity="other">%1$s dní</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s udalosť dnes</item>
+        <item quantity="few">%1$s udalosti dnes</item>
+        <item quantity="many">%1$s udalosti dnes</item>
+        <item quantity="other">%1$s udalostí dnes</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s otvorená úloha</item>
+        <item quantity="few">%1$s otvorené úlohy</item>
+        <item quantity="many">%1$s otvorenej úlohy</item>
+        <item quantity="other">%1$s otvorených úloh</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s úloha po termíne</item>
+        <item quantity="few">%1$s úlohy po termíne</item>
+        <item quantity="many">%1$s úlohy po termíne</item>
+        <item quantity="other">%1$s úloh po termíne</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Najviac %1$s položka</item>
+        <item quantity="few">Najviac %1$s položky</item>
+        <item quantity="many">Najviac %1$s položky</item>
+        <item quantity="other">Najviac %1$s položiek</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Pripomenutie %1$s minútu vopred</item>
+        <item quantity="few">Pripomenutie %1$s minúty vopred</item>
+        <item quantity="many">Pripomenutie %1$s minúty vopred</item>
+        <item quantity="other">Pripomenutie %1$s minút vopred</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Pripomenutie %1$s hodinu vopred</item>
+        <item quantity="few">Pripomenutie %1$s hodiny vopred</item>
+        <item quantity="many">Pripomenutie %1$s hodiny vopred</item>
+        <item quantity="other">Pripomenutie %1$s hodín vopred</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Pripomenutie %1$s deň vopred</item>
+        <item quantity="few">Pripomenutie %1$s dni vopred</item>
+        <item quantity="many">Pripomenutie %1$s dňa vopred</item>
+        <item quantity="other">Pripomenutie %1$s dní vopred</item>
+    </plurals>
+    <string name="count_add_question">Pridať %1$s?</string>
+    <string name="count_added">Pridané: %1$s</string>
+    <string name="ui_filter">Filter</string>
+    <string name="ui_colour_swatch">Farba %1$s</string>
+    <string name="holiday_year_unavailable">Poskytovateľ pre tento rok nemá žiadne sviatky.</string>
 </resources>

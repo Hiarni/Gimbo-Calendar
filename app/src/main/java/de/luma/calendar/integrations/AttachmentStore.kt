@@ -38,17 +38,18 @@ class AttachmentStore(private val context: Context, private val database: Calend
             saveCopies(listOf(EventAttachment(fileId, id, name, mime, bytes.size.toLong()) to bytes)); id
         } } catch (error: Exception) { file(fileId).delete(); throw error }
     }
-    private suspend fun saveCopies(values: List<Pair<EventAttachment, ByteArray>>) {
+    private suspend fun saveCopies(values: List<Pair<EventAttachment, ByteArray>>) = saveSources(values, { it.size.toLong() }) { bytes, file -> file.outputStream().use { it.write(bytes) } }
+    private suspend fun <T> saveSources(values: List<Pair<EventAttachment, T>>, size: (T) -> Long, write: (T, File) -> Unit) {
         val created = mutableListOf<File>()
         try { database.withTransaction {
             val existing = database.integrations().attachments()
-            require(existing.sumOf { it.bytes } + values.sumOf { it.second.size.toLong() } <= MAX_TOTAL) { "Anhänge: insgesamt höchstens 100 MB." }
+            require(existing.sumOf { it.bytes } + values.sumOf { size(it.second) } <= MAX_TOTAL) { "Anhänge: insgesamt höchstens 100 MB." }
             require((existing + values.map { it.first }).groupBy { it.eventId }.values.all { it.size <= 20 }) { "Maximal 20 Anhänge pro Termin." }
-            values.forEach { (value, bytes) ->
+            values.forEach { (value, source) ->
                 require(database.events().find(value.eventId) != null) { "Dieser Termin wurde bereits entfernt." }
-                require(value.fileId.matches(ID) && value.mime in TYPES && value.bytes == bytes.size.toLong() && bytes.size <= MAX_FILE && value.name.isNotBlank() && value.name.length <= 200)
+                require(value.fileId.matches(ID) && value.mime in TYPES && value.bytes == size(source) && value.bytes <= MAX_FILE && value.name.isNotBlank() && value.name.length <= 200)
                 val file = file(value.fileId); check(!file.exists()); created += file
-                file.outputStream().use { it.write(bytes) }
+                write(source, file)
                 database.integrations().attach(value)
             }
         } } catch (error: Exception) { created.forEach { it.delete() }; throw error }
@@ -58,8 +59,8 @@ class AttachmentStore(private val context: Context, private val database: Calend
         val created = mutableListOf<EventAttachment>()
         try { database.withTransaction {
             de.luma.calendar.data.CalendarRepository(database).import(archive.backup, translate = translate, onEvents = { eventIds ->
-                val values = archive.attachments.map { (a, bytes) -> a.copy(fileId = UUID.randomUUID().toString(), eventId = eventIds[a.eventId] ?: error("Ungültiger Anhang.")) to bytes }
-                created += values.map { it.first }; saveCopies(values)
+                val values = archive.attachments.map { (a, source) -> a.copy(fileId = UUID.randomUUID().toString(), eventId = eventIds[a.eventId] ?: error("Ungültiger Anhang.")) to source }
+                created += values.map { it.first }; saveSources(values, File::length) { source, file -> if (!source.renameTo(file)) source.copyTo(file) }
             })
         } } catch (error: Exception) { created.forEach { file(it.fileId).delete() }; throw error }
     }
@@ -67,6 +68,7 @@ class AttachmentStore(private val context: Context, private val database: Calend
     suspend fun collectGarbage() = mutex.withLock {
         val active = database.integrations().attachments().map { it.fileId }.toSet()
         directory.listFiles().orEmpty().filter { it.name.matches(ID) && it.name !in active }.forEach { it.delete() }
+        context.cacheDir?.listFiles().orEmpty().filter { it.name.startsWith("restore-") && !de.luma.calendar.data.AttachmentArchive.isOpen(it) }.forEach { it.deleteRecursively() }
     }
     fun file(id: String): File { require(id.matches(ID)); return File(directory, id) }
     fun uri(id: String): Uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file(id))
@@ -81,6 +83,12 @@ class AttachmentStore(private val context: Context, private val database: Calend
             while (true) { val count = input.read(buffer); if (count < 0) break
                 require(out.size() + count <= limit) { "Die Datei ist zu groß." }; out.write(buffer, 0, count) }
             return out.toByteArray()
+        }
+        fun bounded(input: InputStream, output: java.io.OutputStream, limit: Int): Long {
+            val buffer = ByteArray(8192); var total = 0L
+            while (true) { val count = input.read(buffer); if (count < 0) break
+                total += count; require(total <= limit) { "Die Datei ist zu groß." }; output.write(buffer, 0, count) }
+            return total
         }
     }
 }

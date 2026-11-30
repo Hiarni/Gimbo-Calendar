@@ -29,7 +29,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
     fun open(intent: Intent) { try { context.startActivity(intent) } catch (_: android.content.ActivityNotFoundException) { integrationError = true } }
     var templateDialog by rememberSaveable(occurrence.key) { mutableStateOf(false) }
     var templateName by rememberSaveable(occurrence.key) { mutableStateOf(occurrence.event.title.take(60)) }
-    var action by remember { mutableStateOf<String?>(null) }
+    var action by rememberSaveable(occurrence.key) { mutableStateOf<String?>(null) }
     val event = occurrence.event
     val linked = event.calendarId < 0
     val recurring = occurrence.originalStart != null
@@ -37,7 +37,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(event.calendarDisplayName().uppercase(locale), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             Text(event.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-            Text((if (event.allDay) occurrence.start else occurrence.start.withZoneSameInstant(ZoneId.systemDefault())).format(DateTimeFormatter.ofPattern(if (locale.language == "de") "EEEE, d. MMMM yyyy" else "EEEE, d MMMM yyyy", locale)))
+            Text((if (event.allDay) occurrence.start else occurrence.start.withZoneSameInstant(ZoneId.systemDefault())).format(Formats.fullDate(locale)))
             Text(occurrence.timeLabel(t), color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (event.allDay && occurrence.end.toLocalDate().minusDays(1) > occurrence.start.toLocalDate()) Text(t("Bis %1\$s", occurrence.end.toLocalDate().minusDays(1).format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))))
             if (!event.allDay) Text(t("Zeitzone: %1\$s", event.zone), style = MaterialTheme.typography.bodySmall)
@@ -47,12 +47,12 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
             }
             if (event.notes.isNotBlank()) Text(if (event.category == Category.HOLIDAY) t(event.notes) else event.notes)
             if (event.repeat != Repeat.NONE) {
-                Text(t("%1\$s · Intervall %2\$s", t(event.repeat.label), event.interval) + (event.until?.let { " · " + t("Bis %1\$s", it) } ?: ""), color = MaterialTheme.colorScheme.primary)
+                Text(t("%1\$s · Intervall %2\$s", t(event.repeat.label), event.interval) + (event.until?.let { " · " + t("Bis %1\$s", mediumDate(it, locale)) } ?: ""), color = MaterialTheme.colorScheme.primary)
             }
             if (occurrence.changed) Text(t("Einzeländerung einer Serie"), color = MaterialTheme.colorScheme.primary)
             LocalCategories.current.firstOrNull { it.id == event.categoryId }?.let { Text(t("Kategorie: %1\$s", it.name), style = MaterialTheme.typography.labelLarge) }
-            event.reminderOffsets.forEach { minutes -> Text(if (minutes == 0) t("Erinnerung zum Beginn") else t("Erinnerung %1\$s Minuten vorher", minutes), style = MaterialTheme.typography.bodySmall) }
-            if (event.allDay && event.reminderOffsets.isNotEmpty()) Text(t("Ganztags-Erinnerung um %1\$s", event.allDayReminderTime), style = MaterialTheme.typography.bodySmall)
+            event.reminderOffsets.forEach { minutes -> Text(if (minutes == 0) t("Erinnerung zum Beginn") else if (minutes % 1440 == 0) t.plural("Erinnerung %1\$s Tage vorher", minutes / 1440) else if (minutes % 60 == 0) t.plural("Erinnerung %1\$s Stunden vorher", minutes / 60) else t.plural("Erinnerung %1\$s Minuten vorher", minutes), style = MaterialTheme.typography.bodySmall) }
+            if (event.allDay && event.reminderOffsets.isNotEmpty()) Text(t("Ganztags-Erinnerung um %1\$s", Formats.timeText(t.context, locale, event.allDayReminderTime)), style = MaterialTheme.typography.bodySmall)
             if (event.category == Category.HOLIDAY) {
                 Text(t(if (event.notes.endsWith("OpenHolidays · ODbL 1.0")) "Diese Schulferien sind schreibgeschützt. Land, Region und Schulgruppe in den Erweiterungen ändern." else "Dieser Feiertag ist schreibgeschützt. Land und Region ändern oder Feiertage in den Einstellungen ausblenden."), style = MaterialTheme.typography.bodySmall)
                 Text(t("Feiertagskalender"), style = MaterialTheme.typography.bodySmall)

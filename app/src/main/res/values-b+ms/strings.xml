@@ -29,4 +29,60 @@
     <string name="text_tag_98296">Hari</string>
     <string name="text_woche_7b220">Minggu</string>
     <string name="text_zuruck_40806">Kembali</string>
+    <string name="import_skipped_entries">Entri tidak boleh dibaca yang dilangkau: %1$s</string>
+    <string name="state_try_again">Sila cuba lagi.</string>
+    <string name="state_import_summary">Ditambah · Acara: %1$s · Tugasan: %2$s · Nota: %3$s · Templat: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="other">%1$s acara</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="other">%1$s tugasan</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="other">%1$s nota</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="other">%1$s templat</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="other">%1$s cuti umum</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="other">%1$s entri</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="other">%1$s perubahan individu</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="other">%1$s peringatan acara</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="other">%1$s hari</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="other">%1$s acara hari ini</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="other">%1$s tugasan terbuka</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="other">%1$s tugasan tertunggak</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="other">Maksimum %1$s entri</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="other">Peringatan %1$s minit sebelum</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="other">Peringatan %1$s jam sebelum</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="other">Peringatan %1$s hari sebelum</item>
+    </plurals>
+    <string name="count_add_question">Tambah %1$s?</string>
+    <string name="count_added">Ditambah: %1$s</string>
+    <string name="ui_filter">Penapis</string>
+    <string name="ui_colour_swatch">Warna %1$s</string>
+    <string name="holiday_year_unavailable">Pembekal tiada cuti umum untuk tahun ini.</string>
 </resources>

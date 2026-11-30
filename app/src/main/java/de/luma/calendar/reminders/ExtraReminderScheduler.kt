@@ -41,26 +41,27 @@ object ExtraReminderScheduler {
             else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toEpochMilli(), intent)
         }
         val now = Instant.now(); val since = now.minusMillis(ReminderLedger.GRACE_MILLIS)
-        val ready = ReminderLedger.ready(context, "extras"); val delivered = ReminderLedger.delivered(context); val catching = ready && ReminderScheduler.notificationsAllowed(context); val seen = mutableListOf<String>()
-        fun due(key: String, trigger: Instant, end: Instant): Instant? { if (!ready && trigger <= now) seen += key; return ReminderLedger.due(trigger, end, now, !catching || key in delivered) }
+        val ready = ReminderLedger.ready(context, "extras"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && ReminderScheduler.notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
+        fun due(key: String, trigger: Instant, end: Instant): Instant? { if (!ready && trigger <= now) seen += key; if (trigger > now) upcoming += key; return ReminderLedger.due(trigger, end, now, !catching || key in delivered || key !in armed) }
         val planned = travel.mapNotNull { p -> events.firstOrNull { it.id == p.eventId }?.let { event ->
             var next = departure(event, p, since, exceptions); var steps = 0
-            while (next != null) { val (o, time) = next; val at = due(ReminderLedger.key("travel", event.id, time, o.key), time, o.end.toInstant()); if (at != null) return@let Alarm("travel", event.id, o.start.toInstant(), at, o.key)
+            while (next != null) { val (o, time) = next; val at = due(ReminderLedger.key("travel", event.id, time, o.key), time, o.start.toInstant()); if (at != null) return@let Alarm("travel", event.id, o.start.toInstant(), at, o.key)
                 next = departure(event, p, if (steps++ < 8) time else now, exceptions) }
             null
         } } + tasks.mapNotNull { task -> taskTime(task)?.let { time -> due(ReminderLedger.key("task", task.id, time), time, time.atZone(ZoneId.systemDefault()).toLocalDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant())?.let { Alarm("task", task.id, time, it) } } }
         if (!ready) ReminderLedger.mark(context, seen, "extras", now)
+        ReminderLedger.arm(context, upcoming, now)
         check(prefs.edit().putStringSet("scheduled", current.toSet()).commit())
         AlarmBudget.plan(context, "extras", planned) { it.trigger }.forEach(::schedule)
     }
-    suspend fun notify(base: Context, kind: String, id: Long, start: Instant, key: String?) {
+    suspend fun notify(base: Context, kind: String, id: Long, start: Instant, key: String?): Unit = mutex.withLock {
         if (kind !in setOf("task", "travel") || id <= 0) return
         val context = AppLocale.wrap(base)
         val db = CalendarDatabase.get(context); val now = Instant.now(); var date: LocalDate; val title: String; val body: String; val open: Intent
         if (kind == "task") {
             val task = db.tasks().find(id) ?: return; val expected = taskTime(task) ?: return
             if (expected != start || expected > now.plusSeconds(60) || now >= LocalDate.parse(task.due).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant()) return
-            ReminderLedger.mark(context, listOf(ReminderLedger.key("task", id, expected)), now = now)
+            val delivery = ReminderLedger.key("task", id, expected); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
             title = task.title; body = context.text("Aufgabe für heute"); date = LocalDate.parse(task.due)
             open = Intent(context, MainActivity::class.java).putExtra("page", "tasks").putExtra("date", date.toString())
         } else {
@@ -69,8 +70,8 @@ object ExtraReminderScheduler {
             date = start.atZone(ZoneId.systemDefault()).toLocalDate()
             val o = EventEngine.occurrences(listOf(event), date.minusDays(1), date.plusDays(2), exceptions = changes).firstOrNull { it.start.toInstant() == start && (key == null || it.key == key) && !it.event.allDay } ?: return
             val expected = start.minusSeconds((plan.minutes + plan.buffer) * 60L)
-            if (expected > now.plusSeconds(60) || o.end.toInstant() < now) return
-            ReminderLedger.mark(context, listOf(ReminderLedger.key("travel", id, expected, o.key)), now = now)
+            if (expected > now.plusSeconds(60) || o.start.toInstant() <= now) return
+            val delivery = ReminderLedger.key("travel", id, expected, o.key); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
             title = context.text("Zeit aufzubrechen · %1\$s", o.event.title); body = context.text("Fahrzeit %1\$s Min. + Puffer %2\$s Min.", plan.minutes, plan.buffer)
             open = Intent(context, MainActivity::class.java).putExtra("date", date.toString()).putExtra("eventId", id).putExtra("occurrenceKey", o.key)
         }

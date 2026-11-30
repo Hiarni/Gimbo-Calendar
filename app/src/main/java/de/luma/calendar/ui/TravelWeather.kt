@@ -90,7 +90,7 @@ import java.time.format.DateTimeFormatter
         weather?.let { w ->
             Text(t("Vorhersage verfügbarer Stunden: %1\$s bis %2\$s °C", String.format(t.locale, "%.1f", w.minimum), String.format(t.locale, "%.1f", w.maximum)))
             Text(if (w.rain == null) t("Keine Niederschlagsdaten verfügbar.") else t("Niederschlag in den verfügbaren Intervallen: %1\$s mm", String.format(t.locale, "%.1f", w.rain)))
-            val f = DateTimeFormatter.ofPattern("d MMM HH:mm", t.locale).withZone(ZoneId.of(w.zone))
+            val f = Formats.dayTime(t.context, t.locale).withZone(ZoneId.of(w.zone))
             Text(t("Zeitraum: %1\$s – %2\$s · %3\$s", f.format(w.from), f.format(w.until), w.zone), style = MaterialTheme.typography.bodySmall)
             Text(t("Abgerufen: %1\$s", f.format(w.fetched)), style = MaterialTheme.typography.bodySmall)
             if (w.fetched < Instant.now().minusSeconds(24 * 3600)) Text(t("Gespeicherte Vorhersage ist älter als 24 Stunden."), color = MaterialTheme.colorScheme.error)

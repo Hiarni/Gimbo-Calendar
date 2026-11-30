@@ -44,7 +44,7 @@ data class Event(
         require(from != null && to != null && runCatching { ZoneId.of(zone) }.isSuccess && (until == null || runCatching { LocalDate.parse(until) }.isSuccess)) { "Bitte Eingaben prüfen." }
         require(from.year in 1900..2100 && to.year in 1900..2101) { "Termine müssen zwischen 1900 und 2100 beginnen." }
         require(to > from && Duration.between(from, to) <= Duration.ofDays(366)) { "Das Ende muss nach dem Beginn liegen; maximal 366 Tage." }
-        require(allDay || to.atZone(ZoneId.of(zone)).toInstant() > from.atZone(ZoneId.of(zone)).toInstant()) { "Der Zeitraum ist wegen des Sommerzeitwechsels ungültig." }
+        require(allDay || repeat != Repeat.NONE || to.atZone(ZoneId.of(zone)).toInstant() > from.atZone(ZoneId.of(zone)).toInstant()) { "Der Zeitraum ist wegen des Sommerzeitwechsels ungültig." }
         require(interval in 1..99) { "Wiederholungsintervall: 1 bis 99." }
         require(reminderMinutes in -1..40320 && additionalReminders.size <= 4 && additionalReminders.all { it in 0..40320 && it != reminderMinutes } && additionalReminders.distinct().size == additionalReminders.size) { "Ungültige Erinnerung." }
         require(categoryId == null || categoryId > 0) { "Diese Kategorie wurde entfernt." }
@@ -91,7 +91,7 @@ object EventEngine {
                     if (date == null) { if (index > distance(original, upper, event.repeat) / event.interval + 2) break; index++; continue }
                     if (date > upper || (event.until != null && date.toLocalDate() > LocalDate.parse(event.until))) break
                     val start = date.atZone(zone)
-                    val end = start.toLocalDateTime().plus(duration).atZone(zone)
+                    val end = (if (event.allDay) date.plus(duration) else start.toLocalDateTime().plus(duration)).atZone(zone)
                     if (date.toString() !in changes && end.toInstant() > rangeStart && start.toInstant() < rangeEnd && end.toInstant() > start.toInstant())
                         yield(Occurrence(event, start, end, if (event.repeat == Repeat.NONE) null else date.toString()))
                     if (event.repeat == Repeat.NONE) break
@@ -104,7 +104,7 @@ object EventEngine {
                     val zone = if (replacement.allDay) viewZone else ZoneId.of(replacement.zone)
                     val begin = LocalDateTime.parse(replacement.start).atZone(zone)
                     val length = Duration.between(LocalDateTime.parse(replacement.start), LocalDateTime.parse(replacement.end))
-                    val end = begin.toLocalDateTime().plus(length).atZone(zone)
+                    val end = (if (replacement.allDay) LocalDateTime.parse(replacement.start).plus(length) else begin.toLocalDateTime().plus(length)).atZone(zone)
                     if (end.toInstant() > rangeStart && begin.toInstant() < rangeEnd && end.toInstant() > begin.toInstant())
                         Occurrence(replacement.copy(id = event.id), begin, end, change.originalStart, changed = true) else null
                 }
@@ -124,8 +124,13 @@ object EventEngine {
         val offsets = (event.reminderOffsets + exceptions.filter { it.eventId == event.id }.flatMap { it.replacement?.reminderOffsets.orEmpty() }).distinct()
         if (offsets.isEmpty()) return emptyList()
         val today = now.atZone(viewZone).toLocalDate()
-        val candidates = occurrences(listOf(event), today.minusDays(2), today.plusYears(5).coerceAtMost(LocalDate.of(2101, 1, 1)), viewZone, exceptions, maxOccurrences = 20000)
-        return offsets.mapNotNull { minutes -> candidates.asSequence().filter { minutes in it.event.reminderOffsets }.map { ScheduledReminder(it, minutes, it.event.reminderAt(it, minutes)) }.filter { it.trigger > now }.minByOrNull { it.trigger } }
+        val end = today.plusYears(5).coerceAtMost(LocalDate.of(2101, 1, 1))
+        val nearEnd = today.plusDays(60).coerceAtMost(end)
+        val near = occurrences(listOf(event), today.minusDays(2), nearEnd, viewZone, exceptions, maxOccurrences = 20000)
+        val far by lazy { if (nearEnd == end) near else occurrences(listOf(event), today.minusDays(2), end, viewZone, exceptions, maxOccurrences = 20000) }
+        val bound = nearEnd.atStartOfDay(viewZone).toInstant().minus(Duration.ofDays(29))
+        fun pick(candidates: List<Occurrence>, minutes: Int) = candidates.asSequence().filter { minutes in it.event.reminderOffsets }.map { ScheduledReminder(it, minutes, it.event.reminderAt(it, minutes)) }.filter { it.trigger > now }.minByOrNull { it.trigger }
+        return offsets.mapNotNull { minutes -> pick(near, minutes)?.takeIf { it.trigger < bound || nearEnd == end } ?: pick(far, minutes) }
     }
 
     fun isOccurrence(event: Event, date: LocalDateTime): Boolean {

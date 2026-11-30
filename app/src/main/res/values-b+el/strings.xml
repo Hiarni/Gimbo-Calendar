@@ -29,4 +29,76 @@
     <string name="text_tag_98296">Ημέρα</string>
     <string name="text_woche_7b220">Εβδομάδα</string>
     <string name="text_zuruck_40806">Πίσω</string>
+    <string name="import_skipped_entries">Μη αναγνώσιμες εγγραφές που παραλείφθηκαν: %1$s</string>
+    <string name="state_try_again">Δοκιμάστε ξανά.</string>
+    <string name="state_import_summary">Προστέθηκαν · Συμβάντα: %1$s · Εργασίες: %2$s · Σημειώσεις: %3$s · Πρότυπα: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s συμβάν</item>
+        <item quantity="other">%1$s συμβάντα</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s εργασία</item>
+        <item quantity="other">%1$s εργασίες</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s σημείωση</item>
+        <item quantity="other">%1$s σημειώσεις</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s πρότυπο</item>
+        <item quantity="other">%1$s πρότυπα</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s αργία</item>
+        <item quantity="other">%1$s αργίες</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s καταχώριση</item>
+        <item quantity="other">%1$s καταχωρίσεις</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s μεμονωμένη αλλαγή</item>
+        <item quantity="other">%1$s μεμονωμένες αλλαγές</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s υπενθύμιση συμβάντος</item>
+        <item quantity="other">%1$s υπενθυμίσεις συμβάντων</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s ημέρα</item>
+        <item quantity="other">%1$s ημέρες</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s συμβάν σήμερα</item>
+        <item quantity="other">%1$s συμβάντα σήμερα</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s ανοιχτή εργασία</item>
+        <item quantity="other">%1$s ανοιχτές εργασίες</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s εκπρόθεσμη εργασία</item>
+        <item quantity="other">%1$s εκπρόθεσμες εργασίες</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Έως %1$s καταχώριση</item>
+        <item quantity="other">Έως %1$s καταχωρίσεις</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Υπενθύμιση %1$s λεπτό πριν</item>
+        <item quantity="other">Υπενθύμιση %1$s λεπτά πριν</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Υπενθύμιση %1$s ώρα πριν</item>
+        <item quantity="other">Υπενθύμιση %1$s ώρες πριν</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Υπενθύμιση %1$s ημέρα πριν</item>
+        <item quantity="other">Υπενθύμιση %1$s ημέρες πριν</item>
+    </plurals>
+    <string name="count_add_question">Να προστεθούν %1$s;</string>
+    <string name="count_added">Προστέθηκαν: %1$s</string>
+    <string name="ui_filter">Φίλτρο</string>
+    <string name="ui_colour_swatch">Χρώμα %1$s</string>
+    <string name="holiday_year_unavailable">Ο πάροχος δεν έχει αργίες για αυτό το έτος.</string>
 </resources>

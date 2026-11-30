@@ -13,6 +13,7 @@ object IcsFiles {
         fun one(name: String): Property? = props.filter { it.name == name }.also { require(it.size <= 1) { "Ungültige ICS-Datei." } }.firstOrNull()
         fun text(name: String, fallback: String = "") = one(name)?.value?.let(::unescape) ?: fallback
     }
+    private data class TimeZoneBlock(val props: MutableList<Property> = mutableListOf(), val rules: MutableList<Pair<Boolean, MutableList<Property>>> = mutableListOf())
     fun decode(bytes: ByteArray): String {
         val out = java.io.ByteArrayOutputStream(bytes.size); var i = 0
         fun at(index: Int, char: Char) = index < bytes.size && bytes[index] == char.code.toByte()
@@ -44,6 +45,7 @@ object IcsFiles {
         var alarm: MutableList<Property>? = null
         var version = false
         var skipped = 0
+        val zones = mutableListOf<TimeZoneBlock>()
         lines.forEach { line ->
             if (skipped > 0) { when (line.substringBefore(':').uppercase()) { "BEGIN" -> skipped++; "END" -> skipped-- }; return@forEach }
             val p = property(line)
@@ -55,6 +57,8 @@ object IcsFiles {
                     stack += type
                     if (type == "VEVENT") entry = Component()
                     if (type == "VALARM") alarm = mutableListOf()
+                    if (type == "VTIMEZONE") zones += TimeZoneBlock()
+                    if (type == "STANDARD" || type == "DAYLIGHT") zones.last().rules += (type == "DAYLIGHT") to mutableListOf()
                 }
                 "END" -> {
                     require(stack.lastOrNull() == p.value.uppercase()) { "Ungültige ICS-Datei." }
@@ -66,10 +70,15 @@ object IcsFiles {
                     "VCALENDAR" -> if (p.name == "VERSION") { require(!version && p.value == "2.0") { "Ungültige ICS-Datei." }; version = true }
                     "VEVENT" -> entry!!.props += p
                     "VALARM" -> alarm!! += p
+                    "VTIMEZONE" -> zones.last().props += p
+                    "STANDARD", "DAYLIGHT" -> zones.last().rules.last().second += p
                 }
             }
         }
         require(stack.isEmpty() && skipped == 0 && version) { "Ungültige ICS-Datei." }
+        val resolved = mutableMapOf<String, String?>()
+        fun resolve(name: String) = resolved.getOrPut(name) { if (runCatching { zoneOf(name) }.isSuccess) null else zones.lastOrNull { z -> z.props.any { it.name == "TZID" && it.value == name } }?.let { customZone(it, name, floatingZone).id } }
+        entries.forEach { c -> c.props.replaceAll { p -> p.params["TZID"]?.let(::resolve)?.let { p.copy(params = p.params + ("TZID" to it)) } ?: p } }
         val calendars = linkedMapOf<String, UserCalendar>()
         fun calendar(c: Component): Long {
             val key = c.one("X-LUMA-CALENDAR-ID")?.value ?: "import"
@@ -92,12 +101,13 @@ object IcsFiles {
         val events = mutableListOf<Event>()
         val changes = mutableListOf<EventException>()
         var failure: RuntimeException? = null
-        fun attempt(block: () -> Unit) {
-            val calendarKeys = calendars.keys.toSet(); val categoryKeys = categories.keys.toSet()
-            try { block() } catch (error: RuntimeException) { calendars.keys.retainAll(calendarKeys); categories.keys.retainAll(categoryKeys); failure = failure ?: error }
+        var unreadable = 0
+        fun attempt(count: Int, block: () -> Unit) {
+            val calendarKeys = calendars.keys.toSet(); val categoryKeys = categories.keys.toSet(); val before = unreadable
+            try { block() } catch (error: RuntimeException) { calendars.keys.retainAll(calendarKeys); categories.keys.retainAll(categoryKeys); failure = failure ?: error; unreadable = before + count }
         }
         val grouped = entries.withIndex().groupBy({ (index, c) -> c.props.firstOrNull { it.name == "UID" }?.value?.takeIf(String::isNotBlank) ?: "\u0000$index" }, { it.value })
-        grouped.values.forEach { group -> attempt {
+        grouped.values.forEach { group -> attempt(group.size) {
             val roots = group.filter { it.one("RECURRENCE-ID") == null }
             require(roots.size == 1) { "ICS enthält doppelte oder fehlende Serienursprünge." }
             val root = roots.single()
@@ -110,7 +120,7 @@ object IcsFiles {
                 }
             }
             val seen = mutableSetOf<String>()
-            group.filter { it !== root }.forEach { c -> attempt {
+            group.filter { it !== root }.forEach { c -> attempt(1) {
                 val rec = c.one("RECURRENCE-ID")!!
                 require("RANGE" !in rec.params) { "Diese ICS-Funktion wird noch nicht unterstützt." }
                 val original = originalDate(rec, event)
@@ -125,7 +135,25 @@ object IcsFiles {
         if (events.isEmpty()) failure?.let { throw it }
         require(events.size <= 10000) { "Maximal 10.000 Termine pro Import." }
         require(changes.size <= 10000 && changes.map { it.eventId to it.originalStart }.distinct().size == changes.size) { "Maximal 10.000 Serienausnahmen." }
-        return CalendarBackup(calendars.values.toList(), events, changes, categories = categories.values.toList())
+        return CalendarBackup(calendars.values.toList(), events, changes, categories = categories.values.toList(), skipped = unreadable)
+    }
+    private fun customZone(block: TimeZoneBlock, name: String, floatingZone: ZoneId): ZoneId {
+        block.props.firstOrNull { it.name == "X-LIC-LOCATION" }?.let { runCatching { ZoneId.of(it.value.trim()) }.getOrNull() }?.let { return it }
+        data class Rule(val daylight: Boolean, val start: String, val offset: ZoneOffset, val month: Int, val repeating: Boolean)
+        val rules = block.rules.mapNotNull { (daylight, props) -> runCatching {
+            val start = props.first { it.name == "DTSTART" }.value.trim(); val rule = props.firstOrNull { it.name == "RRULE" }?.value?.uppercase()
+            Rule(daylight, start, ZoneOffset.of(props.first { it.name == "TZOFFSETTO" }.value.trim()), rule?.let { Regex("BYMONTH=([0-9]{1,2})").find(it)?.groupValues?.get(1)?.toInt() } ?: start.substring(4, 6).toInt(), rule != null)
+        }.getOrNull() }
+        val standard = rules.filter { !it.daylight }.maxWithOrNull(compareBy<Rule> { it.repeating }.thenBy { it.start }) ?: return floatingZone
+        val daylight = rules.filter { it.daylight && it.repeating }.maxByOrNull { it.start }?.takeIf { standard.repeating }
+        val from = LocalDate.of(LocalDate.now(floatingZone).year, 1, 1).atStartOfDay(ZoneOffset.UTC).toInstant(); val to = from.plus(Duration.ofDays(365))
+        fun transitions(zone: ZoneId) = generateSequence(zone.rules.nextTransition(from)) { zone.rules.nextTransition(it.instant) }.takeWhile { it.instant < to }.map { it.dateTimeBefore.monthValue to it.offsetAfter }.toSet()
+        val wanted = daylight?.let { setOf(it.month to it.offset, standard.month to standard.offset) } ?: emptySet()
+        val candidates = (listOf(ZoneId.systemDefault(), floatingZone) + ZoneId.getAvailableZoneIds().filter { '/' in it && !it.startsWith("Etc/") && !it.startsWith("SystemV/") }.sorted().map(ZoneId::of)).distinct()
+        val matches = candidates.filter { zone -> transitions(zone) == wanted && (daylight != null || zone.rules.getOffset(from) == standard.offset) }
+        fun city(zone: ZoneId) = zone.id.substringAfterLast('/').replace('_', ' ').let { name.indexOf(it, ignoreCase = true) }
+        return matches.filter { city(it) >= 0 }.minByOrNull(::city) ?: matches.firstOrNull()
+            ?: candidates.firstOrNull { zone -> transitions(zone).map { it.second }.toSet() == wanted.map { it.second }.toSet() && wanted.isNotEmpty() } ?: standard.offset
     }
     private fun readEvent(c: Component, id: Long, calendarId: Long, defaultZone: ZoneId, untitled: String, parent: Event? = null): Event {
         require(c.props.none { it.name in setOf("RDATE", "EXRULE") }) { "Diese ICS-Funktion wird noch nicht unterstützt." }

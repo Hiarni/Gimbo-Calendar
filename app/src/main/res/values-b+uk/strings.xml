@@ -29,4 +29,108 @@
     <string name="text_tag_98296">День</string>
     <string name="text_woche_7b220">Тиждень</string>
     <string name="text_zuruck_40806">Назад</string>
+    <string name="import_skipped_entries">Нечитабельні записи пропущено: %1$s</string>
+    <string name="state_try_again">Спробуйте ще раз.</string>
+    <string name="state_import_summary">Додано · Події: %1$s · Завдання: %2$s · Нотатки: %3$s · Шаблони: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s подія</item>
+        <item quantity="few">%1$s події</item>
+        <item quantity="many">%1$s подій</item>
+        <item quantity="other">%1$s події</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s завдання</item>
+        <item quantity="few">%1$s завдання</item>
+        <item quantity="many">%1$s завдань</item>
+        <item quantity="other">%1$s завдання</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s нотатка</item>
+        <item quantity="few">%1$s нотатки</item>
+        <item quantity="many">%1$s нотаток</item>
+        <item quantity="other">%1$s нотатки</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s шаблон</item>
+        <item quantity="few">%1$s шаблони</item>
+        <item quantity="many">%1$s шаблонів</item>
+        <item quantity="other">%1$s шаблону</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s свято</item>
+        <item quantity="few">%1$s свята</item>
+        <item quantity="many">%1$s свят</item>
+        <item quantity="other">%1$s свята</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s запис</item>
+        <item quantity="few">%1$s записи</item>
+        <item quantity="many">%1$s записів</item>
+        <item quantity="other">%1$s запису</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s окрема зміна</item>
+        <item quantity="few">%1$s окремі зміни</item>
+        <item quantity="many">%1$s окремих змін</item>
+        <item quantity="other">%1$s окремої зміни</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s нагадування про подію</item>
+        <item quantity="few">%1$s нагадування про події</item>
+        <item quantity="many">%1$s нагадувань про події</item>
+        <item quantity="other">%1$s нагадування про події</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s день</item>
+        <item quantity="few">%1$s дні</item>
+        <item quantity="many">%1$s днів</item>
+        <item quantity="other">%1$s дня</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s подія сьогодні</item>
+        <item quantity="few">%1$s події сьогодні</item>
+        <item quantity="many">%1$s подій сьогодні</item>
+        <item quantity="other">%1$s події сьогодні</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s відкрите завдання</item>
+        <item quantity="few">%1$s відкриті завдання</item>
+        <item quantity="many">%1$s відкритих завдань</item>
+        <item quantity="other">%1$s відкритого завдання</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s прострочене завдання</item>
+        <item quantity="few">%1$s прострочені завдання</item>
+        <item quantity="many">%1$s прострочених завдань</item>
+        <item quantity="other">%1$s простроченого завдання</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Не більше %1$s запису</item>
+        <item quantity="few">Не більше %1$s записів</item>
+        <item quantity="many">Не більше %1$s записів</item>
+        <item quantity="other">Не більше %1$s запису</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Нагадування за %1$s хвилину</item>
+        <item quantity="few">Нагадування за %1$s хвилини</item>
+        <item quantity="many">Нагадування за %1$s хвилин</item>
+        <item quantity="other">Нагадування за %1$s хвилини</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Нагадування за %1$s годину</item>
+        <item quantity="few">Нагадування за %1$s години</item>
+        <item quantity="many">Нагадування за %1$s годин</item>
+        <item quantity="other">Нагадування за %1$s години</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Нагадування за %1$s день</item>
+        <item quantity="few">Нагадування за %1$s дні</item>
+        <item quantity="many">Нагадування за %1$s днів</item>
+        <item quantity="other">Нагадування за %1$s дня</item>
+    </plurals>
+    <string name="count_add_question">Додати %1$s?</string>
+    <string name="count_added">Додано: %1$s</string>
+    <string name="ui_filter">Фільтр</string>
+    <string name="ui_colour_swatch">Колір %1$s</string>
+    <string name="holiday_year_unavailable">Постачальник не має свят на цей рік.</string>
 </resources>

@@ -29,4 +29,76 @@
     <string name="text_tag_98296">Gün</string>
     <string name="text_woche_7b220">Hafta</string>
     <string name="text_zuruck_40806">Geri</string>
+    <string name="import_skipped_entries">Okunamayan ve atlanan girişler: %1$s</string>
+    <string name="state_try_again">Lütfen tekrar deneyin.</string>
+    <string name="state_import_summary">Eklendi · Etkinlikler: %1$s · Görevler: %2$s · Notlar: %3$s · Şablonlar: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s etkinlik</item>
+        <item quantity="other">%1$s etkinlik</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s görev</item>
+        <item quantity="other">%1$s görev</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s not</item>
+        <item quantity="other">%1$s not</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s şablon</item>
+        <item quantity="other">%1$s şablon</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s tatil günü</item>
+        <item quantity="other">%1$s tatil günü</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s kayıt</item>
+        <item quantity="other">%1$s kayıt</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s tekil değişiklik</item>
+        <item quantity="other">%1$s tekil değişiklik</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s etkinlik hatırlatıcısı</item>
+        <item quantity="other">%1$s etkinlik hatırlatıcısı</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s gün</item>
+        <item quantity="other">%1$s gün</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">Bugün %1$s etkinlik</item>
+        <item quantity="other">Bugün %1$s etkinlik</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s açık görev</item>
+        <item quantity="other">%1$s açık görev</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s gecikmiş görev</item>
+        <item quantity="other">%1$s gecikmiş görev</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">En fazla %1$s kayıt</item>
+        <item quantity="other">En fazla %1$s kayıt</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">%1$s dakika önce hatırlat</item>
+        <item quantity="other">%1$s dakika önce hatırlat</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">%1$s saat önce hatırlat</item>
+        <item quantity="other">%1$s saat önce hatırlat</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">%1$s gün önce hatırlat</item>
+        <item quantity="other">%1$s gün önce hatırlat</item>
+    </plurals>
+    <string name="count_add_question">%1$s eklensin mi?</string>
+    <string name="count_added">Eklendi: %1$s</string>
+    <string name="ui_filter">Filtre</string>
+    <string name="ui_colour_swatch">Renk %1$s</string>
+    <string name="holiday_year_unavailable">Sağlayıcının bu yıl için tatil verisi yok.</string>
 </resources>

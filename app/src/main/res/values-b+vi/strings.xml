@@ -29,4 +29,60 @@
     <string name="text_tag_98296">Ngày</string>
     <string name="text_woche_7b220">Tuần</string>
     <string name="text_zuruck_40806">Quay lại</string>
+    <string name="import_skipped_entries">Mục không đọc được đã bị bỏ qua: %1$s</string>
+    <string name="state_try_again">Vui lòng thử lại.</string>
+    <string name="state_import_summary">Đã thêm · Sự kiện: %1$s · Công việc: %2$s · Ghi chú: %3$s · Mẫu: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="other">%1$s sự kiện</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="other">%1$s công việc</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="other">%1$s ghi chú</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="other">%1$s mẫu</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="other">%1$s ngày lễ</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="other">%1$s mục</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="other">%1$s thay đổi riêng lẻ</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="other">%1$s lời nhắc sự kiện</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="other">%1$s ngày</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="other">%1$s sự kiện hôm nay</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="other">%1$s công việc đang mở</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="other">%1$s công việc quá hạn</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="other">Tối đa %1$s mục</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="other">Nhắc trước %1$s phút</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="other">Nhắc trước %1$s giờ</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="other">Nhắc trước %1$s ngày</item>
+    </plurals>
+    <string name="count_add_question">Thêm %1$s?</string>
+    <string name="count_added">Đã thêm: %1$s</string>
+    <string name="ui_filter">Bộ lọc</string>
+    <string name="ui_colour_swatch">Màu %1$s</string>
+    <string name="holiday_year_unavailable">Nhà cung cấp không có ngày lễ cho năm này.</string>
 </resources>

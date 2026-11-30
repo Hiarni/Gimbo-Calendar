@@ -29,23 +29,24 @@ object EventCodec {
         .put("location", e.location).put("notes", e.notes).put("repeat", e.repeat.name).put("interval", e.interval)
         .put("until", e.until ?: JSONObject.NULL).put("reminderMinutes", e.reminderMinutes)
         .put("categoryId", e.categoryId ?: JSONObject.NULL).put("additionalReminders", org.json.JSONArray(e.additionalReminders)).put("allDayReminderTime", e.allDayReminderTime)
-    fun read(e: JSONObject, legacy: Boolean = false, idOverride: Long? = null): Event {
+    fun read(e: JSONObject, legacy: Boolean = false, idOverride: Long? = null, validate: Boolean = true): Event {
         val category = Category.valueOf(e.getString("category"))
-        return Event(id = idOverride ?: e.optLong("id", 0), title = e.getString("title"), start = e.getString("start"), end = e.getString("end"),
+        val event = Event(id = idOverride ?: e.optLong("id", 0), title = e.getString("title"), start = e.getString("start"), end = e.getString("end"),
             zone = e.getString("zone"), allDay = e.getBoolean("allDay"), category = category, location = e.getString("location"),
             notes = e.getString("notes"), repeat = Repeat.valueOf(e.getString("repeat")), interval = e.getInt("interval"),
             until = if (e.isNull("until")) null else e.getString("until"), reminderMinutes = e.getInt("reminderMinutes"),
             calendarId = if (legacy) category.defaultCalendarId else e.getLong("calendarId"),
             categoryId = if (e.isNull("categoryId")) null else e.getLong("categoryId"),
             additionalReminders = e.optJSONArray("additionalReminders")?.let { a -> require(a.length() <= 4); (0 until a.length()).map(a::getInt) }.orEmpty(),
-            allDayReminderTime = e.optString("allDayReminderTime", "00:00")).checked()
+            allDayReminderTime = e.optString("allDayReminderTime", "00:00"))
+        return if (validate) event.checked() else event
     }
 }
 class EventPayloadConverter {
     @TypeConverter fun encodeReminders(value: List<Int>): String = org.json.JSONArray(value).toString()
     @TypeConverter fun decodeReminders(value: String): List<Int> = org.json.JSONArray(value).let { a -> require(a.length() <= 4); (0 until a.length()).map(a::getInt) }
     @TypeConverter fun encode(event: Event?): String? = event?.let { EventCodec.json(it).toString() }
-    @TypeConverter fun decode(text: String?): Event? = text?.let { EventCodec.read(JSONObject(it)) }
+    @TypeConverter fun decode(text: String?): Event? = text?.let { EventCodec.read(JSONObject(it), validate = false) }
 }
 
 fun Event.futureDraft(originalStart: String): Event {

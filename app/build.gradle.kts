@@ -27,8 +27,8 @@ android {
         applicationId = "de.luma.calendar"
         minSdk = 29
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.9.1-alpha"
+        versionCode = 11
+        versionName = "0.9.2-alpha"
         buildConfigField("String", "PRIVACY_POLICY_URL", buildString(providers.gradleProperty("gimbo.calendar.privacyPolicyUrl").orElse("").get()))
         buildConfigField("String", "PUBLISHER_CONTACT", buildString(providers.gradleProperty("gimbo.calendar.publisherContact").orElse("").get()))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -7,11 +7,31 @@ import androidx.compose.ui.platform.LocalConfiguration
 import de.luma.calendar.R
 
 object LocalizedText {
+    val plurals: Map<String, Int> = mapOf(
+        "%1\$s Termine" to R.plurals.count_events,
+        "%1\$s Aufgaben" to R.plurals.count_tasks,
+        "%1\$s Notizen" to R.plurals.count_notes,
+        "%1\$s Vorlagen" to R.plurals.count_templates,
+        "%1\$s Feiertage" to R.plurals.count_holidays,
+        "%1\$s Einträge" to R.plurals.count_entries,
+        "%1\$s Einzeländerungen" to R.plurals.count_exceptions,
+        "%1\$s Terminerinnerungen" to R.plurals.count_event_reminders,
+        "%1\$s Tage" to R.plurals.count_days,
+        "%1\$s Termine heute" to R.plurals.count_events_today,
+        "%1\$s offene Aufgaben" to R.plurals.count_open_tasks,
+        "%1\$s Aufgaben überfällig" to R.plurals.count_overdue_tasks,
+        "Höchstens %1\$s Einträge" to R.plurals.count_max_entries,
+        "Erinnerung %1\$s Minuten vorher" to R.plurals.count_reminder_minutes,
+        "Erinnerung %1\$s Stunden vorher" to R.plurals.count_reminder_hours,
+        "Erinnerung %1\$s Tage vorher" to R.plurals.count_reminder_days,
+    )
     val resources: Map<String, Int> = mapOf(
+        "%1\$s hinzufügen?" to R.string.count_add_question,
+        "%1\$s hinzugefügt" to R.string.count_added,
+        "Für dieses Jahr liefert der Anbieter keine Feiertage." to R.string.holiday_year_unavailable,
         "Die Gimbo-Sicherung enthält lokale Kalender, Kategorien, Termine mit Serien und Einzeländerungen, Notizen und Checklisten, Aufgaben mit Erinnerungen, Vorlagen und Abfahrtserinnerungen. Für Anhangdateien die ZIP-Sicherung unter Verbindungen & Erweiterungen verwenden." to R.string.gimbo_9eac8dc92ec9,
         "Termine, Aufgaben, Notizen und Kalender werden hinzugefügt. Gleiche Kalender werden wiederverwendet; Namenskonflikte erhalten einen Importzusatz. Erneuter Import erzeugt doppelte Einträge." to R.string.gimbo_761f7c9a82d9,
         "%1\$s Termine und %2\$s Notizen hinzugefügt" to R.string.gimbo_c8768f0c07ee,
-        "%1\$s Termine, %2\$s Aufgaben, %3\$s Notizen und %4\$s Vorlagen hinzufügen?" to R.string.gimbo_f9beb02a7029,
         "ENTWICKLUNGSFASSUNG · %1\$s" to R.string.gimbo_6f5cce771d54,
         "Deutsch und Englisch sind vollständig übersetzt. Weitere Sprachen haben übersetzte Hauptnavigation und Bedienelemente; übrige Texte erscheinen auf Englisch." to R.string.gimbo_722127f8d598,
         "Sprachen suchen" to R.string.gimbo_72c15652519a,
@@ -54,7 +74,6 @@ object LocalizedText {
         "Notizen und Checklisten" to R.string.gimbo_abd3cdfd1e40,
         "Notizblock" to R.string.gimbo_6e5d3eca855c,
         "Notizen" to R.string.gimbo_7e458d013900,
-        "%1\$s Termine · %2\$s Feiertage" to R.string.gimbo_c3afaeba7341,
         "Terminanzahl anzeigen" to R.string.gimbo_1ceebfc06cea,
         "Wochenenden hervorheben" to R.string.gimbo_8dbb6fb84f0f,
         "Feiertage hervorheben" to R.string.gimbo_819412917684,
@@ -95,7 +114,6 @@ object LocalizedText {
         "%1\$s offen · %2\$s überfällig" to R.string.gimbo_bb39aa742c8d,
         "Als Nächstes" to R.string.gimbo_e70edf60c1c0,
         "%1\$s Aufgaben überfällig" to R.string.gimbo_c3339a3dc435,
-        "%1\$s Termine heute · %2\$s offene Aufgaben" to R.string.gimbo_41e56103591c,
         "Deine Woche im Blick" to R.string.gimbo_2bbe20543cff,
         "„%1\$s“ wird von Terminen und Vorlagen entfernt. Die Termine bleiben erhalten." to R.string.gimbo_a133d6e7439f,
         "Kategorie entfernen?" to R.string.gimbo_54ecaf98f429,
@@ -385,7 +403,6 @@ object LocalizedText {
         "%1\$s (Kopie)" to R.string.text_1_s_kopie_ab32b,
         "Monat %1\$s, heute %2\$s. Antippen öffnet die Kalenderübersicht." to R.string.text_monat_1_s_heute_2_s_antippen_offnet_die_kalenderubersicht_0da34,
         "Land: %1\$s" to R.string.text_land_1_s_29ebe,
-        "%1\$s Feiertage · %2\$s" to R.string.text_1_s_feiertage_2_s_b5f81,
         "Geladene Jahre: %1\$s" to R.string.text_geladene_jahre_1_s_07b58,
         "Importierte Einträge: %1\$s" to R.string.text_importierte_eintrage_1_s_a0ff9,
         "Einstellungen" to R.string.settings_label,
@@ -731,10 +748,19 @@ object LocalizedText {
         "Dieser Termin stammt aus einem verbundenen Gerätekalender. Erinnerungen und Kontosynchronisierung übernimmt der Android-Anbieter." to R.string.next_12a75d0490,
         "Vorhandene Android-Kalender anzeigen. Schreibbare Einzeltermine mit zusätzlicher Freigabe bearbeiten; Serien und Einladungen in der ursprünglichen App verwalten." to R.string.next_95ee868bcf,
         "Ohne Titel" to R.string.interchange_untitled,
+        "Filter" to R.string.ui_filter,
+        "Farbe %1\$s" to R.string.ui_colour_swatch,
+        "Nicht lesbar und übersprungen: %1\$s" to R.string.import_skipped_entries,
+        "Bitte erneut versuchen." to R.string.state_try_again,
+        "Hinzugefügt · Termine: %1\$s · Aufgaben: %2\$s · Notizen: %3\$s · Vorlagen: %4\$s" to R.string.state_import_summary,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =
     LocalizedText.resources[source]?.let { getString(it, *arguments) } ?: source
+fun Context.plural(source: String, count: Int): String =
+    LocalizedText.plurals[source]?.let { resources.getQuantityString(it, count, count) } ?: text(source, count)
+fun Context.counts(vararg values: Pair<String, Int>): String =
+    values.filter { it.second > 0 }.ifEmpty { values.take(1) }.joinToString(", ") { plural(it.first, it.second) }
 fun Context.userError(message: String?): String =
     message?.takeIf { LocalizedText.resources.containsKey(it) }?.let { text(it) }
         ?: text("Bitte Eingaben prüfen.")
@@ -742,6 +768,8 @@ class Texts(val context: Context) {
     val locale get() = context.resources.configuration.locales[0]
     operator fun invoke(source: String, vararg arguments: Any) = context.text(source, *arguments)
     fun error(message: String?) = context.userError(message)
+    fun plural(source: String, count: Int) = context.plural(source, count)
+    fun counts(vararg values: Pair<String, Int>) = context.counts(*values)
 }
 @Composable fun texts(): Texts {
     LocalConfiguration.current

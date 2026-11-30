@@ -43,6 +43,7 @@ abstract class StoreScreenshots(private val english: Boolean) {
     private fun s(german: String, english: String) = if (this.english) english else german
     private val today = LocalDate.now()
     private val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    private val month = today.withDayOfMonth(1)
 
     private fun await(block: () -> Boolean) { compose.waitUntil(15000) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle(); block() } }
     private fun settle() { repeat(4) { compose.mainClock.advanceTimeBy(1000); Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle() } }
@@ -84,6 +85,11 @@ abstract class StoreScreenshots(private val english: Boolean) {
                 allDay(s("Ausflug ins Grüne", "Day trip"), monday.plusDays(13), Category.FAMILY),
                 allDay(s("Geburtstag Alex", "Alex's birthday"), monday.plusDays(9), Category.BIRTHDAY, Repeat.YEARLY),
                 allDay(s("Wohnung putzen", "Clean the flat"), monday.plusDays(-2), Category.FAMILY),
+                event(s("Friseur", "Haircut"), month.plusDays(2), "16:00", "16:45", Category.PERSONAL),
+                event(s("Workshop", "Workshop"), month.plusDays(5), "09:00", "12:00", Category.WORK, location = s("Seminarraum", "Seminar room"), categoryId = project),
+                allDay(s("Kinobesuch", "Cinema night"), month.plusDays(9), Category.FAMILY),
+                event(s("Schwimmen", "Swimming"), month.plusDays(13), "07:00", "08:00", Category.PERSONAL, categoryId = sport),
+                event(s("Abendessen mit Freunden", "Dinner with friends"), month.plusDays(18), "19:00", "21:30", Category.FAMILY, location = s("Trattoria", "Trattoria")),
             ).forEach { db.events().insert(it) }
             listOf(
                 CalendarTask(title = s("Rechnungen prüfen", "Check bills"), due = today.toString()),
@@ -100,7 +106,7 @@ abstract class StoreScreenshots(private val english: Boolean) {
                 CalendarNote(title = s("Projekt-Ideen", "Project ideas"), kind = NoteKind.CHECKLIST, items = listOf(NoteItem(text = s("Entwurf skizzieren", "Sketch a draft"), checked = true), NoteItem(text = s("Feedback einholen", "Collect feedback")), NoteItem(text = s("Zeitplan festlegen", "Set a schedule"))), labels = listOf(s("Arbeit", "Work")), color = 0xFFF0BD91, createdAt = now - 1000, updatedAt = now - 1000),
             ).forEach { db.notes().insert(it) }
         }
-        await { model.state.value.events.size >= 15 && model.state.value.notes.size >= 4 && model.state.value.tasks.size >= 5 }
+        await { model.state.value.events.size >= 20 && model.state.value.notes.size >= 4 && model.state.value.tasks.size >= 5 }
     }
 
     @After fun finish() { (compose.activity.application as CalendarApplication).scope.cancel() }

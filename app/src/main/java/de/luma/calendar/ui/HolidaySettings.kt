@@ -53,7 +53,7 @@ fun HolidaySettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onI
         }
         Text(t("Feiertage werden erst beim Abrufen geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(if (years.isEmpty()) t("Noch keine Feiertage geladen.") else t("Geladene Jahre: %1\$s", years.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
-        if (years.isNotEmpty()) OutlinedButton({ preview = true }, enabled = year != null) { Text(t("%1\$s Feiertage · %2\$s", holidays.size, year ?: "")) }
+        if (years.isNotEmpty()) OutlinedButton({ preview = true }, enabled = year != null) { Text(t.plural("%1\$s Feiertage", holidays.size) + " · " + (year ?: "")) }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         Text(t("Ganztägige ICS-Serien werden für fünf Jahre ab diesem Jahr übernommen. Einzeltermine behalten ihr Datum. Nicht unterstützte Regeln werden abgelehnt. Anbieterfeiertage verwenden deutsche Namen, soweit zugeordnet; sonst den englischen Namen."), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onImport, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(t("Feiertagsdatei importieren (.ics)")) }

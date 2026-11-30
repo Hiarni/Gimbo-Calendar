@@ -10,9 +10,10 @@ import java.io.File
 import java.time.LocalDate
 import java.util.Locale
 
-data class HolidayChoice(val code: String, val de: String, val en: String) { fun label(locale: Locale) = if (locale.language == "de") de else en }
-data class SchoolPeriod(val id: String, val start: LocalDate, val end: LocalDate, val de: String, val en: String, val country: String, val region: String, val group: String) {
-    fun event(locale: Locale) = Holiday("school/$country/$region/$group/$id", start, end, en, de).event(locale).copy(notes = if (locale.language == "de") "Quelle: OpenHolidays · ODbL 1.0" else "Source: OpenHolidays · ODbL 1.0")
+fun openHolidaysLanguage(locale: Locale) = when (locale.language) { "iw" -> "HE"; "in" -> "ID"; "nb", "nn", "no" -> "NO"; else -> locale.language.uppercase(Locale.ROOT) }
+data class HolidayChoice(val code: String, val de: String, val en: String, val names: Map<String, String> = emptyMap()) { fun label(locale: Locale) = names[openHolidaysLanguage(locale)] ?: if (locale.language == "de") de else en }
+data class SchoolPeriod(val id: String, val start: LocalDate, val end: LocalDate, val de: String, val en: String, val country: String, val region: String, val group: String, val names: Map<String, String> = emptyMap()) {
+    fun event(locale: Locale) = Holiday("school/$country/$region/$group/$id", start, end, en, de).event(locale).let { it.copy(title = names[openHolidaysLanguage(locale)] ?: it.title) }.copy(notes = if (locale.language == "de") "Quelle: OpenHolidays · ODbL 1.0" else "Source: OpenHolidays · ODbL 1.0")
 }
 data class SchoolSnapshot(val periods: List<SchoolPeriod> = emptyList(), val countries: List<HolidayChoice> = emptyList(), val regions: List<HolidayChoice> = emptyList(), val groups: List<HolidayChoice> = emptyList(), val loadedYears: List<Int> = emptyList()) {
     fun events(settings: AppSettings, locale: Locale) = if (!settings.schoolHolidays) emptyList() else periods.filter { it.country == settings.schoolCountry && it.region == settings.schoolRegion && it.group == settings.schoolGroup }.distinctBy { it.id }.map { it.event(locale) }
@@ -59,18 +60,19 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         const val BASE = "https://openholidaysapi.org"
         private val lock = Any()
         fun validate(country: String, region: String, group: String) { require(country.matches(Regex("[A-Z]{2}")) && listOf(region, group).all { it.isEmpty() || it.length <= 80 && it.matches(Regex("[A-Za-z0-9-]+")) }) }
-        fun names(array: JSONArray): Pair<String, String> {
+        fun names(array: JSONArray): Map<String, String> {
             require(array.length() in 1..30)
             val values = (0 until array.length()).map { i -> array.getJSONObject(i).let { it.getString("language").uppercase(Locale.ROOT) to it.getString("text").trim() } }.toMap()
             require(values.values.all { it.isNotBlank() && it.length <= 200 })
-            val en = values["EN"] ?: values.values.first(); return (values["DE"] ?: en) to en
+            return values
         }
+        private fun english(values: Map<String, String>) = values["EN"] ?: values.values.first()
         fun choices(text: String, countries: Boolean = false): List<HolidayChoice> {
             require(text.toByteArray().size <= HolidayStore.MAX_BYTES)
             val result = mutableListOf<HolidayChoice>()
             fun walk(array: JSONArray, depth: Int) { require(depth <= 5 && array.length() <= 1000); for (i in 0 until array.length()) {
                 val row = array.getJSONObject(i); val code = row.getString(if (countries) "isoCode" else "code")
-                require(if (countries) code.matches(Regex("[A-Z]{2}")) else code.length in 1..80 && code.matches(Regex("[A-Za-z0-9-]+"))); val (de, en) = names(row.getJSONArray("name")); result += HolidayChoice(code, de, en); require(result.size <= 1000)
+                require(if (countries) code.matches(Regex("[A-Z]{2}")) else code.length in 1..80 && code.matches(Regex("[A-Za-z0-9-]+"))); val all = names(row.getJSONArray("name")); val en = english(all); result += HolidayChoice(code, all["DE"] ?: en, en, all); require(result.size <= 1000)
                 row.optJSONArray("children")?.let { walk(it, depth + 1) }
             } }
             walk(JSONArray(text), 0); require(result.map { it.code }.distinct().size == result.size); return result
@@ -83,7 +85,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
                 val start = LocalDate.parse(row.getString("startDate")); val last = LocalDate.parse(row.getString("endDate"))
                 require(start.year in 1900..2100 && last >= start && last <= start.plusDays(365) && last >= LocalDate.of(year, 1, 1) && start <= LocalDate.of(year, 12, 31))
                 val id = row.getString("id"); java.util.UUID.fromString(id)
-                val (de, en) = names(row.getJSONArray("name")); SchoolPeriod(id, start, last.plusDays(1), de, en, country, region, group)
+                val all = names(row.getJSONArray("name")); val en = english(all); SchoolPeriod(id, start, last.plusDays(1), all["DE"] ?: en, en, country, region, group, all)
             }.also { require(it.map { p -> p.id }.distinct().size == it.size) }
         }
     }

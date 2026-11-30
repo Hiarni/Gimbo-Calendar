@@ -27,19 +27,19 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
 
-fun LocalDate.pretty(locale: Locale) = format(DateTimeFormatter.ofPattern(if (locale.language == "de") "EEEE, d. MMMM" else "EEEE, d MMMM", locale))
+fun LocalDate.pretty(locale: Locale) = format(Formats.dayTitle(locale))
 fun Occurrence.timeLabel(t: Texts): String {
     if (event.allDay) return t("Ganztägig")
     val zone = ZoneId.systemDefault()
     val start = start.withZoneSameInstant(zone)
     val end = end.withZoneSameInstant(zone)
-    return start.format(DateTimeFormatter.ofPattern("HH:mm")) + " – " + end.format(DateTimeFormatter.ofPattern(if (start.toLocalDate() == end.toLocalDate()) "HH:mm" else if (t.locale.language == "de") "dd.MM. HH:mm" else "d MMM HH:mm", t.locale))
+    return start.format(Formats.time(t.context, t.locale)) + " – " + end.format(if (start.toLocalDate() == end.toLocalDate()) Formats.time(t.context, t.locale) else Formats.dayTime(t.context, t.locale))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTarget, permissionMessage: String?, clearPermission: () -> Unit,
-    onNotifications: () -> Unit, onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onConnectDeviceCalendars: () -> Unit = {}) {
+    onNotifications: () -> Unit, onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onConnectDeviceCalendars: () -> Unit = {}, onAllowNotifications: () -> Unit = onNotifications) {
     val t = texts()
     val locale = t.locale
     val displayCalendars = remember(state.calendars, state.deviceSources) { state.calendars + state.deviceSources.calendars }
@@ -54,7 +54,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var taskTabRequest by rememberSaveable { mutableLongStateOf(0) }
     fun navigate(destination: String, root: Boolean = false) {
         if (destination == page && !root) return
-        pages = if (root) if (destination == "calendar") listOf("calendar") else listOf("calendar", destination) else pages + destination
+        pages = if (root) if (destination == "calendar") listOf("calendar") else listOf("calendar", destination) else pages.indexOf(destination).let { index -> if (index >= 0) pages.take(index + 1) else pages + destination }
     }
     fun openTasks() { taskTabRequest++; navigate("tasks") }
     fun back() { pages = pages.dropLast(1).ifEmpty { listOf("calendar") } }
@@ -70,11 +70,21 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var futureStart by rememberSaveable { mutableStateOf<String?>(null) }
     var futurePending by rememberSaveable { mutableStateOf<Event?>(null) }
     var resetSeries by rememberSaveable { mutableStateOf<Event?>(null) }
-    var jump by remember { mutableStateOf(false) }
+    var jump by rememberSaveable { mutableStateOf(false) }
     var launchConsumed by rememberSaveable { mutableLongStateOf(0L) }
     var editorSession by rememberSaveable { mutableIntStateOf(0) }
-    fun openEditor(event: Event, occurrence: Occurrence? = null, parent: Event? = null, future: String? = null) {
-        occurrenceEdit = occurrence; occurrenceParent = parent; futureStart = future; futurePending = null; resetSeries = null; editorSession++; editor = event
+    var editorDirty by rememberSaveable { mutableStateOf(false) }
+    var editorShared by rememberSaveable { mutableStateOf(false) }
+    var editorFile by rememberSaveable { mutableStateOf<String?>(null) }
+    var replaceDraft by rememberSaveable { mutableStateOf(false) }
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    val today = rememberToday()
+    var shownToday by rememberSaveable { mutableStateOf(today.toString()) }
+    LaunchedEffect(today) { if (shownToday != today.toString()) { if (dateText == shownToday) dateText = today.toString(); shownToday = today.toString() } }
+    fun openEditor(event: Event, occurrence: Occurrence? = null, parent: Event? = null, future: String? = null, shared: Boolean = false) {
+        occurrenceEdit = occurrence; occurrenceParent = parent; futureStart = future; futurePending = null; resetSeries = null; editorSession++
+        editorDirty = false; editorShared = shared; editorFile = model.state.value.sharedFile?.toString(); editor = event
     }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -83,7 +93,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             ?: state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId } ?: state.calendars.firstOrNull()
         return newEvent(day, hour, chosen?.id ?: 1)
     }
-    LaunchedEffect(date, page) { model.sourceDate(if (page == "overview") LocalDate.now() else date) }
+    LaunchedEffect(date, page, today) { model.sourceDate(if (page == "overview") today else date) }
     LaunchedEffect(state.deviceSources) {
         if (!state.sourcesLoading && selected?.event?.calendarId?.let { it < 0 } == true && state.deviceSources.events.none { it.id == selected?.event?.id }) selected = null
     }
@@ -97,18 +107,27 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         editor = null; occurrenceEdit = null; occurrenceParent = null; futureStart = null; futurePending = null; resetSeries = null; selected = null
         if (state.savedWithReminder) onNotifications()
     }
-    LaunchedEffect(target, state.loading, state.holidaysLoaded, state.sourcesLoading, calendarEvents) {
+    LaunchedEffect(target, state.loading, state.holidaysLoaded, state.sourcesLoading, calendarEvents, editor == null, editorDirty) {
         if (!state.loading && state.holidaysLoaded && !state.sourcesLoading && launchConsumed != target.token) {
+            if (target.add && editor != null && editorDirty) { replaceDraft = true; return@LaunchedEffect }
             if (target.navigate) { dateText = target.date.toString(); navigate(target.page ?: "calendar", root = true); if (target.page == "tasks") taskTabRequest++ }
-            if (target.add) openEditor(draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) })
+            if (target.add) openEditor(draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) }, shared = target.sharedTitle != null || target.sharedNotes != null)
             if (target.eventId != -1L) selected = EventEngine.occurrences(calendarEvents.filter { it.id == target.eventId }, target.date, target.date.plusDays(1), exceptions = state.exceptions).firstOrNull { target.occurrenceKey == null || it.key == target.occurrenceKey }
             launchConsumed = target.token
         }
     }
+    fun keepDraft() {
+        replaceDraft = false; launchConsumed = target.token
+        editorFile?.let { model.receiveSharedFile(android.net.Uri.parse(it)) } ?: model.cancelSharedFile()
+    }
     BackHandler(pages.size > 1 && editor == null && selected == null) { back() }
     val words = (if (page == "search") search else "").trim().lowercase(locale).split(Regex("\\s+")).filter { it.isNotBlank() }
+    fun haystack(event: Event) = "${event.title} ${event.location} ${event.notes} ${event.calendarLabel(displayCalendars) { t(it) }} ${state.categories.firstOrNull { it.id == event.categoryId }?.name.orEmpty()}".lowercase(locale)
+    val haystacks = remember(calendarEvents, displayCalendars, state.categories, locale, page == "search") {
+        java.util.IdentityHashMap<Event, String>().apply { if (page == "search") calendarEvents.forEach { put(it, haystack(it)) } }
+    }
     fun matches(event: Event): Boolean = (activeCalendar == null || event.calendarId == activeCalendar) && (activeCategory == null || event.categoryId == activeCategory) &&
-        words.all { word -> "${event.title} ${event.location} ${event.notes} ${event.calendarLabel(displayCalendars) { t(it) }} ${state.categories.firstOrNull { it.id == event.categoryId }?.name.orEmpty()}".lowercase(locale).contains(word) }
+        (words.isEmpty() || (haystacks[event] ?: haystack(event)).let { text -> words.all { text.contains(it) } })
     val filtered = remember(calendarEvents, displayCalendars, state.exceptions, activeCalendar, activeCategory, state.categories, search, page, locale) {
         val matchingParents = state.exceptions.filter { it.replacement?.let(::matches) == true }.map { it.eventId }.toSet()
         calendarEvents.filter { matches(it) || it.id in matchingParents }
@@ -131,7 +150,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (page == "overview") {
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                else PlanningOverview(state, EventEngine.occurrences(calendarEvents, LocalDate.now(), LocalDate.now().plusDays(7), exceptions = state.exceptions), { selected = it }, { dateText = it.toString(); navigate("calendar") }, { openTasks() }, { navigate("categories") })
+                else PlanningOverview(state, remember(calendarEvents, state.exceptions, today) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar") }, { openTasks() }, { navigate("categories") })
             }
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars)
             else if (page == "categories") CategoryManager(state, model) { back() }
@@ -141,13 +160,15 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             else if (page == "tasks") TaskManager(state, model, onNotifications, noteCreation, taskTabRequest)
             else if (page == "series") SeriesManager(state, model, { back() }, { event -> openEditor(event) }, { managedSeries = it.id })
             else if (page == "calendars") CalendarManager(state, model) { back() }
-            else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onIntegrations = { navigate("integrations") })
+            else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onAllowNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onIntegrations = { navigate("integrations") })
             else {
                 Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(t("Gimbo Kalender"), style = MaterialTheme.typography.titleLarge, maxLines = 2)
-                        Text(t(when (page) { "agenda" -> "Agenda"; "search" -> "Suche"; else -> "Deine Pläne im Blick." }), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(t("Gimbo Kalender"), style = MaterialTheme.typography.titleLarge, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                        if (!compact) Text(t(when (page) { "agenda" -> "Agenda"; "search" -> "Suche"; else -> "Deine Pläne im Blick." }), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    if (compact) FilterChip(showFilters, { showFilters = !showFilters }, { Text(t("Filter")) }, Modifier.testTag("toggle-filters"),
+                        leadingIcon = if (activeCalendar != null || activeCategory != null) { { Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) } } else null)
                     IconButton({ navigate("overview") }, Modifier.testTag("nav-overview")) { Icon(Icons.Overview, t("Übersicht")) }
                     IconButton({ navigate("search") }, Modifier.testTag("nav-search")) { Icon(Icons.Search, t("Suche")) }
                     IconButton(onClick = { navigate("settings") }, modifier = Modifier.testTag("nav-settings")) { Icon(Icons.Settings, t("Einstellungen")) }
@@ -155,7 +176,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (page == "search") OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     placeholder = { Text(t("Titel, Ort oder Notiz suchen")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true,
                     trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Close, t("Suche leeren")) } }, shape = RoundedCornerShape(18.dp))
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!compact || showFilters) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(activeCalendar == null, { activeCalendar = null }, label = { Text(t("Alle")) })
                     displayCalendars.forEach { calendar -> FilterChip(activeCalendar == calendar.id, { activeCalendar = if (activeCalendar == calendar.id) null else calendar.id },
                         modifier = Modifier.testTag("filter-calendar-${calendar.id}"), label = { Text(calendar.displayName { t(it) } + if (calendar.id < 0) " · " + t("Gerätekalender") else "") },
@@ -163,7 +184,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     if (calendarEvents.any { it.category == Category.HOLIDAY }) FilterChip(activeCalendar == 0L, { activeCalendar = if (activeCalendar == 0L) null else 0L },
                         label = { Text(t("Feiertag")) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(Category.HOLIDAY.color), CircleShape)) })
                 }
-                if (state.categories.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.categories.isNotEmpty() && (!compact || showFilters)) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(activeCategory == null, { activeCategory = null }, { Text(t("Alle Kategorien")) })
                     state.categories.forEach { category -> FilterChip(activeCategory == category.id, { activeCategory = if (activeCategory == category.id) null else category.id }, { Text(category.name) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(category.color), CircleShape)) }) }
                 }
@@ -173,7 +194,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page in listOf("agenda", "search")) {
                     val results = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, page, locale) {
-                        displayed(if (page == "search") date.minusYears(1) else date, date.plusYears(1))
+                        if (page == "search") searchOrder(displayed(date, date.plusYears(1)) + displayed(date.minusYears(1), date), Instant.now()) else displayed(date, date.plusYears(1))
                     }
                     Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                         Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -182,13 +203,16 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 } else {
                     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ dateText = move(date, CalendarView.valueOf(view), -1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
-                        TextButton({ jump = true }, Modifier.weight(1f)) {
-                            Text(if (view == CalendarView.MONTH.name) date.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)) else date.format(DateTimeFormatter.ofPattern(if (locale.language == "de") "d. MMM yyyy" else "d MMM yyyy", locale)), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        TextButton({ jump = true }, if (compact) Modifier else Modifier.weight(1f)) {
+                            Text(if (view == CalendarView.MONTH.name) date.format(Formats.monthTitle(locale)) else date.format(Formats.mediumDate(locale)), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                         }
                         IconButton({ dateText = move(date, CalendarView.valueOf(view), 1).toString() }) { Icon(Icons.Right, t("Nächster Zeitraum")) }
-                        TextButton({ dateText = LocalDate.now().toString() }) { Text(t("Heute")) }
+                        TextButton({ dateText = today.toString() }) { Text(t("Heute")) }
+                        if (compact) Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CalendarView.entries.forEach { mode -> FilterChip(view == mode.name, { view = mode.name }, { Text(t(mode.label)) }) }
+                        }
                     }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!compact) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CalendarView.entries.forEach { mode -> FilterChip(view == mode.name, { view = mode.name }, { Text(t(mode.label)) }) }
                     }
                     viewStates.SaveableStateProvider(view) {
@@ -201,7 +225,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val day = occurrences.filter { overlapsDay(it, date) }
                             LazyColumn(contentPadding = PaddingValues(bottom = 100.dp)) {
                                 if (occurrences.size >= 10000) item { Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(20.dp)) }
-                                item { MonthGrid(date, start, occurrences, state.settings, { dateText = it.toString() }) }
+                                item { MonthGrid(date, start, occurrences, state.settings, today, { dateText = it.toString() }) }
                                 item { Text(date.pretty(locale), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), fontWeight = FontWeight.SemiBold) }
                                 if (day.isEmpty()) item { EmptyAgenda { openEditor(draft(date)) } }
                                 items(day, key = { it.key }) { occurrence -> Box(Modifier.padding(horizontal = 20.dp)) { EventCard(occurrence) { selected = occurrence } } }
@@ -224,7 +248,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         CalendarView.DAY -> {
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, locale) { displayed(date, date.plusDays(1)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            DayTimeline(date, occurrences, { selected = it }, { hour -> openEditor(draft(date, hour)) })
+                            DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) })
                         }
                         CalendarView.AGENDA -> {
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, locale) { displayed(date, date.plusMonths(3)) }
@@ -239,6 +263,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     }
     }
     if (jump) DatePickerDialog(date, { jump = false }, { dateText = it.toString(); jump = false })
+    if (replaceDraft) AlertDialog(onDismissRequest = { keepDraft() }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
+        confirmButton = { TextButton({ replaceDraft = false; editorDirty = false }, Modifier.testTag("replace-draft")) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ keepDraft() }) { Text(t("Weiter bearbeiten")) } })
     selected?.let { original ->
         val parent = calendarEvents.firstOrNull { it.id == original.event.id } ?: original.event
         val selectedDate = original.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDate()
@@ -264,7 +290,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         else key(record) { EventEditor(record.draft, state.busy, model::dismissProviderEdit, singleOccurrence = true, external = true, externalCalendarName = record.calendar.name, remoteError = state.eventError, onSave = model::saveProviderEvent) }
     }
     LaunchedEffect(editor, selected) { model.clearEventError() }
-    editor?.let { event -> key(editorSession) { EventEditor(event, state.busy, { editor = null; occurrenceEdit = null; futureStart = null; futurePending = null; model.cancelSharedFile() }, sharedAttachment = state.sharedFile != null, templates = state.templates, futureOccurrence = futureStart != null, singleOccurrence = occurrenceEdit != null, remoteError = state.eventError) { value ->
+    editor?.let { event -> key(editorSession) { EventEditor(event, state.busy, { editor = null; occurrenceEdit = null; futureStart = null; futurePending = null; model.cancelSharedFile() }, sharedAttachment = state.sharedFile != null, startsDirty = editorShared || editorFile != null, onDirty = { editorDirty = it }, templates = state.templates, futureOccurrence = futureStart != null, singleOccurrence = occurrenceEdit != null, remoteError = state.eventError) { value ->
         val occurrence = occurrenceEdit
         val old = state.events.firstOrNull { it.id == value.id }
         val future = futureStart
@@ -289,15 +315,29 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     } }
     state.deviceCalendars?.let { DeviceCalendarPicker(it, state.busy, model::dismissDeviceCalendars, { c -> if (state.connectDeviceCalendar) model.connectDeviceCalendar(c) else model.importDeviceCalendar(c) }, connect = state.connectDeviceCalendar, connected = state.deviceSources.sources.map { it.calendar.identity }.toSet()) }
     state.pendingImport?.let { backup -> AlertDialog(onDismissRequest = { if (!state.busy) model.dismissImport() },
-        title = { Text(t("%1\$s Termine, %2\$s Aufgaben, %3\$s Notizen und %4\$s Vorlagen hinzufügen?", backup.events.size, backup.tasks.size, backup.notes.size, backup.templates.size)) },
-        text = { Text(t("Termine, Aufgaben, Notizen und Kalender werden hinzugefügt. Gleiche Kalender werden wiederverwendet; Namenskonflikte erhalten einen Importzusatz. Erneuter Import erzeugt doppelte Einträge.")) },
+        title = { Text(t("%1\$s hinzufügen?", t.counts("%1\$s Termine" to backup.events.size, "%1\$s Aufgaben" to backup.tasks.size, "%1\$s Notizen" to backup.notes.size, "%1\$s Vorlagen" to backup.templates.size))) },
+        text = { Text(t("Termine, Aufgaben, Notizen und Kalender werden hinzugefügt. Gleiche Kalender werden wiederverwendet; Namenskonflikte erhalten einen Importzusatz. Erneuter Import erzeugt doppelte Einträge.") + if (backup.skipped > 0) "\n\n" + t("Nicht lesbar und übersprungen: %1\$s", backup.skipped) else "") },
         confirmButton = { TextButton(onClick = model::confirmImport, enabled = !state.busy) { Text(t("Hinzufügen")) } },
         dismissButton = { TextButton(onClick = model::dismissImport, enabled = !state.busy) { Text(t("Abbrechen")) } }) }
 }
 
-@Composable internal fun CompletionEffect(completion: Long, onComplete: () -> Unit) {
-    var consumed by remember { mutableLongStateOf(completion) }
-    LaunchedEffect(completion) { if (completion != consumed) { consumed = completion; onComplete() } }
+@Composable internal fun CompletionEffect(completion: Long, token: String = processToken, onComplete: () -> Unit) {
+    var consumed by rememberSaveable { mutableStateOf(token to completion) }
+    LaunchedEffect(completion) {
+        if (consumed.first != token) consumed = token to completion
+        else if (completion != consumed.second) { consumed = token to completion; onComplete() }
+    }
+}
+private val processToken = java.util.UUID.randomUUID().toString()
+internal fun searchOrder(occurrences: List<Occurrence>, now: Instant, cap: Int = 10000): List<Occurrence> {
+    val (upcoming, past) = occurrences.distinctBy { it.key }.partition { it.end.toInstant() > now }
+    return (upcoming.sortedBy { it.start.toInstant() } + past.sortedByDescending { it.start.toInstant() }).take(cap)
+}
+internal fun weekendDays(locale: Locale): Set<DayOfWeek> = when {
+    locale.language == "fa" -> setOf(DayOfWeek.FRIDAY)
+    locale.language in setOf("he", "iw") -> setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY)
+    locale.language == "ar" && locale.country !in setOf("MA", "TN", "LB") -> setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY)
+    else -> setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
 }
 internal fun futureStartAllowed(parent: Event, originalStart: String, value: Event): Boolean {
     val cutoff = LocalDateTime.parse(originalStart)
@@ -308,12 +348,13 @@ fun move(date: LocalDate, view: CalendarView, step: Long): LocalDate = when (vie
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()
 
 @Composable
-private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurrence>, settings: AppSettings, onSelect: (LocalDate) -> Unit) {
+private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, onSelect: (LocalDate) -> Unit) {
     val t = texts()
     val locale = t.locale
     val calendars = LocalCalendars.current
     val categories = LocalCategories.current
     val categoryColors = remember(categories) { categories.associate { it.id to it.color } }
+    val weekendSet = remember(locale) { weekendDays(locale) }
     fun paint(event: Event) = categoryColors[event.categoryId] ?: event.calendarColor(calendars)
     val byDay = remember(events, start) { val zone = ZoneId.systemDefault(); (0L..41L).associate { offset -> val day = start.plusDays(offset); day to events.filter { overlapsDay(it, day, zone) } } }
     val days = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) }
@@ -328,11 +369,11 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
             repeat(7) { col ->
                 val day = start.plusDays(row * 7L + col)
                 val active = day == selected
-                val today = day == LocalDate.now()
+                val today = day == currentDay
                 val values = byDay[day].orEmpty()
                 val holidayCount = values.count { it.event.category == Category.HOLIDAY }
                 val detailed = settings.monthStyle == MonthStyle.DETAILED
-                val weekend = day.dayOfWeek in listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+                val weekend = day.dayOfWeek in weekendSet
                 val holidayColor = Color(Category.HOLIDAY.color)
                 val tileColor = when {
                     active -> MaterialTheme.colorScheme.primaryContainer
@@ -344,7 +385,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                 Column(Modifier.weight(1f).heightIn(min = if (detailed) 78.dp else 54.dp).padding(2.dp)
                     .background(tileColor, RoundedCornerShape(14.dp))
                     .border(if (today || active) 2.dp else 0.dp, if (active) MaterialTheme.colorScheme.primary else if (today) MaterialTheme.colorScheme.primary.copy(alpha = .7f) else Color.Transparent, RoundedCornerShape(14.dp))
-                    .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + " · " + t("%1\$s Termine · %2\$s Feiertage", values.size, holidayCount); this.selected = active }
+                    .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + " · " + t.plural("%1\$s Termine", values.size) + " · " + t.plural("%1\$s Feiertage", holidayCount); this.selected = active }
                     .clickable(onClickLabel = day.pretty(locale)) { onSelect(day) }.padding(horizontal = 2.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(day.dayOfMonth.toString(), color = if (day.month != selected.month) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f) else if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                         fontSize = 16.sp, fontWeight = if (today || active || values.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
@@ -419,17 +460,17 @@ private fun EmptyAgenda(onAdd: () -> Unit) {
 }
 
 @Composable
-private fun DayTimeline(date: LocalDate, events: List<Occurrence>, onOpen: (Occurrence) -> Unit, onAdd: (Int) -> Unit) {
+private fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: (Int) -> Unit) {
     val t = texts()
     val locale = t.locale
-    val initialHour = if (date == LocalDate.now()) maxOf(0, LocalTime.now().hour - 1) else 8
+    val initialHour = if (date == currentDay) maxOf(0, LocalTime.now().hour - 1) else 8
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialHour + if (events.any { it.event.allDay }) 1 else 0)
     LazyColumn(state = listState, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp)) {
         val allDay = events.filter { it.event.allDay }
         if (allDay.isNotEmpty()) item { Text(t("GANZTÄGIG"), style = MaterialTheme.typography.labelSmall); allDay.forEach { EventCard(it) { onOpen(it) } } }
         items((0..23).toList(), key = { it }) { hour ->
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.Top) {
-                Text("%02d:00".format(hour), Modifier.width(52.dp).padding(top = 16.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.width(52.dp).padding(top = 16.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.weight(1f)) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val atHour = events.filter { !it.event.allDay && maxOf(it.start.toInstant(), date.atStartOfDay(ZoneId.systemDefault()).toInstant()).atZone(ZoneId.systemDefault()).hour == hour }

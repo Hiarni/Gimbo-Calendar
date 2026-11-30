@@ -29,4 +29,108 @@
     <string name="text_tag_98296">День</string>
     <string name="text_woche_7b220">Неделя</string>
     <string name="text_zuruck_40806">Назад</string>
+    <string name="import_skipped_entries">Нечитаемые записи пропущены: %1$s</string>
+    <string name="state_try_again">Попробуйте ещё раз.</string>
+    <string name="state_import_summary">Добавлено · События: %1$s · Задачи: %2$s · Заметки: %3$s · Шаблоны: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s событие</item>
+        <item quantity="few">%1$s события</item>
+        <item quantity="many">%1$s событий</item>
+        <item quantity="other">%1$s события</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s задача</item>
+        <item quantity="few">%1$s задачи</item>
+        <item quantity="many">%1$s задач</item>
+        <item quantity="other">%1$s задачи</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s заметка</item>
+        <item quantity="few">%1$s заметки</item>
+        <item quantity="many">%1$s заметок</item>
+        <item quantity="other">%1$s заметки</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s шаблон</item>
+        <item quantity="few">%1$s шаблона</item>
+        <item quantity="many">%1$s шаблонов</item>
+        <item quantity="other">%1$s шаблона</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s праздник</item>
+        <item quantity="few">%1$s праздника</item>
+        <item quantity="many">%1$s праздников</item>
+        <item quantity="other">%1$s праздника</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s запись</item>
+        <item quantity="few">%1$s записи</item>
+        <item quantity="many">%1$s записей</item>
+        <item quantity="other">%1$s записи</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s отдельное изменение</item>
+        <item quantity="few">%1$s отдельных изменения</item>
+        <item quantity="many">%1$s отдельных изменений</item>
+        <item quantity="other">%1$s отдельного изменения</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s напоминание о событии</item>
+        <item quantity="few">%1$s напоминания о событиях</item>
+        <item quantity="many">%1$s напоминаний о событиях</item>
+        <item quantity="other">%1$s напоминания о событиях</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s день</item>
+        <item quantity="few">%1$s дня</item>
+        <item quantity="many">%1$s дней</item>
+        <item quantity="other">%1$s дня</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s событие сегодня</item>
+        <item quantity="few">%1$s события сегодня</item>
+        <item quantity="many">%1$s событий сегодня</item>
+        <item quantity="other">%1$s события сегодня</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s открытая задача</item>
+        <item quantity="few">%1$s открытые задачи</item>
+        <item quantity="many">%1$s открытых задач</item>
+        <item quantity="other">%1$s открытой задачи</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s просроченная задача</item>
+        <item quantity="few">%1$s просроченные задачи</item>
+        <item quantity="many">%1$s просроченных задач</item>
+        <item quantity="other">%1$s просроченной задачи</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Не более %1$s записи</item>
+        <item quantity="few">Не более %1$s записей</item>
+        <item quantity="many">Не более %1$s записей</item>
+        <item quantity="other">Не более %1$s записи</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Напоминание за %1$s минуту</item>
+        <item quantity="few">Напоминание за %1$s минуты</item>
+        <item quantity="many">Напоминание за %1$s минут</item>
+        <item quantity="other">Напоминание за %1$s минуты</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Напоминание за %1$s час</item>
+        <item quantity="few">Напоминание за %1$s часа</item>
+        <item quantity="many">Напоминание за %1$s часов</item>
+        <item quantity="other">Напоминание за %1$s часа</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Напоминание за %1$s день</item>
+        <item quantity="few">Напоминание за %1$s дня</item>
+        <item quantity="many">Напоминание за %1$s дней</item>
+        <item quantity="other">Напоминание за %1$s дня</item>
+    </plurals>
+    <string name="count_add_question">Добавить %1$s?</string>
+    <string name="count_added">Добавлено: %1$s</string>
+    <string name="ui_filter">Фильтр</string>
+    <string name="ui_colour_swatch">Цвет %1$s</string>
+    <string name="holiday_year_unavailable">У поставщика нет праздников на этот год.</string>
 </resources>

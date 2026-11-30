@@ -28,4 +28,4 @@ fun Event.calendarColor(calendars: List<UserCalendar>): Long = if (category == C
 fun Event.calendarLabel(calendars: List<UserCalendar>, translate: (String) -> String): String = if (category == Category.HOLIDAY) translate(category.label)
     else calendars.firstOrNull { it.id == calendarId }?.displayName(translate) ?: translate(category.label)
 
-data class CalendarBackup(val calendars: List<UserCalendar>, val events: List<Event>, val exceptions: List<EventException> = emptyList(), val tasks: List<CalendarTask> = emptyList(), val templates: List<EventTemplate> = emptyList(), val travel: List<TravelPlan> = emptyList(), val categories: List<EventCategory> = emptyList(), val notes: List<CalendarNote> = emptyList())
+data class CalendarBackup(val calendars: List<UserCalendar>, val events: List<Event>, val exceptions: List<EventException> = emptyList(), val tasks: List<CalendarTask> = emptyList(), val templates: List<EventTemplate> = emptyList(), val travel: List<TravelPlan> = emptyList(), val categories: List<EventCategory> = emptyList(), val notes: List<CalendarNote> = emptyList(), val taskOrigins: List<TaskOrigin> = emptyList(), val skipped: Int = 0)

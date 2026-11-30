@@ -29,4 +29,140 @@
     <string name="text_tag_98296">اليوم</string>
     <string name="text_woche_7b220">الأسبوع</string>
     <string name="text_zuruck_40806">رجوع</string>
+    <string name="import_skipped_entries">إدخالات غير قابلة للقراءة تم تخطيها: %1$s</string>
+    <string name="state_try_again">يرجى المحاولة مرة أخرى.</string>
+    <string name="state_import_summary">تمت الإضافة · المواعيد: %1$s · المهام: %2$s · الملاحظات: %3$s · القوالب: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="zero">%1$s حدث</item>
+        <item quantity="one">%1$s حدث</item>
+        <item quantity="two">%1$s حدثان</item>
+        <item quantity="few">%1$s أحداث</item>
+        <item quantity="many">%1$s حدثًا</item>
+        <item quantity="other">%1$s حدث</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="zero">%1$s مهمة</item>
+        <item quantity="one">%1$s مهمة</item>
+        <item quantity="two">%1$s مهمتان</item>
+        <item quantity="few">%1$s مهام</item>
+        <item quantity="many">%1$s مهمة</item>
+        <item quantity="other">%1$s مهمة</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="zero">%1$s ملاحظة</item>
+        <item quantity="one">%1$s ملاحظة</item>
+        <item quantity="two">%1$s ملاحظتان</item>
+        <item quantity="few">%1$s ملاحظات</item>
+        <item quantity="many">%1$s ملاحظة</item>
+        <item quantity="other">%1$s ملاحظة</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="zero">%1$s قالب</item>
+        <item quantity="one">%1$s قالب</item>
+        <item quantity="two">%1$s قالبان</item>
+        <item quantity="few">%1$s قوالب</item>
+        <item quantity="many">%1$s قالبًا</item>
+        <item quantity="other">%1$s قالب</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="zero">%1$s عطلة</item>
+        <item quantity="one">%1$s عطلة</item>
+        <item quantity="two">%1$s عطلتان</item>
+        <item quantity="few">%1$s عطلات</item>
+        <item quantity="many">%1$s عطلة</item>
+        <item quantity="other">%1$s عطلة</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="zero">%1$s إدخال</item>
+        <item quantity="one">%1$s إدخال</item>
+        <item quantity="two">%1$s إدخالان</item>
+        <item quantity="few">%1$s إدخالات</item>
+        <item quantity="many">%1$s إدخالًا</item>
+        <item quantity="other">%1$s إدخال</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="zero">%1$s تغيير فردي</item>
+        <item quantity="one">%1$s تغيير فردي</item>
+        <item quantity="two">%1$s تغييران فرديان</item>
+        <item quantity="few">%1$s تغييرات فردية</item>
+        <item quantity="many">%1$s تغييرًا فرديًا</item>
+        <item quantity="other">%1$s تغيير فردي</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="zero">%1$s تذكير بحدث</item>
+        <item quantity="one">%1$s تذكير بحدث</item>
+        <item quantity="two">%1$s تذكيران بأحداث</item>
+        <item quantity="few">%1$s تذكيرات بأحداث</item>
+        <item quantity="many">%1$s تذكيرًا بأحداث</item>
+        <item quantity="other">%1$s تذكير بأحداث</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="zero">%1$s يوم</item>
+        <item quantity="one">%1$s يوم</item>
+        <item quantity="two">%1$s يومان</item>
+        <item quantity="few">%1$s أيام</item>
+        <item quantity="many">%1$s يومًا</item>
+        <item quantity="other">%1$s يوم</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="zero">%1$s حدث اليوم</item>
+        <item quantity="one">%1$s حدث اليوم</item>
+        <item quantity="two">%1$s حدثان اليوم</item>
+        <item quantity="few">%1$s أحداث اليوم</item>
+        <item quantity="many">%1$s حدثًا اليوم</item>
+        <item quantity="other">%1$s حدث اليوم</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="zero">%1$s مهمة مفتوحة</item>
+        <item quantity="one">%1$s مهمة مفتوحة</item>
+        <item quantity="two">%1$s مهمتان مفتوحتان</item>
+        <item quantity="few">%1$s مهام مفتوحة</item>
+        <item quantity="many">%1$s مهمة مفتوحة</item>
+        <item quantity="other">%1$s مهمة مفتوحة</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="zero">%1$s مهمة متأخرة</item>
+        <item quantity="one">%1$s مهمة متأخرة</item>
+        <item quantity="two">%1$s مهمتان متأخرتان</item>
+        <item quantity="few">%1$s مهام متأخرة</item>
+        <item quantity="many">%1$s مهمة متأخرة</item>
+        <item quantity="other">%1$s مهمة متأخرة</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="zero">بحد أقصى %1$s إدخال</item>
+        <item quantity="one">بحد أقصى %1$s إدخال</item>
+        <item quantity="two">بحد أقصى %1$s إدخالان</item>
+        <item quantity="few">بحد أقصى %1$s إدخالات</item>
+        <item quantity="many">بحد أقصى %1$s إدخالًا</item>
+        <item quantity="other">بحد أقصى %1$s إدخال</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="zero">تذكير قبل %1$s دقيقة</item>
+        <item quantity="one">تذكير قبل %1$s دقيقة</item>
+        <item quantity="two">تذكير قبل %1$s دقيقتين</item>
+        <item quantity="few">تذكير قبل %1$s دقائق</item>
+        <item quantity="many">تذكير قبل %1$s دقيقة</item>
+        <item quantity="other">تذكير قبل %1$s دقيقة</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="zero">تذكير قبل %1$s ساعة</item>
+        <item quantity="one">تذكير قبل %1$s ساعة</item>
+        <item quantity="two">تذكير قبل %1$s ساعتين</item>
+        <item quantity="few">تذكير قبل %1$s ساعات</item>
+        <item quantity="many">تذكير قبل %1$s ساعة</item>
+        <item quantity="other">تذكير قبل %1$s ساعة</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="zero">تذكير قبل %1$s يوم</item>
+        <item quantity="one">تذكير قبل %1$s يوم</item>
+        <item quantity="two">تذكير قبل %1$s يومين</item>
+        <item quantity="few">تذكير قبل %1$s أيام</item>
+        <item quantity="many">تذكير قبل %1$s يومًا</item>
+        <item quantity="other">تذكير قبل %1$s يوم</item>
+    </plurals>
+    <string name="count_add_question">إضافة %1$s؟</string>
+    <string name="count_added">تمت الإضافة: %1$s</string>
+    <string name="ui_filter">تصفية</string>
+    <string name="ui_colour_swatch">اللون %1$s</string>
+    <string name="holiday_year_unavailable">لا يوفّر المزوّد عطلات لهذه السنة.</string>
 </resources>

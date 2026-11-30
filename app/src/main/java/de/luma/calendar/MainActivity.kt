@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
@@ -51,15 +52,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         connectCalendar = savedInstanceState?.getBoolean("connectCalendar") ?: false
         enableEdgeToEdge()
-        readTarget(intent, savedInstanceState?.getLong("launchToken"))
-        if (savedInstanceState == null) receiveShare(intent) else savedInstanceState.getString("sharedFile")?.let { model.receiveSharedFile(Uri.parse(it)) }
+        val fromHistory = savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (!fromHistory) readTarget(intent, savedInstanceState?.getLong("launchToken"))
+        if (savedInstanceState == null) { if (!fromHistory) receiveShare(intent) } else savedInstanceState.getString("sharedFile")?.let { model.receiveSharedFile(Uri.parse(it)) }
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
-            LaunchedEffect(state.needsWritePermission) { if (state.needsWritePermission) writeCalendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)) }
+            LaunchedEffect(state.needsWritePermission) { if (state.needsWritePermission) { writeCalendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)); model.writePermissionLaunched() } }
             GimboTheme(state.settings) {
               CompositionLocalProvider(LocalCategories provides state.categories, LocalCalendars provides (state.calendars + state.deviceSources.calendars)) {
                 CalendarApp(state, model, target, permissionMessage, { permissionMessage = null },
-                    onNotifications = { requestNotifications() }, onPrecise = { openPreciseSettings() },
+                    onNotifications = { requestNotifications(false) }, onPrecise = { openPreciseSettings() },
                     onBackup = { backup.launch("Gimbo-Kalender-${LocalDate.now()}.json") },
                     onRestore = { restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     onIcs = { ics.launch("Gimbo-Kalender-Serien.ics") },
@@ -71,8 +73,9 @@ class MainActivity : ComponentActivity() {
                         if (Build.VERSION.SDK_INT < 33) recreate()
                     }, onContactBirthdays = {
                         if (androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) model.importContactBirthdays()
-                        else contactsPermission.launch(Manifest.permission.READ_CONTACTS)
-                    }, onDeviceCalendars = { requestDeviceCalendars(false) }, onConnectDeviceCalendars = { requestDeviceCalendars(true) }, onEventImport = { eventImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) }, onHolidayImport = { holidayImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) })
+                        else requestPermission(Manifest.permission.READ_CONTACTS, contactsPermission, "Ohne Kontaktfreigabe ist kein Geburtstagsimport möglich.")
+                    }, onDeviceCalendars = { requestDeviceCalendars(false) }, onConnectDeviceCalendars = { requestDeviceCalendars(true) }, onEventImport = { eventImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) }, onHolidayImport = { holidayImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) },
+                    onAllowNotifications = { requestNotifications(true) })
               }
             }
         }
@@ -92,33 +95,42 @@ class MainActivity : ComponentActivity() {
     }
     override fun onSaveInstanceState(outState: Bundle) { model.state.value.sharedFile?.let { outState.putString("sharedFile", it.toString()) }; outState.putBoolean("connectCalendar", connectCalendar); outState.putLong("launchToken", target.token); super.onSaveInstanceState(outState) }
     private fun readTarget(intent: Intent, token: Long? = null) {
-        target = LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")) }.getOrDefault(LocalDate.now()),
+        target = runCatching { LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")) }.getOrDefault(LocalDate.now()),
             intent.getLongExtra("eventId", -1), intent.getBooleanExtra("add", false), token ?: System.nanoTime(),
-            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" })
+            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" }) }
+            .getOrElse { LaunchTarget(token = token ?: System.nanoTime()) }
     }
-    private fun receiveShare(intent: Intent) {
+    private fun receiveShare(intent: Intent) { runCatching {
         if (intent.action != Intent.ACTION_SEND) return
-        val uri = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        val uri = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
         if (uri?.scheme == "content") { model.receiveSharedFile(uri); target = LaunchTarget(add = true, navigate = true) }
         else intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(10000)?.takeIf { it.isNotBlank() }?.let { text ->
             model.cancelSharedFile()
             target = LaunchTarget(add = true, navigate = true, sharedTitle = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.take(200) ?: text.lineSequence().first().take(200), sharedNotes = text)
         }
-    }
+    } }
     private fun requestDeviceCalendars(connect: Boolean) {
         connectCalendar = connect
         if (de.luma.calendar.integrations.DeviceCalendarSources.allowed(this)) model.loadDeviceCalendars(connect)
-        else calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+        else requestPermission(Manifest.permission.READ_CALENDAR, calendarPermission, "Ohne Kalenderfreigabe ist kein Geräteimport möglich. Lokale Termine bleiben nutzbar.")
     }
-    private fun requestNotifications() {
+    private fun requestPermission(permission: String, launcher: ActivityResultLauncher<String>, denied: String) {
+        val asked = getSharedPreferences("permission-requests", MODE_PRIVATE)
+        if (!asked.getBoolean(permission, false) || shouldShowRequestPermissionRationale(permission)) { asked.edit().putBoolean(permission, true).apply(); launcher.launch(permission) }
+        else try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
+        catch (_: ActivityNotFoundException) { permissionMessage = AppLocale.wrap(this).text(denied) }
+    }
+    private fun requestNotifications(explicit: Boolean) {
         if (ReminderScheduler.notificationsAllowed(this)) return
         val asked = getSharedPreferences("permission-requests", MODE_PRIVATE)
         val granted = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val silent = AppLocale.wrap(this).text("Ohne Benachrichtigungsfreigabe bleiben Erinnerungen stumm; Freigabe später in den Einstellungen möglich.")
         if (!granted && (!asked.getBoolean("notifications", false) || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
             asked.edit().putBoolean("notifications", true).apply()
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else try { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
-        catch (_: ActivityNotFoundException) { permissionMessage = AppLocale.wrap(this).text("Ohne Benachrichtigungsfreigabe bleiben Erinnerungen stumm; Freigabe später in den Einstellungen möglich.") }
+        } else if (explicit) try { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
+        catch (_: ActivityNotFoundException) { permissionMessage = silent }
+        else if (!notificationHintShown) { notificationHintShown = true; permissionMessage = silent }
     }
     private fun openPreciseSettings() {
         if (Build.VERSION.SDK_INT >= 31 && !getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) {
@@ -131,4 +143,5 @@ class MainActivity : ComponentActivity() {
         if (manager.isRequestPinAppWidgetSupported) manager.requestPinAppWidget(ComponentName(this, if (month) MonthWidget::class.java else AgendaWidget::class.java), null, null)
         else permissionMessage = AppLocale.wrap(this).text("Homescreen lange berühren → Widgets → Gimbo Kalender.")
     }
+    private companion object { var notificationHintShown = false }
 }

@@ -211,7 +211,6 @@
     <string name="text_1_s_kopie_ab32b">%1$s (copy)</string>
     <string name="text_monat_1_s_heute_2_s_antippen_offnet_die_kalenderubersicht_0da34">Month %1$s, today %2$s. Tap to open the calendar.</string>
     <string name="text_land_1_s_29ebe">Country: %1$s</string>
-    <string name="text_1_s_feiertage_2_s_b5f81">%1$s holidays · %2$s</string>
     <string name="text_geladene_jahre_1_s_07b58">Downloaded years: %1$s</string>
     <string name="text_importierte_eintrage_1_s_a0ff9">Imported entries: %1$s</string>
     <string name="settings_label">Settings</string>
@@ -636,7 +635,6 @@
     <string name="gimbo_54ecaf98f429">Remove category?</string>
     <string name="gimbo_a133d6e7439f">“%1$s” will be removed from events and templates. Events will be kept.</string>
     <string name="gimbo_2bbe20543cff">Your week at a glance</string>
-    <string name="gimbo_41e56103591c">%1$s events today · %2$s open tasks</string>
     <string name="gimbo_c3339a3dc435">%1$s overdue tasks</string>
     <string name="gimbo_e70edf60c1c0">Up next</string>
     <string name="gimbo_bb39aa742c8d">%1$s open · %2$s overdue</string>
@@ -677,7 +675,6 @@
     <string name="gimbo_819412917684">Highlight public holidays</string>
     <string name="gimbo_8dbb6fb84f0f">Highlight weekends</string>
     <string name="gimbo_1ceebfc06cea">Show event counts</string>
-    <string name="gimbo_c3afaeba7341">%1$s events · %2$s public holidays</string>
     <string name="gimbo_7e458d013900">Notes</string>
     <string name="gimbo_6e5d3eca855c">Notebook</string>
     <string name="gimbo_abd3cdfd1e40">Notes and checklists</string>
@@ -720,7 +717,6 @@
     <string name="gimbo_72c15652519a">Search languages</string>
     <string name="gimbo_722127f8d598">German and English are fully translated. Other languages have translated main navigation and controls; remaining text appears in English.</string>
     <string name="gimbo_6f5cce771d54">DEVELOPMENT VERSION · %1$s</string>
-    <string name="gimbo_f9beb02a7029">Add %1$s events, %2$s tasks, %3$s notes and %4$s templates?</string>
     <string name="gimbo_c8768f0c07ee">%1$s events and %2$s notes added</string>
     <string name="gimbo_761f7c9a82d9">Events, tasks, notes and calendars will be added. Matching calendars are reused; name conflicts receive an import suffix. Reimporting creates duplicates.</string>
     <string name="gimbo_9eac8dc92ec9">The Gimbo backup contains local calendars, categories, events with series and exceptions, notes and checklists, tasks with reminders, templates and departure reminders. For attachment files use ZIP backup under Connections &amp; extensions.</string>
@@ -729,4 +725,76 @@
     <string name="legal_licenses_intro">Gimbo Kalender uses the following open source libraries. They are licensed under the Apache License 2.0; the full text follows below.</string>
     <string name="legal_trademarks">Android is a trademark of Google LLC. Other trademarks mentioned belong to their respective owners.</string>
     <string name="interchange_untitled">Untitled</string>
+    <string name="import_skipped_entries">Unreadable entries skipped: %1$s</string>
+    <string name="state_try_again">Please try again.</string>
+    <string name="state_import_summary">Added · Events: %1$s · Tasks: %2$s · Notes: %3$s · Templates: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s event</item>
+        <item quantity="other">%1$s events</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s task</item>
+        <item quantity="other">%1$s tasks</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s note</item>
+        <item quantity="other">%1$s notes</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s template</item>
+        <item quantity="other">%1$s templates</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s holiday</item>
+        <item quantity="other">%1$s holidays</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s entry</item>
+        <item quantity="other">%1$s entries</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s individual change</item>
+        <item quantity="other">%1$s individual changes</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s event reminder</item>
+        <item quantity="other">%1$s event reminders</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s event today</item>
+        <item quantity="other">%1$s events today</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s open task</item>
+        <item quantity="other">%1$s open tasks</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s overdue task</item>
+        <item quantity="other">%1$s overdue tasks</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Up to %1$s entry</item>
+        <item quantity="other">Up to %1$s entries</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Reminder %1$s minute before</item>
+        <item quantity="other">Reminder %1$s minutes before</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Reminder %1$s hour before</item>
+        <item quantity="other">Reminder %1$s hours before</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Reminder %1$s day before</item>
+        <item quantity="other">Reminder %1$s days before</item>
+    </plurals>
+    <string name="count_add_question">Add %1$s?</string>
+    <string name="count_added">%1$s added</string>
+    <string name="ui_filter">Filter</string>
+    <string name="ui_colour_swatch">Colour %1$s</string>
+    <string name="holiday_year_unavailable">The provider has no holidays for this year.</string>
 </resources>

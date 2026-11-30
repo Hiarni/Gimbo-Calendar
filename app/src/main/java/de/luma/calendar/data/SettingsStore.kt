@@ -14,7 +14,7 @@ class SettingsStore(private val context: Context) {
         highlightHolidays = prefs.getBoolean("highlight-holidays", true),
         highlightWeekends = prefs.getBoolean("highlight-weekends", true),
         eventCounts = prefs.getBoolean("event-counts", true),
-        mondayFirst = prefs.getBoolean("monday", true),
+        mondayFirst = if (prefs.contains("monday")) prefs.getBoolean("monday", true) else localMondayFirst(),
         weekNumbers = prefs.getBoolean("weeks", true),
         startView = CalendarView.entries.firstOrNull { it.name == prefs.getString("view", "MONTH") } ?: CalendarView.MONTH,
         language = AppLocale.language(context),
@@ -30,9 +30,12 @@ class SettingsStore(private val context: Context) {
     )
     fun write(settings: AppSettings) {
         prefs.edit().putString("month-style", settings.monthStyle.name).putBoolean("highlight-holidays", settings.highlightHolidays).putBoolean("highlight-weekends", settings.highlightWeekends).putBoolean("event-counts", settings.eventCounts).putBoolean("school", settings.schoolHolidays).putString("school-country", settings.schoolCountry).putString("school-region", settings.schoolRegion).putString("school-group", settings.schoolGroup).putString("theme", settings.theme.name).putLong("accent", settings.accent)
-            .putBoolean("monday", settings.mondayFirst).putBoolean("weeks", settings.weekNumbers)
+            .also { if (prefs.contains("monday") || settings.mondayFirst != localMondayFirst()) it.putBoolean("monday", settings.mondayFirst) }.putBoolean("weeks", settings.weekNumbers)
             .putString("view", settings.startView.name).putString("language", settings.language.name)
             .putBoolean("holidays", settings.holidays).putString("holiday-country", settings.holidayCountry)
             .putString("holiday-region", settings.holidayRegion).putBoolean("holiday-import", settings.importedHolidays).putLong("default-calendar", settings.defaultCalendarId).apply()
     }
+    private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocale().country)
 }
+internal fun mondayFirstFor(locale: java.util.Locale, systemCountry: String): Boolean =
+    java.time.temporal.WeekFields.of(java.util.Locale(locale.language, locale.country.ifEmpty { systemCountry })).firstDayOfWeek != java.time.DayOfWeek.SUNDAY

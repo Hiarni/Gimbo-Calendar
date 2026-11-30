@@ -129,6 +129,8 @@ class ReliabilityRemindersTest {
         val start = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES).plusMinutes(30)
         val id = db.events().insert(Event(title = "Verpasst", start = start.toString(), end = start.plusHours(1).toString(), reminderMinutes = 60))
         val before = Instant.now()
+        val armed = EventEngine.nextReminders(db.events().find(id)!!, before.minusSeconds(7200)).single { it.minutes == 60 }
+        ReminderLedger.arm(context, listOf(ReminderLedger.key("event", id, armed.trigger, "60|${armed.occurrence.key}")))
         ReminderScheduler.rebuild(context)
         val alarm = alarms.scheduledAlarms.single { host(it) == "reminder" }
         assertTrue(alarm.triggerAtTime <= Instant.now().toEpochMilli() && alarm.triggerAtTime >= before.toEpochMilli() - 1000)
@@ -153,6 +155,7 @@ class ReliabilityRemindersTest {
         assumeTrue(time.toLocalDate() == now.toLocalDate())
         val db = CalendarDatabase.get(context)
         val id = db.tasks().insert(CalendarTask(title = "Spät", due = time.toLocalDate().toString(), reminderTime = time.toLocalTime().toString()))
+        ReminderLedger.arm(context, listOf(ReminderLedger.key("task", id, time.toInstant())))
         ExtraReminderScheduler.rebuild(context)
         val alarm = alarms.scheduledAlarms.single { host(it) == "extras" }
         assertTrue(alarm.triggerAtTime >= time.toInstant().toEpochMilli())

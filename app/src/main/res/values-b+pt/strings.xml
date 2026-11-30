@@ -29,4 +29,92 @@
     <string name="text_tag_98296">Dia</string>
     <string name="text_woche_7b220">Semana</string>
     <string name="text_zuruck_40806">Voltar</string>
+    <string name="import_skipped_entries">Entradas ilegíveis ignoradas: %1$s</string>
+    <string name="state_try_again">Tente novamente.</string>
+    <string name="state_import_summary">Adicionado · Eventos: %1$s · Tarefas: %2$s · Notas: %3$s · Modelos: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s evento</item>
+        <item quantity="many">%1$s eventos</item>
+        <item quantity="other">%1$s eventos</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s tarefa</item>
+        <item quantity="many">%1$s tarefas</item>
+        <item quantity="other">%1$s tarefas</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s nota</item>
+        <item quantity="many">%1$s notas</item>
+        <item quantity="other">%1$s notas</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s modelo</item>
+        <item quantity="many">%1$s modelos</item>
+        <item quantity="other">%1$s modelos</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s feriado</item>
+        <item quantity="many">%1$s feriados</item>
+        <item quantity="other">%1$s feriados</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s entrada</item>
+        <item quantity="many">%1$s entradas</item>
+        <item quantity="other">%1$s entradas</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s alteração individual</item>
+        <item quantity="many">%1$s alterações individuais</item>
+        <item quantity="other">%1$s alterações individuais</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s lembrete de evento</item>
+        <item quantity="many">%1$s lembretes de eventos</item>
+        <item quantity="other">%1$s lembretes de eventos</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s dia</item>
+        <item quantity="many">%1$s dias</item>
+        <item quantity="other">%1$s dias</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s evento hoje</item>
+        <item quantity="many">%1$s eventos hoje</item>
+        <item quantity="other">%1$s eventos hoje</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s tarefa aberta</item>
+        <item quantity="many">%1$s tarefas abertas</item>
+        <item quantity="other">%1$s tarefas abertas</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s tarefa atrasada</item>
+        <item quantity="many">%1$s tarefas atrasadas</item>
+        <item quantity="other">%1$s tarefas atrasadas</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Até %1$s entrada</item>
+        <item quantity="many">Até %1$s entradas</item>
+        <item quantity="other">Até %1$s entradas</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Lembrete %1$s minuto antes</item>
+        <item quantity="many">Lembrete %1$s minutos antes</item>
+        <item quantity="other">Lembrete %1$s minutos antes</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Lembrete %1$s hora antes</item>
+        <item quantity="many">Lembrete %1$s horas antes</item>
+        <item quantity="other">Lembrete %1$s horas antes</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Lembrete %1$s dia antes</item>
+        <item quantity="many">Lembrete %1$s dias antes</item>
+        <item quantity="other">Lembrete %1$s dias antes</item>
+    </plurals>
+    <string name="count_add_question">Adicionar %1$s?</string>
+    <string name="count_added">Adicionado: %1$s</string>
+    <string name="ui_filter">Filtro</string>
+    <string name="ui_colour_swatch">Cor %1$s</string>
+    <string name="holiday_year_unavailable">O fornecedor não tem feriados para este ano.</string>
 </resources>

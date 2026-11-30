@@ -29,4 +29,76 @@
     <string name="text_tag_98296">Dag</string>
     <string name="text_woche_7b220">Week</string>
     <string name="text_zuruck_40806">Terug</string>
+    <string name="import_skipped_entries">Onleesbare items overgeslagen: %1$s</string>
+    <string name="state_try_again">Probeer het opnieuw.</string>
+    <string name="state_import_summary">Toegevoegd · Afspraken: %1$s · Taken: %2$s · Notities: %3$s · Sjablonen: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s afspraak</item>
+        <item quantity="other">%1$s afspraken</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s taak</item>
+        <item quantity="other">%1$s taken</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s notitie</item>
+        <item quantity="other">%1$s notities</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s sjabloon</item>
+        <item quantity="other">%1$s sjablonen</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s feestdag</item>
+        <item quantity="other">%1$s feestdagen</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s afzonderlijke wijziging</item>
+        <item quantity="other">%1$s afzonderlijke wijzigingen</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s afspraakherinnering</item>
+        <item quantity="other">%1$s afspraakherinneringen</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s dag</item>
+        <item quantity="other">%1$s dagen</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s afspraak vandaag</item>
+        <item quantity="other">%1$s afspraken vandaag</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s open taak</item>
+        <item quantity="other">%1$s open taken</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s taak te laat</item>
+        <item quantity="other">%1$s taken te laat</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Maximaal %1$s item</item>
+        <item quantity="other">Maximaal %1$s items</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Herinnering %1$s minuut van tevoren</item>
+        <item quantity="other">Herinnering %1$s minuten van tevoren</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Herinnering %1$s uur van tevoren</item>
+        <item quantity="other">Herinnering %1$s uur van tevoren</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Herinnering %1$s dag van tevoren</item>
+        <item quantity="other">Herinnering %1$s dagen van tevoren</item>
+    </plurals>
+    <string name="count_add_question">%1$s toevoegen?</string>
+    <string name="count_added">Toegevoegd: %1$s</string>
+    <string name="ui_filter">Filter</string>
+    <string name="ui_colour_swatch">Kleur %1$s</string>
+    <string name="holiday_year_unavailable">De aanbieder heeft geen feestdagen voor dit jaar.</string>
 </resources>

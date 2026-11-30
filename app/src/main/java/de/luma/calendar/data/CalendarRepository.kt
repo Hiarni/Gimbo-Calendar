@@ -85,7 +85,8 @@ class CalendarRepository(private val database: CalendarDatabase) {
             database.exceptions().save(EventException(id, change.originalStart, replacement).checked(parent))
         }
         require(database.tasks().all().size + backup.tasks.size <= 10000) { "Maximal 10.000 Aufgaben." }
-        backup.tasks.forEach { task -> database.tasks().insert(task.copy(id = 0, calendarId = ids[task.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }
+        val taskIds = backup.tasks.map { task -> database.tasks().insert(task.copy(id = 0, calendarId = ids[task.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }
+        backup.taskOrigins.forEach { origin -> if (database.integrations().origin(origin.uid) == null) database.integrations().origin(origin.copy(taskId = taskIds.getOrNull(origin.taskId.toInt() - 1) ?: error("Bitte Eingaben prüfen."))) }
         require(database.templates().all().size + backup.templates.size <= 1000) { "Maximal 1.000 Vorlagen." }
         backup.templates.forEach { template -> val id = ids[template.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")
             database.templates().insert(template.copy(id = 0, calendarId = id, event = category(template.event).copy(id = 0, calendarId = id)).checked()) }

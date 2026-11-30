@@ -41,14 +41,16 @@ object SharedCalendars {
             } ?: CalendarCapabilities()
         }.getOrDefault(CalendarCapabilities())
     }
-    fun requestSync(context: Context, calendar: DeviceCalendar): SyncRequest {
+    fun requestSync(context: Context, calendar: DeviceCalendar, manual: Boolean = true): SyncRequest {
         if (!DeviceCalendarSources.allowed(context)) return SyncRequest.UNAVAILABLE
         return try {
             if (DeviceCalendars.list(context.contentResolver).none { it.identity == calendar.identity }) return SyncRequest.UNAVAILABLE
             if (calendar.account.isBlank() || calendar.accountType.isBlank() || calendar.accountType == CalendarContract.ACCOUNT_TYPE_LOCAL) return SyncRequest.NO_ADAPTER
             if (ContentResolver.getSyncAdapterTypes().orEmpty().none { it.authority == CalendarContract.AUTHORITY && it.accountType == calendar.accountType }) return SyncRequest.NO_ADAPTER
-            val extras = Bundle().apply { putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true); putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true) }
-            ContentResolver.requestSync(Account(calendar.account, calendar.accountType), CalendarContract.AUTHORITY, extras)
+            val account = Account(calendar.account, calendar.accountType)
+            if (!manual && !(ContentResolver.getMasterSyncAutomatically() && ContentResolver.getSyncAutomatically(account, CalendarContract.AUTHORITY))) return SyncRequest.UNAVAILABLE
+            val extras = Bundle().apply { if (manual) { putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true); putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true) } }
+            ContentResolver.requestSync(account, CalendarContract.AUTHORITY, extras)
             SyncRequest.REQUESTED
         } catch (_: SecurityException) { SyncRequest.UNAVAILABLE }
         catch (_: IllegalArgumentException) { SyncRequest.UNAVAILABLE }
@@ -78,7 +80,7 @@ class CalendarConnectionWorker(context: Context, parameters: WorkerParameters) :
         val context = applicationContext
         if (!SharedCalendarStore(context).background) return Result.success()
         if (!DeviceCalendarSources.allowed(context)) return Result.success()
-        DeviceCalendarLinksStore(context).read().distinctBy { it.account to it.accountType }.forEach { SharedCalendars.requestSync(context, it) }
+        DeviceCalendarLinksStore(context).read().distinctBy { it.account to it.accountType }.forEach { SharedCalendars.requestSync(context, it, manual = false) }
         return try {
             (context as CalendarApplication).deviceConnections.refresh()
             CalendarWidgets.update(context)

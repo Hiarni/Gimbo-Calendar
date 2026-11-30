@@ -29,4 +29,60 @@
     <string name="text_tag_98296">일</string>
     <string name="text_woche_7b220">주</string>
     <string name="text_zuruck_40806">뒤로</string>
+    <string name="import_skipped_entries">읽을 수 없어 건너뛴 항목: %1$s</string>
+    <string name="state_try_again">다시 시도해 주세요.</string>
+    <string name="state_import_summary">추가됨 · 일정: %1$s · 할 일: %2$s · 메모: %3$s · 템플릿: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="other">일정 %1$s개</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="other">할 일 %1$s개</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="other">메모 %1$s개</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="other">템플릿 %1$s개</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="other">공휴일 %1$s일</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="other">항목 %1$s개</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="other">개별 변경 %1$s개</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="other">일정 알림 %1$s개</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="other">%1$s일</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="other">오늘 일정 %1$s개</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="other">열린 할 일 %1$s개</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="other">기한 지난 할 일 %1$s개</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="other">최대 %1$s개 항목</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="other">%1$s분 전 알림</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="other">%1$s시간 전 알림</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="other">%1$s일 전 알림</item>
+    </plurals>
+    <string name="count_add_question">%1$s을(를) 추가할까요?</string>
+    <string name="count_added">추가됨: %1$s</string>
+    <string name="ui_filter">필터</string>
+    <string name="ui_colour_swatch">색상 %1$s</string>
+    <string name="holiday_year_unavailable">제공업체에 이 연도의 공휴일이 없습니다.</string>
 </resources>

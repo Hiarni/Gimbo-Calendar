@@ -29,4 +29,76 @@
     <string name="text_tag_98296">Dag</string>
     <string name="text_woche_7b220">Uge</string>
     <string name="text_zuruck_40806">Tilbage</string>
+    <string name="import_skipped_entries">Ulæselige poster sprunget over: %1$s</string>
+    <string name="state_try_again">Prøv venligst igen.</string>
+    <string name="state_import_summary">Tilføjet · Begivenheder: %1$s · Opgaver: %2$s · Noter: %3$s · Skabeloner: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s begivenhed</item>
+        <item quantity="other">%1$s begivenheder</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s opgave</item>
+        <item quantity="other">%1$s opgaver</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s note</item>
+        <item quantity="other">%1$s noter</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s skabelon</item>
+        <item quantity="other">%1$s skabeloner</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s helligdag</item>
+        <item quantity="other">%1$s helligdage</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s post</item>
+        <item quantity="other">%1$s poster</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s enkelt ændring</item>
+        <item quantity="other">%1$s enkelte ændringer</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s begivenhedspåmindelse</item>
+        <item quantity="other">%1$s begivenhedspåmindelser</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s dag</item>
+        <item quantity="other">%1$s dage</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s begivenhed i dag</item>
+        <item quantity="other">%1$s begivenheder i dag</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s åben opgave</item>
+        <item quantity="other">%1$s åbne opgaver</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s forfalden opgave</item>
+        <item quantity="other">%1$s forfaldne opgaver</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Højst %1$s post</item>
+        <item quantity="other">Højst %1$s poster</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Påmindelse %1$s minut før</item>
+        <item quantity="other">Påmindelse %1$s minutter før</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Påmindelse %1$s time før</item>
+        <item quantity="other">Påmindelse %1$s timer før</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Påmindelse %1$s dag før</item>
+        <item quantity="other">Påmindelse %1$s dage før</item>
+    </plurals>
+    <string name="count_add_question">Tilføj %1$s?</string>
+    <string name="count_added">Tilføjet: %1$s</string>
+    <string name="ui_filter">Filter</string>
+    <string name="ui_colour_swatch">Farve %1$s</string>
+    <string name="holiday_year_unavailable">Udbyderen har ingen helligdage for dette år.</string>
 </resources>

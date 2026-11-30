@@ -12,6 +12,55 @@
 
 </div>
 
+## 0.9.2-alpha
+
+- Datum, Uhrzeit und Mehrzahl passen in allen 33 Sprachen; Hebräisch und Indonesisch erscheinen jetzt wirklich
+- Im Querformat bleiben Wochen- und Tagesansicht nutzbar, die Filter liegen hinter einem eigenen Schalter
+- Wochenbeginn und Wochenende richten sich nach der Region, solange nichts anderes gewählt ist
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-33.svg" alt="33 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Nach dem Speichern eines Termins mit Erinnerung springt die App nicht mehr in die Systemeinstellungen |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Nach Wiederherstellen, Import oder Teilen einer Serie kommen keine Stapel alter Erinnerungen mehr, und keine Erinnerung erscheint doppelt |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Benachrichtigungen zeigen das Datum, wenn der Termin nicht heute ist |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Abfahrtserinnerungen kommen nicht mehr nach Beginn des Termins; Aufgaben- und Abfahrtserinnerungen gehen bei sehr vielen Terminen nicht mehr unter |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Erinnerungen werden deutlich sparsamer berechnet |
+| <picture><img src="https://img.shields.io/badge/Widget-14B8A6?style=flat-square" alt="Widget"></picture> | „Widget anpassen“ kehrt nach dem Speichern zum Startbildschirm zurück, und Einstellungen gelten auch dann als gespeichert, wenn das Neuzeichnen kurz scheitert |
+| <picture><img src="https://img.shields.io/badge/Widget-14B8A6?style=flat-square" alt="Widget"></picture> | Der Tageswechsel im Widget kommt pünktlicher nach Mitternacht |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Teilen oder Widget-„+“ fragt nach, bevor ein ungespeicherter Entwurf ersetzt wird |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Kategorie- und Aufgabendialoge bleiben bei Fehlern offen und fragen vor dem Verwerfen |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Zu große oder nicht unterstützte geteilte Dateien werden sofort gemeldet, der Termin bleibt speicherbar |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Erledigte wiederkehrende Aufgaben springen auf den nächsten Termin ab heute |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | „Ab diesem Termin“ funktioniert auch, wenn die Uhrzeit in die Lücke der Zeitumstellung fällt; Speichern während des Drehens legt keinen doppelten Termin an |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Ganztägige Termine an Tagen mit Zeitumstellung um Mitternacht erscheinen nicht mehr zusätzlich am Folgetag |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | „Heute“ springt nach Mitternacht und beim Zurückkehren in die App weiter |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Die Suche zeigt kommende Termine zuerst; Suche und Übersicht reagieren flüssiger |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Termintext in der Wochenansicht ist auf jeder Farbe gut lesbar |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | ICS-Dateien mit eigenen Zeitzonen, etwa aus Outlook, werden importiert; die Vorschau nennt übersprungene Einträge |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Die Importmeldung nennt Termine, Aufgaben, Notizen und Vorlagen; Feiertage ohne Namen heißen in der App-Sprache „Ohne Titel“ |
+| <picture><img src="https://img.shields.io/badge/Ger%C3%A4tekalender-0EA5E9?style=flat-square" alt="Gerätekalender"></picture> | Verbundene Gerätekalender laden nicht mehr alle 30 Sekunden neu, und die Übersicht flackert nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Ger%C3%A4tekalender-0EA5E9?style=flat-square" alt="Gerätekalender"></picture> | Abgesagte und abgelehnte Termine werden nicht mehr angezeigt; der Hintergrundabgleich beachtet die automatische Synchronisierung des Kontos |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Sicherungen mit mehr als 10.000 Terminen lassen sich wiederherstellen; ZIP-Sicherungen mit vielen Anhängen werden speicherschonend wiederhergestellt |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Sicherungen enthalten die Herkunft importierter Aufgaben, ein erneuter Aufgaben-Import erzeugt keine Duplikate |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Beschädigte Sicherungsdateien oder ein einzelner ungültiger Eintrag führen nicht mehr zum Absturz |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Import, Aufgabenübernahme und ZIP-Sicherung laufen zu Ende, auch wenn die App geschlossen wird |
+| <picture><img src="https://img.shields.io/badge/Online--Dienste-EC4899?style=flat-square" alt="Online-Dienste"></picture> | Für Jahre ohne Feiertagsdaten erscheint eine klare Meldung; Schulferien und Regionen erscheinen in der App-Sprache, wenn verfügbar |
+| <picture><img src="https://img.shields.io/badge/Online--Dienste-EC4899?style=flat-square" alt="Online-Dienste"></picture> | Das Wetter wird bis zum Ablauf der Vorhersage aus dem Speicher genommen und nur bei Änderungen neu geladen |
+| <picture><img src="https://img.shields.io/badge/Sprachen-D946EF?style=flat-square" alt="Sprachen"></picture> | Monatsnamen stehen in der richtigen Form, etwa „ноябрь 2026“, und Uhrzeiten folgen der 12/24-Stunden-Einstellung |
+| <picture><img src="https://img.shields.io/badge/Sprachen-D946EF?style=flat-square" alt="Sprachen"></picture> | Fälligkeitsdaten und Serienende erscheinen im Datumsformat der Sprache; Erinnerungen in Tagen und Stunden statt „1440 Minuten“ |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Schalter, Kontrollkästchen und Farbfelder werden von TalkBack benannt |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Bei dauerhaft verweigerter Kalender- oder Kontaktfreigabe öffnet die App die App-Einstellungen; die Schreibfreigabe wird nach dem Drehen nicht doppelt angefragt |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Offene Auswahlfenster überstehen das Drehen; Meldungen gehen dabei nicht mehr verloren |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Zurück springt nicht mehr endlos zwischen Übersicht und Kalender; aus den zuletzt verwendeten Apps wird nichts Altes erneut geöffnet |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Geteilte Anhänge tragen ihren echten Dateinamen; Datei- und Speicherfehler werden verständlich gemeldet |
+
+</details>
+
 ## 0.9.1-alpha
 
 - Erinnerungen kommen pünktlich und gehen nach Neustart oder verspätetem Alarm nicht mehr verloren

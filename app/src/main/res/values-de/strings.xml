@@ -211,7 +211,6 @@
     <string name="text_1_s_kopie_ab32b">%1$s (Kopie)</string>
     <string name="text_monat_1_s_heute_2_s_antippen_offnet_die_kalenderubersicht_0da34">Monat %1$s, heute %2$s. Antippen öffnet die Kalenderübersicht.</string>
     <string name="text_land_1_s_29ebe">Land: %1$s</string>
-    <string name="text_1_s_feiertage_2_s_b5f81">%1$s Feiertage · %2$s</string>
     <string name="text_geladene_jahre_1_s_07b58">Geladene Jahre: %1$s</string>
     <string name="text_importierte_eintrage_1_s_a0ff9">Importierte Einträge: %1$s</string>
     <string name="settings_label">Einstellungen</string>
@@ -636,7 +635,6 @@
     <string name="gimbo_54ecaf98f429">Kategorie entfernen?</string>
     <string name="gimbo_a133d6e7439f">„%1$s“ wird von Terminen und Vorlagen entfernt. Die Termine bleiben erhalten.</string>
     <string name="gimbo_2bbe20543cff">Deine Woche im Blick</string>
-    <string name="gimbo_41e56103591c">%1$s Termine heute · %2$s offene Aufgaben</string>
     <string name="gimbo_c3339a3dc435">%1$s Aufgaben überfällig</string>
     <string name="gimbo_e70edf60c1c0">Als Nächstes</string>
     <string name="gimbo_bb39aa742c8d">%1$s offen · %2$s überfällig</string>
@@ -677,7 +675,6 @@
     <string name="gimbo_819412917684">Feiertage hervorheben</string>
     <string name="gimbo_8dbb6fb84f0f">Wochenenden hervorheben</string>
     <string name="gimbo_1ceebfc06cea">Terminanzahl anzeigen</string>
-    <string name="gimbo_c3afaeba7341">%1$s Termine · %2$s Feiertage</string>
     <string name="gimbo_7e458d013900">Notizen</string>
     <string name="gimbo_6e5d3eca855c">Notizblock</string>
     <string name="gimbo_abd3cdfd1e40">Notizen und Checklisten</string>
@@ -720,7 +717,6 @@
     <string name="gimbo_72c15652519a">Sprachen suchen</string>
     <string name="gimbo_722127f8d598">Deutsch und Englisch sind vollständig übersetzt. Weitere Sprachen haben übersetzte Hauptnavigation und Bedienelemente; übrige Texte erscheinen auf Englisch.</string>
     <string name="gimbo_6f5cce771d54">ENTWICKLUNGSFASSUNG · %1$s</string>
-    <string name="gimbo_f9beb02a7029">%1$s Termine, %2$s Aufgaben, %3$s Notizen und %4$s Vorlagen hinzufügen?</string>
     <string name="gimbo_c8768f0c07ee">%1$s Termine und %2$s Notizen hinzugefügt</string>
     <string name="gimbo_761f7c9a82d9">Termine, Aufgaben, Notizen und Kalender werden hinzugefügt. Gleiche Kalender werden wiederverwendet; Namenskonflikte erhalten einen Importzusatz. Erneuter Import erzeugt doppelte Einträge.</string>
     <string name="gimbo_9eac8dc92ec9">Die Gimbo-Sicherung enthält lokale Kalender, Kategorien, Termine mit Serien und Einzeländerungen, Notizen und Checklisten, Aufgaben mit Erinnerungen, Vorlagen und Abfahrtserinnerungen. Für Anhangdateien die ZIP-Sicherung unter Verbindungen &amp; Erweiterungen verwenden.</string>
@@ -729,4 +725,76 @@
     <string name="legal_licenses_intro">Gimbo Kalender verwendet die folgenden Open-Source-Bibliotheken. Sie stehen unter der Apache License 2.0, deren vollständiger Text unten folgt.</string>
     <string name="legal_trademarks">Android ist eine Marke von Google LLC. Weitere genannte Marken gehören ihren jeweiligen Inhabern.</string>
     <string name="interchange_untitled">Ohne Titel</string>
+    <string name="import_skipped_entries">Nicht lesbar und übersprungen: %1$s</string>
+    <string name="state_try_again">Bitte erneut versuchen.</string>
+    <string name="state_import_summary">Hinzugefügt · Termine: %1$s · Aufgaben: %2$s · Notizen: %3$s · Vorlagen: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="one">%1$s Termin</item>
+        <item quantity="other">%1$s Termine</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="one">%1$s Aufgabe</item>
+        <item quantity="other">%1$s Aufgaben</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="one">%1$s Notiz</item>
+        <item quantity="other">%1$s Notizen</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="one">%1$s Vorlage</item>
+        <item quantity="other">%1$s Vorlagen</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="one">%1$s Feiertag</item>
+        <item quantity="other">%1$s Feiertage</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="one">%1$s Eintrag</item>
+        <item quantity="other">%1$s Einträge</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="one">%1$s Einzeländerung</item>
+        <item quantity="other">%1$s Einzeländerungen</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="one">%1$s Terminerinnerung</item>
+        <item quantity="other">%1$s Terminerinnerungen</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s Tag</item>
+        <item quantity="other">%1$s Tage</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="one">%1$s Termin heute</item>
+        <item quantity="other">%1$s Termine heute</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="one">%1$s offene Aufgabe</item>
+        <item quantity="other">%1$s offene Aufgaben</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="one">%1$s Aufgabe überfällig</item>
+        <item quantity="other">%1$s Aufgaben überfällig</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="one">Höchstens %1$s Eintrag</item>
+        <item quantity="other">Höchstens %1$s Einträge</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="one">Erinnerung %1$s Minute vorher</item>
+        <item quantity="other">Erinnerung %1$s Minuten vorher</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="one">Erinnerung %1$s Stunde vorher</item>
+        <item quantity="other">Erinnerung %1$s Stunden vorher</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="one">Erinnerung %1$s Tag vorher</item>
+        <item quantity="other">Erinnerung %1$s Tage vorher</item>
+    </plurals>
+    <string name="count_add_question">%1$s hinzufügen?</string>
+    <string name="count_added">%1$s hinzugefügt</string>
+    <string name="ui_filter">Filter</string>
+    <string name="ui_colour_swatch">Farbe %1$s</string>
+    <string name="holiday_year_unavailable">Für dieses Jahr liefert der Anbieter keine Feiertage.</string>
 </resources>

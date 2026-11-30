@@ -25,7 +25,7 @@ val gimboPalette = listOf(0xFFB9A7FFL, 0xFF8D78F0L, 0xFFFF7AB6L, 0xFFFF7070L, 0x
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             gimboPalette.forEach { value ->
                 Surface(onClick = { onChange(value) }, enabled = enabled, color = Color(value), shape = CircleShape,
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = t("Akzentfarbe %1\$s", "#%06X".format(Locale.ROOT, value and 0xFFFFFF)); selected = value == color },
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = t("Farbe %1\$s", "#%06X".format(Locale.ROOT, value and 0xFFFFFF)); selected = value == color },
                     border = if (value == color) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null) {
                     Box(contentAlignment = Alignment.Center) { if (value == color) Icon(Icons.Check, null, tint = Color(textOnAccent(value.toInt()))) }
                 }

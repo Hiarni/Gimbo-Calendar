@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gimbo_4d5fe285ee1a">Catatan baru</string>
+    <string name="gimbo_4e1e15e17610">Kategori</string>
+    <string name="gimbo_5aab5a8bd851">Bersama</string>
+    <string name="gimbo_6e5d3eca855c">Buku catatan</string>
+    <string name="gimbo_7e458d013900">Catatan</string>
+    <string name="gimbo_b70135a46abd">Daftar periksa</string>
+    <string name="gimbo_cb27327d0207">Ringkasan</string>
+    <string name="next_b1cfc8318a">Bagikan</string>
+    <string name="next_c667f1f22a">Tugas</string>
+    <string name="settings_label">Pengaturan</string>
+    <string name="text_abbrechen_07af7">Batal</string>
+    <string name="text_agenda_891e9">Agenda</string>
+    <string name="text_alle_4c7a9">Semua</string>
+    <string name="text_bearbeiten_104f3">Edit</string>
+    <string name="text_entfernen_f78b6">Hapus</string>
+    <string name="text_feiertag_ad6e4">Hari libur</string>
+    <string name="text_heute_1ab33">Hari ini</string>
+    <string name="text_hinzufugen_f0d37">Tambah</string>
+    <string name="text_kalender_33fe9">Kalender</string>
+    <string name="text_monat_da136">Bulan</string>
+    <string name="text_neuer_termin_d4e7b">Acara baru</string>
+    <string name="text_schlieen_44424">Tutup</string>
+    <string name="text_speichern_70b73">Simpan</string>
+    <string name="text_sprache_b28f6">BAHASA</string>
+    <string name="text_suche_fd281">Cari</string>
+    <string name="text_systemsprache_ef9a1">Bahasa sistem</string>
+    <string name="text_tag_98296">Hari</string>
+    <string name="text_woche_7b220">Minggu</string>
+    <string name="text_zuruck_40806">Kembali</string>
+    <string name="import_skipped_entries">Entri yang tidak terbaca dan dilewati: %1$s</string>
+    <string name="state_try_again">Silakan coba lagi.</string>
+    <string name="state_import_summary">Ditambahkan · Acara: %1$s · Tugas: %2$s · Catatan: %3$s · Template: %4$s</string>
+    <plurals name="count_events">
+        <item quantity="other">%1$s acara</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="other">%1$s tugas</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="other">%1$s catatan</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="other">%1$s templat</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="other">%1$s hari libur</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="other">%1$s entri</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="other">%1$s perubahan tunggal</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="other">%1$s pengingat acara</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="other">%1$s hari</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="other">%1$s acara hari ini</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="other">%1$s tugas terbuka</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="other">%1$s tugas terlambat</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="other">Maksimal %1$s entri</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="other">Pengingat %1$s menit sebelumnya</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="other">Pengingat %1$s jam sebelumnya</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="other">Pengingat %1$s hari sebelumnya</item>
+    </plurals>
+    <string name="count_add_question">Tambahkan %1$s?</string>
+    <string name="count_added">Ditambahkan: %1$s</string>
+    <string name="ui_filter">Filter</string>
+    <string name="ui_colour_swatch">Warna %1$s</string>
+    <string name="holiday_year_unavailable">Penyedia tidak memiliki hari libur untuk tahun ini.</string>
+</resources>

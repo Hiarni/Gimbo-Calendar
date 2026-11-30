@@ -12,6 +12,55 @@
 
 </div>
 
+## 0.9.2-alpha
+
+- Dates, times and plurals are right in all 33 languages; Hebrew and Indonesian now really show up
+- In landscape, week and day view stay usable, with the filters behind their own switch
+- First day of the week and weekend follow your region unless you chose otherwise
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-33.svg" alt="33 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Saving an event with a reminder no longer jumps to the system settings |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Restoring, importing or splitting a series no longer fires a pile of old reminders, and no reminder appears twice |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Notifications show the date when the event is not today |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Departure reminders no longer arrive after the event has started; task and departure reminders are not crowded out by many events |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Reminders are calculated much more efficiently |
+| <picture><img src="https://img.shields.io/badge/Widget-14B8A6?style=flat-square" alt="Widget"></picture> | “Customise widget” returns to the home screen after saving, and settings count as saved even if redrawing briefly fails |
+| <picture><img src="https://img.shields.io/badge/Widget-14B8A6?style=flat-square" alt="Widget"></picture> | The widget switches to the new day more promptly after midnight |
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | Sharing or the widget “+” asks before an unsaved draft is replaced |
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | Category and task dialogs stay open on errors and ask before discarding |
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | Shared files that are too large or not supported are reported right away, and the event can still be saved |
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | Completed recurring tasks move to the next date from today |
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | “This and following” also works when the time falls into the daylight saving gap; saving while rotating no longer creates a duplicate |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | All-day events on days with a midnight time change no longer also show on the next day |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | “Today” moves on after midnight and when you return to the app |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Search shows upcoming events first; search and overview respond more smoothly |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Event text in week view is readable on every colour |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | ICS files with custom time zones, e.g. from Outlook, import; the preview names skipped entries |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | The import message names events, tasks, notes and templates; holidays without a name are called “Untitled” in the app language |
+| <picture><img src="https://img.shields.io/badge/Device_calendars-0EA5E9?style=flat-square" alt="Device calendars"></picture> | Connected device calendars no longer reload every 30 seconds, and the overview no longer flickers |
+| <picture><img src="https://img.shields.io/badge/Device_calendars-0EA5E9?style=flat-square" alt="Device calendars"></picture> | Cancelled and declined events are no longer shown; background sync respects the account's auto-sync |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Backups with more than 10,000 events can be restored; ZIP backups with many attachments restore without using lots of memory |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Backups include where imported tasks came from, so importing tasks again creates no duplicates |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Damaged backup files or a single invalid entry no longer crash the app |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Import, task transfer and ZIP backup finish even if the app is closed |
+| <picture><img src="https://img.shields.io/badge/Online_services-EC4899?style=flat-square" alt="Online services"></picture> | Years without holiday data show a clear message; school holidays and regions use the app language where available |
+| <picture><img src="https://img.shields.io/badge/Online_services-EC4899?style=flat-square" alt="Online services"></picture> | Weather is taken from storage until the forecast expires and only reloaded when it changed |
+| <picture><img src="https://img.shields.io/badge/Languages-D946EF?style=flat-square" alt="Languages"></picture> | Month names use the right form, e.g. “ноябрь 2026”, and times follow the 12/24-hour setting |
+| <picture><img src="https://img.shields.io/badge/Languages-D946EF?style=flat-square" alt="Languages"></picture> | Due dates and series ends use the language's date format; reminders show days and hours instead of “1440 minutes” |
+| <picture><img src="https://img.shields.io/badge/Usability-EF4444?style=flat-square" alt="Usability"></picture> | Switches, checkboxes and colour swatches are named by TalkBack |
+| <picture><img src="https://img.shields.io/badge/Usability-EF4444?style=flat-square" alt="Usability"></picture> | If calendar or contacts access was permanently denied, the app opens its settings; write access is not requested twice after rotating |
+| <picture><img src="https://img.shields.io/badge/Usability-EF4444?style=flat-square" alt="Usability"></picture> | Open pickers survive rotation, and messages are no longer lost |
+| <picture><img src="https://img.shields.io/badge/Minor-64748B?style=flat-square" alt="Minor"></picture> | Back no longer bounces between overview and calendar; reopening from recent apps does not reopen old items |
+| <picture><img src="https://img.shields.io/badge/Minor-64748B?style=flat-square" alt="Minor"></picture> | Shared attachments keep their real file name; file and storage errors are explained clearly |
+
+</details>
+
 ## 0.9.1-alpha
 
 - Reminders arrive on time and are no longer lost after a restart or a late alarm

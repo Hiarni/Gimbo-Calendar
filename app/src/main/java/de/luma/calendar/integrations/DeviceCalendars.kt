@@ -40,10 +40,11 @@ object DeviceCalendars {
             ContentUris.appendId(builder, until.atStartOfDay(zone).toInstant().toEpochMilli())
         }.build()
         val fields = arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY,
-            CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION, CalendarContract.Instances.EVENT_TIMEZONE) + if (connected) arrayOf(CalendarContract.Instances.EVENT_ID) else emptyArray()
+            CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION, CalendarContract.Instances.EVENT_TIMEZONE, CalendarContract.Instances.STATUS, CalendarContract.Instances.SELF_ATTENDEE_STATUS) + if (connected) arrayOf(CalendarContract.Instances.EVENT_ID) else emptyArray()
         return resolver.query(uri, fields, "${CalendarContract.Instances.CALENDAR_ID} = ?", arrayOf(calendar.id.toString()), CalendarContract.Instances.BEGIN)?.use { c ->
             buildList<Pair<Event, Long>> { while (c.moveToNext()) {
                 require(size < 10000) { "Maximal 10.000 Termine pro Import." }
+                if (!c.isNull(7) && c.getInt(7) == CalendarContract.Events.STATUS_CANCELED || !c.isNull(8) && c.getInt(8) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
                 val allDay = c.getInt(3) != 0
                 var eventZone: ZoneId = if (allDay) ZoneOffset.UTC else runCatching { ZoneId.of(c.getString(6)) }.getOrDefault(zone)
                 val begin = Instant.ofEpochMilli(c.getLong(1)); val finish = Instant.ofEpochMilli(c.getLong(2))
@@ -54,7 +55,7 @@ object DeviceCalendars {
                 val end = finish.atZone(eventZone).toLocalDateTime()
                 val event = repaired(Event(id = size + 1L, title = c.getString(0).orEmpty().trim().ifBlank { calendar.name }.take(200), start = start.toString(), end = end.toString(), zone = eventZone.id,
                     allDay = allDay, location = c.getString(4).orEmpty().trim().take(1000), notes = c.getString(5).orEmpty().trim().take(10000), calendarId = 1)) ?: continue
-                add(event to if (connected) c.getLong(7) else 0L)
+                add(event to if (connected) c.getLong(9) else 0L)
             } }
         } ?: error("Gerätekalender konnten nicht gelesen werden.")
     }

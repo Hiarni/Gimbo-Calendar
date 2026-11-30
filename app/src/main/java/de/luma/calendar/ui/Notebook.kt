@@ -80,8 +80,11 @@ import de.luma.calendar.model.*
                     state.notes.flatMap { it.labels }.distinct().sorted().forEach { value -> FilterChip(label == value, { label = if (label == value) null else value }, { Text(value) }) }
                 }
             }
-            val words = query.trim().lowercase(t.locale).split(Regex("\\s+")).filter(String::isNotBlank)
-            val notes = state.notes.filter { note -> note.archived == archive && (label == null || label in note.labels) && words.all { (note.title + " " + note.body + " " + note.items.joinToString(" ") { it.text } + " " + note.labels.joinToString(" ")).lowercase(t.locale).contains(it) } }
+            val haystacks = remember(state.notes, t.locale, query.isNotBlank()) { if (query.isBlank()) emptyMap() else state.notes.associate { note -> note.id to (note.title + " " + note.body + " " + note.items.joinToString(" ") { it.text } + " " + note.labels.joinToString(" ")).lowercase(t.locale) } }
+            val notes = remember(state.notes, haystacks, archive, label, query, t.locale) {
+                val words = query.trim().lowercase(t.locale).split(Regex("\\s+")).filter(String::isNotBlank)
+                state.notes.filter { note -> note.archived == archive && (label == null || label in note.labels) && (words.isEmpty() || haystacks[note.id].orEmpty().let { text -> words.all { text.contains(it) } }) }
+            }
             if (notes.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(t(if (query.isBlank() && label == null) "Noch keine Notizen." else "Keine passenden Notizen.")) }
             else {
                 viewStates.SaveableStateProvider(grid) {

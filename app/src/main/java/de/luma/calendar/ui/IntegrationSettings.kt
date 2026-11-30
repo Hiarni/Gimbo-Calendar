@@ -61,7 +61,7 @@ import java.time.LocalDate
         AlertDialog(onDismissRequest = { picker = null }, title = { Text(t(if (type == "country") "Land wählen" else if (type == "region") "Region wählen" else "Schulgruppe wählen")) }, text = {
             LazyColumn(Modifier.heightIn(max = 320.dp)) {
                 if (type != "country") item { TextButton({ model.settings(if (type == "region") s.copy(schoolRegion = "") else s.copy(schoolGroup = "")); picker = null }) { Text(t(if (type == "region") "Alle Regionen" else "Alle Gruppen")) } }
-                items(choices, key = { it.code }) { c -> TextButton({ model.settings(when (type) { "country" -> s.copy(schoolCountry = c.code, schoolRegion = "", schoolGroup = ""); "region" -> s.copy(schoolRegion = c.code); else -> s.copy(schoolGroup = c.code) }); picker = null }) { Text(c.label(t.locale) + " · " + c.code) } }
+                items(choices, key = { it.code }) { c -> TextButton({ model.settings(when (type) { "country" -> s.copy(schoolCountry = c.code, schoolRegion = "", schoolGroup = ""); "region" -> s.copy(schoolRegion = c.code); else -> s.copy(schoolGroup = c.code) }); picker = null }) { Text((if (type == "country") countryName(c.code, t.locale) else c.label(t.locale)) + " · " + c.code) } }
             }
         }, confirmButton = { TextButton({ picker = null }) { Text(t("Schließen")) } })
     }

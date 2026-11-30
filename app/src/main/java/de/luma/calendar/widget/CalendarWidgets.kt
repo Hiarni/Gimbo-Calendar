@@ -57,7 +57,7 @@ object CalendarWidgets {
     internal fun nextMidnight(now: ZonedDateTime): Instant = now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant()
     private fun clock(context: Context, active: Boolean) {
         val alarm = context.getSystemService(AlarmManager::class.java)
-        if (active) alarm.set(AlarmManager.RTC, nextMidnight(ZonedDateTime.now()).toEpochMilli(), midnight(context)) else alarm.cancel(midnight(context))
+        if (active) alarm.setWindow(AlarmManager.RTC, nextMidnight(ZonedDateTime.now()).toEpochMilli(), 10 * 60_000L, midnight(context)) else alarm.cancel(midnight(context))
     }
     internal fun size(options: Bundle, landscape: Boolean, monthProvider: Boolean): Pair<Int, Int> {
         fun dp(primary: String, fallback: String, default: Int) = options.getInt(primary, 0).takeIf { it > 0 } ?: options.getInt(fallback, 0).takeIf { it > 0 } ?: default
@@ -131,8 +131,8 @@ object CalendarWidgets {
         views.setTextColor(R.id.widget_add, accent)
         views.setTextColor(R.id.widget_configure, accent)
         views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 19 * options.textScale / 100f)
-        views.setTextViewText(R.id.widget_title, if (showMonth) today.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)) else context.text(layout.label))
-        views.setTextViewText(R.id.widget_subtitle, if (unavailable) context.text("Gerätekalender prüfen") else today.format(DateTimeFormatter.ofPattern(if (locale.language == "de") "EEEE, d. MMMM" else "EEEE, d MMMM", locale)))
+        views.setTextViewText(R.id.widget_title, if (showMonth) today.format(Formats.monthTitle(locale)) else context.text(layout.label))
+        views.setTextViewText(R.id.widget_subtitle, if (unavailable) context.text("Gerätekalender prüfen") else today.format(Formats.dayTitle(locale)))
         views.setTextViewText(R.id.widget_add, context.getString(R.string.widget_add))
         views.setTextViewText(R.id.widget_configure, context.text("Widget anpassen"))
         views.setOnClickPendingIntent(R.id.widget_configure, PendingIntent.getActivity(context, id, Intent(context, WidgetConfigurationActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
@@ -160,7 +160,7 @@ object CalendarWidgets {
                     day.setTextViewText(R.id.widget_day_dots, if (values.isEmpty()) "" else "●".repeat(minOf(3, values.size)))
                     day.setTextColor(R.id.widget_day_dots, if (options.opacity < 70) foreground else values.firstOrNull()?.event?.calendarColor(calendars)?.toInt() ?: accent)
                     if (!names) {
-                        day.setContentDescription(R.id.widget_day_root, date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL).withLocale(locale)) + ", " + context.text("%1\$s Termine", values.size))
+                        day.setContentDescription(R.id.widget_day_root, date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL).withLocale(locale)) + ", " + context.plural("%1\$s Termine", values.size))
                         day.setOnClickPendingIntent(R.id.widget_day_root, open(context, date))
                     }
                     rv.addView(R.id.widget_week_row, day)
@@ -175,8 +175,8 @@ object CalendarWidgets {
         data class Entry(val date: LocalDate, val title: String, val detail: String, val color: Long, val intent: PendingIntent)
         val rows = upcoming.take(limit).map { o ->
             val date = o.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDate()
-            val time = if (o.event.allDay) context.text("ganztägig") else o.start.withZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
-            val detail = listOf(date.format(DateTimeFormatter.ofPattern(if (locale.language == "de") "dd.MM." else "d MMM", locale)), time,
+            val time = if (o.event.allDay) context.text("ganztägig") else o.start.withZoneSameInstant(ZoneId.systemDefault()).format(Formats.time(context, locale))
+            val detail = listOf(date.format(Formats.numericDay(locale)), time,
                 if (options.calendarNames) o.event.calendarLabel(calendars) { context.text(it) } else "", if (options.locations) o.event.location else "").filter { it.isNotBlank() }.joinToString(" · ")
             Entry(date, o.event.title, detail, o.event.calendarColor(calendars), open(context, date, o.event.id, occurrenceKey = o.key))
         } + if (options.tasks) tasks.filter { !it.completed && (options.calendars == null || it.calendarId in options.calendars) && (it.due == null || LocalDate.parse(it.due) < end) }.sortedBy { it.due?.let(LocalDate::parse) ?: today }.take(limit).map { task ->

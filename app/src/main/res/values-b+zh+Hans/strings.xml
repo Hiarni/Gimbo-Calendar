@@ -29,4 +29,60 @@
     <string name="text_tag_98296">日</string>
     <string name="text_woche_7b220">周</string>
     <string name="text_zuruck_40806">返回</string>
+    <string name="import_skipped_entries">无法读取并已跳过的条目：%1$s</string>
+    <string name="state_try_again">请重试。</string>
+    <string name="state_import_summary">已添加 · 日程：%1$s · 任务：%2$s · 笔记：%3$s · 模板：%4$s</string>
+    <plurals name="count_events">
+        <item quantity="other">%1$s 个日程</item>
+    </plurals>
+    <plurals name="count_tasks">
+        <item quantity="other">%1$s 项任务</item>
+    </plurals>
+    <plurals name="count_notes">
+        <item quantity="other">%1$s 条笔记</item>
+    </plurals>
+    <plurals name="count_templates">
+        <item quantity="other">%1$s 个模板</item>
+    </plurals>
+    <plurals name="count_holidays">
+        <item quantity="other">%1$s 个节假日</item>
+    </plurals>
+    <plurals name="count_entries">
+        <item quantity="other">%1$s 个条目</item>
+    </plurals>
+    <plurals name="count_exceptions">
+        <item quantity="other">%1$s 项单独更改</item>
+    </plurals>
+    <plurals name="count_event_reminders">
+        <item quantity="other">%1$s 条日程提醒</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="other">%1$s 天</item>
+    </plurals>
+    <plurals name="count_events_today">
+        <item quantity="other">今天 %1$s 个日程</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="other">%1$s 项未完成任务</item>
+    </plurals>
+    <plurals name="count_overdue_tasks">
+        <item quantity="other">%1$s 项任务已逾期</item>
+    </plurals>
+    <plurals name="count_max_entries">
+        <item quantity="other">最多 %1$s 个条目</item>
+    </plurals>
+    <plurals name="count_reminder_minutes">
+        <item quantity="other">提前 %1$s 分钟提醒</item>
+    </plurals>
+    <plurals name="count_reminder_hours">
+        <item quantity="other">提前 %1$s 小时提醒</item>
+    </plurals>
+    <plurals name="count_reminder_days">
+        <item quantity="other">提前 %1$s 天提醒</item>
+    </plurals>
+    <string name="count_add_question">添加 %1$s？</string>
+    <string name="count_added">已添加：%1$s</string>
+    <string name="ui_filter">筛选</string>
+    <string name="ui_colour_swatch">颜色 %1$s</string>
+    <string name="holiday_year_unavailable">提供方没有该年份的节假日。</string>
 </resources>

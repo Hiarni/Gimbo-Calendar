@@ -19,7 +19,7 @@ import java.time.*
 
 @Composable fun PlanningOverview(state: CalendarState, events: List<Occurrence>, open: (Occurrence) -> Unit, onDate: (LocalDate) -> Unit, onTasks: () -> Unit, onCategories: () -> Unit) {
     val t = texts()
-    val today = LocalDate.now()
+    val today = rememberToday()
     val todayEvents = events.filter { overlapsDay(it, today) }
     val tasks = state.tasks.filter { !it.completed }
     val overdue = tasks.count { it.due?.let(LocalDate::parse)?.isBefore(today) == true }
@@ -29,8 +29,8 @@ import java.time.*
                 Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(today.pretty(t.locale), style = MaterialTheme.typography.labelLarge)
                     Text(t("Deine Woche im Blick"), style = MaterialTheme.typography.headlineSmall)
-                    Text(t("%1\$s Termine heute · %2\$s offene Aufgaben", todayEvents.size, tasks.size), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    if (overdue > 0) TextButton(onTasks) { Text(t("%1\$s Aufgaben überfällig", overdue)) }
+                    Text(t.plural("%1\$s Termine heute", todayEvents.size) + " · " + t.plural("%1\$s offene Aufgaben", tasks.size), color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    if (overdue > 0) TextButton(onTasks) { Text(t.plural("%1\$s Aufgaben überfällig", overdue)) }
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         (0L..6L).forEach { day ->
                             val date = today.plusDays(day)

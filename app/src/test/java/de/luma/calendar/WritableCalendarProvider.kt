@@ -9,8 +9,10 @@ import java.time.Instant
 internal class WritableCalendarProvider : MutableCalendarProvider() {
     var access = CalendarContract.Calendars.CAL_ACCESS_OWNER
     val extras = mutableMapOf<Long, ContentValues>()
+    val attendees = mutableMapOf<Long, List<String>>()
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
         if (uri.path!!.startsWith("/instances")) return super.query(uri, projection, selection, selectionArgs, sortOrder)
+        if (uri.path!!.startsWith("/attendees")) return MatrixCursor(projection!!).apply { attendees[selectionArgs!!.single().toLong()].orEmpty().forEach { email -> addRow(projection.map { if (it == CalendarContract.Attendees.ATTENDEE_EMAIL) email else null }.toTypedArray<Any?>()) } }
         queries++; val p = projection!!; val cursor = MatrixCursor(p); val id = uri.lastPathSegment?.toLongOrNull()
         if (uri.path!!.startsWith("/calendars")) calendars.filter { id == null || it.id == id }.forEach { c ->
             val values = mapOf(CalendarContract.Calendars._ID to c.id, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME to c.name, CalendarContract.Calendars.ACCOUNT_NAME to c.account, CalendarContract.Calendars.ACCOUNT_TYPE to c.accountType, CalendarContract.Calendars.CALENDAR_COLOR to c.color.toInt(), CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL to access)

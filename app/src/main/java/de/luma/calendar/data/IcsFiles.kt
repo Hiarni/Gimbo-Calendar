@@ -13,16 +13,29 @@ object IcsFiles {
         fun one(name: String): Property? = props.filter { it.name == name }.also { require(it.size <= 1) { "Ungültige ICS-Datei." } }.firstOrNull()
         fun text(name: String, fallback: String = "") = one(name)?.value?.let(::unescape) ?: fallback
     }
-    fun read(text: String, floatingZone: ZoneId = ZoneId.systemDefault()): CalendarBackup {
+    fun decode(bytes: ByteArray): String {
+        val out = java.io.ByteArrayOutputStream(bytes.size); var i = 0
+        fun at(index: Int, char: Char) = index < bytes.size && bytes[index] == char.code.toByte()
+        while (i < bytes.size) {
+            val newline = if (at(i, '\r') && at(i + 1, '\n')) 2 else if (at(i, '\r') || at(i, '\n')) 1 else 0
+            if (newline > 0 && (at(i + newline, ' ') || at(i + newline, '\t'))) { i += newline + 1; continue }
+            out.write(bytes[i].toInt()); i++
+        }
+        return Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(out.toByteArray())).toString()
+    }
+    fun read(text: String, floatingZone: ZoneId = ZoneId.systemDefault(), untitled: String = "Ohne Titel"): CalendarBackup {
         require(text.toByteArray(Charsets.UTF_8).size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 10 MB)." }
         val lines = mutableListOf<String>()
-        text.removePrefix("\uFEFF").replace("\r\n", "\n").split('\n').forEach { line ->
-            require(line.length <= 20000) { "Ungültige ICS-Datei." }
+        var dropping = false
+        text.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').split('\n').forEach { line ->
             if (line.startsWith(' ') || line.startsWith('\t')) {
-                require(lines.isNotEmpty()) { "Ungültige ICS-Datei." }
-                lines[lines.lastIndex] += line.drop(1)
-                require(lines.last().length <= 20000) { "Ungültige ICS-Datei." }
-            } else if (line.isNotEmpty()) lines += line
+                require(lines.isNotEmpty() || dropping) { "Ungültige ICS-Datei." }
+                if (!dropping) lines[lines.lastIndex] += line.drop(1)
+            } else { dropping = false; if (line.isNotEmpty()) lines += line }
+            if (!dropping && lines.isNotEmpty() && lines.last().length > 20000) {
+                require(lines.last().substringBefore(':').substringBefore(';').equals("ATTACH", true)) { "Ungültige ICS-Datei." }
+                lines.removeAt(lines.lastIndex); dropping = true
+            }
         }
         require(lines.firstOrNull() == "BEGIN:VCALENDAR" && lines.lastOrNull() == "END:VCALENDAR") { "Ungültige ICS-Datei." }
         val stack = mutableListOf<String>()
@@ -30,12 +43,14 @@ object IcsFiles {
         var entry: Component? = null
         var alarm: MutableList<Property>? = null
         var version = false
+        var skipped = 0
         lines.forEach { line ->
+            if (skipped > 0) { when (line.substringBefore(':').uppercase()) { "BEGIN" -> skipped++; "END" -> skipped-- }; return@forEach }
             val p = property(line)
             when (p.name) {
                 "BEGIN" -> {
                     val type = p.value.uppercase()
-                    require(type in setOf("VCALENDAR", "VEVENT", "VALARM", "VTIMEZONE", "STANDARD", "DAYLIGHT")) { "Diese ICS-Funktion wird noch nicht unterstützt." }
+                    if (type !in setOf("VCALENDAR", "VEVENT", "VALARM", "VTIMEZONE", "STANDARD", "DAYLIGHT")) { require(stack.isNotEmpty()) { "Ungültige ICS-Datei." }; skipped = 1; return@forEach }
                     require(when (type) { "VCALENDAR" -> stack.isEmpty(); "VEVENT", "VTIMEZONE" -> stack.lastOrNull() == "VCALENDAR"; "VALARM" -> stack.lastOrNull() == "VEVENT"; else -> stack.lastOrNull() == "VTIMEZONE" }) { "Ungültige ICS-Datei." }
                     stack += type
                     if (type == "VEVENT") entry = Component()
@@ -54,7 +69,7 @@ object IcsFiles {
                 }
             }
         }
-        require(stack.isEmpty() && version) { "Ungültige ICS-Datei." }
+        require(stack.isEmpty() && skipped == 0 && version) { "Ungültige ICS-Datei." }
         val calendars = linkedMapOf<String, UserCalendar>()
         fun calendar(c: Component): Long {
             val key = c.one("X-LUMA-CALENDAR-ID")?.value ?: "import"
@@ -66,63 +81,67 @@ object IcsFiles {
         }
         val categories = linkedMapOf<String, EventCategory>()
         fun category(c: Component, fallback: Long? = null): Long? {
-            val property = c.one("CATEGORIES") ?: return fallback
-            require(!Regex("(?<!\\\\),").containsMatchIn(property.value)) { "Mehrere ICS-Kategorien werden noch nicht unterstützt." }
-            val name = unescape(property.value)
-            val value = categories.getOrPut(name.lowercase(java.util.Locale.ROOT)) {
+            val property = c.props.firstOrNull { it.name == "CATEGORIES" } ?: return fallback
+            val name = property.value.split(Regex("(?<!\\\\),")).map { unescape(it).trim() }.firstOrNull(String::isNotEmpty)?.take(40)?.trim() ?: return fallback
+            val key = name.lowercase(java.util.Locale.ROOT)
+            if (key !in categories && categories.size >= 100) return fallback
+            return categories.getOrPut(key) {
                 EventCategory(categories.size + 1L, name, c.one("X-GIMBO-CATEGORY-COLOR")?.value?.toLongOrNull() ?: 0xFF9DCBEA).checked()
-            }
-            require(categories.size <= 100) { "Maximal 100 Kategorien." }
-            return value.id
+            }.id
         }
         val events = mutableListOf<Event>()
         val changes = mutableListOf<EventException>()
-        val grouped = entries.groupBy { it.one("UID")?.value?.takeIf(String::isNotBlank) ?: error("Ungültige ICS-Datei.") }
-        grouped.values.forEach { group ->
+        var failure: RuntimeException? = null
+        fun attempt(block: () -> Unit) {
+            val calendarKeys = calendars.keys.toSet(); val categoryKeys = categories.keys.toSet()
+            try { block() } catch (error: RuntimeException) { calendars.keys.retainAll(calendarKeys); categories.keys.retainAll(categoryKeys); failure = failure ?: error }
+        }
+        val grouped = entries.withIndex().groupBy({ (index, c) -> c.props.firstOrNull { it.name == "UID" }?.value?.takeIf(String::isNotBlank) ?: "\u0000$index" }, { it.value })
+        grouped.values.forEach { group -> attempt {
             val roots = group.filter { it.one("RECURRENCE-ID") == null }
             require(roots.size == 1) { "ICS enthält doppelte oder fehlende Serienursprünge." }
             val root = roots.single()
-            require(root.one("STATUS")?.value != "CANCELLED") { "Diese ICS-Funktion wird noch nicht unterstützt." }
-            val event = readEvent(root, events.size + 1L, calendar(root), floatingZone).copy(categoryId = category(root))
-            events += event
+            if (root.one("STATUS")?.value.equals("CANCELLED", true)) return@attempt
+            val event = readEvent(root, events.size + 1L, calendar(root), floatingZone, untitled).copy(categoryId = category(root))
+            val own = mutableListOf<EventException>()
             root.props.filter { it.name == "EXDATE" }.forEach { p ->
                 p.value.split(',').forEach { date ->
-                    val original = originalDate(p.copy(value = date), event)
-                    changes += EventException(event.id, original).checked(event)
+                    runCatching { EventException(event.id, originalDate(p.copy(value = date.trim()), event)).checked(event) }.getOrNull()?.let { change -> if (own.none { it.originalStart == change.originalStart }) own += change }
                 }
             }
-            val overrides = group.filter { it !== root }
-            require(overrides.map { originalDate(it.one("RECURRENCE-ID")!!, event) }.distinct().size == overrides.size) { "Ungültige Serienausnahme." }
-            overrides.forEach { c ->
+            val seen = mutableSetOf<String>()
+            group.filter { it !== root }.forEach { c -> attempt {
                 val rec = c.one("RECURRENCE-ID")!!
                 require("RANGE" !in rec.params) { "Diese ICS-Funktion wird noch nicht unterstützt." }
                 val original = originalDate(rec, event)
-                val replacement = if (c.one("STATUS")?.value == "CANCELLED") null else readEvent(c, event.id,
-                    if (c.one("X-LUMA-CALENDAR-ID") == null) event.calendarId else calendar(c), ZoneId.of(event.zone), event).copy(categoryId = category(c, event.categoryId))
-
-                val prior = changes.indexOfFirst { it.eventId == event.id && it.originalStart == original }
-                if (prior >= 0) { require(changes[prior].replacement == null) { "Ungültige Serienausnahme." }; changes.removeAt(prior) }
-                changes += EventException(event.id, original, replacement).checked(event)
-            }
-        }
+                require(original !in seen) { "Ungültige Serienausnahme." }
+                val replacement = if (c.one("STATUS")?.value.equals("CANCELLED", true)) null else readEvent(c, event.id,
+                    if (c.one("X-LUMA-CALENDAR-ID") == null) event.calendarId else calendar(c), ZoneId.of(event.zone), untitled, event).copy(categoryId = category(c, event.categoryId))
+                val change = EventException(event.id, original, replacement).checked(event)
+                seen += original; own.removeAll { it.originalStart == original }; own += change
+            } }
+            events += event; changes += own
+        } }
+        if (events.isEmpty()) failure?.let { throw it }
         require(events.size <= 10000) { "Maximal 10.000 Termine pro Import." }
         require(changes.size <= 10000 && changes.map { it.eventId to it.originalStart }.distinct().size == changes.size) { "Maximal 10.000 Serienausnahmen." }
         return CalendarBackup(calendars.values.toList(), events, changes, categories = categories.values.toList())
     }
-    private fun readEvent(c: Component, id: Long, calendarId: Long, defaultZone: ZoneId, parent: Event? = null): Event {
-        require(c.props.none { it.name in setOf("RDATE", "EXRULE", "DURATION", "ATTENDEE", "ORGANIZER") }) { "Diese ICS-Funktion wird noch nicht unterstützt." }
+    private fun readEvent(c: Component, id: Long, calendarId: Long, defaultZone: ZoneId, untitled: String, parent: Event? = null): Event {
+        require(c.props.none { it.name in setOf("RDATE", "EXRULE") }) { "Diese ICS-Funktion wird noch nicht unterstützt." }
         val startProperty = c.one("DTSTART") ?: error("Ungültige ICS-Datei.")
         val day = startProperty.params["VALUE"] == "DATE"
         val start = date(startProperty, defaultZone)
         val zone = start.zone
         val nominal = local(startProperty, zone)
-        val endProperty = c.one("DTEND")
+        val endProperty = c.one("DTEND"); val length = c.one("DURATION")
+        require(endProperty == null || length == null) { "Ungültige ICS-Datei." }
         require(endProperty == null || (endProperty.params["VALUE"] == "DATE") == day) { "Ungültige ICS-Datei." }
-        val end = endProperty?.let { local(it, zone) }
-            ?: if (day) nominal.plusDays(1) else error("ICS-Termine mit Uhrzeit benötigen ein Ende.")
+        val end = (endProperty?.let { local(it, zone) } ?: length?.let { duration(it.value).let { (days, seconds) -> nominal.atZone(zone).plusDays(days).plusSeconds(seconds).withZoneSameInstant(zone).toLocalDateTime() } } ?: nominal)
+            .let { if (it == nominal) if (day) nominal.plusDays(1) else nominal.plusMinutes(1) else it }
         val reminders = reminders(c, day, parent)
-        var event = Event(id = id, title = c.text("SUMMARY", parent?.title ?: ""), start = nominal.toString(), end = end.toString(), zone = zone.id,
-            allDay = day, calendarId = calendarId, location = c.text("LOCATION", parent?.location ?: ""), notes = c.text("DESCRIPTION", parent?.notes ?: ""),
+        var event = Event(id = id, title = c.text("SUMMARY").trim().ifBlank { parent?.title ?: untitled }.take(200), start = nominal.toString(), end = end.toString(), zone = zone.id,
+            allDay = day, calendarId = calendarId, location = c.text("LOCATION", parent?.location ?: "").trim().take(1000), notes = c.text("DESCRIPTION", parent?.notes ?: "").trim().take(10000),
             reminderMinutes = reminders.second.firstOrNull() ?: -1, additionalReminders = reminders.second.drop(1), allDayReminderTime = reminders.first)
         c.one("RRULE")?.let { rule ->
             require(parent == null) { "Diese ICS-Funktion wird noch nicht unterstützt." }
@@ -157,19 +176,18 @@ object IcsFiles {
         return event.checked()
     }
     private fun reminders(c: Component, allDay: Boolean, parent: Event?): Pair<String, List<Int>> {
-        require(c.alarms.size <= 5) { "Maximal fünf Erinnerungen pro Termin." }
-        val triggers = c.alarms.map { properties ->
+        val triggers = c.alarms.mapNotNull { properties -> runCatching {
             val alarm = Component(properties.toMutableList())
-            require(alarm.one("ACTION")?.value == "DISPLAY" && alarm.one("REPEAT") == null) { "Diese ICS-Funktion wird noch nicht unterstützt." }
+            require(alarm.one("ACTION")?.value.equals("DISPLAY", true))
             val trigger = alarm.one("TRIGGER") ?: error("Ungültige ICS-Datei.")
-            require(trigger.params.keys.all { it == "RELATED" } && trigger.params["RELATED"] in listOf(null, "START")) { "Diese ICS-Funktion wird noch nicht unterstützt." }
-            val seconds = Duration.parse(trigger.value).seconds
-            require(seconds % 60 == 0L && seconds in -40320L * 60..1439L * 60 && (allDay || seconds <= 0)) { "Diese ICS-Erinnerung wird noch nicht unterstützt." }
+            require(trigger.params["VALUE"] in listOf(null, "DURATION") && trigger.params["RELATED"] in listOf(null, "START"))
+            val seconds = duration(trigger.value).let { (days, seconds) -> days * 86400 + seconds }
+            require(seconds % 60 == 0L && seconds in -40320L * 60..1439L * 60 && (allDay || seconds <= 0))
             seconds / 60
-        }
+        }.getOrNull() }.distinct().take(5)
         val clock = c.one("X-GIMBO-ALLDAY-REMINDER-TIME")?.value ?: if (triggers.any { it > 0 }) LocalTime.MIDNIGHT.plusMinutes(triggers.max()).toString() else parent?.allDayReminderTime ?: "00:00"
         val base = if (allDay) LocalTime.parse(clock).toSecondOfDay() / 60 else 0
-        val values = if (triggers.isNotEmpty()) triggers.map { (base - it).toInt() }.distinct() else c.one("X-LUMA-REMINDER")?.value?.toInt()?.let { if (it < 0) emptyList() else listOf(it) } ?: parent?.reminderOffsets.orEmpty()
+        val values = if (triggers.isNotEmpty()) triggers.map { (base - it).toInt() }.distinct().filter { it in 0..40320 } else c.one("X-LUMA-REMINDER")?.value?.toInt()?.let { if (it < 0) emptyList() else listOf(it) } ?: parent?.reminderOffsets.orEmpty()
         require(values.all { it in 0..40320 }) { "Diese ICS-Erinnerung wird noch nicht unterstützt." }
         return clock to values
     }
@@ -177,14 +195,25 @@ object IcsFiles {
         require((p.params["VALUE"] == "DATE") == parent.allDay) { "Ungültige Serienausnahme." }
         return local(p, ZoneId.of(parent.zone)).toString()
     }
+    private fun duration(value: String): Pair<Long, Long> {
+        val match = Regex("([+-]?)P(?:([0-9]{1,6})W)?(?:([0-9]{1,6})D)?(?:T(?:([0-9]{1,7})H)?(?:([0-9]{1,9})M)?(?:([0-9]{1,10})S)?)?").matchEntire(value.trim().uppercase())
+        require(match != null && match.groupValues.drop(2).any(String::isNotEmpty)) { "Ungültige ICS-Datei." }
+        val n = match.groupValues.map { it.toLongOrNull() ?: 0L }; val sign = if (match.groupValues[1] == "-") -1 else 1
+        return sign * (n[2] * 7 + n[3]) to sign * (n[4] * 3600 + n[5] * 60 + n[6])
+    }
+    private fun zoneOf(name: String): ZoneId = runCatching { ZoneId.of(name, ZoneId.SHORT_IDS) }.recoverCatching {
+        val parts = name.split('/').filter(String::isNotBlank)
+        if (name.startsWith("/")) parts.indices.drop(1).firstNotNullOfOrNull { i -> runCatching { ZoneId.of(parts.drop(i).joinToString("/")) }.getOrNull() }!!
+        else ZoneId.of(android.icu.util.TimeZone.getIDForWindowsID(name, "001")!!)
+    }.getOrElse { error("Diese ICS-Zeitzone wird noch nicht unterstützt.") }
     private fun local(p: Property, zone: ZoneId): LocalDateTime = when {
         p.params["VALUE"] == "DATE" -> LocalDate.parse(p.value, DateTimeFormatter.BASIC_ISO_DATE).atStartOfDay()
-        !p.value.endsWith('Z') && p.params["TZID"] in listOf(null, zone.id) -> LocalDateTime.parse(p.value, basic)
+        !p.value.endsWith('Z') && p.params["TZID"].let { it == null || zoneOf(it) == zone } -> LocalDateTime.parse(p.value, basic)
         else -> date(p, zone).withZoneSameInstant(zone).toLocalDateTime()
     }
     private fun date(p: Property, defaultZone: ZoneId): ZonedDateTime {
         require(p.params["VALUE"] in listOf(null, "DATE", "DATE-TIME")) { "Diese ICS-Funktion wird noch nicht unterstützt." }
-        val zone = p.params["TZID"]?.let { name -> runCatching { ZoneId.of(name) }.getOrElse { error("Diese ICS-Zeitzone wird noch nicht unterstützt.") } } ?: defaultZone
+        val zone = p.params["TZID"]?.let(::zoneOf) ?: defaultZone
         return if (p.params["VALUE"] == "DATE") LocalDate.parse(p.value, DateTimeFormatter.BASIC_ISO_DATE).atStartOfDay(zone)
         else if (p.value.endsWith('Z')) LocalDateTime.parse(p.value.dropLast(1), basic).atZone(ZoneOffset.UTC)
         else LocalDateTime.parse(p.value, basic).atZone(zone)
@@ -193,14 +222,16 @@ object IcsFiles {
         var quoted = false
         val colon = line.indexOfFirst { char -> if (char == '"') quoted = !quoted; char == ':' && !quoted }
         require(colon > 0) { "Ungültige ICS-Datei." }
-        val head = line.substring(0, colon).split(';')
-        val params = head.drop(1).associate { val pair = it.split('=', limit = 2); require(pair.size == 2) { "Ungültige ICS-Datei." }; pair[0].uppercase() to pair[1].trim('"') }
+        val head = mutableListOf(StringBuilder()); quoted = false
+        line.substring(0, colon).forEach { char -> if (char == '"') quoted = !quoted; if (char == ';' && !quoted) head += StringBuilder() else head.last().append(char) }
+        val params = head.drop(1).associate { val pair = it.split('=', limit = 2); require(pair.size == 2) { "Ungültige ICS-Datei." }
+            val key = pair[0].uppercase(); key to pair[1].trim('"').let { value -> if (key in setOf("VALUE", "RELATED")) value.uppercase() else value } }
         require(params.size == head.size - 1) { "Ungültige ICS-Datei." }
-        return Property(head.first().uppercase(), params, line.substring(colon + 1))
+        return Property(head.first().toString().uppercase(), params, line.substring(colon + 1))
     }
     private fun unescape(s: String): String {
         val out = StringBuilder(); var i = 0
-        while (i < s.length) { val c = s[i++]; if (c == '\\') { require(i < s.length) { "Ungültige ICS-Datei." }; val next = s[i++]; require(next in "nN\\,;") { "Ungültige ICS-Datei." }; out.append(if (next in "nN") '\n' else next) } else out.append(c) }
+        while (i < s.length) { val c = s[i++]; if (c == '\\' && i < s.length) { val next = s[i++]; out.append(if (next in "nN") '\n' else next) } else out.append(c) }
         return out.toString()
     }
     private fun escape(s: String) = s.replace("\\", "\\\\").replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n").replace(";", "\\;").replace(",", "\\,")
@@ -210,12 +241,13 @@ object IcsFiles {
             if (bytes + length > 75) { out.append("\r\n "); bytes = 1 }; out.append(s); bytes += length }
         return out.toString()
     }
-    fun write(events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, categories: List<EventCategory> = emptyList()): String {
+    private fun tzid(zone: String) = if (zone == "Z") "UTC" else zone
+    fun write(events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, categories: List<EventCategory> = emptyList(), namespace: String = UUID.randomUUID().toString()): String {
         val lines = mutableListOf("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gimbo//Gimbo Kalender//EN", "CALSCALE:GREGORIAN")
-        (events.map { it.zone } + exceptions.mapNotNull { it.replacement?.zone }).distinct().forEach { zone -> lines += timezone(ZoneId.of(zone)) }
+        (events.map { tzid(it.zone) } + exceptions.mapNotNull { it.replacement?.zone?.let(::tzid) }).distinct().forEach { zone -> lines += timezone(ZoneId.of(zone)) }
         fun dates(event: Event, recurrence: String? = null): List<String> {
             fun dateLine(name: String, value: String) = if (event.allDay) "$name;VALUE=DATE:${LocalDateTime.parse(value).toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)}"
-                else "$name;TZID=${event.zone}:${LocalDateTime.parse(value).format(basic)}"
+                else "$name;TZID=${tzid(event.zone)}:${LocalDateTime.parse(value).format(basic)}"
             return listOfNotNull(recurrence?.let { dateLine("RECURRENCE-ID", it) }, dateLine("DTSTART", event.start), dateLine("DTEND", event.end))
         }
         fun fields(e: Event) = listOf("SUMMARY:${escape(e.title)}", "LOCATION:${escape(e.location)}", "DESCRIPTION:${escape(e.notes)}",
@@ -226,7 +258,7 @@ object IcsFiles {
         }
         val stamp = "DTSTAMP:${utc.format(Instant.now())}Z"
         events.forEach { e ->
-            val uid = "UID:${UUID.randomUUID()}@luma.calendar"
+            val uid = "UID:$namespace-event-${e.id}@luma.calendar"
             lines += listOf("BEGIN:VEVENT", uid, stamp) + dates(e) + fields(e)
             if (e.repeat != Repeat.NONE) {
                 val until = e.until?.let { day -> if (e.allDay) LocalDate.parse(day).format(DateTimeFormatter.BASIC_ISO_DATE)
@@ -241,7 +273,7 @@ object IcsFiles {
                     original
                 }).drop(1)
                 lines += if (e.allDay) "RECURRENCE-ID;VALUE=DATE:${LocalDateTime.parse(change.originalStart).toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)}"
-                    else "RECURRENCE-ID;TZID=${e.zone}:${LocalDateTime.parse(change.originalStart).format(basic)}"
+                    else "RECURRENCE-ID;TZID=${tzid(e.zone)}:${LocalDateTime.parse(change.originalStart).format(basic)}"
                 if (change.replacement == null) lines += "STATUS:CANCELLED" else { lines += fields(replacement); lines += alarm(replacement) }
                 lines += "END:VEVENT"
             }

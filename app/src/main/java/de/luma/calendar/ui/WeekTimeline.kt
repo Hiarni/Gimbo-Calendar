@@ -51,8 +51,9 @@ import java.time.format.DateTimeFormatter
                     val blocks = remember(occurrences, day) { TimelineLayout.blocks(occurrences, day) }
                     Box(Modifier.width(156.dp).height(hourHeight * 24).border(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                         (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale)), onClick = { onAdd(day, hour) }).border(.5.dp, MaterialTheme.colorScheme.outlineVariant)) }
-                        blocks.forEach { block ->
+                        blocks.forEach { block -> key(block.occurrence.key) {
                             var dragged by remember(block.occurrence.key) { mutableFloatStateOf(0f) }
+                            val currentBlock by rememberUpdatedState(block); val currentDay by rememberUpdatedState(day); val currentMove by rememberUpdatedState(onMove)
                             val width = 156.dp / block.lanes
                             val color = Color(block.occurrence.event.calendarColor(calendars))
                             Surface(onClick = { onOpen(block.occurrence) }, color = color, contentColor = if (color.luminance() > .45f) Color(0xFF201A35) else Color.White,
@@ -61,7 +62,8 @@ import java.time.format.DateTimeFormatter
                                     .testTag("week-event-${block.occurrence.key}")
                                     .then(if (block.occurrence.event.id > 0) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDrag = { change, amount -> change.consume(); dragged += amount.y },
                                         onDragCancel = { dragged = 0f }, onDragEnd = {
-                                            if (block.occurrence.event.id > 0 && kotlin.math.abs(dragged) > pixelsPerMinute * 7.5f) onMove(block.occurrence, day.atStartOfDay().plusMinutes(TimelineLayout.snappedMinute(block.startMinute + dragged / pixelsPerMinute).toLong()))
+                                            val moved = currentBlock
+                                            if (moved.occurrence.event.id > 0 && kotlin.math.abs(dragged) > pixelsPerMinute * 7.5f) currentMove(moved.occurrence, weekMoveStart(moved, currentDay, dragged / pixelsPerMinute))
                                             dragged = 0f
                                         }) } else Modifier)) {
                                 Column(Modifier.padding(6.dp)) { Text(block.occurrence.event.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
@@ -69,7 +71,7 @@ import java.time.format.DateTimeFormatter
                                     if (block.conflict) Text(t("Überschneidung"), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
-                        }
+                        } }
                     }
                 }
             }
@@ -77,4 +79,10 @@ import java.time.format.DateTimeFormatter
     }
     if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text(t("Woche")) }, text = { Text(t("Zeitplan · lange drücken und ziehen verschiebt in 15-Minuten-Schritten. Vor dem Speichern öffnet sich der Termin.")) }, confirmButton = { TextButton({ help = false }) { Text(t("Verstanden")) } })
 
+}
+
+internal fun weekMoveStart(block: TimeBlock, day: LocalDate, deltaMinutes: Float, zone: ZoneId = ZoneId.systemDefault()): LocalDateTime {
+    val start = block.occurrence.start.withZoneSameInstant(zone).toLocalDateTime()
+    return if (start.toLocalDate() < day) start.plusMinutes((kotlin.math.round(deltaMinutes / 15) * 15).toLong())
+    else day.atStartOfDay().plusMinutes(TimelineLayout.snappedMinute(block.startMinute + deltaMinutes).toLong())
 }

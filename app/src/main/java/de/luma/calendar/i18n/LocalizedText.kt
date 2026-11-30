@@ -425,6 +425,7 @@ object LocalizedText {
         "Ungültige Serienausnahme." to R.string.series_dbb324652b,
         "Die Serie wurde geändert. Bitte den Termin erneut öffnen." to R.string.series_37e57a86fa,
         "Maximal 10.000 Serienausnahmen." to R.string.series_be98866539,
+        "Der Beginn darf nicht vor dem gewählten Serientermin liegen." to R.string.series_future_before_cutoff,
         "Einzeltermin gespeichert" to R.string.series_641025ea80,
         "Dieses Vorkommen wurde ausgelassen." to R.string.series_ec6c5f9f25,
         "Ursprüngliches Vorkommen wiederhergestellt" to R.string.series_225ccff6b5,
@@ -602,6 +603,8 @@ object LocalizedText {
         "Quelle: OpenHolidays · ODbL 1.0" to R.string.next_c49b7ce6ed,
         "Quelle und Datenlizenz öffnen" to R.string.next_5444ee88b8,
         "Schulgruppe wählen" to R.string.next_b3953be503,
+        "Region wählen" to R.string.school_region_choose,
+        "Bitte eine Region wählen. Schulferien unterscheiden sich je Region." to R.string.school_region_required,
         "Schulferien geladen" to R.string.next_b3bffe81f7,
         "DATEIEN & GALERIE" to R.string.next_6d98cc7bb7,
         "Bilder, PDFs und Textdateien lassen sich in lokalen Termindetails hinzufügen. In der Galerie über Teilen → Gimbo Kalender einen neuen Termin aus einem Bild erstellen." to R.string.next_57a347320a,
@@ -727,6 +730,7 @@ object LocalizedText {
         "Verbunden · Kontokalender" to R.string.next_c287f917c3,
         "Dieser Termin stammt aus einem verbundenen Gerätekalender. Erinnerungen und Kontosynchronisierung übernimmt der Android-Anbieter." to R.string.next_12a75d0490,
         "Vorhandene Android-Kalender anzeigen. Schreibbare Einzeltermine mit zusätzlicher Freigabe bearbeiten; Serien und Einladungen in der ursprünglichen App verwalten." to R.string.next_95ee868bcf,
+        "Ohne Titel" to R.string.interchange_untitled,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

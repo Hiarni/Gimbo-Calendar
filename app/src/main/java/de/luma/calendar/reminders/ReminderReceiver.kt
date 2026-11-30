@@ -2,6 +2,7 @@ package de.luma.calendar.reminders
 
 import android.content.*
 import de.luma.calendar.CalendarApplication
+import de.luma.calendar.logged
 import de.luma.calendar.widget.CalendarWidgets
 import kotlinx.coroutines.launch
 
@@ -10,11 +11,13 @@ class ReminderReceiver : BroadcastReceiver() {
         val result = goAsync()
         (context.applicationContext as CalendarApplication).scope.launch {
             try {
-                if (intent.action == ReminderScheduler.SNOOZE) ReminderScheduler.snooze(context, intent)
-                else ReminderScheduler.notify(context, intent.getLongExtra("id", -1), intent.getLongExtra("start", 0), intent.getStringExtra("occurrenceKey"), intent.getIntExtra("minutes", -1).takeIf { it >= 0 }, intent.getLongExtra("snoozedAt", -1).takeIf { it >= 0 })
-                ReminderScheduler.rebuild(context)
-                        de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
-                CalendarWidgets.update(context)
+                logged("Cannot handle reminder") {
+                    if (intent.action == ReminderScheduler.SNOOZE) ReminderScheduler.snooze(context, intent)
+                    else ReminderScheduler.notify(context, intent.getLongExtra("id", -1), intent.getLongExtra("start", 0), intent.getStringExtra("occurrenceKey"), intent.getIntExtra("minutes", -1).takeIf { it >= 0 }, intent.getLongExtra("snoozedAt", -1).takeIf { it >= 0 })
+                }
+                logged("Cannot schedule reminders") { ReminderScheduler.rebuild(context) }
+                logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }
+                logged("Cannot update widgets") { CalendarWidgets.update(context) }
             } finally { result.finish() }
         }
     }
@@ -25,9 +28,11 @@ class RescheduleReceiver : BroadcastReceiver() {
                 Intent.ACTION_MY_PACKAGE_REPLACED, "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED")) return
         val result = goAsync()
         (context.applicationContext as CalendarApplication).scope.launch {
-            try { ReminderScheduler.rebuild(context)
-                        de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context); CalendarWidgets.update(context) }
-            finally { result.finish() }
+            try {
+                logged("Cannot schedule reminders") { ReminderScheduler.rebuild(context) }
+                logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }
+                logged("Cannot update widgets") { CalendarWidgets.update(context) }
+            } finally { result.finish() }
         }
     }
 }

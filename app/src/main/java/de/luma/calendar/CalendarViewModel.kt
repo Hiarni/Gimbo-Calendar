@@ -83,7 +83,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch(Dispatchers.IO) { mutableState.update { it.copy(holidays = holidayStore.read(), school = schoolStore.read(mutableState.value.settings), holidaysLoaded = true) } }
         viewModelScope.launch {
-            database.observeSnapshot().catch { mutableState.update { it.copy(loading = false, error = t("Termine konnten nicht geladen werden. Bitte die App erneut öffnen.")) } }
+            database.observeSnapshot { mutableState.update { it.copy(loading = false, error = t("Termine konnten nicht geladen werden. Bitte die App erneut öffnen.")) } }.catch { mutableState.update { it.copy(loading = false, error = t("Termine konnten nicht geladen werden. Bitte die App erneut öffnen.")) } }
                 .collect { (events, calendars, exceptions, tasks, templates, attachments, travel, categories, notes) -> mutableState.update { it.copy(notes = notes, categories = categories, events = events, calendars = calendars, exceptions = exceptions, tasks = tasks, templates = templates, attachments = attachments, travel = travel, loading = false, error = null) } }
         }
     }
@@ -120,9 +120,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun prepareTasks(uri: Uri) = operation {
         val stream = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
         val bytes = stream.use { de.luma.calendar.integrations.AttachmentStore.bounded(it, CalendarFiles.MAX_BYTES) }
-        val text = Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        val text = IcsFiles.decode(bytes)
         val records = de.luma.calendar.integrations.TaskExchange.read(text, mutableState.value.settings.defaultCalendarId)
-        val preview = de.luma.calendar.integrations.TaskExchange.preview(database, records)
+        val preview = de.luma.calendar.integrations.TaskExchange.preview(database, records, getApplication<Application>().getSharedPreferences("task-exchange", 0).getString("namespace", null))
         mutableState.update { it.copy(pendingTasks = preview) }
     }
     fun dismissTasks() { mutableState.update { it.copy(pendingTasks = null) } }
@@ -131,9 +131,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         de.luma.calendar.integrations.TaskExchange.apply(database, preview, replace)
         mutableState.update { it.copy(pendingTasks = null) }; mutableMessages.emit(t("Aufgaben übernommen"))
     }
-    fun exportTasks(uri: Uri) = operation {
+    private fun exchangeNamespace(): String {
         val prefs = getApplication<Application>().getSharedPreferences("task-exchange", 0)
-        val namespace = prefs.getString("namespace", null) ?: java.util.UUID.randomUUID().toString().also { check(prefs.edit().putString("namespace", it).commit()) }
+        return prefs.getString("namespace", null) ?: java.util.UUID.randomUUID().toString().also { check(prefs.edit().putString("namespace", it).commit()) }
+    }
+    fun exportTasks(uri: Uri) = operation {
+        val namespace = exchangeNamespace()
         val text = database.withTransaction { de.luma.calendar.integrations.TaskExchange.write(database.tasks().all(), database.integrations().origins(), namespace) }
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES)
         val output = getApplication<Application>().contentResolver.openOutputStream(uri, "wt") ?: error("Datei kann nicht geöffnet werden.")
@@ -147,13 +150,18 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun attach(eventId: Long, uri: Uri) = operation { de.luma.calendar.integrations.AttachmentStore(getApplication()).add(eventId, uri); mutableMessages.emit(t("Anhang gespeichert")) }
     fun removeAttachment(id: String) = operation { de.luma.calendar.integrations.AttachmentStore(getApplication()).remove(id) }
     fun exportArchive(uri: Uri) = operation {
-        val stream = getApplication<Application>().contentResolver.openOutputStream(uri, "wt") ?: error("Datei kann nicht geöffnet werden.")
-        de.luma.calendar.data.AttachmentArchive.write(getApplication(), stream)
+        val app = getApplication<Application>()
+        val temp = java.io.File.createTempFile("backup", ".zip", app.cacheDir)
+        try {
+            temp.outputStream().use { de.luma.calendar.data.AttachmentArchive.write(app, it) }
+            val stream = app.contentResolver.openOutputStream(uri, "wt") ?: error("Datei kann nicht geöffnet werden.")
+            stream.use { output -> temp.inputStream().use { it.copyTo(output) } }
+        } finally { temp.delete() }
         mutableMessages.emit(t("ZIP-Sicherung mit Anhängen gespeichert"))
     }
     fun prepareArchive(uri: Uri) = operation {
         val stream = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
-        val archive = stream.use { de.luma.calendar.data.AttachmentArchive.read(it) }
+        val archive = try { stream.use { de.luma.calendar.data.AttachmentArchive.read(it) } } catch (error: OutOfMemoryError) { throw IllegalArgumentException("Die Datei ist zu groß.", error) }
         mutableState.update { it.copy(pendingArchive = archive, pendingImport = archive.backup) }
     }
     fun saveTemplate(template: EventTemplate) = operation { database.withTransaction {
@@ -233,7 +241,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun export(uri: Uri, ics: Boolean) = operation {
         val text = database.withTransaction {
             val events = database.events().all()
-            if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all())
+            if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all())
         }
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 10 MB)." }
         val stream = getApplication<Application>().contentResolver.openOutputStream(uri, "wt") ?: error("Datei kann nicht geöffnet werden.")
@@ -254,8 +262,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             output.toByteArray()
         }
         require(bytes.size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 10 MB)." }
-        val content = Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
-        val backup = if (ics) IcsFiles.read(content) else CalendarFiles.readCalendarBackup(content)
+        val content = if (ics) IcsFiles.decode(bytes) else Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        val backup = if (ics) IcsFiles.read(content, untitled = t("Ohne Titel")) else CalendarFiles.readCalendarBackup(content)
         require(backup.events.isNotEmpty() || backup.calendars.isNotEmpty() || backup.tasks.isNotEmpty() || backup.notes.isNotEmpty()) { "Diese Sicherung enthält keine Termine." }
         mutableState.update { it.copy(pendingImport = backup) }
     }
@@ -287,7 +295,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun dismissImport() { mutableState.update { it.copy(pendingImport = null, pendingArchive = null) } }
     fun confirmImport() = operation {
         val backup = mutableState.value.pendingImport ?: return@operation
-        val count = mutableState.value.pendingArchive?.let { de.luma.calendar.integrations.AttachmentStore(getApplication()).restore(it) } ?: calendarRepository.import(backup) { t(it) }
+        val count = mutableState.value.pendingArchive?.let { de.luma.calendar.integrations.AttachmentStore(getApplication()).restore(it) { name -> t(name) } } ?: calendarRepository.import(backup) { t(it) }
         mutableState.update { it.copy(pendingImport = null, pendingArchive = null) }
         mutableMessages.emit(if (backup.notes.isEmpty()) t("%1\$s Termine hinzugefügt", count) else t("%1\$s Termine und %2\$s Notizen hinzugefügt", count, backup.notes.size))
     }

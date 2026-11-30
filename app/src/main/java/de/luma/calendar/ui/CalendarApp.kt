@@ -72,7 +72,10 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var resetSeries by rememberSaveable { mutableStateOf<Event?>(null) }
     var jump by remember { mutableStateOf(false) }
     var launchConsumed by rememberSaveable { mutableLongStateOf(0L) }
-    var editConsumed by rememberSaveable { mutableLongStateOf(state.editCompletion) }
+    var editorSession by rememberSaveable { mutableIntStateOf(0) }
+    fun openEditor(event: Event, occurrence: Occurrence? = null, parent: Event? = null, future: String? = null) {
+        occurrenceEdit = occurrence; occurrenceParent = parent; futureStart = future; futurePending = null; resetSeries = null; editorSession++; editor = event
+    }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     fun draft(day: LocalDate, hour: Int = 9): Event {
@@ -85,21 +88,19 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         if (!state.sourcesLoading && selected?.event?.calendarId?.let { it < 0 } == true && state.deviceSources.events.none { it.id == selected?.event?.id }) selected = null
     }
     LaunchedEffect(state.categories) { if (!state.loading && activeCategory != null && state.categories.none { it.id == activeCategory }) activeCategory = null }
-    LaunchedEffect(displayCalendars) {
-        if (!state.loading && activeCalendar != null && activeCalendar != 0L && displayCalendars.none { it.id == activeCalendar }) activeCalendar = null
+    LaunchedEffect(displayCalendars, state.loading, state.sourcesLoading) {
+        if (!state.loading && !state.sourcesLoading && activeCalendar != null && activeCalendar != 0L && displayCalendars.none { it.id == activeCalendar }) activeCalendar = null
     }
     LaunchedEffect(model) { model.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(permissionMessage) { if (permissionMessage != null) { snackbar.showSnackbar(permissionMessage); clearPermission() } }
-    LaunchedEffect(state.editCompletion) {
-        if (state.editCompletion != editConsumed) {
-            editor = null; occurrenceEdit = null; occurrenceParent = null; futureStart = null; futurePending = null; resetSeries = null; selected = null; editConsumed = state.editCompletion
-            if (state.savedWithReminder) onNotifications()
-        }
+    CompletionEffect(state.editCompletion) {
+        editor = null; occurrenceEdit = null; occurrenceParent = null; futureStart = null; futurePending = null; resetSeries = null; selected = null
+        if (state.savedWithReminder) onNotifications()
     }
     LaunchedEffect(target, state.loading, state.holidaysLoaded, state.sourcesLoading, calendarEvents) {
         if (!state.loading && state.holidaysLoaded && !state.sourcesLoading && launchConsumed != target.token) {
             if (target.navigate) { dateText = target.date.toString(); navigate(target.page ?: "calendar", root = true); if (target.page == "tasks") taskTabRequest++ }
-            if (target.add) { occurrenceEdit = null; editor = draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) } }
+            if (target.add) openEditor(draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) })
             if (target.eventId != -1L) selected = EventEngine.occurrences(calendarEvents.filter { it.id == target.eventId }, target.date, target.date.plusDays(1), exceptions = state.exceptions).firstOrNull { target.occurrenceKey == null || it.key == target.occurrenceKey }
             launchConsumed = target.token
         }
@@ -119,7 +120,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             Column {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 listOf(Triple("calendar", t("Kalender"), Icons.Calendar), Triple("agenda", t("Agenda"), Icons.Agenda), Triple("create", t(if (page == "tasks") "Neue Notiz" else "Neuer Termin"), Icons.Add), Triple("tasks", t("Notizen"), Icons.Notes), Triple("shared", t("Gemeinsam"), Icons.People)).forEach { (key, label, icon) ->
-                    NavigationBarItem(page == key, { if (key == "create") { if (page == "tasks") noteCreation++ else { occurrenceEdit = null; editor = draft(date) } } else navigate(key, root = true) }, modifier = Modifier.testTag("nav-$key").semantics { if (key == "create") contentDescription = label }, icon = { if (key == "create") Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) { Icon(icon, null, Modifier.padding(8.dp), tint = MaterialTheme.colorScheme.onPrimary) } else Icon(icon, label) }, label = { Text(if (key == "create") t("Hinzufügen") else label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                    NavigationBarItem(page == key, { if (key == "create") { if (page == "tasks") noteCreation++ else openEditor(draft(date)) } else navigate(key, root = true) }, modifier = Modifier.testTag("nav-$key").semantics { if (key == "create") contentDescription = label }, icon = { if (key == "create") Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) { Icon(icon, null, Modifier.padding(8.dp), tint = MaterialTheme.colorScheme.onPrimary) } else Icon(icon, label) }, label = { Text(if (key == "create") t("Hinzufügen") else label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
                 }
             }
             }
@@ -138,7 +139,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
             else if (page == "templates") TemplateManager(state, model) { back() }
             else if (page == "tasks") TaskManager(state, model, onNotifications, noteCreation, taskTabRequest)
-            else if (page == "series") SeriesManager(state, model, { back() }, { event -> occurrenceEdit = null; editor = event }, { managedSeries = it.id })
+            else if (page == "series") SeriesManager(state, model, { back() }, { event -> openEditor(event) }, { managedSeries = it.id })
             else if (page == "calendars") CalendarManager(state, model) { back() }
             else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onIntegrations = { navigate("integrations") })
             else {
@@ -177,7 +178,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                         Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (results.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
-                    AgendaList(results, onOpen = { selected = it }, onAdd = { occurrenceEdit = null; editor = draft(date) })
+                    AgendaList(results, onOpen = { selected = it }, onAdd = { openEditor(draft(date)) })
                 } else {
                     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ dateText = move(date, CalendarView.valueOf(view), -1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
@@ -202,7 +203,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                                 if (occurrences.size >= 10000) item { Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(20.dp)) }
                                 item { MonthGrid(date, start, occurrences, state.settings, { dateText = it.toString() }) }
                                 item { Text(date.pretty(locale), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), fontWeight = FontWeight.SemiBold) }
-                                if (day.isEmpty()) item { EmptyAgenda { occurrenceEdit = null; editor = draft(date) } }
+                                if (day.isEmpty()) item { EmptyAgenda { openEditor(draft(date)) } }
                                 items(day, key = { it.key }) { occurrence -> Box(Modifier.padding(horizontal = 20.dp)) { EventCard(occurrence) { selected = occurrence } } }
                             }
                         }
@@ -210,27 +211,25 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val start = date.minusDays((if (state.settings.mondayFirst) date.dayOfWeek.value - 1 else date.dayOfWeek.value % 7).toLong())
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, start, locale) { displayed(start, start.plusDays(7)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            WeekTimeline(start, occurrences, { selected = it }, { day, hour -> occurrenceEdit = null; editor = draft(day, hour) }, onDay = { dateText = it.toString(); view = CalendarView.DAY.name }) { occurrence, local ->
+                            WeekTimeline(start, occurrences, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = { dateText = it.toString(); view = CalendarView.DAY.name }) { occurrence, local ->
                                 val parent = state.events.firstOrNull { it.id == occurrence.event.id }
                                 if (parent != null) {
                                     val draft = occurrence.asSingleEvent()
                                     val shifted = local.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneId.of(draft.zone)).toLocalDateTime()
                                     val duration = Duration.between(LocalDateTime.parse(draft.start), LocalDateTime.parse(draft.end))
-                                    occurrenceEdit = if (occurrence.originalStart != null) occurrence else null
-                                    occurrenceParent = parent
-                                    editor = draft.copy(start = shifted.toString(), end = shifted.plus(duration).toString())
+                                    openEditor(draft.copy(start = shifted.toString(), end = shifted.plus(duration).toString()), if (occurrence.originalStart != null) occurrence else null, parent)
                                 }
                             }
                         }
                         CalendarView.DAY -> {
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, locale) { displayed(date, date.plusDays(1)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            DayTimeline(date, occurrences, { selected = it }, { hour -> occurrenceEdit = null; editor = draft(date, hour) })
+                            DayTimeline(date, occurrences, { selected = it }, { hour -> openEditor(draft(date, hour)) })
                         }
                         CalendarView.AGENDA -> {
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, locale) { displayed(date, date.plusMonths(3)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            AgendaList(occurrences, { selected = it }, { occurrenceEdit = null; editor = draft(date) })
+                            AgendaList(occurrences, { selected = it }, { openEditor(draft(date)) })
                         }
                     }
                     }
@@ -246,15 +245,15 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         val occurrence = EventEngine.occurrences(listOf(parent), selectedDate.minusDays(1), selectedDate.plusDays(2), exceptions = state.exceptions)
             .firstOrNull { it.key == original.key } ?: original
         EventDetails(occurrence, state.busy, { selected = null },
-            onEdit = { selected = null; occurrenceEdit = null; editor = parent },
-            onDuplicate = { selected = null; occurrenceEdit = null; editor = occurrence.asSingleEvent().copy(id = 0, calendarId = if (occurrence.event.calendarId < 0) draft(date).calendarId else occurrence.event.calendarId, title = t("%1\$s (Kopie)", occurrence.event.title.take(190))) },
+            onEdit = { selected = null; openEditor(parent) },
+            onDuplicate = { selected = null; openEditor(occurrence.asSingleEvent().copy(id = 0, calendarId = if (occurrence.event.calendarId < 0) draft(date).calendarId else occurrence.event.calendarId, title = t("%1\$s (Kopie)", occurrence.event.title.take(190)))) },
             onDelete = { model.delete(parent) },
-            onEditOccurrence = { selected = null; occurrenceEdit = occurrence; occurrenceParent = parent; editor = occurrence.asSingleEvent() },
+            onEditOccurrence = { selected = null; openEditor(occurrence.asSingleEvent(), occurrence, parent) },
             onSkip = { occurrence.originalStart?.let { model.skipOccurrence(parent, it) } },
             onRestore = { occurrence.originalStart?.let { model.restoreOccurrence(parent.id, it) } },
             onManage = { managedSeries = parent.id; selected = null },
             onTemplate = { name -> model.saveTemplate(EventTemplate(name = name, event = (if (occurrence.originalStart != null && !occurrence.changed) parent.futureDraft(occurrence.originalStart) else occurrence.asSingleEvent()).copy(id = 0))); selected = null },
-            onEditFuture = { selected = null; occurrenceEdit = null; occurrenceParent = parent; futureStart = occurrence.originalStart; editor = parent.futureDraft(occurrence.originalStart!!) }, sourceEventId = state.deviceSources.providerIds[occurrence.event.id],
+            onEditFuture = { selected = null; openEditor(parent.futureDraft(occurrence.originalStart!!), parent = parent, future = occurrence.originalStart) }, sourceEventId = state.deviceSources.providerIds[occurrence.event.id],
             onEditSource = { state.deviceSources.sources.firstOrNull { it.calendar.displayId == occurrence.event.calendarId }?.let { source -> model.beginProviderEdit(source.calendar, state.deviceSources.providerIds[occurrence.event.id]); selected = null } },
             onDeleteSource = { state.deviceSources.sources.firstOrNull { it.calendar.displayId == occurrence.event.calendarId }?.let { source -> model.beginProviderEdit(source.calendar, state.deviceSources.providerIds[occurrence.event.id], true); selected = null } },
             extras = { AttachmentSection(occurrence.event, state, model); TravelWeather(occurrence.asSingleEvent(), state, model, onNotifications) })
@@ -265,15 +264,16 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         else key(record) { EventEditor(record.draft, state.busy, model::dismissProviderEdit, singleOccurrence = true, external = true, externalCalendarName = record.calendar.name, remoteError = state.eventError, onSave = model::saveProviderEvent) }
     }
     LaunchedEffect(editor, selected) { model.clearEventError() }
-    editor?.let { event -> EventEditor(event, state.busy, { editor = null; occurrenceEdit = null; futureStart = null; futurePending = null; model.cancelSharedFile() }, sharedAttachment = state.sharedFile != null, templates = state.templates, futureOccurrence = futureStart != null, singleOccurrence = occurrenceEdit != null, remoteError = state.eventError) { value ->
+    editor?.let { event -> key(editorSession) { EventEditor(event, state.busy, { editor = null; occurrenceEdit = null; futureStart = null; futurePending = null; model.cancelSharedFile() }, sharedAttachment = state.sharedFile != null, templates = state.templates, futureOccurrence = futureStart != null, singleOccurrence = occurrenceEdit != null, remoteError = state.eventError) { value ->
         val occurrence = occurrenceEdit
         val old = state.events.firstOrNull { it.id == value.id }
-        if (futureStart != null) futurePending = value
+        val future = futureStart
+        if (future != null) { require(futureStartAllowed(occurrenceParent!!, future, value)) { "Der Beginn darf nicht vor dem gewählten Serientermin liegen." }; futurePending = value }
         else if (occurrence != null) {
             model.saveOccurrence(occurrenceParent ?: old ?: occurrence.event, occurrence.originalStart!!, value)
         } else if (old != null && old.recurrenceChanged(value) && state.exceptions.any { it.eventId == old.id }) resetSeries = value
         else model.save(value)
-    } }
+    } } }
     futurePending?.let { value -> AlertDialog(onDismissRequest = { futurePending = null }, title = { Text(t("Serie ab hier ändern?")) },
         text = { Text(t(if (occurrenceParent!!.futureDraft(futureStart!!).recurrenceChanged(value))
             "Frühere Vorkommen und ihre Einzeländerungen bleiben erhalten. Einzeländerungen ab dem gewählten ursprünglichen Serientag werden zurückgesetzt."
@@ -295,6 +295,14 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         dismissButton = { TextButton(onClick = model::dismissImport, enabled = !state.busy) { Text(t("Abbrechen")) } }) }
 }
 
+@Composable internal fun CompletionEffect(completion: Long, onComplete: () -> Unit) {
+    var consumed by remember { mutableLongStateOf(completion) }
+    LaunchedEffect(completion) { if (completion != consumed) { consumed = completion; onComplete() } }
+}
+internal fun futureStartAllowed(parent: Event, originalStart: String, value: Event): Boolean {
+    val cutoff = LocalDateTime.parse(originalStart)
+    return cutoff == LocalDateTime.parse(parent.start) || LocalDateTime.parse(value.start).toLocalDate() >= cutoff.toLocalDate()
+}
 fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1): Event = Event(calendarId = calendarId, title = "", start = date.atTime(hour, 0).toString(), end = date.atTime(hour, 0).plusHours(1).toString())
 fun move(date: LocalDate, view: CalendarView, step: Long): LocalDate = when (view) { CalendarView.MONTH -> date.plusMonths(step); CalendarView.WEEK -> date.plusWeeks(step); CalendarView.DAY -> date.plusDays(step); CalendarView.AGENDA -> date.plusMonths(step) }
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()

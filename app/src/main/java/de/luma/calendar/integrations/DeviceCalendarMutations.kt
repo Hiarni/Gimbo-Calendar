@@ -37,7 +37,7 @@ object DeviceCalendarMutations {
             ContentValues().apply { fields.forEachIndexed { i, field -> if (c.isNull(i)) putNull(field) else put(field, c.getString(i)) } }
         } ?: error("Dieser Termin wurde bereits entfernt.")
         require(values.getAsLong(CalendarContract.Events.CALENDAR_ID) == calendar.id && values.getAsInteger(CalendarContract.Events.DELETED) == 0) { "Dieser Termin wurde bereits entfernt." }
-        require(listOf(CalendarContract.Events.RRULE, CalendarContract.Events.RDATE, CalendarContract.Events.EXDATE, CalendarContract.Events.EXRULE).all { values.getAsString(it).isNullOrBlank() } && values.getAsLong(CalendarContract.Events.ORIGINAL_ID) == null && (values.getAsInteger(CalendarContract.Events.HAS_ATTENDEE_DATA) ?: 0) == 0) { "Serien und Einladungen bitte in der ursprünglichen Kalender-App bearbeiten." }
+        require(listOf(CalendarContract.Events.RRULE, CalendarContract.Events.RDATE, CalendarContract.Events.EXDATE, CalendarContract.Events.EXRULE).all { values.getAsString(it).isNullOrBlank() } && values.getAsLong(CalendarContract.Events.ORIGINAL_ID) == null && ((values.getAsInteger(CalendarContract.Events.HAS_ATTENDEE_DATA) ?: 0) == 0 || !invitation(context, calendar, eventId))) { "Serien und Einladungen bitte in der ursprünglichen Kalender-App bearbeiten." }
         val allDay = values.getAsInteger(CalendarContract.Events.ALL_DAY) != 0
         var zone = if (allDay) ZoneOffset.UTC else runCatching { ZoneId.of(values.getAsString(CalendarContract.Events.EVENT_TIMEZONE)) }.getOrDefault(ZoneId.systemDefault())
         val start = Instant.ofEpochMilli(values.getAsLong(CalendarContract.Events.DTSTART)); val end = Instant.ofEpochMilli(values.getAsLong(CalendarContract.Events.DTEND) ?: error("Serien und Einladungen bitte in der ursprünglichen Kalender-App bearbeiten."))
@@ -46,6 +46,15 @@ object DeviceCalendarMutations {
             location = values.getAsString(CalendarContract.Events.EVENT_LOCATION).orEmpty(), notes = values.getAsString(CalendarContract.Events.DESCRIPTION).orEmpty()).checked()
         return ProviderEdit(calendar, eventId, values, draft, remove)
     }
+    private fun invitation(context: Context, calendar: DeviceCalendar, eventId: Long): Boolean = runCatching {
+        val owner = context.contentResolver.query(ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, calendar.id), arrayOf(CalendarContract.Calendars.OWNER_ACCOUNT), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        val own = listOfNotNull(calendar.account, owner).map(String::trim).filter(String::isNotEmpty)
+        val organizer = context.contentResolver.query(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId), arrayOf(CalendarContract.Events.ORGANIZER), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        val emails = context.contentResolver.query(CalendarContract.Attendees.CONTENT_URI, arrayOf(CalendarContract.Attendees.ATTENDEE_EMAIL), "${CalendarContract.Attendees.EVENT_ID} = ?", arrayOf(eventId.toString()), null)?.use { c ->
+            buildList<String> { while (c.moveToNext()) add(c.getString(0).orEmpty().trim()) }
+        } ?: return@runCatching true
+        (emails + listOfNotNull(organizer?.trim()?.takeIf(String::isNotEmpty))).any { email -> own.none { it.equals(email, true) } }
+    }.getOrDefault(true)
     fun write(context: Context, edit: ProviderEdit, draft: Event = edit.draft): Long? {
         val calendar = calendarValues(context, edit.calendar)
         val operations = arrayListOf(ContentProviderOperation.newAssertQuery(ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, edit.calendar.id)).withValues(calendar).withExpectedCount(1).build())
@@ -58,7 +67,7 @@ object DeviceCalendarMutations {
             val values = ContentValues().apply {
                 put(CalendarContract.Events.CALENDAR_ID, edit.calendar.id); put(CalendarContract.Events.TITLE, e.title)
                 put(CalendarContract.Events.DTSTART, LocalDateTime.parse(e.start).atZone(zone).toInstant().toEpochMilli()); put(CalendarContract.Events.DTEND, LocalDateTime.parse(e.end).atZone(zone).toInstant().toEpochMilli())
-                put(CalendarContract.Events.EVENT_TIMEZONE, zone.id); put(CalendarContract.Events.ALL_DAY, if (e.allDay) 1 else 0)
+                put(CalendarContract.Events.EVENT_TIMEZONE, if (zone == ZoneOffset.UTC) "UTC" else zone.id); put(CalendarContract.Events.ALL_DAY, if (e.allDay) 1 else 0)
                 put(CalendarContract.Events.EVENT_LOCATION, e.location); put(CalendarContract.Events.DESCRIPTION, e.notes)
             }
             operations += if (uri == null) ContentProviderOperation.newInsert(CalendarContract.Events.CONTENT_URI).withValues(values).build() else ContentProviderOperation.newUpdate(uri).withValues(values).withExpectedCount(1).build()

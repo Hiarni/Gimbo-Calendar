@@ -39,16 +39,16 @@ data class Event(
         require(id >= 0 && category != Category.HOLIDAY) { "Ungültige Feiertagsdaten." }
         require(calendarId > 0) { "Bitte einen vorhandenen Kalender wählen." }
         require(title.isNotBlank() && title.length <= 200) { "Bitte einen Titel mit höchstens 200 Zeichen eingeben." }
-        val from = LocalDateTime.parse(start)
-        val to = LocalDateTime.parse(end)
-        ZoneId.of(zone)
+        val from = runCatching { LocalDateTime.parse(start) }.getOrNull()
+        val to = runCatching { LocalDateTime.parse(end) }.getOrNull()
+        require(from != null && to != null && runCatching { ZoneId.of(zone) }.isSuccess && (until == null || runCatching { LocalDate.parse(until) }.isSuccess)) { "Bitte Eingaben prüfen." }
         require(from.year in 1900..2100 && to.year in 1900..2101) { "Termine müssen zwischen 1900 und 2100 beginnen." }
         require(to > from && Duration.between(from, to) <= Duration.ofDays(366)) { "Das Ende muss nach dem Beginn liegen; maximal 366 Tage." }
         require(allDay || to.atZone(ZoneId.of(zone)).toInstant() > from.atZone(ZoneId.of(zone)).toInstant()) { "Der Zeitraum ist wegen des Sommerzeitwechsels ungültig." }
         require(interval in 1..99) { "Wiederholungsintervall: 1 bis 99." }
         require(reminderMinutes in -1..40320 && additionalReminders.size <= 4 && additionalReminders.all { it in 0..40320 && it != reminderMinutes } && additionalReminders.distinct().size == additionalReminders.size) { "Ungültige Erinnerung." }
         require(categoryId == null || categoryId > 0) { "Diese Kategorie wurde entfernt." }
-        require(allDayReminderTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && LocalTime.parse(allDayReminderTime).second == 0) { "Ungültige Erinnerungszeit." }
+        require(allDayReminderTime.matches(Regex("([01][0-9]|2[0-3]):[0-5][0-9]")) && LocalTime.parse(allDayReminderTime).second == 0) { "Ungültige Erinnerungszeit." }
         require(until == null || LocalDate.parse(until) >= from.toLocalDate()) { "Das Serienende liegt vor dem Beginn." }
         require(until == null || LocalDate.parse(until).year <= 2100) { "Serienende: maximal 2100." }
         require(!allDay || (from.toLocalTime() == LocalTime.MIDNIGHT && to.toLocalTime() == LocalTime.MIDNIGHT))

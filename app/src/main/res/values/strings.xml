@@ -251,6 +251,7 @@
     <string name="series_dbb324652b">Invalid recurring event exception.</string>
     <string name="series_37e57a86fa">The series has changed. Please open the event again.</string>
     <string name="series_be98866539">10,000 recurring event exceptions maximum.</string>
+    <string name="series_future_before_cutoff">The start cannot be before the selected occurrence of the series.</string>
     <string name="series_641025ea80">Individual occurrence saved</string>
     <string name="series_ec6c5f9f25">This occurrence has been skipped.</string>
     <string name="series_225ccff6b5">Original occurrence restored</string>
@@ -428,6 +429,8 @@
     <string name="next_c49b7ce6ed">Source: OpenHolidays · ODbL 1.0</string>
     <string name="next_5444ee88b8">Open source and data license</string>
     <string name="next_b3953be503">Choose school group</string>
+    <string name="school_region_choose">Choose region</string>
+    <string name="school_region_required">Please choose a region. School holidays differ by region.</string>
     <string name="next_b3bffe81f7">School holidays loaded</string>
     <string name="next_6d98cc7bb7">FILES &amp; GALLERY</string>
     <string name="next_57a347320a">Add images, PDFs and text files in local event details. In Gallery, choose Share → Gimbo Calendar to create an event from an image.</string>
@@ -725,4 +728,5 @@
     <string name="legal_copyright">© 2026 Hiarni · All rights reserved.</string>
     <string name="legal_licenses_intro">Gimbo Kalender uses the following open source libraries. They are licensed under the Apache License 2.0; the full text follows below.</string>
     <string name="legal_trademarks">Android is a trademark of Google LLC. Other trademarks mentioned belong to their respective owners.</string>
+    <string name="interchange_untitled">Untitled</string>
 </resources>

@@ -37,14 +37,13 @@ import de.luma.calendar.model.*
     var removing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
     var adding by remember { mutableStateOf(false) }
     var taskRequestConsumed by rememberSaveable { mutableLongStateOf(0) }
-    var completion by rememberSaveable { mutableLongStateOf(state.noteCompletion) }
     var consumed by rememberSaveable { mutableLongStateOf(0) }
     fun create(kind: NoteKind) {
         if (state.notes.size >= CalendarNote.MAX_COUNT || state.loading || state.calendars.isEmpty()) return
         model.clearNoteError()
         editing = CalendarNote(kind = kind, calendarId = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id ?: 1)
     }
-    LaunchedEffect(state.noteCompletion) { if (completion != state.noteCompletion) { completion = state.noteCompletion; editing = null } }
+    CompletionEffect(state.noteCompletion) { editing = null }
     LaunchedEffect(showTasksRequest) { if (showTasksRequest > taskRequestConsumed) { taskRequestConsumed = showTasksRequest; tasks = true } }
     LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; tasks = false; create(NoteKind.TEXT) } }
     val tabStates = rememberSaveableStateHolder()

@@ -43,6 +43,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     var startText by rememberSaveable(event.id) { mutableStateOf(event.start) }
     var endText by rememberSaveable(event.id) { mutableStateOf(event.end) }
     var allDay by rememberSaveable(event.id) { mutableStateOf(event.allDay) }
+    var timedRange by rememberSaveable(event.id) { mutableStateOf<Pair<String, String>?>(null) }
     val calendars = LocalCalendars.current.filter { it.id > 0 }
     var calendarId by rememberSaveable(event.id) { mutableLongStateOf(event.calendarId) }
     var location by rememberSaveable(event.id) { mutableStateOf(event.location) }
@@ -53,7 +54,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     var categoryId by rememberSaveable(event.id) { mutableStateOf(event.categoryId) }
     var additionalReminders by rememberSaveable(event.id) { mutableStateOf(event.additionalReminders) }
     var reminderClock by rememberSaveable(event.id) { mutableStateOf(event.allDayReminderTime) }
-    var customReminder by remember { mutableStateOf(false) }
+    var customReminder by rememberSaveable { mutableStateOf(false) }
     var reminder by rememberSaveable(event.id) { mutableIntStateOf(event.reminderMinutes) }
     var zone by rememberSaveable(event.id) { mutableStateOf(event.zone) }
     var dateField by remember { mutableStateOf<String?>(null) }
@@ -101,8 +102,8 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                             Switch(allDay, { value ->
                                 allDay = value
                                 if (value && event.id == 0L && reminderClock == "00:00") reminderClock = "09:00"
-                                if (value) { startText = start.toLocalDate().atStartOfDay().toString(); endText = maxOf(start.toLocalDate().plusDays(1), end.toLocalDate().plusDays(if (end.toLocalTime() == LocalTime.MIDNIGHT) 0 else 1)).atStartOfDay().toString() }
-                                else { startText = start.toLocalDate().atTime(9, 0).toString(); endText = start.toLocalDate().atTime(10, 0).toString() }
+                                if (value) { timedRange = startText to endText; startText = start.toLocalDate().atStartOfDay().toString(); endText = maxOf(start.toLocalDate().plusDays(1), end.toLocalDate().plusDays(if (end.toLocalTime() == LocalTime.MIDNIGHT) 0 else 1)).atStartOfDay().toString() }
+                                else timedAfterAllDay(start, timedRange).let { (from, to) -> startText = from; endText = to }
                             })
                         }
                         DateTimeRow(t("Beginn"), start, allDay, { dateField = "start" }, { timeField = "start" })
@@ -162,8 +163,8 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
             }
         }
         if (customReminder) {
-            var amount by remember { mutableStateOf("10") }
-            var unit by remember { mutableIntStateOf(1) }
+            var amount by rememberSaveable { mutableStateOf("10") }
+            var unit by rememberSaveable { mutableIntStateOf(1) }
             val minutes = amount.toIntOrNull()?.toLong()?.times(unit)?.takeIf { it in 0..40320 }?.toInt()
             AlertDialog(onDismissRequest = { customReminder = false }, title = { Text(t("Eigene Erinnerung")) }, text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -205,6 +206,13 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
         }
         if (zonePicker) ZonePicker(zone, { zonePicker = false }) { zone = it; zonePicker = false }
     }
+}
+
+internal fun timedAfterAllDay(start: LocalDateTime, previous: Pair<String, String>?): Pair<String, String> {
+    val day = start.toLocalDate()
+    if (previous == null) return day.atTime(9, 0).toString() to day.atTime(10, 0).toString()
+    val from = LocalDateTime.parse(previous.first); val restored = day.atTime(from.toLocalTime())
+    return restored.toString() to restored.plus(Duration.between(from, LocalDateTime.parse(previous.second))).toString()
 }
 
 @Composable

@@ -81,6 +81,20 @@ for directory in ('ui', 'widget', 'reminders'):
             if '$' in literal.replace('\\$', ''): continue
             key = json.loads(literal.replace('\\$', '$'))
             if key not in keys: issues.append(str(path.relative_to(root)) + ': untranslated UI text: ' + key)
+        text = path.read_text(encoding='utf-8')
+        for match in re.finditer(r'\b(?:t|text)\(\s*(?=(?:if|when)\b)', text):
+            index, depth = match.end(), 1
+            while index < len(text) and depth:
+                if text[index] == '"':
+                    index += 1
+                    while index < len(text) and text[index] != '"': index += 2 if text[index] == '\\' else 1
+                elif text[index] == '(': depth += 1
+                elif text[index] == ')': depth -= 1
+                index += 1
+            for literal in re.findall(r'(?:\)|\belse|->)\s*("(?:\\.|[^"\\])*")', text[match.end():index - 1]):
+                if '$' in literal.replace('\\$', ''): continue
+                key = json.loads(literal.replace('\\$', '$'))
+                if key not in keys: issues.append(str(path.relative_to(root)) + ': untranslated UI text: ' + key)
 core_sources = ('Kalender', 'Agenda', 'Notizen', 'Gemeinsam', 'Monat', 'Woche', 'Tag', 'Heute', 'Übersicht', 'Einstellungen', 'Neuer Termin', 'Hinzufügen', 'Feiertag', 'Kategorien', 'Aufgaben', 'Notizblock', 'Neue Notiz', 'Checkliste', 'Speichern', 'Abbrechen', 'Suche')
 source_names = {json.loads(literal.replace('\\$', '$')): name for literal, name in re.findall(r'^\s*("(?:\\.|[^"\\])*")\s+to R\.string\.(\w+)', source, re.M)}
 locale_config = ET.parse(root / 'app/src/main/res/xml/locales_config.xml').getroot()

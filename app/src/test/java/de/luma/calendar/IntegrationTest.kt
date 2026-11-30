@@ -48,7 +48,7 @@ class IntegrationTest {
     @Test fun birthdayImportDeduplicatesAndParsesKnownAndUnknownYearWithoutChangingContacts() {
         ShadowContentResolver.registerProviderInternal(ContactsContract.AUTHORITY, Provider())
         val event = ContactBirthdays.read(context.contentResolver).events.single()
-        assertEquals("2024-02-29T00:00", event.start); assertEquals(Repeat.YEARLY, event.repeat); assertEquals(4L, event.calendarId)
+        assertEquals("2024-02-28T00:00", event.start); assertEquals(Repeat.YEARLY, event.repeat); assertEquals(4L, event.calendarId)
         assertEquals(LocalDate.parse("1980-05-23"), ContactBirthdays.date("19800523")); assertEquals(LocalDate.parse("2024-05-23"), ContactBirthdays.date("--0523"))
         assertThrows(Exception::class.java) { ContactBirthdays.date("next Friday") }
     }

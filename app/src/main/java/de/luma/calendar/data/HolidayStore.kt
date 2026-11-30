@@ -70,18 +70,24 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
                 val row = values.getJSONObject(i)
                 normalized.put(JSONObject(row.toString()).put("types", row.getJSONArray("holidayTypes"))
                     .put("counties", row.optJSONArray("subdivisionCodes") ?: JSONObject.NULL).put("global", row.getBoolean("nationalHoliday"))
-                    .put("localName", germanHolidayName(row.getString("name"))))
+                    .put("localName", germanHolidayName(row.getString("name"), country, row.getString("date"))))
             }
             return parseApi(normalized.toString(), country, year)
         }
-        private fun germanHolidayName(name: String): String = when (name.lowercase(java.util.Locale.ROOT)) {
+        private fun germanHolidayName(name: String, country: String, date: String): String = when (name.lowercase(java.util.Locale.ROOT)) {
+            "national holiday" -> if (country == "AT" && date.endsWith("-05-01")) "Staatsfeiertag" else "Nationalfeiertag"
+            "christmas day" -> if (country == "AT") "Christtag" else "1. Weihnachtsfeiertag"
+            "st. stephen's day", "saint stephen's day" -> if (country == "AT") "Stefanitag" else if (country == "CH") "Stephanstag" else "2. Weihnachtsfeiertag"
+            "boxing day" -> "2. Weihnachtsfeiertag"
+            "international women's day" -> "Internationaler Frauentag"; "world children's day" -> "Weltkindertag"
+            "repentance and prayer day", "day of repentance and prayer" -> "Buß- und Bettag"
+            "st. berchtold's day", "berchtold's day", "berchtoldstag" -> "Berchtoldstag"; "st. joseph's day", "saint joseph's day" -> "Josefstag"
             "new year's day" -> "Neujahr"; "epiphany" -> "Heilige Drei Könige"; "good friday" -> "Karfreitag"
             "easter sunday" -> "Ostersonntag"; "easter monday" -> "Ostermontag"; "labour day", "labor day" -> "Tag der Arbeit"
             "ascension day" -> "Christi Himmelfahrt"; "pentecost", "pentecost sunday", "whit sunday" -> "Pfingstsonntag"
             "whit monday", "pentecost monday" -> "Pfingstmontag"; "corpus christi" -> "Fronleichnam"; "assumption day", "assumption of mary" -> "Mariä Himmelfahrt"
             "german unity day" -> "Tag der Deutschen Einheit"; "reformation day" -> "Reformationstag"; "all saints' day", "all saints day" -> "Allerheiligen"
             "national day" -> "Nationalfeiertag"; "swiss national day" -> "Schweizer Bundesfeier"; "immaculate conception" -> "Mariä Empfängnis"
-            "christmas day" -> "Weihnachten"; "st. stephen's day", "saint stephen's day", "boxing day" -> "Zweiter Weihnachtsfeiertag"
             "new year's eve" -> "Silvester"; else -> name
         }
         fun parseApi(text: String, country: String, year: Int): List<Holiday> {

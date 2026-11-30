@@ -56,4 +56,10 @@ fun Event.futureDraft(originalStart: String): Event {
 }
 
 fun Event.recurrenceChanged(other: Event): Boolean = start != other.start || repeat != other.repeat || interval != other.interval ||
-    until != other.until || zone != other.zone || allDay != other.allDay
+    zone != other.zone || allDay != other.allDay
+fun Event.seriesChanged(other: Event): Boolean = recurrenceChanged(other) || until != other.until
+fun EventException.carriedTo(old: Event, value: Event): EventException? = when {
+    old.recurrenceChanged(value) || !EventEngine.isOccurrence(value, LocalDateTime.parse(originalStart)) -> null
+    replacement != null && calendarId == old.calendarId && old.calendarId != value.calendarId -> copy(calendarId = value.calendarId, replacement = replacement.copy(calendarId = value.calendarId))
+    else -> this
+}

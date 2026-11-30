@@ -41,6 +41,7 @@ class ReminderWidgetTest {
         }
         return found!!
     }
+    private fun reminderAlarms() = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.filter { Shadows.shadowOf(it.operation).savedIntent.data?.host != "widget-clock" }
     private fun futureEvent() = LocalDate.now().plusDays(2).let { day -> Event(title = "Widget-Termin", start = day.atTime(9, 0).toString(), end = day.atTime(10, 0).toString(), reminderMinutes = 15) }
 
     @Test fun linkedSourceWidgetUsesItsFilterAndClearsAfterRevocationWithoutSchedulingAlarms() = runBlocking {
@@ -62,7 +63,7 @@ class ReminderWidgetTest {
         assertTrue(launch.getLongExtra("eventId", -1) < -1)
         assertNotNull(launch.getStringExtra("occurrenceKey"))
         ReminderScheduler.rebuild(context)
-        assertTrue(Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.isEmpty())
+        assertTrue(reminderAlarms().isEmpty())
         Shadows.shadowOf(application).denyPermissions(android.Manifest.permission.READ_CALENDAR)
         CalendarWidgets.update(context)
         row(shadow, widgetId, "Gerätekalender nicht verfügbar")
@@ -174,13 +175,13 @@ class ReminderWidgetTest {
         assertEquals(parent.id, launched.getLongExtra("eventId", -1))
         val alarms = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java))
         ReminderScheduler.rebuild(context)
-        val alarm = alarms.scheduledAlarms.single()
+        val alarm = reminderAlarms().single()
         assertEquals(LocalDateTime.parse(replacement.start).atZone(ZoneId.of(replacement.zone)).toInstant().minusSeconds(900).toEpochMilli(), alarm.triggerAtTime)
         assertEquals("${parent.id}/${parent.start}", Shadows.shadowOf(alarm.operation).savedIntent.getStringExtra("occurrenceKey"))
         repository.exception(parent, parent.start, null)
         ReminderScheduler.rebuild(context)
         CalendarWidgets.update(context)
-        assertTrue(alarms.scheduledAlarms.isEmpty())
+        assertTrue(reminderAlarms().isEmpty())
         assertEquals("Platz für deine Pläne.", row(widgets, widgetId, "Platz für deine Pläne.").findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
         repository.restore(parent.id, parent.start)
         CalendarWidgets.update(context)

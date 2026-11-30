@@ -1,5 +1,6 @@
 package de.luma.calendar.widget
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.*
 import android.content.*
@@ -29,7 +30,16 @@ open class CalendarWidget : AppWidgetProvider() {
     private fun refresh(context: Context) {
         val result = goAsync()
         (context.applicationContext as CalendarApplication).scope.launch {
-            try { CalendarWidgets.update(context) } finally { result?.finish() }
+            try { logged("Cannot update widgets") { CalendarWidgets.update(context) } } finally { result?.finish() }
+        }
+    }
+}
+class WidgetClockReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != null && intent.action != Intent.ACTION_LOCALE_CHANGED) return
+        val result = goAsync()
+        (context.applicationContext as CalendarApplication).scope.launch {
+            try { logged("Cannot update widgets") { CalendarWidgets.update(context) } } finally { result?.finish() }
         }
     }
 }
@@ -43,11 +53,25 @@ object CalendarWidgets {
             .putExtra("date", date.toString()).putExtra("eventId", eventId).putExtra("add", add).putExtra("occurrenceKey", occurrenceKey).putExtra("page", page),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
+    private fun midnight(context: Context): PendingIntent = PendingIntent.getBroadcast(context, 0, Intent(context, WidgetClockReceiver::class.java).setData(Uri.parse("luma://widget-clock")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    internal fun nextMidnight(now: ZonedDateTime): Instant = now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant()
+    private fun clock(context: Context, active: Boolean) {
+        val alarm = context.getSystemService(AlarmManager::class.java)
+        if (active) alarm.set(AlarmManager.RTC, nextMidnight(ZonedDateTime.now()).toEpochMilli(), midnight(context)) else alarm.cancel(midnight(context))
+    }
+    internal fun size(options: Bundle, landscape: Boolean, monthProvider: Boolean): Pair<Int, Int> {
+        fun dp(primary: String, fallback: String, default: Int) = options.getInt(primary, 0).takeIf { it > 0 } ?: options.getInt(fallback, 0).takeIf { it > 0 } ?: default
+        val width = dp(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320)
+        val height = dp(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, if (monthProvider) 350 else 220)
+        return width.coerceIn(120, 700) to height.coerceIn(100, 900)
+    }
+    internal fun surfaceScale(width: Int, height: Int, density: Float): Float = minOf(density, kotlin.math.sqrt(1_500_000f / (width * height))).coerceAtLeast(.25f)
     suspend fun update(context: Context) = updateMutex.withLock {
         val local = AppLocale.wrap(context)
         val manager = AppWidgetManager.getInstance(context)
         val agenda = manager.getAppWidgetIds(ComponentName(context, AgendaWidget::class.java))
         val month = manager.getAppWidgetIds(ComponentName(context, MonthWidget::class.java))
+        clock(context, agenda.isNotEmpty() || month.isNotEmpty())
         if (agenda.isEmpty() && month.isEmpty()) return@withLock
         val today = LocalDate.now()
         val settings = SettingsStore(local).read()
@@ -67,9 +91,7 @@ object CalendarWidgets {
     internal fun render(context: Context, id: Int, monthProvider: Boolean, settings: AppSettings, events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, tasks: List<CalendarTask>, unavailable: Boolean): RemoteViews {
         val options = WidgetSettingsStore(context).read(id)
         val manager = AppWidgetManager.getInstance(context)
-        val dimensions = manager.getAppWidgetOptions(id)
-        val width = dimensions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320).coerceIn(120, 700)
-        val height = dimensions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, if (monthProvider) 350 else 220).coerceIn(100, 900)
+        val (width, height) = size(manager.getAppWidgetOptions(id) ?: Bundle(), context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider)
         val appDark = settings.theme == ThemeMode.DARK || settings.theme == ThemeMode.SYSTEM && context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val dark = options.palette == WidgetPalette.DARK || options.palette == WidgetPalette.SYSTEM && appDark
         val lightInk = options.ink == WidgetInk.LIGHT || options.ink == WidgetInk.AUTO && dark
@@ -87,8 +109,9 @@ object CalendarWidgets {
         val upcoming = EventEngine.occurrences(events, today, end, exceptions = exceptions, filterEvent = options::includesEvent).filter { it.end.toInstant() > Instant.now() }
         val monthEvents = if (showMonth || showWeek) EventEngine.occurrences(events, first.minusDays(7), first.plusMonths(1).plusDays(7), exceptions = exceptions, filterEvent = options::includesEvent) else emptyList()
         val views = RemoteViews(context.packageName, R.layout.calendar_widget)
-        val surface = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        Canvas(surface).drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), options.corners.toFloat(), options.corners.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background; alpha = options.opacity * 255 / 100 })
+        val pixels = surfaceScale(width, height, context.resources.displayMetrics.density)
+        val surface = Bitmap.createBitmap((width * pixels).toInt().coerceAtLeast(1), (height * pixels).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        Canvas(surface).drawRoundRect(0f, 0f, surface.width.toFloat(), surface.height.toFloat(), options.corners * pixels, options.corners * pixels, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background; alpha = options.opacity * 255 / 100 })
         views.setImageViewBitmap(R.id.widget_surface, surface)
         val pad = if (height < 240 || width < 200) 8 else if (options.density == WidgetDensity.COMPACT) 10 else 16
         val scale = options.textScale / 100f * context.resources.configuration.fontScale

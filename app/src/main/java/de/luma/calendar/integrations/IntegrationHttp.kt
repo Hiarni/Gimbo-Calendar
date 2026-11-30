@@ -11,6 +11,6 @@ object IntegrationHttp {
         connection.setRequestProperty("Accept", "application/json")
         try { check(connection.responseCode == 200) { "Daten konnten nicht geladen werden. Bereits gespeicherte Daten bleiben erhalten." }
             return connection.inputStream.use { HolidayStore.boundedText(it) }
-        } finally { connection.disconnect() }
+        } catch (e: java.io.IOException) { throw IllegalStateException("Daten konnten nicht geladen werden. Bereits gespeicherte Daten bleiben erhalten.", e) } finally { connection.disconnect() }
     }
 }

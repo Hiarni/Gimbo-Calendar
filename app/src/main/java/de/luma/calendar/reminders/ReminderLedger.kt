@@ -1,0 +1,49 @@
+package de.luma.calendar.reminders
+
+import android.content.Context
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.Instant
+
+internal object ReminderLedger {
+    const val GRACE_MILLIS = 6 * 3_600_000L
+    private const val KEEP_MILLIS = 2 * GRACE_MILLIS
+    private fun preferences(context: Context) = context.getSharedPreferences("reminder-delivery", Context.MODE_PRIVATE)
+    fun key(kind: String, id: Long, trigger: Instant, detail: String = ""): String = "${trigger.toEpochMilli().toString().padStart(15, '0')}|$kind|$id|$detail"
+    fun due(trigger: Instant, end: Instant, now: Instant, skip: Boolean): Instant? = when {
+        trigger > now -> trigger
+        skip || end <= now || trigger.toEpochMilli() <= now.toEpochMilli() - GRACE_MILLIS -> null
+        else -> now
+    }
+    fun prune(keys: Collection<String>, now: Instant): Set<String> = keys.filter { (it.substringBefore('|').toLongOrNull() ?: 0) > now.toEpochMilli() - KEEP_MILLIS }.sortedDescending().take(2000).toSet()
+    @Synchronized fun ready(context: Context, scope: String): Boolean = preferences(context).getBoolean("ready-$scope", false)
+    @Synchronized fun delivered(context: Context): Set<String> = preferences(context).getStringSet("delivered", emptySet()).orEmpty().toSet()
+    @Synchronized fun mark(context: Context, keys: Collection<String>, scope: String? = null, now: Instant = Instant.now()) {
+        val editor = preferences(context).edit().putStringSet("delivered", prune(delivered(context) + keys, now))
+        if (scope != null) editor.putBoolean("ready-$scope", true)
+        editor.commit()
+    }
+}
+
+internal object AlarmBudget {
+    const val LIMIT = 450
+    private val lock = Mutex()
+    private val owners = listOf("events", "extras")
+    private fun preferences(context: Context) = context.getSharedPreferences("alarm-budget", Context.MODE_PRIVATE)
+    fun quota(own: List<Long>, others: List<Long>, othersScheduled: Int, limit: Int = LIMIT): Int =
+        minOf((own.map { it to 0 } + others.map { it to 1 }).sortedWith(compareBy({ it.first }, { it.second })).take(limit).count { it.second == 0 }, (limit - othersScheduled).coerceAtLeast(0))
+    suspend fun <T> plan(context: Context, owner: String, items: List<T>, trigger: (T) -> Instant): List<T> = lock.withLock {
+        require(owner in owners)
+        val sorted = items.sortedBy(trigger)
+        val prefs = preferences(context)
+        val others = owners.filter { it != owner }
+        val otherTriggers = others.flatMap { name -> prefs.getString("$name-triggers", "").orEmpty().split(',').mapNotNull { it.toLongOrNull() } }
+        val count = quota(sorted.map { trigger(it).toEpochMilli() }, otherTriggers, others.sumOf { prefs.getInt("$it-scheduled", 0) })
+        prefs.edit().putInt("$owner-scheduled", count).putString("$owner-triggers", sorted.take(LIMIT).joinToString(",") { trigger(it).toEpochMilli().toString() }).commit()
+        sorted.take(count)
+    }
+    suspend fun add(context: Context, owner: String) = lock.withLock {
+        val prefs = preferences(context)
+        prefs.edit().putInt("$owner-scheduled", prefs.getInt("$owner-scheduled", 0) + 1).commit()
+    }
+}

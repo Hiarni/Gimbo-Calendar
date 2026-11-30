@@ -251,6 +251,7 @@
     <string name="series_dbb324652b">Ungültige Serienausnahme.</string>
     <string name="series_37e57a86fa">Die Serie wurde geändert. Bitte den Termin erneut öffnen.</string>
     <string name="series_be98866539">Maximal 10.000 Serienausnahmen.</string>
+    <string name="series_future_before_cutoff">Der Beginn darf nicht vor dem gewählten Serientermin liegen.</string>
     <string name="series_641025ea80">Einzeltermin gespeichert</string>
     <string name="series_ec6c5f9f25">Dieses Vorkommen wurde ausgelassen.</string>
     <string name="series_225ccff6b5">Ursprüngliches Vorkommen wiederhergestellt</string>
@@ -428,6 +429,8 @@
     <string name="next_c49b7ce6ed">Quelle: OpenHolidays · ODbL 1.0</string>
     <string name="next_5444ee88b8">Quelle und Datenlizenz öffnen</string>
     <string name="next_b3953be503">Schulgruppe wählen</string>
+    <string name="school_region_choose">Region wählen</string>
+    <string name="school_region_required">Bitte eine Region wählen. Schulferien unterscheiden sich je Region.</string>
     <string name="next_b3bffe81f7">Schulferien geladen</string>
     <string name="next_6d98cc7bb7">DATEIEN &amp; GALERIE</string>
     <string name="next_57a347320a">Bilder, PDFs und Textdateien lassen sich in lokalen Termindetails hinzufügen. In der Galerie über Teilen → Gimbo Kalender einen neuen Termin aus einem Bild erstellen.</string>
@@ -725,4 +728,5 @@
     <string name="legal_copyright">© 2026 Hiarni · Alle Rechte vorbehalten.</string>
     <string name="legal_licenses_intro">Gimbo Kalender verwendet die folgenden Open-Source-Bibliotheken. Sie stehen unter der Apache License 2.0, deren vollständiger Text unten folgt.</string>
     <string name="legal_trademarks">Android ist eine Marke von Google LLC. Weitere genannte Marken gehören ihren jeweiligen Inhabern.</string>
+    <string name="interchange_untitled">Ohne Titel</string>
 </resources>

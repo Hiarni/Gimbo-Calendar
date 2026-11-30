@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
                     onLanguage = { language ->
                         model.settings(state.settings.copy(language = language))
                         AppLocale.set(this, language)
+                        (application as CalendarApplication).scope.launch { logged("Cannot update widgets") { CalendarWidgets.update(applicationContext) } }
                         if (Build.VERSION.SDK_INT < 33) recreate()
                     }, onContactBirthdays = {
                         if (androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) model.importContactBirthdays()
@@ -84,9 +85,9 @@ class MainActivity : ComponentActivity() {
         model.refreshSettings()
         model.refreshDeviceSources()
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            ReminderScheduler.rebuild(this@MainActivity)
-            de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(this@MainActivity)
-            CalendarWidgets.update(this@MainActivity)
+            logged("Cannot schedule reminders") { ReminderScheduler.rebuild(this@MainActivity) }
+            logged("Cannot schedule extra reminders") { de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(this@MainActivity) }
+            logged("Cannot update widgets") { CalendarWidgets.update(this@MainActivity) }
         }
     }
     override fun onSaveInstanceState(outState: Bundle) { model.state.value.sharedFile?.let { outState.putString("sharedFile", it.toString()) }; outState.putBoolean("connectCalendar", connectCalendar); outState.putLong("launchToken", target.token); super.onSaveInstanceState(outState) }
@@ -110,8 +111,14 @@ class MainActivity : ComponentActivity() {
         else calendarPermission.launch(Manifest.permission.READ_CALENDAR)
     }
     private fun requestNotifications() {
-        if (Build.VERSION.SDK_INT >= 33 && !ReminderScheduler.notificationsAllowed(this)) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else if (!ReminderScheduler.notificationsAllowed(this)) startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+        if (ReminderScheduler.notificationsAllowed(this)) return
+        val asked = getSharedPreferences("permission-requests", MODE_PRIVATE)
+        val granted = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted && (!asked.getBoolean("notifications", false) || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+            asked.edit().putBoolean("notifications", true).apply()
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else try { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
+        catch (_: ActivityNotFoundException) { permissionMessage = AppLocale.wrap(this).text("Ohne Benachrichtigungsfreigabe bleiben Erinnerungen stumm; Freigabe später in den Einstellungen möglich.") }
     }
     private fun openPreciseSettings() {
         if (Build.VERSION.SDK_INT >= 31 && !getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) {

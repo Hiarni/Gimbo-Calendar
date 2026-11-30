@@ -1,6 +1,7 @@
 package de.luma.calendar
 
 import android.app.Application
+import android.content.res.Configuration
 import de.luma.calendar.data.CalendarDatabase
 import de.luma.calendar.data.observeSnapshot
 import de.luma.calendar.reminders.ReminderScheduler
@@ -17,6 +18,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
     val deviceConnections by lazy { de.luma.calendar.integrations.DeviceCalendarConnections(this, scope) }
     override fun onCreate() {
         super.onCreate()
+        appearance = appearance(resources.configuration)
         deviceConnections.refresh()
         scope.launch {
             try { de.luma.calendar.integrations.AttachmentStore(this@CalendarApplication).collectGarbage() }
@@ -34,5 +36,16 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
                 }
         }
     }
+    private var appearance: String? = null
+    private fun appearance(configuration: Configuration) = "${configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK}|${configuration.orientation}|${configuration.locales.toLanguageTags()}"
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val current = appearance(newConfig)
+        if (appearance != null && current != appearance) scope.launch { logged("Cannot update widgets") { CalendarWidgets.update(this@CalendarApplication) } }
+        appearance = current
+    }
     override fun onTerminate() { deviceConnections.close(); scope.cancel(); super.onTerminate() }
+}
+internal suspend fun logged(what: String, block: suspend () -> Unit) {
+    try { block() } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { android.util.Log.e("GimboCalendar", what, error) }
 }

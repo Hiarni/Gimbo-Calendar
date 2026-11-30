@@ -48,7 +48,7 @@ class ProviderMutationTest {
     @Test fun recurringEventsAndInvitationsRequireOriginalAppInsteadOfLossyEdits() {
         val cal = provider.calendars.single(); provider.extras[70] = ContentValues().apply { put(CalendarContract.Events.RRULE, "FREQ=DAILY") }
         assertThrows(IllegalArgumentException::class.java) { DeviceCalendarMutations.prepare(context, cal, 70) }
-        provider.extras[70] = ContentValues().apply { put(CalendarContract.Events.HAS_ATTENDEE_DATA, 1) }
+        provider.extras[70] = ContentValues().apply { put(CalendarContract.Events.HAS_ATTENDEE_DATA, 1) }; provider.attendees[70] = listOf("work@example.test", "guest@example.test")
         assertThrows(IllegalArgumentException::class.java) { DeviceCalendarMutations.prepare(context, cal, 70, true) }; assertEquals(0, provider.writes)
     }
     @Test fun foldInstantsSurviveUnchangedProviderSave() {

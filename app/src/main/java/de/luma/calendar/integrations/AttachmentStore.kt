@@ -53,10 +53,11 @@ class AttachmentStore(private val context: Context, private val database: Calend
             }
         } } catch (error: Exception) { created.forEach { it.delete() }; throw error }
     }
-    suspend fun restore(archive: de.luma.calendar.data.AttachmentArchive.Read): Int = mutex.withLock {
+    suspend fun <T> locked(block: suspend () -> T): T = mutex.withLock { block() }
+    suspend fun restore(archive: de.luma.calendar.data.AttachmentArchive.Read, translate: (String) -> String = { it }): Int = mutex.withLock {
         val created = mutableListOf<EventAttachment>()
         try { database.withTransaction {
-            de.luma.calendar.data.CalendarRepository(database).import(archive.backup, onEvents = { eventIds ->
+            de.luma.calendar.data.CalendarRepository(database).import(archive.backup, translate = translate, onEvents = { eventIds ->
                 val values = archive.attachments.map { (a, bytes) -> a.copy(fileId = UUID.randomUUID().toString(), eventId = eventIds[a.eventId] ?: error("Ungültiger Anhang.")) to bytes }
                 created += values.map { it.first }; saveCopies(values)
             })

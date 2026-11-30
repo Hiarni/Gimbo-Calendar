@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -26,8 +27,8 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
     val context = LocalContext.current
     var integrationError by remember { mutableStateOf(false) }
     fun open(intent: Intent) { try { context.startActivity(intent) } catch (_: android.content.ActivityNotFoundException) { integrationError = true } }
-    var templateDialog by remember { mutableStateOf(false) }
-    var templateName by remember { mutableStateOf(occurrence.event.title.take(60)) }
+    var templateDialog by rememberSaveable(occurrence.key) { mutableStateOf(false) }
+    var templateName by rememberSaveable(occurrence.key) { mutableStateOf(occurrence.event.title.take(60)) }
     var action by remember { mutableStateOf<String?>(null) }
     val event = occurrence.event
     val linked = event.calendarId < 0

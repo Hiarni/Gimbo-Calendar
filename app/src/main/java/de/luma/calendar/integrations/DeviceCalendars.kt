@@ -16,7 +16,7 @@ object DeviceCalendars {
     fun list(resolver: ContentResolver): List<DeviceCalendar> {
         val fields = arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.CALENDAR_COLOR, CalendarContract.Calendars.ACCOUNT_TYPE)
         return resolver.query(CalendarContract.Calendars.CONTENT_URI, fields, null, null, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)?.use { c ->
-            buildList { while (c.moveToNext()) { require(size < 100) { "Maximal 100 Kalender." }; add(DeviceCalendar(c.getLong(0), c.getString(1).orEmpty().ifBlank { "Android" }, c.getString(2).orEmpty(), c.getInt(3).toLong() and 0xFFFFFFFFL or 0xFF000000L, c.getString(4).orEmpty())) } }
+            buildList { while (c.moveToNext()) { add(DeviceCalendar(c.getLong(0), c.getString(1).orEmpty().ifBlank { "Android" }, c.getString(2).orEmpty(), c.getInt(3).toLong() and 0xFFFFFFFFL or 0xFF000000L, c.getString(4).orEmpty())) } }
         } ?: error("Gerätekalender konnten nicht gelesen werden.")
     }
     fun snapshot(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault()): CalendarBackup {
@@ -52,9 +52,17 @@ object DeviceCalendars {
                 if (connected && !allDay && (localFinish <= localBegin || localBegin.atZone(eventZone).toInstant() != begin || localFinish.atZone(eventZone).toInstant() != finish)) eventZone = ZoneOffset.UTC
                 val start = begin.atZone(eventZone).toLocalDateTime()
                 val end = finish.atZone(eventZone).toLocalDateTime()
-                add(Event(id = size + 1L, title = c.getString(0).orEmpty().ifBlank { calendar.name }.take(200), start = start.toString(), end = end.toString(), zone = eventZone.id,
-                    allDay = allDay, location = c.getString(4).orEmpty(), notes = c.getString(5).orEmpty(), calendarId = 1).checked() to if (connected) c.getLong(7) else 0L)
+                val event = repaired(Event(id = size + 1L, title = c.getString(0).orEmpty().trim().ifBlank { calendar.name }.take(200), start = start.toString(), end = end.toString(), zone = eventZone.id,
+                    allDay = allDay, location = c.getString(4).orEmpty().trim().take(1000), notes = c.getString(5).orEmpty().trim().take(10000), calendarId = 1)) ?: continue
+                add(event to if (connected) c.getLong(7) else 0L)
             } }
         } ?: error("Gerätekalender konnten nicht gelesen werden.")
     }
+    internal fun repaired(event: Event): Event? = runCatching {
+        val start = LocalDateTime.parse(event.start).let { if (event.allDay) it.toLocalDate().atStartOfDay() else it }
+        var end = LocalDateTime.parse(event.end).let { if (event.allDay && it.toLocalTime() != LocalTime.MIDNIGHT) it.toLocalDate().plusDays(1).atStartOfDay() else it }
+        if (end <= start) end = if (event.allDay) start.plusDays(1) else start.plusMinutes(1)
+        if (end > start.plusDays(366)) end = start.plusDays(366)
+        event.copy(start = start.toString(), end = end.toString()).checked()
+    }.getOrNull()
 }

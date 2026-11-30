@@ -11,6 +11,7 @@ class EventRepository(private val database: CalendarDatabase) {
         if (value.id == 0L) database.events().insert(value) else {
             val old = database.events().find(value.id) ?: error("Dieser Termin wurde bereits entfernt.")
             if (old.recurrenceChanged(value)) database.exceptions().deleteForEvent(value.id)
+            else database.exceptions().forEvent(value.id).forEach { change -> change.carriedTo(old, value).let { if (it == null) database.exceptions().delete(value.id, change.originalStart) else if (it != change) database.exceptions().save(it) } }
             check(database.events().update(value) == 1)
             if (value.allDay) database.integrations().removeTravel(value.id)
             value.id
@@ -18,7 +19,7 @@ class EventRepository(private val database: CalendarDatabase) {
     }
     suspend fun exception(parent: Event, originalStart: String, replacement: Event?) = database.withTransaction {
         val current = database.events().find(parent.id) ?: error("Dieser Termin wurde bereits entfernt.")
-        require(!parent.recurrenceChanged(current)) { "Die Serie wurde geändert. Bitte den Termin erneut öffnen." }
+        require(!parent.seriesChanged(current)) { "Die Serie wurde geändert. Bitte den Termin erneut öffnen." }
         val value = EventException(parent.id, originalStart, replacement).checked(current)
         require(value.calendarId == null || database.calendars().find(value.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
         require(value.replacement?.categoryId == null || database.categories().find(value.replacement.categoryId) != null) { "Diese Kategorie wurde entfernt." }
@@ -37,7 +38,6 @@ class EventRepository(private val database: CalendarDatabase) {
         require(database.calendars().find(value.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
         val future = current.futureDraft(originalStart)
         val changes = database.exceptions().forEvent(current.id).filter { java.time.LocalDateTime.parse(it.originalStart) >= cutoff }
-        val keep = !future.recurrenceChanged(value)
         changes.forEach { database.exceptions().delete(current.id, it.originalStart) }
         val id = if (cutoff == java.time.LocalDateTime.parse(current.start)) {
             check(database.events().update(value.copy(id = current.id)) == 1)
@@ -48,7 +48,7 @@ class EventRepository(private val database: CalendarDatabase) {
         }
         val travel = database.integrations().travel().firstOrNull { it.eventId == current.id }
         if (value.allDay) { if (id == current.id) database.integrations().removeTravel(id) } else if (travel != null && id != current.id) database.integrations().travel(travel.copy(eventId = id))
-        if (keep) changes.forEach { change ->
+        changes.mapNotNull { it.carriedTo(future, value) }.forEach { change ->
             database.exceptions().save(change.copy(eventId = id, replacement = change.replacement?.copy(id = id)).checked(value.copy(id = id)))
         }
         id

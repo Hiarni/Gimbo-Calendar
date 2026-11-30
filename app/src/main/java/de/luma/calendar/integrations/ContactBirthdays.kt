@@ -11,24 +11,32 @@ object ContactBirthdays {
         value.matches(Regex("--[0-9]{2}-[0-9]{2}")) -> LocalDate.of(2024, value.substring(2, 4).toInt(), value.substring(5, 7).toInt())
         value.matches(Regex("--[0-9]{4}")) -> LocalDate.of(2024, value.substring(2, 4).toInt(), value.substring(4, 6).toInt())
         value.matches(Regex("[0-9]{8}")) -> LocalDate.parse(value, DateTimeFormatter.BASIC_ISO_DATE)
+        value.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}[T ].*")) -> LocalDate.parse(value.take(10))
         else -> LocalDate.parse(value)
     }
     fun read(resolver: ContentResolver): CalendarBackup {
         val fields = arrayOf(ContactsContract.Data.CONTACT_ID, ContactsContract.Data.DISPLAY_NAME, ContactsContract.CommonDataKinds.Event.START_DATE)
         val selection = "${ContactsContract.Data.MIMETYPE} = ? AND ${ContactsContract.CommonDataKinds.Event.TYPE} = ?"
+        var invalid = false
         val events = resolver.query(ContactsContract.Data.CONTENT_URI, fields, selection,
             arrayOf(ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE, ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY.toString()), ContactsContract.Data.DISPLAY_NAME)?.use { c ->
             val seen = mutableSetOf<String>()
             buildList<Event> { while (c.moveToNext()) {
-                val raw = c.getString(2).orEmpty()
-                val date = runCatching { date(raw) }.getOrElse { error("Ein Geburtstag hat ein nicht unterstütztes Datumsformat.") }
+                val raw = c.getString(2).orEmpty().trim(); val name = c.getString(1).orEmpty().trim()
+                val parsed = runCatching { date(raw) }.getOrNull()
+                if (name.isEmpty()) continue
+                if (parsed == null) { invalid = true; continue }
+                val known = !raw.startsWith("--") && parsed.year in 1900..2100
+                val date = (if (known) parsed else LocalDate.of(2024, parsed.month, parsed.dayOfMonth)).let { if (it.monthValue == 2 && it.dayOfMonth == 29) it.minusDays(1) else it }
                 if (!seen.add("${c.getLong(0)}/$date")) continue
                 require(size < 10000) { "Maximal 10.000 Termine pro Import." }
-                add(Event(id = size + 1L, title = c.getString(1).orEmpty().take(200), start = date.atStartOfDay().toString(), end = date.plusDays(1).atStartOfDay().toString(),
-                    allDay = true, category = Category.BIRTHDAY, repeat = Repeat.YEARLY, notes = if (raw.startsWith("--")) "" else date.year.toString()).checked())
+                val event = runCatching { Event(id = size + 1L, title = name.take(200), start = date.atStartOfDay().toString(), end = date.plusDays(1).atStartOfDay().toString(),
+                    allDay = true, category = Category.BIRTHDAY, repeat = Repeat.YEARLY, notes = if (known) parsed.year.toString() else "").checked() }.getOrNull()
+                if (event == null) { invalid = true; continue }
+                add(event)
             } }
         } ?: error("Geburtstage konnten nicht gelesen werden.")
-        require(events.isNotEmpty()) { "Keine Geburtstage in den Kontakten gefunden." }
+        require(events.isNotEmpty()) { if (invalid) "Ein Geburtstag hat ein nicht unterstütztes Datumsformat." else "Keine Geburtstage in den Kontakten gefunden." }
         return CalendarBackup(UserCalendar.defaults().filter { it.id == 4L }, events)
     }
 }

@@ -48,7 +48,7 @@ enum class AppLanguage(val tag: String, val label: String) {
             val locale = Locale.forLanguageTag(tag)
             val language = when (locale.language) { "iw" -> "he"; "in" -> "id"; "no" -> "nb"; else -> locale.language }
             if (language == "zh") return if (locale.script == "Hant" || locale.country in listOf("TW", "HK", "MO")) CHINESE_TRADITIONAL else CHINESE_SIMPLIFIED
-            return entries.firstOrNull { it.tag.isNotBlank() && Locale.forLanguageTag(it.tag).language == language } ?: SYSTEM
+            return entries.firstOrNull { it.tag.isNotBlank() && it.tag.substringBefore('-') == language } ?: SYSTEM
         }
     }
 }
@@ -61,11 +61,13 @@ object AppLocale {
     fun systemLocale(): Locale = Resources.getSystem().configuration.locales[0]
     fun locale(context: Context): Locale {
         val selected = language(context)
-        if (selected != AppLanguage.SYSTEM) return Locale.forLanguageTag(selected.tag)
-        val system = systemLocale()
+        return resolve(selected, systemLocale())
+    }
+    fun resolve(selected: AppLanguage, system: Locale): Locale {
         val supported = AppLanguage.fromTag(system.toLanguageTag())
+        if (selected != AppLanguage.SYSTEM) return if (supported == selected && system.language != "zh") system else Locale.forLanguageTag(selected.tag)
         if (supported == AppLanguage.SYSTEM) return Locale.ENGLISH
-        return if (system.language == "zh") Locale.forLanguageTag(supported.tag) else if (supported == AppLanguage.GERMAN) Locale.GERMAN else if (supported == AppLanguage.ENGLISH) Locale.ENGLISH else system
+        return if (system.language == "zh") Locale.forLanguageTag(supported.tag) else system
     }
     fun wrap(context: Context): Context {
         val config = Configuration(context.resources.configuration)

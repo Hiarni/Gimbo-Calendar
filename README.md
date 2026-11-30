@@ -8,7 +8,7 @@
 
 **Termine, Aufgaben und Notizen an einem Ort.**
 
-`0.9.0-alpha` · Android 10+ · Kotlin & Jetpack Compose
+`0.9.1-alpha` · Android 10+ · Kotlin & Jetpack Compose
 
 [**APK herunterladen**](../../releases/latest) · [Änderungen](CHANGELOG.md)
 

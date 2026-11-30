@@ -31,6 +31,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         val query = "countryIsoCode=$country&validFrom=$year-01-01&validTo=$year-12-31&subdivisionCode=${Uri.encode(region)}&groupCode=${Uri.encode(group)}"
         val content = download("$BASE/SchoolHolidays?$query")
         parse(content, country, region, group, year)
+        require(region.isNotEmpty() || JSONArray(content).let { a -> (0 until a.length()).all { a.getJSONObject(it).optBoolean("nationwide", true) } }) { "Bitte eine Region wählen. Schulferien unterscheiden sich je Region." }
         val wrapper = JSONObject().put("country", country).put("region", region).put("group", group).put("year", year).put("data", JSONArray(content))
         val key = java.util.UUID.nameUUIDFromBytes("$country/$region/$group/$year".toByteArray()).toString()
         write("periods-$key.json", wrapper.toString())

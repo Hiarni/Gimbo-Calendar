@@ -59,21 +59,24 @@ class WeatherStore(context: Context, private val download: (String) -> String = 
             connection.connectTimeout = 15000; connection.readTimeout = 15000; connection.instanceFollowRedirects = false
             connection.setRequestProperty("User-Agent", "Gimbo-Kalender/${de.luma.calendar.BuildConfig.VERSION_NAME} (+https://github.com/Hiarni/Gimbo-Calendar)")
             connection.setRequestProperty("Accept", "application/json")
-            try { check(connection.responseCode == 200) { "Wetter konnte nicht geladen werden. Gespeicherte Daten bleiben erhalten." }; return connection.inputStream.use { HolidayStore.boundedText(it) } } finally { connection.disconnect() }
+            try { check(connection.responseCode in setOf(200, 203)) { "Wetter konnte nicht geladen werden. Gespeicherte Daten bleiben erhalten." }; return connection.inputStream.use { HolidayStore.boundedText(it) } }
+            catch (e: java.io.IOException) { throw IllegalStateException("Wetter konnte nicht geladen werden. Gespeicherte Daten bleiben erhalten.", e) } finally { connection.disconnect() }
         }
+        fun providers(sdk: Int, fine: Boolean): List<String> = listOfNotNull(LocationManager.NETWORK_PROVIDER, if (sdk >= 31) "fused" else null, if (sdk >= 31 || fine) LocationManager.GPS_PROVIDER else null)
         suspend fun location(context: Context): WeatherPoint = withTimeout(12000) {
             if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) throw SecurityException("Standortfreigabe erforderlich.")
             val manager = context.getSystemService(LocationManager::class.java)
-            require(manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) { "Kein Standort verfügbar. Koordinaten bitte eingeben." }
+            val fine = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val provider = requireNotNull(providers(Build.VERSION.SDK_INT, fine).firstOrNull { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }) { "Kein Standort verfügbar. Koordinaten bitte eingeben." }
             suspendCancellableCoroutine { continuation ->
                 fun result(location: Location?) { if (continuation.isActive) { if (location == null) continuation.resumeWithException(IllegalStateException("Kein Standort verfügbar. Koordinaten bitte eingeben.")) else continuation.resume(WeatherPoint(location.latitude, location.longitude).checked()) } }
                 if (Build.VERSION.SDK_INT >= 30) {
                     val signal = CancellationSignal(); continuation.invokeOnCancellation { signal.cancel() }
-                    try { manager.getCurrentLocation(LocationManager.NETWORK_PROVIDER, signal, context.mainExecutor, ::result) } catch (e: Exception) { if (continuation.isActive) continuation.resumeWithException(e) }
+                    try { manager.getCurrentLocation(provider, signal, context.mainExecutor, ::result) } catch (e: Exception) { if (continuation.isActive) continuation.resumeWithException(e) }
                 } else {
                     val listener = object : LocationListener { override fun onLocationChanged(location: Location) { manager.removeUpdates(this); result(location) }; @Deprecated("Legacy API") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {} }
                     continuation.invokeOnCancellation { manager.removeUpdates(listener) }
-                    try { @Suppress("DEPRECATION") manager.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, listener, Looper.getMainLooper()) } catch (e: Exception) { if (continuation.isActive) continuation.resumeWithException(e) }
+                    try { @Suppress("DEPRECATION") manager.requestSingleUpdate(provider, listener, Looper.getMainLooper()) } catch (e: Exception) { if (continuation.isActive) continuation.resumeWithException(e) }
                 }
             }
         }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,8 +19,8 @@ import de.luma.calendar.model.*
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun CategoryManager(state: CalendarState, model: CalendarViewModel, onBack: () -> Unit) {
     val t = texts()
-    var editing by remember { mutableStateOf<EventCategory?>(null) }
-    var removing by remember { mutableStateOf<EventCategory?>(null) }
+    var editing by rememberSaveable { mutableStateOf<EventCategory?>(null) }
+    var removing by rememberSaveable { mutableStateOf<EventCategory?>(null) }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onBack) { Icon(Icons.Back, t("Zurück")) }
@@ -47,8 +48,8 @@ import de.luma.calendar.model.*
         }
     }
     editing?.let { initial ->
-        var name by remember(initial) { mutableStateOf(initial.name) }
-        var color by remember(initial) { mutableLongStateOf(initial.color) }
+        var name by rememberSaveable(initial.id) { mutableStateOf(initial.name) }
+        var color by rememberSaveable(initial.id) { mutableLongStateOf(initial.color) }
         val duplicate = state.categories.any { it.id != initial.id && it.name.equals(name.trim(), true) }
         AlertDialog(onDismissRequest = { if (!state.busy) editing = null }, title = { Text(t(if (initial.id == 0L) "Kategorie hinzufügen" else "Kategorie bearbeiten")) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {

@@ -13,7 +13,9 @@ object AttachmentArchive {
     data class Read(val backup: CalendarBackup, val attachments: List<Pair<EventAttachment, ByteArray>>, val travel: List<TravelPlan>)
     suspend fun write(context: Context, output: OutputStream, database: CalendarDatabase = CalendarDatabase.get(context)) {
         val db = database; val store = AttachmentStore(context, db)
-
+        store.locked { writeLocked(db, store, output) }
+    }
+    private suspend fun writeLocked(db: CalendarDatabase, store: AttachmentStore, output: OutputStream) {
         val (json, metadata) = db.withTransaction {
             val events = db.events().all(); val ids = events.mapIndexed { i, e -> e.id to i + 1L }.toMap()
             val attachments = db.integrations().attachments().map { it.copy(eventId = ids[it.eventId] ?: error("Ungültiger Anhang.")) }

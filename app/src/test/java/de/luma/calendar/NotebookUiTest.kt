@@ -113,12 +113,12 @@ class NotebookUiTest {
         val day = compose.onNodeWithTag("calendar-day-$today")
         day.performScrollTo()
         day.assertTextContains("Board meeting", substring = true)
-        day.assertContentDescriptionContains("1 events · 0 public holidays", substring = true)
+        day.assertContentDescriptionContains("1 event · 0 holidays", substring = true)
         val detailed = day.fetchSemanticsNode().boundsInRoot.height
         model.settings(model.state.value.settings.copy(monthStyle = MonthStyle.COMPACT))
         compose.waitForIdle()
         day.performScrollTo()
-        day.assertContentDescriptionContains("1 events · 0 public holidays", substring = true)
+        day.assertContentDescriptionContains("1 event · 0 holidays", substring = true)
         assertTrue(day.fetchSemanticsNode().boundsInRoot.height < detailed)
     }
 }

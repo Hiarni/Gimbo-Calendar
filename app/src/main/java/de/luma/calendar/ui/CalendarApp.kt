@@ -78,7 +78,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var editorFile by rememberSaveable { mutableStateOf<String?>(null) }
     var replaceDraft by rememberSaveable { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
-    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenHeightDp < 480 && it.screenWidthDp > it.screenHeightDp }
     val today = rememberToday()
     var shownToday by rememberSaveable { mutableStateOf(today.toString()) }
     LaunchedEffect(today) { if (shownToday != today.toString()) { if (dateText == shownToday) dateText = today.toString(); shownToday = today.toString() } }

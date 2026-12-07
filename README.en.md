@@ -47,6 +47,8 @@ Requires JDK 21 and Android SDK 36. Set the SDK path via `ANDROID_HOME` or `loca
 | `./gradlew bundleRelease` | Release bundle |
 | `./gradlew testDebugUnitTest -Pscreenshots --tests '*StoreScreenshots*'` | Screenshots in `docs/screenshots` |
 
+<p align="center"><img src="docs/banner.en.png" width="760" alt="Gimbo Calendar"></p>
+
 ## Licence and legal
 
 © 2026 Hiarni · All rights reserved. The source code is visible but may not be copied, modified or distributed without permission.

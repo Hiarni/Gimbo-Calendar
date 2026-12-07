@@ -47,6 +47,8 @@ Benötigt JDK 21 und das Android SDK 36. Den SDK-Pfad über `ANDROID_HOME` oder 
 | `./gradlew bundleRelease` | Release-Bundle |
 | `./gradlew testDebugUnitTest -Pscreenshots --tests '*StoreScreenshots*'` | Screenshots in `docs/screenshots` |
 
+<p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Kalender"></p>
+
 ## Lizenz und Rechtliches
 
 © 2026 Hiarni · Alle Rechte vorbehalten. Der Quellcode ist einsehbar, darf aber ohne Zustimmung nicht kopiert, verändert oder weitergegeben werden.

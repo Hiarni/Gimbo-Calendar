@@ -2,6 +2,8 @@ name: Gimbo Kalender checks
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '.github/dependabot.yml'
   pull_request:
 permissions:
   contents: read

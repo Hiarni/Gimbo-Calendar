@@ -8,7 +8,7 @@
 
 **Events, tasks and notes in one place.**
 
-`0.9.2-alpha` · Android 10+ · Kotlin & Jetpack Compose
+`0.9.3-alpha` · Android 10+ · Kotlin & Jetpack Compose
 
 [**Download APK**](../../releases/latest) · [Changelog](CHANGELOG.en.md)
 

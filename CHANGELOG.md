@@ -12,6 +12,10 @@
 
 </div>
 
+## 0.9.3-alpha
+
+- Neues App-Icon: eigene Farbe und großes Motiv, auf dem Startbildschirm neben den anderen Gimbo-Apps klar zu unterscheiden
+
 ## 0.9.2-alpha
 
 - Datum, Uhrzeit und Mehrzahl passen in allen 33 Sprachen; Hebräisch und Indonesisch erscheinen jetzt wirklich

@@ -12,6 +12,10 @@
 
 </div>
 
+## 0.9.3-alpha
+
+- New app icon: its own colour and a large motif, easy to tell apart from the other Gimbo apps on the home screen
+
 ## 0.9.2-alpha
 
 - Dates, times and plurals are right in all 33 languages; Hebrew and Indonesian now really show up

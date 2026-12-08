@@ -11,8 +11,9 @@ args = parser.parse_args()
 output = root / 'docs/store'
 res = root / 'app/src/main/res'
 mark = Image.open(root / 'scripts/assets/gimbo-calendar-mark.png').convert('RGBA')
+full = Image.open(root / 'scripts/assets/gimbo-calendar-icon.png').convert('RGBA')
 monochrome = Image.open(root / 'scripts/assets/gimbo-calendar-monochrome.png').convert('RGBA')
-corners = [(12, 10, 20), (16, 24, 54), (82, 46, 130), (40, 66, 140)]
+corners = [(12, 10, 20), (16, 24, 54), (16, 112, 104), (20, 88, 124)]
 
 
 def gradient(size, inset):
@@ -31,7 +32,7 @@ def gradient(size, inset):
 for name, image in [('foreground', mark), ('monochrome', monochrome), ('background', gradient(512, 1 / 6))]:
     image.resize((512, 512), Image.Resampling.LANCZOS).save(res / f'drawable-nodpi/gimbo_calendar_{name}.png', optimize=True)
 icon = gradient(512, 0)
-icon.alpha_composite(mark.resize((768, 768), Image.Resampling.LANCZOS).crop((128, 128, 640, 640)))
+icon.alpha_composite(full.resize((768, 768), Image.Resampling.LANCZOS).crop((128, 128, 640, 640)))
 icon.convert('RGB').save(output / 'icon-512.png')
 rounded = icon.copy()
 corner = Image.new('L', (2048, 2048), 0)

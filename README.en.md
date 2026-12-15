@@ -12,6 +12,8 @@
 
 [**Download APK**](../../releases/latest) · [Changelog](CHANGELOG.en.md)
 
+<sub>If Play Protect warns while installing: <i>Install anyway</i></sub>
+
 </div>
 
 <p align="center">

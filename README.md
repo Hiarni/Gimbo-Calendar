@@ -12,6 +12,8 @@
 
 [**APK herunterladen**](../../releases/latest) · [Änderungen](CHANGELOG.md)
 
+<sub>Warnt Play Protect beim Installieren: <i>Trotzdem installieren</i></sub>
+
 </div>
 
 <p align="center">

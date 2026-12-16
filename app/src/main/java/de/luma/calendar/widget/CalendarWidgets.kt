@@ -41,8 +41,13 @@ open class CalendarWidget : AppWidgetProvider() {
 }
 class WidgetClockReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == CalendarWidgets.MONTH) WidgetSettingsStore(context).move(intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0), intent.getIntExtra("months", 0))
-        else if (intent.action != null && intent.action != Intent.ACTION_LOCALE_CHANGED) return
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+        when (intent.action) {
+            CalendarWidgets.MONTH -> WidgetSettingsStore(context).move(id, intent.getIntExtra("months", 0))
+            CalendarWidgets.WEEK -> WidgetSettingsStore(context).moveWeek(id, intent.getIntExtra("weeks", 0))
+            null, Intent.ACTION_LOCALE_CHANGED -> Unit
+            else -> return
+        }
         val result = goAsync()
         (context.applicationContext as CalendarApplication).scope.launch {
             try { logged("Cannot update widgets") { CalendarWidgets.update(context) } } finally { result?.finish() }
@@ -52,6 +57,7 @@ class WidgetClockReceiver : BroadcastReceiver() {
 class AgendaWidget : CalendarWidget()
 class MonthWidget : CalendarWidget()
 class NextWidget : CalendarWidget()
+class CountdownWidget : CalendarWidget()
 
 internal class WidgetData(val settings: AppSettings, val events: List<Event>, val calendars: List<UserCalendar>, val exceptions: List<EventException>,
     val tasks: List<CalendarTask>, val categories: List<EventCategory>, val sources: List<DeviceCalendarSource>, val shifts: Boolean) {
@@ -60,14 +66,16 @@ internal class WidgetData(val settings: AppSettings, val events: List<Event>, va
 
 object CalendarWidgets {
     const val MONTH = "de.luma.calendar.widget.MONTH"
+    const val WEEK = "de.luma.calendar.widget.WEEK"
     private val updateMutex = Mutex()
     internal fun open(context: Context, date: LocalDate, eventId: Long = -1, add: Boolean = false, occurrenceKey: String? = null, page: String? = null): PendingIntent = PendingIntent.getActivity(context, 0,
         Intent(context, MainActivity::class.java).setData(Uri.parse("luma://widget/$date/$eventId/$add/${Uri.encode(occurrenceKey.orEmpty())}/${page.orEmpty()}"))
             .putExtra("date", date.toString()).putExtra("eventId", eventId).putExtra("add", add).putExtra("occurrenceKey", occurrenceKey).putExtra("page", page),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    internal fun navigate(context: Context, id: Int, months: Int): PendingIntent = PendingIntent.getBroadcast(context, id,
-        Intent(context, WidgetClockReceiver::class.java).setAction(MONTH).setData(Uri.parse("luma://widget-month/$id/$months"))
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("months", months), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    internal fun navigate(context: Context, id: Int, amount: Int, week: Boolean = false): PendingIntent = PendingIntent.getBroadcast(context, id,
+        Intent(context, WidgetClockReceiver::class.java).setAction(if (week) WEEK else MONTH).setData(Uri.parse("luma://widget-${if (week) "week" else "month"}/$id/$amount"))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra(if (week) "weeks" else "months", amount), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun configure(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(context, id, Intent(context, WidgetConfigurationActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun midnight(context: Context): PendingIntent = PendingIntent.getBroadcast(context, 0, Intent(context, WidgetClockReceiver::class.java).setData(Uri.parse("luma://widget-clock")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     internal fun nextMidnight(now: ZonedDateTime): Instant = now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant()
@@ -83,6 +91,8 @@ object CalendarWidgets {
     }
     internal fun surfaceScale(width: Int, height: Int, density: Float): Float = minOf(density, kotlin.math.sqrt(1_500_000f / (width * height))).coerceAtLeast(.25f)
     internal fun isMonthProvider(context: Context, id: Int) = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider?.className == MonthWidget::class.java.name
+    internal fun isCountdownProvider(context: Context, id: Int) = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider?.className == CountdownWidget::class.java.name
+    internal fun countdownWindow() = listOf(YearMonth.now().plusMonths(12))
 
     internal suspend fun load(context: Context, months: List<YearMonth>): WidgetData {
         val local = AppLocale.wrap(context)
@@ -106,28 +116,98 @@ object CalendarWidgets {
         val agenda = manager.getAppWidgetIds(ComponentName(context, AgendaWidget::class.java))
         val month = manager.getAppWidgetIds(ComponentName(context, MonthWidget::class.java))
         val next = manager.getAppWidgetIds(ComponentName(context, NextWidget::class.java))
-        clock(context, agenda.isNotEmpty() || month.isNotEmpty() || next.isNotEmpty())
-        if (agenda.isEmpty() && month.isEmpty() && next.isEmpty()) return@withLock
+        val countdown = manager.getAppWidgetIds(ComponentName(context, CountdownWidget::class.java))
+        val calendar = agenda + month + next
+        clock(context, calendar.isNotEmpty() || countdown.isNotEmpty())
         val store = WidgetSettingsStore(context)
-        val data = load(context, (agenda + month + next).map { store.month(it) })
-        fun draw(id: Int, monthProvider: Boolean) {
-            val options = store.read(id)
-            manager.updateAppWidget(id, render(local, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options))
+        if (calendar.isNotEmpty()) {
+            val data = load(context, calendar.flatMap { listOf(store.month(it), YearMonth.from(store.week(it))) })
+            fun draw(id: Int, monthProvider: Boolean) {
+                val options = store.read(id)
+                manager.updateAppWidget(id, render(local, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options))
+            }
+            (agenda + next).forEach { draw(it, false) }
+            month.forEach { draw(it, true) }
         }
-        (agenda + next).forEach { draw(it, false) }
-        month.forEach { draw(it, true) }
+        if (countdown.isNotEmpty()) {
+            val data = load(context, countdownWindow())
+            countdown.forEach { manager.updateAppWidget(it, renderCountdown(local, it, data.settings, data.events, data.exceptions, store.read(it))) }
+        }
     }
 
-    internal fun render(context: Context, id: Int, monthProvider: Boolean, settings: AppSettings, events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, tasks: List<CalendarTask>, unavailable: Boolean,
-        categories: List<EventCategory> = emptyList(), options: WidgetSettings = WidgetSettingsStore(context).read(id), size: Pair<Int, Int>? = null, shown: YearMonth = WidgetSettingsStore(context).month(id)): RemoteViews {
-        val configuration = context.resources.configuration
-        val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider)
+    internal fun countdownTarget(options: WidgetSettings, events: List<Event>, exceptions: List<EventException>, today: LocalDate = LocalDate.now()): Pair<String, LocalDate>? {
+        val zone = ZoneId.systemDefault()
+        val matches = events.filter { countdownMatches(options, it) }
+        val next = if (matches.isEmpty()) null else EventEngine.occurrences(matches, today, today.plusDays(400), exceptions = exceptions).firstOrNull { it.start.withZoneSameInstant(zone).toLocalDate() >= today }
+        return next?.let { it.title to it.start.withZoneSameInstant(zone).toLocalDate() } ?: options.countdownDate?.let { options.countdownTitle to LocalDate.parse(it) }
+    }
+    internal fun countdownMatches(options: WidgetSettings, event: Event) = options.countdownEvent.let { id ->
+        id != null && (event.id == id || id < 0 && event.id < 0 && event.title == options.countdownTitle && event.calendarId == options.countdownCalendar)
+    }
+    internal fun countdownLabel(context: Context, days: Long): String = when {
+        days < 0 -> context.text("Vorbei")
+        days == 0L -> context.text("Heute!")
+        days == 1L -> context.text("Morgen")
+        else -> context.text("Noch %1\$s Tage", days)
+    }
+    private data class Look(val lightInk: Boolean, val foreground: Int, val background: Int, val accent: Int)
+    private fun look(configuration: Configuration, settings: AppSettings, options: WidgetSettings): Look {
         val appDark = settings.theme == ThemeMode.DARK || settings.theme == ThemeMode.SYSTEM && configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val dark = options.palette == WidgetPalette.DARK || options.palette == WidgetPalette.SYSTEM && appDark
         val lightInk = options.ink == WidgetInk.LIGHT || options.ink == WidgetInk.AUTO && dark
         val foreground = if (lightInk) Color.rgb(244, 244, 250) else Color.rgb(32, 32, 42)
         val background = if (dark) Color.rgb(29, 29, 36) else Color.rgb(248, 247, 250)
-        val accent = if (options.opacity < 70 || options.ink != WidgetInk.AUTO) foreground else readableAccent(settings.accent.toInt(), background)
+        return Look(lightInk, foreground, background, if (options.opacity < 70 || options.ink != WidgetInk.AUTO) foreground else readableAccent(settings.accent.toInt(), background))
+    }
+    private fun surface(context: Context, views: RemoteViews, width: Int, height: Int, background: Int, options: WidgetSettings) {
+        val pixels = surfaceScale(width, height, context.resources.displayMetrics.density)
+        val surface = Bitmap.createBitmap((width * pixels).toInt().coerceAtLeast(1), (height * pixels).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        Canvas(surface).drawRoundRect(0f, 0f, surface.width.toFloat(), surface.height.toFloat(), options.corners * pixels, options.corners * pixels, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background; alpha = options.opacity * 255 / 100 })
+        views.setImageViewBitmap(R.id.widget_surface, surface)
+    }
+
+    internal fun renderCountdown(context: Context, id: Int, settings: AppSettings, events: List<Event>, exceptions: List<EventException>, options: WidgetSettings = WidgetSettingsStore(context).read(id),
+        size: Pair<Int, Int>? = null, today: LocalDate = LocalDate.now()): RemoteViews {
+        val configuration = context.resources.configuration
+        val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, false)
+        val (_, foreground, background, accent) = look(configuration, settings, options)
+        val views = RemoteViews(context.packageName, R.layout.countdown_widget)
+        surface(context, views, width, height, background, options)
+        val locale = configuration.locales[0]
+        val target = countdownTarget(options, events, exceptions, today)
+        val label = if (target == null) context.text("Countdown") else countdownLabel(context, ChronoUnit.DAYS.between(today, target.second))
+        val title = target?.first?.ifBlank { context.text("Countdown") } ?: context.text("Tippen, um ein Ziel zu wählen")
+        val date = target?.second?.format(Formats.mediumDate(locale)).orEmpty()
+        val compact = height < 110
+        val pad = if (compact) 8 else 14
+        val scale = options.textScale / 100f
+        val room = (height - pad * 2) / configuration.fontScale
+        val big = minOf((room * if (compact) .42f else .3f).coerceIn(14f, 40f), (width - pad * 2) / (.6f * maxOf(6, label.length)) / configuration.fontScale) * scale
+        val small = (big * .45f).coerceIn(11f, 18f)
+        val density = context.resources.displayMetrics.density
+        views.setViewPadding(R.id.widget_content, (pad * density).toInt(), (pad * density).toInt(), (pad * density).toInt(), (pad * density).toInt())
+        views.setTextViewText(R.id.countdown_value, label)
+        views.setTextViewText(R.id.countdown_title, if (compact && date.isNotEmpty()) "$title · $date" else title)
+        views.setTextViewText(R.id.countdown_date, date)
+        views.setViewVisibility(R.id.countdown_date, if (compact || date.isEmpty()) View.GONE else View.VISIBLE)
+        views.setTextViewTextSize(R.id.countdown_value, TypedValue.COMPLEX_UNIT_SP, big)
+        views.setTextViewTextSize(R.id.countdown_title, TypedValue.COMPLEX_UNIT_SP, small)
+        views.setTextViewTextSize(R.id.countdown_date, TypedValue.COMPLEX_UNIT_SP, small * .85f)
+        views.setInt(R.id.countdown_title, "setMaxLines", if (compact) 1 else 2)
+        views.setTextColor(R.id.countdown_value, accent)
+        views.setTextColor(R.id.countdown_title, foreground)
+        views.setTextColor(R.id.countdown_date, Color.argb(190, Color.red(foreground), Color.green(foreground), Color.blue(foreground)))
+        views.setContentDescription(R.id.widget_root, listOf(label, title, date).filter { it.isNotEmpty() }.joinToString(", "))
+        views.setOnClickPendingIntent(R.id.widget_root, if (target == null) configure(context, id) else open(context, target.second))
+        return views
+    }
+
+    internal fun render(context: Context, id: Int, monthProvider: Boolean, settings: AppSettings, events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, tasks: List<CalendarTask>, unavailable: Boolean,
+        categories: List<EventCategory> = emptyList(), options: WidgetSettings = WidgetSettingsStore(context).read(id), size: Pair<Int, Int>? = null, shown: YearMonth = WidgetSettingsStore(context).month(id),
+        week: LocalDate = WidgetSettingsStore(context).week(id)): RemoteViews {
+        val configuration = context.resources.configuration
+        val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider)
+        val (lightInk, foreground, background, accent) = look(configuration, settings, options)
         val weekendDays = de.luma.calendar.ui.weekendDays(configuration.locales[0])
         val weekend = if (lightInk) Color.rgb(255, 154, 92) else Color.rgb(196, 82, 24)
         fun dim(color: Int, alpha: Int) = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
@@ -139,8 +219,9 @@ object CalendarWidgets {
         val wide = layout == WidgetLayout.MONTH_AGENDA && width >= 420 && width * 10 >= height * 14
         val today = LocalDate.now()
         val zone = ZoneId.systemDefault()
-        val current = !showMonth || shown == YearMonth.from(today)
-        val first = if (showMonth) shown.atDay(1) else today.withDayOfMonth(1)
+        fun weekStart(date: LocalDate) = date.minusDays((if (settings.mondayFirst) date.dayOfWeek.value - 1 else date.dayOfWeek.value % 7).toLong())
+        val current = if (showMonth) shown == YearMonth.from(today) else !showWeek || weekStart(week) == weekStart(today)
+        val first = if (showMonth) shown.atDay(1) else if (current) today.withDayOfMonth(1) else weekStart(week)
         val locale = configuration.locales[0]
         val time = Formats.time(context, locale)
         val listStart = if (current) today else first
@@ -148,10 +229,7 @@ object CalendarWidgets {
         val upcoming = EventEngine.occurrences(events, listStart, end, exceptions = exceptions, filterEvent = { options.includesEvent(it) && !ShiftEngine.isShift(it) })
             .filter { !current || it.end.toInstant() > Instant.now() }
         val views = RemoteViews(context.packageName, if (wide) R.layout.calendar_widget_wide else R.layout.calendar_widget)
-        val pixels = surfaceScale(width, height, context.resources.displayMetrics.density)
-        val surface = Bitmap.createBitmap((width * pixels).toInt().coerceAtLeast(1), (height * pixels).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        Canvas(surface).drawRoundRect(0f, 0f, surface.width.toFloat(), surface.height.toFloat(), options.corners * pixels, options.corners * pixels, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background; alpha = options.opacity * 255 / 100 })
-        views.setImageViewBitmap(R.id.widget_surface, surface)
+        surface(context, views, width, height, background, options)
         val density = context.resources.displayMetrics.density
         fun px(dp: Float) = (dp * density).toInt()
         val pad = if (height < 240 || width < 200) 8 else if (options.density == WidgetDensity.COMPACT) 10 else 14
@@ -166,7 +244,7 @@ object CalendarWidgets {
         views.setViewPadding(R.id.widget_content, px(pad.toFloat()), px(pad.toFloat()), px(pad.toFloat()), px(pad.toFloat()))
         views.setViewVisibility(R.id.widget_header, if (showHeader) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_subtitle, if (showSubtitle) View.VISIBLE else View.GONE)
-        val arrows = options.arrows && showMonth
+        val arrows = options.arrows && (showMonth || showWeek)
         views.setViewVisibility(R.id.widget_prev, if (arrows) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_next, if (arrows) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_title, if (options.title) View.VISIBLE else View.GONE)
@@ -174,27 +252,27 @@ object CalendarWidgets {
         views.setViewVisibility(R.id.widget_add, if (options.add) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_configure, if (options.configure) View.VISIBLE else View.GONE)
         listOf(R.id.widget_prev, R.id.widget_next, R.id.widget_add, R.id.widget_configure).forEach { views.setInt(it, "setColorFilter", accent) }
-        views.setContentDescription(R.id.widget_prev, context.text("Voriger Monat"))
-        views.setContentDescription(R.id.widget_next, context.text("Nächster Monat"))
+        views.setContentDescription(R.id.widget_prev, context.text(if (showWeek) "Vorige Woche" else "Voriger Monat"))
+        views.setContentDescription(R.id.widget_next, context.text(if (showWeek) "Nächste Woche" else "Nächster Monat"))
         views.setContentDescription(R.id.widget_add, context.text("Neuer Termin"))
         views.setContentDescription(R.id.widget_configure, context.text("Widget anpassen"))
         views.setTextColor(R.id.widget_title, accent)
         views.setTextColor(R.id.widget_subtitle, foreground)
         views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 18 * options.textScale / 100f)
-        views.setTextViewText(R.id.widget_title, if (showMonth) first.format(Formats.monthTitle(locale)) else context.text(layout.label))
+        val weekTitle = weekStart(week).let { start -> context.text("KW") + " " + start.plusDays(if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()) + " · " + start.format(Formats.numericDay(locale)) + "–" + start.plusDays(6).format(Formats.numericDay(locale)) }
+        views.setTextViewText(R.id.widget_title, if (showMonth) first.format(Formats.monthTitle(locale)) else if (showWeek) weekTitle else context.text(layout.label))
         views.setTextViewText(R.id.widget_subtitle, if (unavailable) context.text("Gerätekalender prüfen") else listOf(today.format(Formats.dayTitle(locale)), shiftToday).filter { it.isNotEmpty() }.joinToString(" · "))
-        views.setOnClickPendingIntent(R.id.widget_configure, PendingIntent.getActivity(context, id, Intent(context, WidgetConfigurationActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-        views.setOnClickPendingIntent(R.id.widget_prev, navigate(context, id, -1))
-        views.setOnClickPendingIntent(R.id.widget_next, navigate(context, id, 1))
-        views.setOnClickPendingIntent(R.id.widget_title, if (current) open(context, today) else navigate(context, id, 0))
+        views.setOnClickPendingIntent(R.id.widget_configure, configure(context, id))
+        views.setOnClickPendingIntent(R.id.widget_prev, navigate(context, id, -1, showWeek))
+        views.setOnClickPendingIntent(R.id.widget_next, navigate(context, id, 1, showWeek))
+        views.setOnClickPendingIntent(R.id.widget_title, if (current) open(context, today) else navigate(context, id, 0, showWeek))
         views.setOnClickPendingIntent(R.id.widget_root, open(context, today))
         views.setOnClickPendingIntent(R.id.widget_add, open(context, if (current) today else first, add = true))
         val available = height - pad * 2 - (if (showHeader) headerHeight else 0)
         var gridHeight = 0
         var monthTooSmall = false
         if (showMonth || showWeek) {
-            val anchor = if (showWeek) today else first
-            val start = anchor.minusDays((if (settings.mondayFirst) anchor.dayOfWeek.value - 1 else anchor.dayOfWeek.value % 7).toLong())
+            val start = weekStart(if (showWeek) week else first)
             val rows = if (showWeek) 1 else ((first.lengthOfMonth() + ChronoUnit.DAYS.between(start, first) + 6) / 7).toInt()
             val names = if (options.weekdays) maxOf(16, (16 * scale).toInt()) else 0
             val space = when {

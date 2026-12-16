@@ -1050,4 +1050,9 @@
     <string name="gimbo_0a3d23c54d21">Schaltfläche Widget anpassen</string>
     <string name="gimbo_9bde88d6be70">Ein Tipp auf den Monatsnamen springt zurück zum aktuellen Monat. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten.</string>
     <string name="gimbo_29c28c971f3e">Schichten anzeigen</string>
+    <string name="widget_preview_countdown_label">Gimbo Kalender · Countdown</string>
+    <string name="widget_preview_countdown_description">Tage bis zu einem Termin oder einem eigenen Datum.</string>
+    <string name="widget_preview_countdown_value">Noch 8 Tage</string>
+    <string name="widget_preview_countdown_title">Heiligabend</string>
+    <string name="widget_preview_countdown_date">24.12.2026</string>
 </resources>

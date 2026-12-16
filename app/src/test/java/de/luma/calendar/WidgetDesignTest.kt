@@ -126,7 +126,7 @@ class WidgetDesignTest {
             val view = render(20, setup.first, events, calendars, setup.second)
             save(view, setup.second, language, name)
         }
-        listOf(Triple("month", R.layout.widget_preview_month, 300 to 320), Triple("agenda", R.layout.widget_preview_agenda, 300 to 250), Triple("next", R.layout.widget_preview_next, 250 to 64)).forEach { (name, layout, size) ->
+        listOf(Triple("month", R.layout.widget_preview_month, 300 to 320), Triple("agenda", R.layout.widget_preview_agenda, 300 to 250), Triple("next", R.layout.widget_preview_next, 250 to 64), Triple("countdown", R.layout.widget_preview_countdown, 200 to 120)).forEach { (name, layout, size) ->
             assertTrue(save(RemoteViews(context.packageName, layout).apply(context, FrameLayout(context)), size, language, "widget_preview_$name"))
         }
     }

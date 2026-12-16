@@ -31,8 +31,11 @@ import androidx.lifecycle.lifecycleScope
 import de.luma.calendar.data.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
+import de.luma.calendar.ui.DatePickerDialog
 import de.luma.calendar.ui.GimboTheme
 import kotlinx.coroutines.*
+import java.time.LocalDate
+import java.time.ZoneId
 
 class WidgetConfigurationActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) { super.attachBaseContext(AppLocale.wrap(newBase)) }
@@ -44,16 +47,18 @@ class WidgetConfigurationActivity : ComponentActivity() {
         val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(id)
         if (id <= 0 || info?.provider?.packageName != packageName) { finish(); return }
         val monthProvider = CalendarWidgets.isMonthProvider(this, id)
+        val countdown = CalendarWidgets.isCountdownProvider(this, id)
         val store = WidgetSettingsStore(this)
         val initial = store.read(id)
         setContent {
             val t = texts()
-            val data by produceState<WidgetData?>(null) { value = withContext(Dispatchers.IO) { runCatching { CalendarWidgets.load(this@WidgetConfigurationActivity, listOf(store.month(id))) }.getOrElse { CalendarWidgets.load(this@WidgetConfigurationActivity, emptyList()) } } }
+            val data by produceState<WidgetData?>(null) { value = withContext(Dispatchers.IO) { runCatching { CalendarWidgets.load(this@WidgetConfigurationActivity, if (countdown) CalendarWidgets.countdownWindow() else listOf(store.month(id), java.time.YearMonth.from(store.week(id)))) }.getOrElse { CalendarWidgets.load(this@WidgetConfigurationActivity, emptyList()) } } }
             var options by rememberSaveable { mutableStateOf(initial) }
             var tab by rememberSaveable { mutableIntStateOf(0) }
             var saving by remember { mutableStateOf(false) }
             var error by remember { mutableStateOf<String?>(null) }
             val calendars = data?.calendars?.filterNot { ShiftEngine.isShiftCalendar(it.id) }
+            val upcoming = remember(data) { if (countdown) data?.let { upcoming(it) } else null }
             GimboTheme(SettingsStore(this).read()) {
                 Scaffold(topBar = { TopAppBar(title = { Text(t("Widget anpassen")) }, navigationIcon = { TextButton({ finish() }, enabled = !saving) { Text(t("Abbrechen")) } }) },
                     bottomBar = { Surface { Button({
@@ -69,12 +74,15 @@ class WidgetConfigurationActivity : ComponentActivity() {
                     BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
                         val side = maxWidth > maxHeight && maxWidth >= 600.dp
                         val previewHeight = minOf(maxHeight * .42f, 340.dp)
-                        val preview: @Composable (Modifier) -> Unit = { modifier -> WidgetLivePreview(id, monthProvider, options, data, modifier) }
+                        val preview: @Composable (Modifier) -> Unit = { modifier -> WidgetLivePreview(id, monthProvider, countdown, options, data, modifier) }
                         val settings: @Composable (Modifier) -> Unit = { modifier ->
                             Column(modifier.widthIn(max = 1000.dp)) {
-                                ScrollableTabRow(tab, edgePadding = 12.dp) { listOf("Inhalt", "Kopfzeile", "Darstellung", "Kalender").forEachIndexed { index, label -> Tab(tab == index, { tab = index }, text = { Text(t(label), maxLines = 1) }) } }
+                                ScrollableTabRow(tab, edgePadding = 12.dp) { (if (countdown) listOf("Ziel", "Darstellung") else listOf("Inhalt", "Kopfzeile", "Darstellung", "Kalender")).forEachIndexed { index, label -> Tab(tab == index, { tab = index }, text = { Text(t(label), maxLines = 1) }) } }
                                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    when (tab) {
+                                    if (countdown) when (tab) {
+                                        0 -> target(options, upcoming) { options = it }
+                                        else -> look(options) { options = it }
+                                    } else when (tab) {
                                         0 -> content(options, monthProvider) { options = it }
                                         1 -> header(options) { options = it }
                                         2 -> look(options) { options = it }
@@ -133,12 +141,12 @@ private fun LazyListScope.header(options: WidgetSettings, change: (WidgetSetting
         if (options.header) {
             HorizontalDivider()
             WidgetToggle("Monatsname und Titel", options.title) { change(options.copy(title = it)) }
-            WidgetToggle("Pfeile zum Blättern im Monat", options.arrows) { change(options.copy(arrows = it)) }
+            WidgetToggle("Pfeile zum Blättern", options.arrows) { change(options.copy(arrows = it)) }
             WidgetToggle("Plus für neuen Termin", options.add) { change(options.copy(add = it)) }
             WidgetToggle("Schaltfläche Widget anpassen", options.configure) { change(options.copy(configure = it)) }
         }
     } }
-    item { Text(texts()("Ein Tipp auf den Monatsnamen springt zurück zum aktuellen Monat. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten."), style = MaterialTheme.typography.bodySmall) }
+    item { Text(texts()("Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten."), style = MaterialTheme.typography.bodySmall) }
 }
 
 private fun LazyListScope.look(options: WidgetSettings, change: (WidgetSettings) -> Unit) {
@@ -179,13 +187,51 @@ private fun LazyListScope.sources(options: WidgetSettings, calendars: List<UserC
     }
 }
 
-@Composable private fun WidgetLivePreview(id: Int, monthProvider: Boolean, options: WidgetSettings, data: WidgetData?, modifier: Modifier) {
+private fun upcoming(data: WidgetData): List<Occurrence> {
+    val today = LocalDate.now()
+    val zone = ZoneId.systemDefault()
+    return EventEngine.occurrences(data.events, today, today.plusMonths(12), exceptions = data.exceptions, filterEvent = { !ShiftEngine.isShift(it) })
+        .filter { it.start.withZoneSameInstant(zone).toLocalDate() >= today }.distinctBy { if (it.event.id < 0) it.event.title to it.event.calendarId else it.event.id }.take(60)
+}
+
+private fun LazyListScope.target(options: WidgetSettings, upcoming: List<Occurrence>?, change: (WidgetSettings) -> Unit) {
+    item { WidgetSection("Countdown bis") {
+        val t = texts()
+        var picking by remember { mutableStateOf(false) }
+        WidgetOption("Eigenes Ziel", "Titel und Datum selbst festlegen", options.countdownEvent == null) { change(options.copy(countdownEvent = null, countdownCalendar = 0)) }
+        if (options.countdownEvent == null) {
+            OutlinedTextField(options.countdownTitle, { change(options.copy(countdownTitle = it.take(200))) }, Modifier.fillMaxWidth(), label = { Text(t("Titel")) }, singleLine = true)
+            OutlinedButton({ picking = true }) { Text(options.countdownDate?.let { LocalDate.parse(it).format(Formats.mediumDate(t.locale)) } ?: t("Datum wählen")) }
+        }
+        if (picking) DatePickerDialog(options.countdownDate?.let(LocalDate::parse) ?: LocalDate.now(), { picking = false }) { change(options.copy(countdownDate = it.toString())); picking = false }
+    } }
+    item { WidgetSection("Nächste Termine") {
+        val t = texts()
+        val zone = ZoneId.systemDefault()
+        when {
+            upcoming == null -> CircularProgressIndicator()
+            upcoming.isEmpty() -> Text(t("Keine anstehenden Termine in den nächsten 12 Monaten."), style = MaterialTheme.typography.bodySmall)
+            else -> upcoming.forEach { o ->
+                val date = o.start.withZoneSameInstant(zone).toLocalDate()
+                WidgetOption(o.title, date.format(Formats.mediumDate(t.locale)), CalendarWidgets.countdownMatches(options, o.event), raw = true) {
+                    change(options.copy(countdownEvent = o.event.id, countdownCalendar = o.event.calendarId, countdownTitle = o.event.title, countdownDate = date.toString()))
+                }
+            }
+        }
+    } }
+    item { Text(texts()("Wiederkehrende Termine wie Geburtstage springen automatisch zum nächsten Termin."), style = MaterialTheme.typography.bodySmall) }
+}
+
+@Composable private fun WidgetLivePreview(id: Int, monthProvider: Boolean, countdown: Boolean, options: WidgetSettings, data: WidgetData?, modifier: Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val size = remember(configuration) { CalendarWidgets.size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider) }
     BoxWithConstraints(modifier.background(Brush.linearGradient(listOf(Color(0xFF486782), Color(0xFF1F2938)))).padding(16.dp), contentAlignment = Alignment.Center) {
         if (data == null) CircularProgressIndicator() else {
-        val views = remember(options, data, size, configuration) { runCatching { CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size) }.getOrNull() }
+        val views = remember(options, data, size, configuration) { runCatching {
+            if (countdown) CalendarWidgets.renderCountdown(context, id, data.settings, data.events, data.exceptions, options, size)
+            else CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size)
+        }.getOrNull() }
         val scale = minOf(1f, maxWidth.value / size.first, maxHeight.value / size.second)
         Box(Modifier.size((size.first * scale).dp, (size.second * scale).dp).clip(RoundedCornerShape((options.corners * scale).dp))) {
             AndroidView({ FrameLayout(it) }, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(size.first.dp, size.second.dp)
@@ -208,14 +254,14 @@ private fun LazyListScope.sources(options: WidgetSettings, calendars: List<UserC
         }
     }
 }
-@Composable private fun WidgetOption(label: String, detail: String, selected: Boolean, select: () -> Unit) {
+@Composable private fun WidgetOption(label: String, detail: String, selected: Boolean, raw: Boolean = false, select: () -> Unit) {
     val t = texts()
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
         .clickable(role = Role.RadioButton, onClick = select).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected, null)
         Column(Modifier.padding(start = 12.dp)) {
-            Text(t(label), style = MaterialTheme.typography.bodyLarge)
-            Text(t(detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (raw) label else t(label), style = MaterialTheme.typography.bodyLarge)
+            Text(if (raw) detail else t(detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

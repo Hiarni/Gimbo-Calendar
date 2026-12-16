@@ -265,7 +265,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     if (results.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
                     AgendaList(results, today, onOpen = { selected = it }, onAdd = { openEditor(draft(date)) })
                 } else {
-                    val swipe = Modifier.pointerInput(view) {
+                    val swipe = Modifier.pointerInput(view, date) {
                         var total = 0f
                         detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (kotlin.math.abs(total) > 80.dp.toPx()) dateText = move(date, CalendarView.valueOf(view), if (total < 0) 1 else -1).toString() }) { _, amount -> total += amount }
                     }

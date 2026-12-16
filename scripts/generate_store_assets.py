@@ -29,9 +29,10 @@ def gradient(size, inset):
     return small.resize((size, size), Image.Resampling.BICUBIC).convert('RGBA')
 
 
-for name, image in [('foreground', mark), ('monochrome', monochrome), ('background', gradient(512, 1 / 6))]:
+background = Image.open(root / 'scripts/assets/gimbo-calendar-background.png').convert('RGBA')
+for name, image in [('foreground', mark), ('monochrome', monochrome), ('background', background)]:
     image.resize((512, 512), Image.Resampling.LANCZOS).save(res / f'drawable-nodpi/gimbo_calendar_{name}.png', optimize=True)
-icon = gradient(512, 0)
+icon = background.resize((768, 768), Image.Resampling.LANCZOS).crop((128, 128, 640, 640))
 icon.alpha_composite(full.resize((768, 768), Image.Resampling.LANCZOS).crop((128, 128, 640, 640)))
 icon.convert('RGB').save(output / 'icon-512.png')
 rounded = icon.copy()

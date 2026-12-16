@@ -1,0 +1,212 @@
+package de.luma.calendar.model
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+
+enum class ShiftResume(val label: String) { POSITION("An fester Stelle im Zyklus"), PAUSE("Dort, wo unterbrochen wurde"), CONTINUE("Als ob nichts gewesen wäre") }
+enum class ShiftEvery(val label: String) { WEEKS("Wochen"), MONTHS("Monate") }
+
+data class ShiftType(val id: String, val name: String, val short: String, val color: Long, val start: String? = null, val end: String? = null,
+    val off: Boolean = false, val shown: Boolean = true) : java.io.Serializable {
+    val minutes: Int get() {
+        if (start == null || end == null || off) return 0
+        val from = LocalTime.parse(start); val to = LocalTime.parse(end)
+        return Duration.between(from, to).toMinutes().toInt().let { if (it <= 0) it + 1440 else it }
+    }
+    fun checked(): ShiftType {
+        require(id.isNotBlank() && id.length <= 12 && name.trim().length in 1..30 && short.trim().length in 1..4) { "Schichtname: 1 bis 30 Zeichen, Kürzel 1 bis 4 Zeichen." }
+        require(color in 0xFF000000..0xFFFFFFFF) { "Ungültige Schichtfarbe." }
+        require((start == null) == (end == null) && listOfNotNull(start, end).all { runCatching { LocalTime.parse(it) }.isSuccess && it.length == 5 }) { "Bitte Beginn und Ende der Schicht prüfen." }
+        return copy(name = name.trim(), short = short.trim())
+    }
+}
+
+data class ShiftBreak(val name: String, val first: String, val every: Int, val unit: ShiftEvery, val days: Int, val pattern: List<String>,
+    val byWeekday: Boolean = false, val resume: ShiftResume = ShiftResume.POSITION, val position: Int = 0, val until: String? = null) : java.io.Serializable {
+    fun starts(through: LocalDate): Sequence<LocalDate> {
+        val begin = LocalDate.parse(first); val last = until?.let(LocalDate::parse)
+        return generateSequence(0L) { it + 1 }.map { k -> if (unit == ShiftEvery.MONTHS) begin.plusMonths(k * every) else begin.plusWeeks(k * every) }
+            .takeWhile { it <= through && (last == null || it <= last) }
+    }
+    fun typeAt(start: LocalDate, date: LocalDate): String =
+        if (byWeekday) pattern[date.dayOfWeek.value - 1] else pattern[Math.floorMod(ChronoUnit.DAYS.between(start, date), pattern.size.toLong()).toInt()]
+}
+
+data class ShiftDay(val date: LocalDate, val type: ShiftType?, val position: Int?, val phase: ShiftBreak?, val changed: Boolean)
+
+data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>, val cycle: List<String>, val anchor: String, val from: String = anchor,
+    val end: String? = null, val breaks: List<ShiftBreak> = emptyList(), val overrides: Map<String, String> = emptyMap(), val enabled: Boolean = true) : java.io.Serializable {
+
+    fun checked(): ShiftPlan {
+        require(id in 1..999 && name.trim().length in 1..40) { "Name des Schichtplans: 1 bis 40 Zeichen." }
+        require(types.size in 1..20 && types.map { it.id }.distinct().size == types.size) { "Ein Schichtplan braucht 1 bis 20 Schichtarten." }
+        val ids = types.map { it.id }.toSet()
+        require(cycle.size in 1..366 && cycle.all { it in ids }) { "Der Zyklus braucht 1 bis 366 Tage mit vorhandenen Schichten." }
+        val dates = listOfNotNull(anchor, from, end) + breaks.flatMap { listOfNotNull(it.first, it.until) } + overrides.keys
+        require(dates.all { d -> runCatching { LocalDate.parse(d).year in 1900..2100 }.getOrDefault(false) }) { "Bitte Eingaben prüfen." }
+        require(end == null || LocalDate.parse(end) >= LocalDate.parse(from)) { "Das Ende liegt vor dem Beginn." }
+        require(breaks.size <= 10 && breaks.all { b -> b.name.trim().length in 1..30 && b.every in 1..120 && b.days in 1..366 && b.pattern.all { it in ids } &&
+            (if (b.byWeekday) b.pattern.size == 7 else b.pattern.size in 1..366) && b.position in cycle.indices &&
+            (b.unit == ShiftEvery.MONTHS && b.every * 28 >= b.days || b.unit == ShiftEvery.WEEKS && b.every * 7 >= b.days) }) { "Bitte die Sonderphasen prüfen: Sie dürfen nicht länger als ihr Abstand sein." }
+        require(overrides.size <= 5000 && overrides.values.all { it.isEmpty() || it in ids }) { "Ungültige Tagesänderung." }
+        return copy(name = name.trim(), types = types.map { it.checked() }, breaks = breaks.map { it.copy(name = it.name.trim()) })
+    }
+
+    fun type(id: String) = types.firstOrNull { it.id == id }
+
+    private data class Phase(val start: LocalDate, val end: LocalDate, val rule: ShiftBreak)
+
+    private fun phases(through: LocalDate): List<Phase> {
+        val begin = LocalDate.parse(from)
+        val all = breaks.flatMap { rule -> rule.starts(through).filter { it >= begin }.map { Phase(it, it.plusDays(rule.days.toLong()), rule) } }.sortedBy { it.start }
+        val out = ArrayList<Phase>()
+        for (phase in all) if (out.isEmpty() || phase.start >= out.last().end) out += phase
+        return out
+    }
+
+    fun day(date: LocalDate): ShiftDay = days(date, date.plusDays(1)).single()
+
+    fun days(from: LocalDate, until: LocalDate): List<ShiftDay> {
+        require(until > from && ChronoUnit.DAYS.between(from, until) <= 3660)
+        val begin = LocalDate.parse(this.from); val last = end?.let(LocalDate::parse)
+        val phases = phases(until)
+        val n = cycle.size.toLong()
+        var basePos = Math.floorMod(ChronoUnit.DAYS.between(LocalDate.parse(anchor), begin), n)
+        var baseDate = begin
+        var next = 0
+        val out = ArrayList<ShiftDay>()
+        var date = from
+        while (date < until) {
+            val override = overrides[date.toString()]
+            if (date < begin || (last != null && date > last)) { out += ShiftDay(date, null, null, null, false); date = date.plusDays(1); continue }
+            while (next < phases.size && phases[next].end <= date) {
+                val p = phases[next]
+                basePos = when (p.rule.resume) {
+                    ShiftResume.POSITION -> p.rule.position.toLong()
+                    ShiftResume.PAUSE -> Math.floorMod(basePos + ChronoUnit.DAYS.between(baseDate, p.start), n)
+                    ShiftResume.CONTINUE -> Math.floorMod(basePos + ChronoUnit.DAYS.between(baseDate, p.end), n)
+                }
+                baseDate = p.end
+                next++
+            }
+            val phase = phases.getOrNull(next)?.takeIf { it.start <= date }
+            val position = if (phase == null) Math.floorMod(basePos + ChronoUnit.DAYS.between(baseDate, date), n).toInt() else null
+            val planned = if (phase != null) phase.rule.typeAt(phase.start, date) else cycle[position!!]
+            val id = override ?: planned
+            out += ShiftDay(date, if (id.isEmpty()) null else type(id), position, phase?.rule, override != null)
+            date = date.plusDays(1)
+        }
+        return out
+    }
+
+    fun minutes(from: LocalDate, until: LocalDate): Map<ShiftType, Int> =
+        days(from, until).mapNotNull { it.type }.groupingBy { it }.eachCount().mapValues { (type, count) -> type.minutes * count }
+}
+
+object ShiftEngine {
+    const val CALENDAR_BASE = -4_000_000_000L
+    private const val EVENT_BASE = -5_000_000_000L
+
+    fun isShift(event: Event) = event.calendarId <= CALENDAR_BASE && event.calendarId > CALENDAR_BASE - 100_000L
+    fun isShiftCalendar(id: Long) = id <= CALENDAR_BASE && id > CALENDAR_BASE - 100_000L
+    fun planOf(event: Event) = (CALENDAR_BASE - event.calendarId) / 100
+    fun dateOf(event: Event): LocalDate = LocalDate.parse(event.start.take(10))
+
+    fun calendars(plans: List<ShiftPlan>): List<UserCalendar> = plans.filter { it.enabled }.flatMap { plan ->
+        plan.types.mapIndexed { index, type -> UserCalendar(CALENDAR_BASE - plan.id * 100 - index, if (plans.count { it.enabled } > 1) "${type.name} · ${plan.name}" else type.name, type.color) }
+    }
+
+    fun events(plans: List<ShiftPlan>, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Event> {
+        val visible = plans.filter { it.enabled }
+        return visible.flatMap { plan ->
+            plan.days(from, until).mapNotNull { day ->
+                val type = day.type?.takeIf { it.shown } ?: return@mapNotNull null
+                val index = plan.types.indexOf(type)
+                val title = if (visible.size > 1) "${type.name} · ${plan.name}" else type.name
+                val calendar = CALENDAR_BASE - plan.id * 100 - index
+                val id = EVENT_BASE - plan.id * 100_000 - day.date.toEpochDay()
+                if (type.start != null && type.end != null && !type.off) {
+                    val start = day.date.atTime(LocalTime.parse(type.start))
+                    Event(id = id, title = title, start = start.toString(), end = start.plusMinutes(type.minutes.toLong()).toString(), zone = zone.id, calendarId = calendar)
+                } else Event(id = id, title = title, start = day.date.atStartOfDay().toString(), end = day.date.plusDays(1).atStartOfDay().toString(), zone = zone.id, allDay = true, calendarId = calendar)
+            }
+        }
+    }
+}
+
+object ShiftCodec {
+    fun json(plans: List<ShiftPlan>): JSONArray = JSONArray().also { a -> plans.forEach { a.put(json(it)) } }
+    fun json(p: ShiftPlan): JSONObject = JSONObject().put("id", p.id).put("name", p.name).put("anchor", p.anchor).put("from", p.from).put("end", p.end ?: JSONObject.NULL)
+        .put("enabled", p.enabled).put("cycle", JSONArray(p.cycle))
+        .put("types", JSONArray().also { a -> p.types.forEach { t -> a.put(JSONObject().put("id", t.id).put("name", t.name).put("short", t.short).put("color", t.color)
+            .put("start", t.start ?: JSONObject.NULL).put("end", t.end ?: JSONObject.NULL).put("off", t.off).put("shown", t.shown)) } })
+        .put("breaks", JSONArray().also { a -> p.breaks.forEach { b -> a.put(JSONObject().put("name", b.name).put("first", b.first).put("every", b.every).put("unit", b.unit.name)
+            .put("days", b.days).put("pattern", JSONArray(b.pattern)).put("byWeekday", b.byWeekday).put("resume", b.resume.name).put("position", b.position).put("until", b.until ?: JSONObject.NULL)) } })
+        .put("overrides", JSONObject().also { o -> p.overrides.toSortedMap().forEach { (k, v) -> o.put(k, v) } })
+
+    fun read(array: JSONArray): List<ShiftPlan> {
+        require(array.length() <= 20) { "Höchstens 20 Schichtpläne." }
+        return (0 until array.length()).map { read(array.getJSONObject(it)) }.also { plans -> require(plans.map { it.id }.distinct().size == plans.size) { "Bitte Eingaben prüfen." } }
+    }
+
+    private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
+    private fun JSONObject.text(key: String): String? = if (isNull(key)) null else getString(key)
+
+    fun read(o: JSONObject): ShiftPlan {
+        val types = o.getJSONArray("types").let { a -> require(a.length() <= 20); (0 until a.length()).map { i -> val t = a.getJSONObject(i)
+            ShiftType(t.getString("id"), t.getString("name"), t.getString("short"), t.getLong("color"), t.text("start"), t.text("end"), t.optBoolean("off"), t.optBoolean("shown", true)) } }
+        val breaks = o.optJSONArray("breaks")?.let { a -> require(a.length() <= 10); (0 until a.length()).map { i -> val b = a.getJSONObject(i)
+            ShiftBreak(b.getString("name"), b.getString("first"), b.getInt("every"), ShiftEvery.valueOf(b.getString("unit")), b.getInt("days"), strings(b.getJSONArray("pattern")),
+                b.optBoolean("byWeekday"), ShiftResume.valueOf(b.optString("resume", "POSITION")), b.optInt("position"), b.text("until")) } }.orEmpty()
+        val overrides = o.optJSONObject("overrides")?.let { m -> require(m.length() <= 5000); m.keys().asSequence().associateWith { m.getString(it) } }.orEmpty()
+        return ShiftPlan(o.getLong("id"), o.getString("name"), types, strings(o.getJSONArray("cycle")), o.getString("anchor"), o.optString("from", o.getString("anchor")),
+            o.text("end"), breaks, overrides, o.optBoolean("enabled", true)).checked()
+    }
+}
+
+object ShiftPresets {
+    data class Model(val name: String, val hint: String, val types: List<String>, val cycle: String)
+
+    val types: Map<String, ShiftType> = listOf(
+        ShiftType("F", "Früh", "F", 0xFFF2B33D, "06:00", "14:00"),
+        ShiftType("S", "Spät", "S", 0xFFE8743B, "14:00", "22:00"),
+        ShiftType("M", "Mittag", "M", 0xFFE8743B, "14:00", "22:00"),
+        ShiftType("N", "Nacht", "N", 0xFF6A6FD8, "22:00", "06:00"),
+        ShiftType("T", "Tag", "T", 0xFF3FA7D6, "06:00", "18:00"),
+        ShiftType("TN", "Nacht 12 h", "N", 0xFF6A6FD8, "18:00", "06:00"),
+        ShiftType("D", "Dienst 24 h", "D", 0xFFD9534F, "07:00", "07:00"),
+        ShiftType("A", "Normalschicht", "A", 0xFF3FA7D6, "07:30", "16:00"),
+        ShiftType("R", "Regie", "R", 0xFF9B6BCF, "07:00", "15:30"),
+        ShiftType("B", "Bereitschaft", "B", 0xFF8D99AE),
+        ShiftType("U", "Urlaub", "U", 0xFF2BB673, off = true),
+        ShiftType("K", "Krank", "K", 0xFFB0B0B0, off = true),
+        ShiftType("X", "Frei", "–", 0xFF4CAF50, off = true),
+    ).associateBy { it.id }
+
+    val models = listOf(
+        Model("3 × 3 Tage: Früh, Mittag, Nacht, Frei", "12-Tage-Zyklus, auch mit Regie-Phasen", listOf("F", "M", "N", "X"), "FFFMMMNNNXXX"),
+        Model("Vollkonti 2-2-2-4", "Je 2 Früh, Spät, Nacht, dann 4 frei (10 Tage)", listOf("F", "S", "N", "X"), "FFSSNNXXXX"),
+        Model("Vollkonti 2-2-2-2", "Je 2 Früh, Spät, Nacht, dann 2 frei (8 Tage)", listOf("F", "S", "N", "X"), "FFSSNNXX"),
+        Model("Vollkonti 3-3-3-3 rückwärts", "Nacht, Spät, Früh, Frei (12 Tage)", listOf("F", "S", "N", "X"), "NNNSSSFFFXXX"),
+        Model("Wechselschicht 2 Wochen", "Woche Früh, Woche Spät, Wochenende frei", listOf("F", "S", "X"), "FFFFFXXSSSSSXX"),
+        Model("Wechselschicht 3 Wochen", "Woche Früh, Spät, Nacht, Wochenende frei", listOf("F", "S", "N", "X"), "FFFFFXXSSSSSXXNNNNNXX"),
+        Model("12 Stunden 2-2-3 (Pitman)", "Tag/Frei im 14-Tage-Wechsel", listOf("T", "X"), "TTXXTTTXXTTXXX"),
+        Model("12 Stunden 4 auf 4 ab", "2 Tag, 2 Nacht, 4 frei", listOf("T", "TN", "X"), "TTQQXXXX"),
+        Model("24/48 (Feuerwehr, Rettung)", "24 Stunden Dienst, 2 Tage frei", listOf("D", "X"), "DXX"),
+        Model("Dauernacht 5/2", "5 Nächte, 2 frei", listOf("N", "X"), "NNNNNXX"),
+        Model("Normalschicht Mo–Fr", "Tagdienst, Wochenende frei", listOf("A", "X"), "AAAAAXX"),
+        Model("Eigener Zyklus", "Selbst zusammenstellen", listOf("F", "S", "N", "X"), "FX"),
+    )
+
+    fun cycle(model: Model): List<String> = model.cycle.map { if (it == 'Q') "TN" else it.toString() }
+
+    fun plan(id: Long, model: Model, anchor: LocalDate, translate: (String) -> String, name: String = translate("Mein Schichtplan")): ShiftPlan {
+        val used = model.types.map { types.getValue(it) }.map { it.copy(name = translate(it.name)) }
+        return ShiftPlan(id, name, used, cycle(model), anchor.toString()).checked()
+    }
+}

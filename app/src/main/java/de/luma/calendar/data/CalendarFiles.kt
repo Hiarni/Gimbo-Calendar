@@ -8,10 +8,10 @@ import java.util.UUID
 
 object CalendarFiles {
     const val MAX_BYTES = 10 * 1024 * 1024
-    fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList()): String {
+    fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList(), shifts: List<ShiftPlan> = emptyList()): String {
         val eventIds = events.mapIndexed { index, event -> event.id to index + 1L }.toMap()
         val taskIds = tasks.mapIndexed { index, task -> task.id to index + 1L }.filter { it.first > 0 }.toMap()
-        return JSONObject().put("format", "luma-calendar").put("version", 7)
+        return JSONObject().put("format", "luma-calendar").put("version", 7).put("shifts", ShiftCodec.json(shifts))
             .put("notes", JSONArray().also { a -> notes.forEach { a.put(NoteCodec.json(it)) } })
             .put("categories", JSONArray().also { a -> categories.forEach { c -> a.put(JSONObject().put("id", c.id).put("name", c.name).put("color", c.color)) } })
             .put("calendars", JSONArray().also { array -> calendars.forEach { c ->
@@ -100,7 +100,8 @@ object CalendarFiles {
         }.orEmpty()
         require(origins.all { o -> o.uid.isNotBlank() && o.uid.length <= 512 && o.uid.none { it.isISOControl() } && o.taskId in 1..tasks.size && o.baseline.length <= 4096 } &&
             origins.map { it.uid }.distinct().size == origins.size && origins.map { it.taskId }.distinct().size == origins.size) { "Bitte Eingaben prüfen." }
-        return CalendarBackup(calendars, events, changes, tasks, templates, travel, categories, notes, origins)
+        val shifts = root.optJSONArray("shifts")?.let { ShiftCodec.read(it) }.orEmpty()
+        return CalendarBackup(calendars, events, changes, tasks, templates, travel, categories, notes, origins, shifts = shifts)
     }
 
     fun ics(events: List<Event>, from: LocalDate, to: LocalDate, zone: ZoneId = ZoneId.systemDefault(), exceptions: List<EventException> = emptyList()): String {

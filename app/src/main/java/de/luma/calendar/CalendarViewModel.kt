@@ -52,6 +52,7 @@ data class CalendarState(
     val categoryCompletion: Long = 0,
     val taskCompletion: Long = 0,
     val formError: String? = null,
+    val shifts: List<ShiftPlan> = emptyList(),
 )
 class CalendarViewModel(application: Application) : AndroidViewModel(application) {
     private val database = CalendarDatabase.get(application)
@@ -61,9 +62,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private val schoolStore = de.luma.calendar.integrations.SchoolHolidays(application)
     private val holidayStore = HolidayStore(application)
     private val settingsStore = SettingsStore(application)
+    private val shiftStore = ShiftStore(application)
     private val connections = (application as CalendarApplication).deviceConnections
     private val sourceDate = MutableStateFlow(LocalDate.now())
-    private val mutableState = MutableStateFlow(CalendarState(settings = settingsStore.read()))
+    private val mutableState = MutableStateFlow(CalendarState(settings = settingsStore.read(), shifts = shiftStore.read()))
     val state = mutableState.asStateFlow()
     private val mutableMessages = kotlinx.coroutines.channels.Channel<String>(64, kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     private fun kotlinx.coroutines.channels.SendChannel<String>.emit(value: String) { trySend(value) }
@@ -110,6 +112,22 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         }
     }
     fun removeCategory(id: Long) = operation { CategoryRepository(database).remove(id) }
+    private suspend fun shiftsChanged() {
+        mutableState.update { it.copy(shifts = shiftStore.read()) }
+        logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
+    }
+    fun saveShiftPlan(plan: ShiftPlan) = formOperation {
+        val current = shiftStore.read()
+        val value = if (plan.id == 0L) plan.copy(id = (current.maxOfOrNull { it.id } ?: 0) + 1) else plan
+        shiftStore.write(if (current.any { it.id == value.id }) current.map { if (it.id == value.id) value else it } else current + value)
+        shiftsChanged()
+        mutableState.update { it.copy(categoryCompletion = it.categoryCompletion + 1) }
+    }
+    fun removeShiftPlan(id: Long) = operation { shiftStore.write(shiftStore.read().filterNot { it.id == id }); shiftsChanged() }
+    fun setShiftDay(planId: Long, date: java.time.LocalDate, typeId: String?) = operation {
+        shiftStore.write(shiftStore.read().map { plan -> if (plan.id != planId) plan else plan.copy(overrides = if (typeId == null) plan.overrides - date.toString() else plan.overrides + (date.toString() to typeId)) })
+        shiftsChanged()
+    }
     fun settings(value: AppSettings) {
         settingsStore.write(value)
         mutableState.update { it.copy(settings = value) }
@@ -273,7 +291,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun export(uri: Uri, ics: Boolean) = operation {
         val text = database.withTransaction {
             val events = database.events().all()
-            if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), database.integrations().origins())
+            if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), shifts = shiftStore.read(), origins = database.integrations().origins())
         }
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 10 MB)." }
         val stream = output(uri)
@@ -331,6 +349,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val count = try { archive?.let { de.luma.calendar.integrations.AttachmentStore(getApplication()).restore(it) { name -> t(name) } } ?: calendarRepository.import(backup) { t(it) } }
             finally { archive?.let { done -> done.discard(); mutableState.update { it.copy(pendingImport = null, pendingArchive = null) } } }
         mutableState.update { it.copy(pendingImport = null, pendingArchive = null) }
+        if (backup.shifts.isNotEmpty()) { shiftStore.merge(backup.shifts); shiftsChanged() }
         mutableMessages.emit(if (backup.notes.isEmpty() && backup.tasks.isEmpty() && backup.templates.isEmpty()) t("%1\$s hinzugefügt", AppLocale.wrap(getApplication()).plural("%1\$s Termine", count)) else t("Hinzugefügt · Termine: %1\$s · Aufgaben: %2\$s · Notizen: %3\$s · Vorlagen: %4\$s", count, backup.tasks.size, backup.notes.size, backup.templates.size))
     }
     fun clearEventError() { mutableState.update { it.copy(eventError = null) } }

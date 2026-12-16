@@ -35,7 +35,7 @@ object ReminderScheduler {
         Intent(context, ReminderReceiver::class.java).setData(Uri.parse("luma://${if (snoozedAt == null) "reminder" else "snoozed"}/$id" + (minutes?.let { "/$it" } ?: "")))
             .putExtra("id", id).putExtra("start", start.toEpochMilli()).putExtra("occurrenceKey", key).putExtra("minutes", minutes ?: -1).putExtra("snoozedAt", snoozedAt ?: -1),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    private fun schedule(context: Context, trigger: Instant, intent: PendingIntent) {
+    internal fun schedule(context: Context, trigger: Instant, intent: PendingIntent) {
         val alarm = context.getSystemService(AlarmManager::class.java)
         if (precise(context)) {
             try { alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toEpochMilli(), intent) }

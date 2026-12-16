@@ -25,6 +25,7 @@
         <receiver android:name=".Updater$UpdateReceiver" android:exported="false"/>
         <receiver android:name=".reminders.ExtraReminderReceiver" android:exported="false"/>
         <receiver android:name=".reminders.ReminderReceiver" android:exported="false"/>
+        <receiver android:name=".reminders.ShiftReminderReceiver" android:exported="false"/>
         <receiver android:name=".reminders.RescheduleReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

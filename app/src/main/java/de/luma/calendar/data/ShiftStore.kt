@@ -3,6 +3,7 @@ package de.luma.calendar.data
 import android.content.Context
 import android.util.AtomicFile
 import de.luma.calendar.model.ShiftCodec
+import de.luma.calendar.model.ShiftEngine
 import de.luma.calendar.model.ShiftPlan
 import org.json.JSONArray
 import java.io.File
@@ -30,5 +31,11 @@ class ShiftStore(context: Context) {
         val added = fresh.map { plan -> plan.copy(id = next++) }
         write(current + added)
         return added.size
+    }
+    companion object {
+        fun ics(plan: ShiftPlan, from: java.time.LocalDate, until: java.time.LocalDate, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+            val shown = listOf(plan.copy(enabled = true))
+            return IcsFiles.write(ShiftEngine.events(shown, from, until, zone), ShiftEngine.calendars(shown), emptyList())
+        }
     }
 }

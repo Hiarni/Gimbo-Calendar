@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             logged("Cannot schedule reminders") { ReminderScheduler.rebuild(this@MainActivity) }
             logged("Cannot schedule extra reminders") { de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(this@MainActivity) }
+            logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(this@MainActivity) }
             logged("Cannot update widgets") { CalendarWidgets.update(this@MainActivity) }
         }
     }

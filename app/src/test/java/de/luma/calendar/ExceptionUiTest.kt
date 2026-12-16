@@ -52,6 +52,7 @@ class ExceptionUiTest {
         assertEquals(parent, model.state.value.events.single { it.id == parent.id })
         compose.onNodeWithTag("nav-search").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Changed occurrence")
+        tag("toggle-filters")
         tag("filter-calendar-2")
         compose.onNodeWithTag("filter-calendar-2").assertIsSelected()
         await { compose.onAllNodesWithTag("occurrence-${original.key}").fetchSemanticsNodes().isNotEmpty() }

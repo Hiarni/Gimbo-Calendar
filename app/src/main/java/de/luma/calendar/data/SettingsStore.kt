@@ -9,7 +9,8 @@ class SettingsStore(private val context: Context) {
     fun storedLanguage() = AppLanguage.entries.firstOrNull { it.name == prefs.getString("language", "SYSTEM") } ?: AppLanguage.SYSTEM
     fun read() = AppSettings(
         theme = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", "SYSTEM") } ?: ThemeMode.SYSTEM,
-        accent = prefs.getLong("accent", 0xFFB9A7FF),
+        accent = prefs.getLong("accent", 0xFF40CCBE),
+        dynamicColor = prefs.getBoolean("dynamic-color", false),
         monthStyle = MonthStyle.entries.firstOrNull { it.name == prefs.getString("month-style", "DETAILED") } ?: MonthStyle.DETAILED,
         highlightHolidays = prefs.getBoolean("highlight-holidays", true),
         highlightWeekends = prefs.getBoolean("highlight-weekends", true),
@@ -29,7 +30,7 @@ class SettingsStore(private val context: Context) {
         defaultCalendarId = prefs.getLong("default-calendar", 1),
     )
     fun write(settings: AppSettings) {
-        prefs.edit().putString("month-style", settings.monthStyle.name).putBoolean("highlight-holidays", settings.highlightHolidays).putBoolean("highlight-weekends", settings.highlightWeekends).putBoolean("event-counts", settings.eventCounts).putBoolean("school", settings.schoolHolidays).putString("school-country", settings.schoolCountry).putString("school-region", settings.schoolRegion).putString("school-group", settings.schoolGroup).putString("theme", settings.theme.name).putLong("accent", settings.accent)
+        prefs.edit().putString("month-style", settings.monthStyle.name).putBoolean("highlight-holidays", settings.highlightHolidays).putBoolean("highlight-weekends", settings.highlightWeekends).putBoolean("event-counts", settings.eventCounts).putBoolean("school", settings.schoolHolidays).putString("school-country", settings.schoolCountry).putString("school-region", settings.schoolRegion).putString("school-group", settings.schoolGroup).putString("theme", settings.theme.name).putLong("accent", settings.accent).putBoolean("dynamic-color", settings.dynamicColor)
             .also { if (prefs.contains("monday") || settings.mondayFirst != localMondayFirst()) it.putBoolean("monday", settings.mondayFirst) }.putBoolean("weeks", settings.weekNumbers)
             .putString("view", settings.startView.name).putString("language", settings.language.name)
             .putBoolean("holidays", settings.holidays).putString("holiday-country", settings.holidayCountry)

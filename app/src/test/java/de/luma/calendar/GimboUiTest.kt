@@ -58,6 +58,7 @@ class GimboUiTest {
         assertEquals(setOf(15, 60, 120), saved.reminderOffsets.toSet())
         assertEquals(model.state.value.categories.single { it.name == "Health planning" }.id, saved.categoryId)
         val otherCalendar = model.state.value.calendars.first { it.id != saved.calendarId }
+        compose.onNodeWithTag("toggle-filters").performClick()
         compose.onNodeWithTag("filter-calendar-${otherCalendar.id}").performScrollTo().performClick()
         compose.onNodeWithTag("nav-overview").performClick()
         await { !model.state.value.sourcesLoading }
@@ -65,7 +66,10 @@ class GimboUiTest {
         compose.onNodeWithText("Your week at a glance").assertIsDisplayed()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("1 this week"))
         compose.onNodeWithText("1 this week").assertIsDisplayed()
-        compose.onNodeWithTag("nav-shared").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick()
+        compose.onNodeWithTag("nav-settings").performClick()
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Plan together"))
+        compose.onNodeWithText("Plan together").performClick()
         compose.onNodeWithTag("shared-calendars").assertExists()
         compose.onNodeWithText("Plan together").assertIsDisplayed()
         compose.onNodeWithText("Connect calendar").assertIsDisplayed()

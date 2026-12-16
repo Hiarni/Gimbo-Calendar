@@ -8,11 +8,11 @@
 
 **Events, tasks and notes in one place.**
 
-`0.9.3-alpha` · Android 10+ · Kotlin & Jetpack Compose
+`1.0.0` · Android 10+ · Kotlin & Jetpack Compose
 
 [**Download APK**](../../releases/latest) · [Changelog](CHANGELOG.en.md)
 
-<sub>If Play Protect warns while installing: <i>Install anyway</i></sub>
+<sub>If Play Protect warns while installing: <i>Install anyway</i> · Coming from 0.9.x: save a backup first, then install 1.0 and import the backup</sub>
 
 </div>
 
@@ -27,13 +27,15 @@
 
 | | |
 |---|---|
-| **Views** | Month, week, day, agenda, overview and search |
-| **Events** | Recurring events, single-occurrence edits, templates, categories and up to five reminders |
-| **Notes & tasks** | Text notes, checklists, labels, archive and recurring tasks |
+| **Views** | Today, month, week, day, agenda and search, swipe to change months and days |
+| **Events** | Quick add ("Dentist tomorrow 10 am"), recurring events, single-occurrence edits, templates, categories and up to five reminders |
+| **Notes & tasks** | Text notes, checklists, labels, archive and recurring tasks, swipe to complete tasks |
 | **Widgets** | Month, week, day or agenda with adjustable colours, text size and transparency |
 | **Plan together** | Shared account calendars via Google, Microsoft or CalDAV accounts already set up on the device |
 | **Extras** | Public holidays, school holidays, birthdays, attachments, weather and travel planning, all optional |
-| **Data** | Local and without an account, backup as JSON/ZIP, exchange via ICS and VTODO |
+| **Data** | Local and without an account, backup as JSON/ZIP, weekly automatic if you like, exchange via ICS and VTODO |
+| **Look** | Turquoise or your own accent colour, system colours (Material You), light and dark |
+| **Updates** | Right in the app, with what's new in the new version |
 | **Languages** | Selectable in the app: 33 languages, German and English fully translated |
 
 Completely free, no ads and no account.

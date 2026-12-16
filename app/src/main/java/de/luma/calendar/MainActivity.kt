@@ -24,7 +24,7 @@ import de.luma.calendar.widget.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-data class LaunchTarget(val date: LocalDate = LocalDate.now(), val eventId: Long = -1, val add: Boolean = false, val token: Long = System.nanoTime(), val navigate: Boolean = false, val occurrenceKey: String? = null, val page: String? = null, val sharedTitle: String? = null, val sharedNotes: String? = null)
+data class LaunchTarget(val date: LocalDate = LocalDate.now(), val eventId: Long = -1, val add: Boolean = false, val token: Long = System.nanoTime(), val navigate: Boolean = false, val occurrenceKey: String? = null, val page: String? = null, val sharedTitle: String? = null, val sharedNotes: String? = null, val note: Boolean = false)
 class MainActivity : ComponentActivity() {
     private val model: CalendarViewModel by viewModels { androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(application) }
     private var target by mutableStateOf(LaunchTarget())
@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private val ics = registerForActivityResult(ActivityResultContracts.CreateDocument("text/calendar")) { it?.let { uri -> model.export(uri, true) } }
     private val eventImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { uri -> model.prepareImport(uri, true) } }
     private val holidayImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::importHolidays) }
+    private val autoBackupFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let { uri -> runCatching { de.luma.calendar.data.AutoBackup.enable(this, uri); de.luma.calendar.data.AutoBackup.now(this) } } }
     private val restore = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { uri -> model.prepareImport(uri) } }
 
     override fun attachBaseContext(newBase: Context) { super.attachBaseContext(AppLocale.wrap(newBase)) }
@@ -52,6 +53,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         connectCalendar = savedInstanceState?.getBoolean("connectCalendar") ?: false
         enableEdgeToEdge()
+        shortcuts()
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { Updater.checkIfDue(this@MainActivity) } }
         val fromHistory = savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         if (!fromHistory) readTarget(intent, savedInstanceState?.getLong("launchToken"))
         if (savedInstanceState == null) { if (!fromHistory) receiveShare(intent) } else savedInstanceState.getString("sharedFile")?.let { model.receiveSharedFile(Uri.parse(it)) }
@@ -75,7 +78,7 @@ class MainActivity : ComponentActivity() {
                         if (androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) model.importContactBirthdays()
                         else requestPermission(Manifest.permission.READ_CONTACTS, contactsPermission, "Ohne Kontaktfreigabe ist kein Geburtstagsimport möglich.")
                     }, onDeviceCalendars = { requestDeviceCalendars(false) }, onConnectDeviceCalendars = { requestDeviceCalendars(true) }, onEventImport = { eventImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) }, onHolidayImport = { holidayImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) },
-                    onAllowNotifications = { requestNotifications(true) })
+                    onAllowNotifications = { requestNotifications(true) }, onAutoBackup = { autoBackupFolder.launch(null) })
               }
             }
         }
@@ -97,7 +100,7 @@ class MainActivity : ComponentActivity() {
     private fun readTarget(intent: Intent, token: Long? = null) {
         target = runCatching { LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")) }.getOrDefault(LocalDate.now()),
             intent.getLongExtra("eventId", -1), intent.getBooleanExtra("add", false), token ?: System.nanoTime(),
-            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" }) }
+            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page") || intent.hasExtra("note"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" || it == "overview" }, note = intent.getBooleanExtra("note", false)) }
             .getOrElse { LaunchTarget(token = token ?: System.nanoTime()) }
     }
     private fun receiveShare(intent: Intent) { runCatching {
@@ -137,6 +140,16 @@ class MainActivity : ComponentActivity() {
             try { startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))) }
             catch (_: ActivityNotFoundException) { permissionMessage = AppLocale.wrap(this).text("Bitte genaue Alarme in den Android-App-Einstellungen erlauben.") }
         } else permissionMessage = AppLocale.wrap(this).text("Genaue Erinnerungen sind bereits erlaubt.")
+    }
+    private fun shortcuts() = runCatching {
+        val text = AppLocale.wrap(this)
+        fun shortcut(id: String, label: String, icon: Int, extras: Intent.() -> Unit) = androidx.core.content.pm.ShortcutInfoCompat.Builder(this, id).setShortLabel(text.text(label))
+            .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(this, icon))
+            .setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP).apply(extras)).build()
+        androidx.core.content.pm.ShortcutManagerCompat.setDynamicShortcuts(this, listOf(
+            shortcut("event", "Neuer Termin", R.drawable.ic_shortcut_event) { putExtra("add", true) },
+            shortcut("note", "Neue Notiz", R.drawable.ic_shortcut_note) { putExtra("note", true) },
+            shortcut("today", "Heute", R.drawable.ic_shortcut_today) { putExtra("page", "overview") }))
     }
     private fun pinWidget(month: Boolean) {
         val manager = AppWidgetManager.getInstance(this)

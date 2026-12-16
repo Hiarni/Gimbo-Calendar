@@ -24,7 +24,7 @@ class CustomCalendarUiTest {
         fun click(text: String) = compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick) { it() }
         fun manage() {
             compose.onNodeWithContentDescription("Settings").performClick()
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Manage calendars"))
+            compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Manage calendars"))
             compose.onNodeWithText("Manage calendars").performClick()
         }
         fun back() = compose.onNodeWithContentDescription("Back").performSemanticsAction(SemanticsActions.OnClick) { it() }
@@ -51,6 +51,7 @@ class CustomCalendarUiTest {
         compose.onNodeWithText("Search title, location or notes").performTextInput("Sport")
         await { compose.onAllNodesWithText("Training").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Training").assertExists()
+        back()
         manage()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manage-calendar-${calendar.id}"))
         compose.onNodeWithTag("manage-calendar-${calendar.id}").performSemanticsAction(SemanticsActions.OnClick) { it() }

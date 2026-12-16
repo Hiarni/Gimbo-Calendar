@@ -19,6 +19,13 @@ import androidx.core.view.WindowCompat
 import de.luma.calendar.model.AppSettings
 import de.luma.calendar.model.ThemeMode
 
+val Inter = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(de.luma.calendar.R.font.inter_regular, FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(de.luma.calendar.R.font.inter_medium, FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(de.luma.calendar.R.font.inter_semibold, FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(de.luma.calendar.R.font.inter_semibold, FontWeight.Bold),
+)
+
 @Composable
 fun GimboTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val dark = when (settings.theme) {
@@ -26,7 +33,8 @@ fun GimboTheme(settings: AppSettings, content: @Composable () -> Unit) {
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
-    val scheme = lumaColorScheme(settings, dark)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scheme = if (settings.dynamicColor && android.os.Build.VERSION.SDK_INT >= 31) (if (dark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context)) else lumaColorScheme(settings, dark)
     val activity = LocalActivity.current
     SideEffect {
         activity?.let {
@@ -36,7 +44,12 @@ fun GimboTheme(settings: AppSettings, content: @Composable () -> Unit) {
             }
         }
     }
-    val type=Typography()
+    val type=Typography().let { base -> Typography(
+        displayLarge = base.displayLarge.copy(fontFamily = Inter), displayMedium = base.displayMedium.copy(fontFamily = Inter), displaySmall = base.displaySmall.copy(fontFamily = Inter),
+        headlineLarge = base.headlineLarge.copy(fontFamily = Inter), headlineMedium = base.headlineMedium.copy(fontFamily = Inter), headlineSmall = base.headlineSmall.copy(fontFamily = Inter),
+        titleLarge = base.titleLarge.copy(fontFamily = Inter), titleMedium = base.titleMedium.copy(fontFamily = Inter), titleSmall = base.titleSmall.copy(fontFamily = Inter),
+        bodyLarge = base.bodyLarge.copy(fontFamily = Inter), bodyMedium = base.bodyMedium.copy(fontFamily = Inter), bodySmall = base.bodySmall.copy(fontFamily = Inter),
+        labelLarge = base.labelLarge.copy(fontFamily = Inter), labelMedium = base.labelMedium.copy(fontFamily = Inter), labelSmall = base.labelSmall.copy(fontFamily = Inter)) }
     MaterialTheme(colorScheme=scheme,shapes=Shapes(extraSmall=RoundedCornerShape(8.dp),small=RoundedCornerShape(14.dp),medium=RoundedCornerShape(22.dp),large=RoundedCornerShape(28.dp),extraLarge=RoundedCornerShape(32.dp)),
         typography=type.copy(titleLarge=type.titleLarge.copy(fontWeight=FontWeight.SemiBold,letterSpacing=(-.3).sp),titleMedium=type.titleMedium.copy(letterSpacing=(-.2).sp),headlineSmall=type.headlineSmall.copy(fontWeight=FontWeight.SemiBold,letterSpacing=(-.4).sp),labelLarge=type.labelLarge.copy(letterSpacing=.1.sp)),content=content)
 }

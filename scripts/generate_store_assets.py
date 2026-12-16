@@ -59,7 +59,7 @@ for locale, headline, detail in [('de', 'Deine Woche. Im Blick.', 'Termine · Au
     tile = rounded.resize((150, 150), Image.Resampling.LANCZOS)
     image.alpha_composite(tile, (100, 150))
     draw.text((100, 345), 'Gimbo Kalender', font=ImageFont.truetype(args.bold_font, 88), fill='#F4F4FA')
-    draw.text((100, 480), headline, font=ImageFont.truetype(args.regular_font, 70), fill='#B9A7FF')
+    draw.text((100, 480), headline, font=ImageFont.truetype(args.regular_font, 70), fill='#40CCBE')
     draw.text((100, 640), detail, font=ImageFont.truetype(args.regular_font, 38), fill='#BBBAC7')
     image.alpha_composite(phone(locale, '05-notes.png', 1180), (1530, 150))
     image.alpha_composite(phone(locale, '01-month.png', 1180), (1050, 90))

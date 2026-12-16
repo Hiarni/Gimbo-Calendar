@@ -72,7 +72,7 @@ class NotebookUiTest {
         compose.onNodeWithTag("colour-hex").performTextReplacement("123456")
         compose.onNodeWithText("Apply").performClick()
         await { model.state.value.settings.accent == 0xFF123456 }
-        compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Categories"))
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Categories"))
         val before = compose.onNodeWithTag("settings-list").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
         assertTrue(before > 0)
         compose.onNodeWithText("Categories").performClick()
@@ -87,7 +87,8 @@ class NotebookUiTest {
     }
     @Test fun failedSaveKeepsDraftAndAllowsChoosingAnExistingCalendar() {
         compose.onNodeWithTag("nav-tasks").performClick()
-        compose.onNodeWithTag("nav-create").performClick()
+        compose.onNodeWithTag("notebook-add").performClick()
+        compose.onNodeWithText("Text note").performClick()
         compose.onNodeWithText("Title").performTextInput("Keep draft")
         compose.onNodeWithText("Content").performTextInput("Do not discard this text")
         val db = CalendarDatabase.get(compose.activity)

@@ -12,6 +12,18 @@
 
 </div>
 
+## 1.0.0
+
+- New look: turquoise to match the icon, Inter typeface and, if you like, Android's system colours (Material You)
+- Tidier header: month, view, today and filter at a glance, swipe to change months and days
+- New bottom bar with Today, Calendar and Notes, plus a plus button for events and notes
+- Today page with quick add ("Dentist tomorrow 10 am") and a short setup on first start
+- Clearer month grid, week with all seven days and a now line, agenda with large dates
+- Swipe tasks to complete or delete them, with undo
+- Updates right in the app, what's new is listed in the settings
+- App shortcuts: long-press the icon for a new event, a new note or Today
+- New app ID and own signature: save a backup once, install 1.0.0, import the backup and remove the old version
+
 ## 0.9.3-alpha
 
 - New app icon: its own colour and a large motif, easy to tell apart from the other Gimbo apps on the home screen

@@ -8,11 +8,11 @@
 
 **Termine, Aufgaben und Notizen an einem Ort.**
 
-`0.9.3-alpha` · Android 10+ · Kotlin & Jetpack Compose
+`1.0.0` · Android 10+ · Kotlin & Jetpack Compose
 
 [**APK herunterladen**](../../releases/latest) · [Änderungen](CHANGELOG.md)
 
-<sub>Warnt Play Protect beim Installieren: <i>Trotzdem installieren</i></sub>
+<sub>Warnt Play Protect beim Installieren: <i>Trotzdem installieren</i> · Von 0.9.x kommend: erst Sicherung speichern, dann 1.0 installieren und die Sicherung importieren</sub>
 
 </div>
 
@@ -27,13 +27,15 @@
 
 | | |
 |---|---|
-| **Ansichten** | Monat, Woche, Tag, Agenda, Übersicht und Suche |
-| **Termine** | Serien, Einzeländerungen, Vorlagen, Kategorien und bis zu fünf Erinnerungen |
-| **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben |
+| **Ansichten** | Heute, Monat, Woche, Tag, Agenda und Suche, Monate und Tage per Wischen wechseln |
+| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), Serien, Einzeländerungen, Vorlagen, Kategorien und bis zu fünf Erinnerungen |
+| **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben, Aufgaben per Wischen erledigen |
 | **Widgets** | Monat, Woche, Tag oder Agenda mit anpassbaren Farben, Schrift und Transparenz |
 | **Gemeinsam planen** | Kontokalender über Google, Microsoft oder CalDAV, die schon auf dem Gerät eingerichtet sind |
 | **Extras** | Feiertage, Schulferien, Geburtstage, Anhänge, Wetter und Reiseplanung, jeweils optional |
-| **Daten** | Lokal und ohne Konto, Sicherung als JSON/ZIP, Austausch per ICS und VTODO |
+| **Daten** | Lokal und ohne Konto, Sicherung als JSON/ZIP, auf Wunsch jede Woche automatisch, Austausch per ICS und VTODO |
+| **Aussehen** | Türkis oder eigene Akzentfarbe, Systemfarben (Material You), hell und dunkel |
+| **Updates** | Direkt in der App, mit den Neuerungen der neuen Version |
 | **Sprachen** | In der App wählbar: 33 Sprachen, Deutsch und Englisch vollständig übersetzt |
 
 Komplett kostenlos, ohne Werbung und ohne Konto.

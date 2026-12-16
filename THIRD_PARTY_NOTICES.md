@@ -18,6 +18,8 @@ All listed libraries are licensed under the [Apache License 2.0](LICENSES/Apache
 | AndroidX WorkManager | 2.10.1 | The Android Open Source Project |
 | Kotlin Standard Library, kotlinx.coroutines | 2.3 / 1.x | JetBrains s.r.o. and contributors |
 
+Font · Schrift: **Inter** 4 (`app/src/main/res/font`), © The Inter Project Authors, SIL Open Font License 1.1 (`app/src/main/res/raw/ofl_1_1.txt`).
+
 ## Build and test tools · Build- und Testwerkzeuge
 
 Not part of the app. · Nicht Teil der App.

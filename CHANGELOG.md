@@ -12,6 +12,18 @@
 
 </div>
 
+## 1.0.0
+
+- Neuer Look: Türkis passend zum Icon, Schrift Inter, auf Wunsch die Systemfarben von Android (Material You)
+- Aufgeräumter Kopfbereich: Monat, Ansicht, Heute und Filter auf einen Blick, Monate und Tage per Wischen wechseln
+- Neue Leiste unten mit Heute, Kalender und Notizen, dazu ein Plus-Knopf für Termine und Notizen
+- Heute-Seite mit Schnelleingabe („Zahnarzt morgen 10 Uhr“) und kurzer Einrichtung beim ersten Start
+- Monatsraster klarer, Woche mit allen sieben Tagen und Jetzt-Linie, Agenda mit großen Datumsangaben
+- Aufgaben per Wischen erledigen oder löschen, mit Rückgängig
+- Updates direkt in der App, die Neuerungen stehen in den Einstellungen
+- App-Verknüpfungen: lange auf das Icon drücken für neuen Termin, neue Notiz oder Heute
+- Neue App-Kennung und eigene Signatur: einmalig Sicherung speichern, 1.0.0 installieren, Sicherung importieren und die alte Version entfernen
+
 ## 0.9.3-alpha
 
 - Neues App-Icon: eigene Farbe und großes Motiv, auf dem Startbildschirm neben den anderen Gimbo-Apps klar zu unterscheiden

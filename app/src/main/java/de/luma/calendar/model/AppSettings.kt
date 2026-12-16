@@ -8,7 +8,8 @@ enum class CalendarView(val label: String) { MONTH("Monat"), WEEK("Woche"), DAY(
 enum class MonthStyle(val label: String) { DETAILED("Titel und Farben"), COMPACT("Markierungen") }
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
-    val accent: Long = 0xFFB9A7FF,
+    val accent: Long = 0xFF40CCBE,
+    val dynamicColor: Boolean = false,
     val monthStyle: MonthStyle = MonthStyle.DETAILED,
     val highlightHolidays: Boolean = true,
     val highlightWeekends: Boolean = true,

@@ -24,11 +24,11 @@ android {
     compileSdk = 36
     buildToolsVersion = "36.0.0"
     defaultConfig {
-        applicationId = "de.luma.calendar"
+        applicationId = "dev.hiarni.gimbo.calendar"
         minSdk = 29
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.9.3-alpha"
+        versionCode = 13
+        versionName = "1.0.0"
         buildConfigField("String", "PRIVACY_POLICY_URL", buildString(providers.gradleProperty("gimbo.calendar.privacyPolicyUrl").orElse("").get()))
         buildConfigField("String", "PUBLISHER_CONTACT", buildString(providers.gradleProperty("gimbo.calendar.publisherContact").orElse("").get()))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -36,6 +36,7 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     bundle { language { enableSplit = false } }
     sourceSets.getByName("test").resources.srcDir("schemas")
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/changelog"))
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
@@ -54,16 +55,27 @@ android {
     signingConfigs.getByName("debug") {
         providers.environmentVariable("ANDROID_USER_HOME").orNull?.let { storeFile = file("$it/debug.keystore") }
     }
-    val uploadFile = providers.environmentVariable("GIMBO_CALENDAR_UPLOAD_STORE_FILE").orNull
-    val uploadPassword = providers.environmentVariable("GIMBO_CALENDAR_UPLOAD_STORE_PASSWORD").orNull
-    val uploadAlias = providers.environmentVariable("GIMBO_CALENDAR_UPLOAD_KEY_ALIAS").orNull
-    val uploadKeyPassword = providers.environmentVariable("GIMBO_CALENDAR_UPLOAD_KEY_PASSWORD").orNull
-    if (listOf(uploadFile, uploadPassword, uploadAlias, uploadKeyPassword).all { !it.isNullOrBlank() }) {
-        signingConfigs.create("upload") { storeFile = file(uploadFile!!); storePassword = uploadPassword; keyAlias = uploadAlias; keyPassword = uploadKeyPassword }
-        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("upload")
+    val gimboKey = providers.gradleProperty("gimboStoreFile").orNull
+    if (gimboKey != null) signingConfigs.create("gimbo") {
+        storeFile = file(gimboKey)
+        storePassword = providers.gradleProperty("gimboStorePassword").get()
+        keyAlias = "gimbo"
+        keyPassword = storePassword
     }
-    buildTypes { release { isMinifyEnabled = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt")) } }
+    val signing = signingConfigs.findByName("gimbo") ?: signingConfigs.getByName("debug")
+    buildTypes {
+        debug { signingConfig = signing }
+        release { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt")); signingConfig = signing }
+    }
 }
+
+// Changelog in der App
+val changelog = tasks.register<Copy>("changelog") {
+    from(rootDir.resolve("CHANGELOG.md")) { rename { "changelog.de.md" } }
+    from(rootDir.resolve("CHANGELOG.en.md")) { rename { "changelog.en.md" } }
+    into(layout.buildDirectory.dir("generated/changelog"))
+}
+tasks.named("preBuild") { dependsOn(changelog) }
 
 // Kotlin und Room
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

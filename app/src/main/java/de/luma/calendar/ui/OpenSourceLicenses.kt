@@ -27,6 +27,7 @@ private val libraries = listOf(
 @Composable fun OpenSourceLicenses(onClose: () -> Unit) {
     val t = texts(); val context = LocalContext.current
     val license = remember { context.resources.openRawResource(R.raw.apache_license_2_0).bufferedReader().use { it.readText() } }
+    val fontLicense = remember { context.resources.openRawResource(R.raw.ofl_1_1).bufferedReader().use { it.readText() } }
     AlertDialog(onDismissRequest = onClose, title = { Text(t("Open-Source-Lizenzen")) }, text = {
         LazyColumn(Modifier.testTag("open-source-licenses").heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Text(t("© 2026 Hiarni · Alle Rechte vorbehalten.")) }
@@ -34,6 +35,8 @@ private val libraries = listOf(
             items(libraries.size) { Text("• " + libraries[it], style = MaterialTheme.typography.bodySmall) }
             item { Text(t("Android ist eine Marke von Google LLC. Weitere genannte Marken gehören ihren jeweiligen Inhabern."), style = MaterialTheme.typography.bodySmall) }
             item { Text(license, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp) }
+            item { Text("• Inter (The Inter Project Authors) · SIL Open Font License 1.1", style = MaterialTheme.typography.bodySmall) }
+            item { Text(fontLicense, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp) }
         }
     }, confirmButton = { TextButton(onClose) { Text(t("Schließen")) } })
 }

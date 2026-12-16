@@ -1,0 +1,31 @@
+package de.luma.calendar
+
+import de.luma.calendar.model.QuickAdd
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.Locale
+
+class QuickAddTest {
+    private val today = LocalDate.of(2026, 12, 16)
+
+    @Test fun germanRelativeDayAndTime() {
+        assertEquals(QuickAdd.Parsed("Zahnarzt", today.plusDays(1), LocalTime.of(10, 0)), QuickAdd.parse("Zahnarzt morgen 10 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Kino", today.plusDays(2), LocalTime.of(20, 15)), QuickAdd.parse("Kino übermorgen um 20:15", today, Locale.GERMAN))
+    }
+
+    @Test fun weekdayDateAndEnglish() {
+        assertEquals(QuickAdd.Parsed("Training", LocalDate.of(2026, 12, 21), LocalTime.of(18, 30)), QuickAdd.parse("Training am Montag 18.30 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Party", LocalDate.of(2026, 12, 24), null), QuickAdd.parse("Party 24.12.", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Dentist", LocalDate.of(2027, 1, 5), LocalTime.of(15, 0)), QuickAdd.parse("Dentist 5.1. at 3pm", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Call Anna", today, null), QuickAdd.parse("Call Anna", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Meeting", today.plusDays(7), LocalTime.of(9, 0)), QuickAdd.parse("Meeting next Wednesday 9:00", today, Locale.ENGLISH))
+    }
+
+    @Test fun keepsNumbersThatAreNoTimeAndRejectsEmpty() {
+        assertEquals(QuickAdd.Parsed("3 Kisten holen", today, null), QuickAdd.parse("3 Kisten holen", today, Locale.GERMAN))
+        assertNull(QuickAdd.parse("morgen 10 Uhr", today, Locale.GERMAN))
+    }
+}

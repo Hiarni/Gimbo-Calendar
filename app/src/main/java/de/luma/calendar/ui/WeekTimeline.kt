@@ -3,6 +3,7 @@ package de.luma.calendar.ui
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -10,9 +11,12 @@ import androidx.compose.ui.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -20,65 +24,71 @@ import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 import kotlin.math.roundToInt
 import java.time.*
-import java.time.format.DateTimeFormatter
 
-@Composable fun WeekTimeline(start: LocalDate, occurrences: List<Occurrence>, onOpen: (Occurrence) -> Unit, onAdd: (LocalDate, Int) -> Unit,
+@Composable fun WeekTimeline(start: LocalDate, occurrences: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: (LocalDate, Int) -> Unit,
     onDay: (LocalDate) -> Unit, onMove: (Occurrence, LocalDateTime) -> Unit) {
-    val t = texts(); val calendars = LocalCalendars.current
-    val hourHeight = 72.dp; val density = LocalDensity.current; val pixelsPerMinute = with(density) { hourHeight.toPx() } / 60
+    val t = texts(); val calendars = LocalCalendars.current; val categories = LocalCategories.current
+    val haptic = LocalHapticFeedback.current
+    val hourHeight = 64.dp; val density = LocalDensity.current; val pixelsPerMinute = with(density) { hourHeight.toPx() } / 60
     val days = (0L..6).map(start::plusDays)
     val allDay = days.associateWith { day -> occurrences.filter { it.event.allDay && overlapsDay(it, day) } }
-    val allDayHeight = if (allDay.values.any { it.isNotEmpty() }) 48.dp else 0.dp
-    var help by remember { mutableStateOf(false) }
-    Column {
-        Column(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).testTag("week-timeline")) {
-            Row {
-                TextButton({ help = true }, Modifier.width(44.dp).height(48.dp).semantics { contentDescription = t("Wochenhilfe") }) { Text("?") }
-                days.forEach { day -> Column(Modifier.width(156.dp).padding(4.dp)) {
-                    Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(day.format(Formats.shortDay(t.locale)), Modifier.weight(1f).clickable { onDay(day) }, style = MaterialTheme.typography.titleSmall, maxLines = 2)
-                        IconButton({ onAdd(day, 9) }) { Icon(Icons.Add, t("Termin am %1\$s hinzufügen", day.pretty(t.locale))) }
+    val now by produceState(LocalDateTime.now()) { while (true) { kotlinx.coroutines.delay(60000); value = LocalDateTime.now() } }
+    val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f)
+    BoxWithConstraints(Modifier.fillMaxSize().testTag("week-timeline")) {
+        val dayWidth = maxOf(44.dp, (maxWidth - 40.dp) / 7)
+        Column(Modifier.horizontalScroll(rememberScrollState())) {
+            Row(Modifier.padding(start = 40.dp)) {
+                days.forEach { day -> Column(Modifier.width(dayWidth).clickable(onClickLabel = day.pretty(t.locale)) { onDay(day) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, t.locale), style = MaterialTheme.typography.labelSmall, color = if (day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Box(Modifier.size(30.dp).background(if (day == today) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, color = if (day == today) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                     }
-                    if (allDayHeight > 0.dp) Box(Modifier.height(allDayHeight)) { allDay[day].orEmpty().firstOrNull()?.let { o ->
-                        TextButton({ onDay(day) }, Modifier.fillMaxWidth().height(48.dp)) { Text(o.event.title + if (allDay[day]!!.size > 1) " +${allDay[day]!!.size - 1}" else "", maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    } }
-
+                    allDay[day].orEmpty().firstOrNull()?.let { o ->
+                        Text(o.event.title + if (allDay[day]!!.size > 1) " +${allDay[day]!!.size - 1}" else "", Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
+                            .background(Color(o.event.calendarColor(calendars)).copy(alpha = .85f), RoundedCornerShape(4.dp)).padding(horizontal = 2.dp),
+                            maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.sp, color = Color(textOnAccent(o.event.calendarColor(calendars).toInt())))
+                    }
                 } }
             }
+            HorizontalDivider(color = line)
             Row(Modifier.verticalScroll(rememberScrollState(with(density) { (7 * hourHeight.value).dp.roundToPx() }))) {
-                Column(Modifier.width(44.dp)) { (0..23).forEach { hour -> Text(LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.height(hourHeight), style = MaterialTheme.typography.labelSmall) } }
+                Column(Modifier.width(40.dp)) { (0..23).forEach { hour -> Text(if (hour == 0) "" else LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.height(hourHeight).offset(y = (-7).dp).padding(end = 6.dp).fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End) } }
                 days.forEach { day ->
                     val blocks = remember(occurrences, day) { TimelineLayout.blocks(occurrences, day) }
-                    Box(Modifier.width(156.dp).height(hourHeight * 24).border(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                        (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale)), onClick = { onAdd(day, hour) }).border(.5.dp, MaterialTheme.colorScheme.outlineVariant)) }
+                    Box(Modifier.width(dayWidth).height(hourHeight * 24).background(if (day == today) MaterialTheme.colorScheme.primary.copy(alpha = .04f) else Color.Transparent)) {
+                        (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale)), onClick = { onAdd(day, hour) })) { HorizontalDivider(color = line); VerticalDivider(Modifier.align(Alignment.TopStart), color = line) } }
                         blocks.forEach { block -> key(block.occurrence.key) {
                             var dragged by remember(block.occurrence.key) { mutableFloatStateOf(0f) }
                             val currentBlock by rememberUpdatedState(block); val currentDay by rememberUpdatedState(day); val currentMove by rememberUpdatedState(onMove)
-                            val width = 156.dp / block.lanes
-                            val color = Color(block.occurrence.event.calendarColor(calendars))
-                            Surface(onClick = { onOpen(block.occurrence) }, color = color, contentColor = Color(textOnAccent(color.toArgb())),
-                                shape = RoundedCornerShape(8.dp), modifier = Modifier.offset { IntOffset(with(density) { (width * block.lane).roundToPx() }, with(density) { (hourHeight * (block.startMinute / 60f)).roundToPx() } + dragged.roundToInt()) }
-                                    .width(width).height(maxOf(48.dp, hourHeight * ((block.endMinute - block.startMinute) / 60f))).padding(1.dp)
+                            val width = dayWidth / block.lanes
+                            val color = Color(categories.firstOrNull { it.id == block.occurrence.event.categoryId }?.color ?: block.occurrence.event.calendarColor(calendars))
+                            val fill = color.copy(alpha = .28f).compositeOver(MaterialTheme.colorScheme.surface)
+                            Surface(onClick = { onOpen(block.occurrence) }, color = fill, contentColor = MaterialTheme.colorScheme.onSurface,
+                                shape = RoundedCornerShape(6.dp), modifier = Modifier.offset { IntOffset(with(density) { (width * block.lane).roundToPx() }, with(density) { (hourHeight * (block.startMinute / 60f)).roundToPx() } + dragged.roundToInt()) }
+                                    .width(width).height(maxOf(24.dp, hourHeight * ((block.endMinute - block.startMinute) / 60f))).padding(1.dp)
                                     .testTag("week-event-${block.occurrence.key}")
-                                    .then(if (block.occurrence.event.id > 0) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDrag = { change, amount -> change.consume(); dragged += amount.y },
+                                    .then(if (block.occurrence.event.id > 0) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, onDrag = { change, amount -> change.consume(); dragged += amount.y },
                                         onDragCancel = { dragged = 0f }, onDragEnd = {
                                             val moved = currentBlock
                                             if (moved.occurrence.event.id > 0 && kotlin.math.abs(dragged) > pixelsPerMinute * 7.5f) currentMove(moved.occurrence, weekMoveStart(moved, currentDay, dragged / pixelsPerMinute))
                                             dragged = 0f
                                         }) } else Modifier)) {
-                                Column(Modifier.padding(6.dp)) { Text(block.occurrence.event.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
-                                    Text(block.occurrence.timeLabel(t), style = MaterialTheme.typography.labelSmall)
-                                    if (block.conflict) Text(t("Überschneidung"), style = MaterialTheme.typography.labelSmall)
+                                Row {
+                                    Box(Modifier.width(3.dp).fillMaxHeight().background(color))
+                                    if (width >= 32.dp) Column(Modifier.padding(horizontal = 3.dp, vertical = 2.dp)) {
+                                        Text(block.occurrence.event.title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                                        if (dayWidth / block.lanes >= 70.dp) Text(block.occurrence.timeLabel(t), style = MaterialTheme.typography.labelSmall)
+                                        if (block.conflict && width >= 70.dp) Text(t("Überschneidung"), fontSize = 9.sp, color = MaterialTheme.colorScheme.error)
+                                    }
                                 }
                             }
                         } }
+                        if (day == today) Box(Modifier.offset(y = hourHeight * ((now.hour * 60 + now.minute) / 60f) - 1.dp).fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.error).semantics { contentDescription = t("Jetzt") })
                     }
                 }
             }
         }
     }
-    if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text(t("Woche")) }, text = { Text(t("Zeitplan · lange drücken und ziehen verschiebt in 15-Minuten-Schritten. Vor dem Speichern öffnet sich der Termin.")) }, confirmButton = { TextButton({ help = false }) { Text(t("Verstanden")) } })
-
 }
 
 internal fun weekMoveStart(block: TimeBlock, day: LocalDate, deltaMinutes: Float, zone: ZoneId = ZoneId.systemDefault()): LocalDateTime {

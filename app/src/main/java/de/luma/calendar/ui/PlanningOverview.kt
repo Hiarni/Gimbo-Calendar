@@ -9,21 +9,32 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
 import de.luma.calendar.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 import java.time.*
 
-@Composable fun PlanningOverview(state: CalendarState, events: List<Occurrence>, open: (Occurrence) -> Unit, onDate: (LocalDate) -> Unit, onTasks: () -> Unit, onCategories: () -> Unit) {
+@Composable fun PlanningOverview(state: CalendarState, events: List<Occurrence>, open: (Occurrence) -> Unit, onDate: (LocalDate) -> Unit, onTasks: () -> Unit, onCategories: () -> Unit,
+    onQuickAdd: (String) -> Unit = {}, onAllowNotifications: () -> Unit = {}, onPrecise: () -> Unit = {}, onSettings: () -> Unit = {}) {
     val t = texts()
     val today = rememberToday()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var permissionsRevision by remember { mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { permissionsRevision++; onPauseOrDispose { } }
+    val notifications = remember(permissionsRevision) { de.luma.calendar.reminders.ReminderScheduler.notificationsAllowed(context) }
+    val precise = remember(permissionsRevision) { de.luma.calendar.reminders.ReminderScheduler.precise(context) }
+    val setupPrefs = remember { context.getSharedPreferences("ui", 0) }
+    var setupHidden by remember { mutableStateOf(setupPrefs.getBoolean("setup-hidden", false)) }
+    var quick by rememberSaveable { mutableStateOf("") }
     val todayEvents = events.filter { overlapsDay(it, today) }
     val tasks = state.tasks.filter { !it.completed }
     val overdue = tasks.count { it.due?.let(LocalDate::parse)?.isBefore(today) == true }
-    LazyColumn(Modifier.fillMaxSize().testTag("planning-overview"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("planning-overview"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                 Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -44,6 +55,25 @@ import java.time.*
                             }
                         }
                     }
+                }
+            }
+        }
+        item {
+            OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().testTag("quick-add"), singleLine = true, shape = RoundedCornerShape(18.dp),
+                placeholder = { Text(t("Schnell eintragen …"), maxLines = 1) }, supportingText = { Text(t("z. B. „Zahnarzt morgen 10 Uhr“")) }, leadingIcon = { Icon(Icons.Add, null) },
+                trailingIcon = { if (quick.isNotBlank()) IconButton({ onQuickAdd(quick); quick = "" }) { Icon(Icons.Check, t("Eintragen")) } },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (quick.isNotBlank()) { onQuickAdd(quick); quick = "" } }))
+        }
+        if (!setupHidden && (!notifications || !precise || !state.settings.holidays)) item {
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.testTag("setup-card")) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(t("Einrichten"), style = MaterialTheme.typography.titleMedium)
+                    Text(t("Drei kurze Schritte, damit Erinnerungen pünktlich kommen und Feiertage im Kalender stehen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SetupStep(t("Benachrichtigungen erlauben"), notifications, onAllowNotifications)
+                    SetupStep(t("Genaue Alarme erlauben"), precise, onPrecise)
+                    SetupStep(t("Feiertage einrichten"), state.settings.holidays, onSettings)
+                    TextButton({ setupHidden = true; setupPrefs.edit().putBoolean("setup-hidden", true).apply() }, Modifier.align(Alignment.End)) { Text(t("Ausblenden")) }
                 }
             }
         }
@@ -75,5 +105,15 @@ import java.time.*
             }
         }
         if (state.categories.isEmpty()) item { TextButton(onCategories) { Icon(Icons.Tag, null); Spacer(Modifier.width(8.dp)); Text(t("Kategorien einrichten")) } }
+    }
+}
+
+@Composable private fun SetupStep(label: String, done: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled = !done, onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(22.dp).background(if (done) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape).border(1.5.dp, if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape), contentAlignment = Alignment.Center) {
+            if (done) Icon(Icons.Check, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
+        }
+        Text(label, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium, color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+        if (!done) Icon(Icons.Right, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

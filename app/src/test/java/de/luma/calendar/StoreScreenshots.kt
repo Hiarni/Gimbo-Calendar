@@ -47,13 +47,13 @@ abstract class StoreScreenshots(private val english: Boolean) {
 
     private fun await(block: () -> Boolean) { compose.waitUntil(15000) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle(); block() } }
     private fun settle() { repeat(4) { compose.mainClock.advanceTimeBy(1000); Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle() } }
-    private fun capture(name: String) {
+    private fun capture(name: String, dir: File = output) {
         settle()
-        output.mkdirs()
+        dir.mkdirs()
         val view = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         compose.runOnUiThread { view.draw(android.graphics.Canvas(bitmap)) }
-        File(output, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
     private fun at(day: LocalDate, time: String) = day.atTime(LocalTime.parse(time)).toString()
     private fun event(title: String, day: LocalDate, from: String, to: String, category: Category, repeat: Repeat = Repeat.NONE, location: String = "", categoryId: Long? = null) =
@@ -112,6 +112,7 @@ abstract class StoreScreenshots(private val english: Boolean) {
     @After fun finish() { (compose.activity.application as CalendarApplication).scope.cancel() }
 
     @Test fun capture() {
+        compose.activity.getSharedPreferences("ui", 0).edit().putBoolean("setup-hidden", true).commit()
         capture("01-month")
         compose.onAllNodesWithText(s("Woche", "Week")).onFirst().performClick()
         capture("02-week")
@@ -123,5 +124,29 @@ abstract class StoreScreenshots(private val english: Boolean) {
         capture("05-notes")
         compose.onNodeWithTag("notebook-tasks-tab").performClick()
         capture("06-tasks")
+        if (english) return
+        val preview = File("build/preview")
+        compose.onNodeWithTag("nav-calendar").performClick()
+        compose.onNodeWithTag("view-MONTH").performClick()
+        compose.onNodeWithTag("toggle-filters").performClick()
+        capture("p1-filter", preview)
+        compose.activity.getSharedPreferences("ui", 0).edit().putBoolean("setup-hidden", false).commit()
+        compose.onNodeWithTag("nav-overview").performClick()
+        capture("p2-heute-einrichten", preview)
+        compose.onNodeWithTag("nav-calendar").performClick()
+        compose.onNodeWithTag("nav-settings").performClick()
+        capture("p3-einstellungen", preview)
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasText("PROGRAMM-UPDATE"))
+        capture("p4-update", preview)
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasText("SICHERN & MITNEHMEN"))
+        capture("p5-sichern", preview)
+        model.settings(model.state.value.settings.copy(theme = ThemeMode.LIGHT))
+        await { model.state.value.settings.theme == ThemeMode.LIGHT }
+        compose.onNodeWithTag("nav-calendar").performClick()
+        capture("p6-hell-monat", preview)
+        compose.onNodeWithTag("view-WEEK").performClick()
+        capture("p7-hell-woche", preview)
+        compose.onNodeWithTag("nav-overview").performClick()
+        capture("p8-hell-heute", preview)
     }
 }

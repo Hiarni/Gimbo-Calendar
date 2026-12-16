@@ -1,0 +1,48 @@
+package de.luma.calendar.model
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.MonthDay
+import java.time.format.TextStyle
+import java.util.Locale
+
+object QuickAdd {
+    data class Parsed(val title: String, val date: LocalDate, val time: LocalTime?)
+
+    private val relative = mapOf("übermorgen" to 2L, "uebermorgen" to 2L, "heute" to 0L, "today" to 0L, "morgen" to 1L, "tomorrow" to 1L)
+    private val time = Regex("""(?:\b(?:um|at)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|am|pm)?\b""", RegexOption.IGNORE_CASE)
+    private val date = Regex("""\b(?:am\s+|on\s+)?(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?(?!\d)""")
+
+    fun parse(text: String, today: LocalDate, locale: Locale = Locale.getDefault()): Parsed? {
+        var rest = " ${text.trim()} "
+        var day: LocalDate? = null
+        var at: LocalTime? = null
+        date.find(rest)?.let { match ->
+            val (d, m, y) = match.destructured
+            val year = y.toIntOrNull()?.let { if (it < 100) 2000 + it else it }
+            day = runCatching { if (year != null) LocalDate.of(year, m.toInt(), d.toInt()) else MonthDay.of(m.toInt(), d.toInt()).atYear(today.year).let { if (it < today) it.plusYears(1) else it } }.getOrNull()
+            if (day != null) rest = rest.replaceRange(match.range, " ")
+        }
+        if (day == null) relative.entries.firstOrNull { Regex("""(?<!\p{L})${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, offset) ->
+            day = today.plusDays(offset); rest = rest.replace(Regex("""(?<!\p{L})$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
+        }
+        if (day == null) weekdays(locale).entries.firstOrNull { Regex("""(?<!\p{L})(?:am\s+|on\s+|next\s+|nächsten\s+)?${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, weekday) ->
+            day = today.plusDays(((weekday.value - today.dayOfWeek.value + 7) % 7).let { if (it == 0) 7 else it }.toLong())
+            rest = rest.replace(Regex("""(?<!\p{L})(?:am\s+|on\s+|next\s+|nächsten\s+)?$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
+        }
+        time.findAll(rest).firstOrNull { it.groupValues[2].isNotEmpty() || it.groupValues[3].isNotEmpty() || Regex("""\b(um|at)\s""", RegexOption.IGNORE_CASE).containsMatchIn(it.value) }?.let { match ->
+            var hour = match.groupValues[1].toInt()
+            when (match.groupValues[3].lowercase()) { "pm" -> if (hour < 12) hour += 12; "am" -> if (hour == 12) hour = 0 }
+            at = LocalTime.of(hour, match.groupValues[2].toIntOrNull() ?: 0)
+            rest = rest.replaceRange(match.range, " ")
+        }
+        val title = rest.replace(Regex("""\s+"""), " ").trim().trim(',', '-', '·').trim()
+        if (title.isEmpty()) return null
+        return Parsed(title, day ?: today, at)
+    }
+
+    private fun weekdays(locale: Locale): Map<String, DayOfWeek> = buildMap {
+        for (language in listOf(locale, Locale.GERMAN, Locale.ENGLISH)) DayOfWeek.entries.forEach { put(it.getDisplayName(TextStyle.FULL, language).lowercase(language), it) }
+    }
+}

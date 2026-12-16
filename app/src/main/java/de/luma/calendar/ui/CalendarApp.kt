@@ -12,6 +12,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -19,6 +21,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.togetherWith
 import de.luma.calendar.*
 import de.luma.calendar.model.*
 import de.luma.calendar.i18n.*
@@ -39,7 +44,7 @@ fun Occurrence.timeLabel(t: Texts): String {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTarget, permissionMessage: String?, clearPermission: () -> Unit,
-    onNotifications: () -> Unit, onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onConnectDeviceCalendars: () -> Unit = {}, onAllowNotifications: () -> Unit = onNotifications) {
+    onNotifications: () -> Unit, onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onConnectDeviceCalendars: () -> Unit = {}, onAllowNotifications: () -> Unit = onNotifications, onAutoBackup: () -> Unit = {}) {
     val t = texts()
     val locale = t.locale
     val displayCalendars = remember(state.calendars, state.deviceSources) { state.calendars + state.deviceSources.calendars }
@@ -110,7 +115,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     LaunchedEffect(target, state.loading, state.holidaysLoaded, state.sourcesLoading, calendarEvents, editor == null, editorDirty) {
         if (!state.loading && state.holidaysLoaded && !state.sourcesLoading && launchConsumed != target.token) {
             if (target.add && editor != null && editorDirty) { replaceDraft = true; return@LaunchedEffect }
-            if (target.navigate) { dateText = target.date.toString(); navigate(target.page ?: "calendar", root = true); if (target.page == "tasks") taskTabRequest++ }
+            if (target.navigate) { dateText = target.date.toString(); navigate(if (target.note) "tasks" else target.page ?: "calendar", root = true); if (target.page == "tasks") taskTabRequest++; if (target.note) noteCreation++ }
             if (target.add) openEditor(draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) }, shared = target.sharedTitle != null || target.sharedNotes != null)
             if (target.eventId != -1L) selected = EventEngine.occurrences(calendarEvents.filter { it.id == target.eventId }, target.date, target.date.plusDays(1), exceptions = state.exceptions).firstOrNull { target.occurrenceKey == null || it.key == target.occurrenceKey }
             launchConsumed = target.token
@@ -136,21 +141,27 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            Column {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                listOf(Triple("calendar", t("Kalender"), Icons.Calendar), Triple("agenda", t("Agenda"), Icons.Agenda), Triple("create", t(if (page == "tasks") "Neue Notiz" else "Neuer Termin"), Icons.Add), Triple("tasks", t("Notizen"), Icons.Notes), Triple("shared", t("Gemeinsam"), Icons.People)).forEach { (key, label, icon) ->
-                    NavigationBarItem(page == key, { if (key == "create") { if (page == "tasks") noteCreation++ else openEditor(draft(date)) } else navigate(key, root = true) }, modifier = Modifier.testTag("nav-$key").semantics { if (key == "create") contentDescription = label }, icon = { if (key == "create") Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) { Icon(icon, null, Modifier.padding(8.dp), tint = MaterialTheme.colorScheme.onPrimary) } else Icon(icon, label) }, label = { Text(if (key == "create") t("Hinzufügen") else label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                listOf(Triple("overview", t("Heute"), Icons.Today), Triple("calendar", t("Kalender"), Icons.Calendar), Triple("tasks", t("Notizen"), Icons.Notes)).forEach { (key, label, icon) ->
+                    NavigationBarItem(page == key || (key == "calendar" && page == "search"), { navigate(key, root = true) }, modifier = Modifier.testTag("nav-$key"), icon = { Icon(icon, label) }, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
                 }
             }
+        },
+        floatingActionButton = {
+            if (page in listOf("calendar", "overview", "search")) {
+                val label = t(if (page == "tasks") "Neue Notiz" else "Neuer Termin")
+                FloatingActionButton({ if (page == "tasks") noteCreation++ else openEditor(draft(if (page == "overview") today else date)) },
+                    Modifier.testTag("nav-create").semantics { contentDescription = label }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Add, null) }
             }
         },
-        floatingActionButton = {},
     ) { padding ->
         pageStates.SaveableStateProvider(page) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (page == "overview") {
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                else PlanningOverview(state, remember(calendarEvents, state.exceptions, today) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar") }, { openTasks() }, { navigate("categories") })
+                else PlanningOverview(state, remember(calendarEvents, state.exceptions, today) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
+                    onQuickAdd = { text -> QuickAdd.parse(text, today, locale)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.time == null) event.copy(title = parsed.title) else event.copy(title = parsed.title, start = parsed.date.atTime(parsed.time).toString(), end = parsed.date.atTime(parsed.time).plusHours(1).toString()) }) } },
+                    onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") })
             }
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars)
             else if (page == "categories") CategoryManager(state, model) { back() }
@@ -160,60 +171,85 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             else if (page == "tasks") TaskManager(state, model, onNotifications, noteCreation, taskTabRequest)
             else if (page == "series") SeriesManager(state, model, { back() }, { event -> openEditor(event) }, { managedSeries = it.id })
             else if (page == "calendars") CalendarManager(state, model) { back() }
-            else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onAllowNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onIntegrations = { navigate("integrations") })
+            else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onAllowNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onIntegrations = { navigate("integrations") }, onAutoBackup = onAutoBackup)
             else {
-                Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t("Gimbo Kalender"), style = MaterialTheme.typography.titleLarge, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
-                        if (!compact) Text(t(when (page) { "agenda" -> "Agenda"; "search" -> "Suche"; else -> "Deine Pläne im Blick." }), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val filterActive = activeCalendar != null || activeCategory != null
+                val filterButton: @Composable () -> Unit = {
+                    IconButton({ showFilters = !showFilters }, Modifier.testTag("toggle-filters")) {
+                        BadgedBox(badge = { if (filterActive) Badge() }) { Icon(Icons.Filter, t("Filter"), tint = if (showFilters || filterActive) MaterialTheme.colorScheme.primary else LocalContentColor.current) }
                     }
-                    if (compact) FilterChip(showFilters, { showFilters = !showFilters }, { Text(t("Filter")) }, Modifier.testTag("toggle-filters"),
-                        leadingIcon = if (activeCalendar != null || activeCategory != null) { { Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) } } else null)
-                    IconButton({ navigate("overview") }, Modifier.testTag("nav-overview")) { Icon(Icons.Overview, t("Übersicht")) }
-                    IconButton({ navigate("search") }, Modifier.testTag("nav-search")) { Icon(Icons.Search, t("Suche")) }
-                    IconButton(onClick = { navigate("settings") }, modifier = Modifier.testTag("nav-settings")) { Icon(Icons.Settings, t("Einstellungen")) }
                 }
-                if (page == "search") OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                    placeholder = { Text(t("Titel, Ort oder Notiz suchen")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true,
-                    trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Close, t("Suche leeren")) } }, shape = RoundedCornerShape(18.dp))
-                if (!compact || showFilters) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(activeCalendar == null, { activeCalendar = null }, label = { Text(t("Alle")) })
-                    displayCalendars.forEach { calendar -> FilterChip(activeCalendar == calendar.id, { activeCalendar = if (activeCalendar == calendar.id) null else calendar.id },
-                        modifier = Modifier.testTag("filter-calendar-${calendar.id}"), label = { Text(calendar.displayName { t(it) } + if (calendar.id < 0) " · " + t("Gerätekalender") else "") },
-                        leadingIcon = { Box(Modifier.size(7.dp).background(Color(calendar.color), CircleShape)) }) }
-                    if (calendarEvents.any { it.category == Category.HOLIDAY }) FilterChip(activeCalendar == 0L, { activeCalendar = if (activeCalendar == 0L) null else 0L },
-                        label = { Text(t("Feiertag")) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(Category.HOLIDAY.color), CircleShape)) })
+                val viewSwitch: @Composable (Modifier) -> Unit = { modifier ->
+                    SingleChoiceSegmentedButtonRow(modifier) {
+                        CalendarView.entries.forEachIndexed { index, mode ->
+                            SegmentedButton(view == mode.name, { view = mode.name }, SegmentedButtonDefaults.itemShape(index, CalendarView.entries.size), Modifier.testTag(if (mode == CalendarView.AGENDA) "nav-agenda" else "view-${mode.name}"), icon = {}) {
+                                Text(t(mode.label), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
                 }
-                if (state.categories.isNotEmpty() && (!compact || showFilters)) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(activeCategory == null, { activeCategory = null }, { Text(t("Alle Kategorien")) })
-                    state.categories.forEach { category -> FilterChip(activeCategory == category.id, { activeCategory = if (activeCategory == category.id) null else category.id }, { Text(category.name) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(category.color), CircleShape)) }) }
+                val arrows: @Composable () -> Unit = {
+                    IconButton({ dateText = move(date, CalendarView.valueOf(view), -1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
+                    IconButton({ dateText = move(date, CalendarView.valueOf(view), 1).toString() }) { Icon(Icons.Right, t("Nächster Zeitraum")) }
+                }
+                if (page == "search") {
+                    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton({ back() }) { Icon(Icons.Back, t("Zurück")) }
+                        Text(t("Suche"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        filterButton()
+                    }
+                    OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                        placeholder = { Text(t("Titel, Ort oder Notiz suchen")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true,
+                        trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Close, t("Suche leeren")) } }, shape = RoundedCornerShape(18.dp))
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton({ jump = true }, if (compact) Modifier else Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                            Text(if (view == CalendarView.MONTH.name || view == CalendarView.AGENDA.name) date.format(Formats.monthTitle(locale)) else date.format(Formats.mediumDate(locale)),
+                                Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Icon(Icons.Down, null, Modifier.padding(start = 2.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (compact) { viewSwitch(Modifier.weight(1f)); arrows() }
+                        IconButton({ dateText = today.toString() }, Modifier.testTag("go-today")) {
+                            Box(contentAlignment = Alignment.Center) { Icon(Icons.Calendar, t("Heute")); Text(today.dayOfMonth.toString(), Modifier.padding(top = 6.dp), fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+                        }
+                        filterButton()
+                        IconButton({ navigate("search") }, Modifier.testTag("nav-search")) { Icon(Icons.Search, t("Suche")) }
+                        IconButton(onClick = { navigate("settings") }, modifier = Modifier.testTag("nav-settings")) { Icon(Icons.Settings, t("Einstellungen")) }
+                    }
+                    if (!compact) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { viewSwitch(Modifier.weight(1f)); arrows() }
+                }
+                androidx.compose.animation.AnimatedVisibility(showFilters) {
+                    Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(activeCalendar == null, { activeCalendar = null }, label = { Text(t("Alle")) })
+                            displayCalendars.forEach { calendar -> FilterChip(activeCalendar == calendar.id, { activeCalendar = if (activeCalendar == calendar.id) null else calendar.id },
+                                modifier = Modifier.testTag("filter-calendar-${calendar.id}"), label = { Text(calendar.displayName { t(it) } + if (calendar.id < 0) " · " + t("Gerätekalender") else "") },
+                                leadingIcon = { Box(Modifier.size(7.dp).background(Color(calendar.color), CircleShape)) }) }
+                            if (calendarEvents.any { it.category == Category.HOLIDAY }) FilterChip(activeCalendar == 0L, { activeCalendar = if (activeCalendar == 0L) null else 0L },
+                                label = { Text(t("Feiertag")) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(Category.HOLIDAY.color), CircleShape)) })
+                        }
+                        if (state.categories.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(activeCategory == null, { activeCategory = null }, { Text(t("Alle Kategorien")) })
+                            state.categories.forEach { category -> FilterChip(activeCategory == category.id, { activeCategory = if (activeCategory == category.id) null else category.id }, { Text(category.name) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(category.color), CircleShape)) }) }
+                        }
+                    }
                 }
                 if (state.sourcesLoading && state.deviceSources.sources.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (state.deviceSources.unavailable) TextButton({ navigate("sources") }, Modifier.fillMaxWidth()) { Text(t("Einige Gerätekalender sind nicht verfügbar. Verbindungen prüfen.")) }
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
-                else if (page in listOf("agenda", "search")) {
+                else if (page == "search" || view == CalendarView.AGENDA.name) {
                     val results = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, page, locale) {
                         if (page == "search") searchOrder(displayed(date, date.plusYears(1)) + displayed(date.minusYears(1), date), Instant.now()) else displayed(date, date.plusYears(1))
                     }
                     Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                         Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (results.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
-                    AgendaList(results, onOpen = { selected = it }, onAdd = { openEditor(draft(date)) })
+                    AgendaList(results, today, onOpen = { selected = it }, onAdd = { openEditor(draft(date)) })
                 } else {
-                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton({ dateText = move(date, CalendarView.valueOf(view), -1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
-                        TextButton({ jump = true }, if (compact) Modifier else Modifier.weight(1f)) {
-                            Text(if (view == CalendarView.MONTH.name) date.format(Formats.monthTitle(locale)) else date.format(Formats.mediumDate(locale)), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        IconButton({ dateText = move(date, CalendarView.valueOf(view), 1).toString() }) { Icon(Icons.Right, t("Nächster Zeitraum")) }
-                        TextButton({ dateText = today.toString() }) { Text(t("Heute")) }
-                        if (compact) Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CalendarView.entries.forEach { mode -> FilterChip(view == mode.name, { view = mode.name }, { Text(t(mode.label)) }) }
-                        }
-                    }
-                    if (!compact) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CalendarView.entries.forEach { mode -> FilterChip(view == mode.name, { view = mode.name }, { Text(t(mode.label)) }) }
+                    val swipe = Modifier.pointerInput(view) {
+                        var total = 0f
+                        detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (kotlin.math.abs(total) > 80.dp.toPx()) dateText = move(date, CalendarView.valueOf(view), if (total < 0) 1 else -1).toString() }) { _, amount -> total += amount }
                     }
                     viewStates.SaveableStateProvider(view) {
                     when (CalendarView.valueOf(view)) {
@@ -225,8 +261,15 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val day = occurrences.filter { overlapsDay(it, date) }
                             LazyColumn(contentPadding = PaddingValues(bottom = 100.dp)) {
                                 if (occurrences.size >= 10000) item { Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(20.dp)) }
-                                item { MonthGrid(date, start, occurrences, state.settings, today, { dateText = it.toString() }) }
-                                item { Text(date.pretty(locale), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), fontWeight = FontWeight.SemiBold) }
+                                item {
+                                    androidx.compose.animation.AnimatedContent(month, swipe, transitionSpec = {
+                                        val forward = targetState > initialState
+                                        (androidx.compose.animation.slideInHorizontally { if (forward) it / 3 else -it / 3 } + androidx.compose.animation.fadeIn()) togetherWith androidx.compose.animation.fadeOut()
+                                    }, label = "month") { shown ->
+                                        if (shown == month) MonthGrid(date, start, occurrences, state.settings, today, { dateText = it.toString() })
+                                    }
+                                }
+                                item { Text(date.pretty(locale), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium) }
                                 if (day.isEmpty()) item { EmptyAgenda { openEditor(draft(date)) } }
                                 items(day, key = { it.key }) { occurrence -> Box(Modifier.padding(horizontal = 20.dp)) { EventCard(occurrence) { selected = occurrence } } }
                             }
@@ -235,7 +278,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val start = date.minusDays((if (state.settings.mondayFirst) date.dayOfWeek.value - 1 else date.dayOfWeek.value % 7).toLong())
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, start, locale) { displayed(start, start.plusDays(7)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            WeekTimeline(start, occurrences, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = { dateText = it.toString(); view = CalendarView.DAY.name }) { occurrence, local ->
+                            WeekTimeline(start, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = { dateText = it.toString(); view = CalendarView.DAY.name }) { occurrence, local ->
                                 val parent = state.events.firstOrNull { it.id == occurrence.event.id }
                                 if (parent != null) {
                                     val draft = occurrence.asSingleEvent()
@@ -248,13 +291,9 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         CalendarView.DAY -> {
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, locale) { displayed(date, date.plusDays(1)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) })
+                            Box(swipe) { DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) }) }
                         }
-                        CalendarView.AGENDA -> {
-                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, locale) { displayed(date, date.plusMonths(3)) }
-                            if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            AgendaList(occurrences, { selected = it }, { openEditor(draft(date)) })
-                        }
+                        CalendarView.AGENDA -> Unit
                     }
                     }
                 }
@@ -358,14 +397,14 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
     fun paint(event: Event) = categoryColors[event.categoryId] ?: event.calendarColor(calendars)
     val byDay = remember(events, start) { val zone = ZoneId.systemDefault(); (0L..41L).associate { offset -> val day = start.plusDays(offset); day to events.filter { overlapsDay(it, day, zone) } } }
     val days = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Row {
-            if (settings.weekNumbers) Text(t("KW"), Modifier.width(24.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            days.forEach { Text(it, Modifier.weight(1f).wrapContentWidth(), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        Row(Modifier.padding(bottom = 4.dp)) {
+            if (settings.weekNumbers) Text(t("KW"), Modifier.width(22.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            days.forEach { Text(it, Modifier.weight(1f).wrapContentWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         val rows = ((YearMonth.from(selected).lengthOfMonth() + java.time.temporal.ChronoUnit.DAYS.between(start, selected.withDayOfMonth(1)) + 6) / 7).toInt()
-        repeat(rows) { row -> Row(verticalAlignment = Alignment.CenterVertically) {
-            if (settings.weekNumbers) Text(start.plusDays(row * 7L + if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()).toString(), Modifier.width(24.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        repeat(rows) { row -> Row(verticalAlignment = Alignment.Top) {
+            if (settings.weekNumbers) Text(start.plusDays(row * 7L + if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()).toString(), Modifier.width(22.dp).padding(top = 12.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f))
             repeat(7) { col ->
                 val day = start.plusDays(row * 7L + col)
                 val active = day == selected
@@ -374,35 +413,33 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                 val holidayCount = values.count { it.event.category == Category.HOLIDAY }
                 val detailed = settings.monthStyle == MonthStyle.DETAILED
                 val weekend = day.dayOfWeek in weekendSet
-                val holidayColor = Color(Category.HOLIDAY.color)
+                val outside = day.month != selected.month
                 val tileColor = when {
                     active -> MaterialTheme.colorScheme.primaryContainer
-                    holidayCount > 0 && settings.highlightHolidays -> holidayColor.copy(alpha = .16f)
-                    values.isNotEmpty() -> Color(paint(values.first().event)).copy(alpha = .1f)
-                    weekend && settings.highlightWeekends -> MaterialTheme.colorScheme.surfaceContainerHigh
-                    else -> MaterialTheme.colorScheme.surfaceContainerLow
+                    holidayCount > 0 && settings.highlightHolidays -> Color(Category.HOLIDAY.color).copy(alpha = .14f)
+                    weekend && settings.highlightWeekends -> MaterialTheme.colorScheme.surfaceContainerLow
+                    else -> Color.Transparent
                 }
-                Column(Modifier.weight(1f).heightIn(min = if (detailed) 78.dp else 54.dp).padding(2.dp)
-                    .background(tileColor, RoundedCornerShape(14.dp))
-                    .border(if (today || active) 2.dp else 0.dp, if (active) MaterialTheme.colorScheme.primary else if (today) MaterialTheme.colorScheme.primary.copy(alpha = .7f) else Color.Transparent, RoundedCornerShape(14.dp))
+                Column(Modifier.weight(1f).heightIn(min = if (detailed) 76.dp else 56.dp).padding(1.5.dp)
+                    .background(tileColor, RoundedCornerShape(12.dp))
                     .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + " · " + t.plural("%1\$s Termine", values.size) + " · " + t.plural("%1\$s Feiertage", holidayCount); this.selected = active }
-                    .clickable(onClickLabel = day.pretty(locale)) { onSelect(day) }.padding(horizontal = 2.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(day.dayOfMonth.toString(), color = if (day.month != selected.month) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f) else if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                        fontSize = 16.sp, fontWeight = if (today || active || values.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
+                    .clickable(onClickLabel = day.pretty(locale)) { onSelect(day) }.padding(horizontal = 2.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(28.dp).background(if (today) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = if (today || active) FontWeight.Bold else FontWeight.Medium,
+                            color = when { today -> MaterialTheme.colorScheme.onPrimary; outside -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .45f); active -> MaterialTheme.colorScheme.onPrimaryContainer; weekend -> MaterialTheme.colorScheme.onSurfaceVariant; else -> MaterialTheme.colorScheme.onSurface })
+                    }
                     if (detailed) {
                         values.take(2).forEach { occurrence ->
-                            val color = paint(occurrence.event)
-                            Surface(Modifier.fillMaxWidth().padding(top = 2.dp), color = Color(color).copy(alpha = .3f), shape = RoundedCornerShape(5.dp)) {
-                                Text(occurrence.event.title, Modifier.padding(horizontal = 3.dp, vertical = 1.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 12.sp,
-                                    color = Color(readableAccent(color.toInt(), androidx.core.graphics.ColorUtils.compositeColors(Color(color).copy(alpha = .3f).toArgb(), androidx.core.graphics.ColorUtils.compositeColors(tileColor.toArgb(), MaterialTheme.colorScheme.surface.toArgb())))))
-                            }
+                            val color = Color(paint(occurrence.event))
+                            Text(occurrence.event.title, Modifier.fillMaxWidth().padding(top = 2.dp).background(color.copy(alpha = if (outside) .45f else .9f), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
+                                maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = Color(textOnAccent(color.toArgb())))
                         }
-                        if (values.size > 2 && settings.eventCounts) Text("+${values.size - 2}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (values.size > 2 && settings.eventCounts) Text("+${values.size - 2}", Modifier.padding(top = 1.dp), fontSize = 9.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        Row(Modifier.height(12.dp).padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            values.map { paint(it.event) }.distinct().take(3).forEach { color -> Box(Modifier.size(7.dp).background(Color(color), CircleShape)) }
+                        Row(Modifier.height(10.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            values.map { paint(it.event) }.distinct().take(3).forEach { color -> Box(Modifier.size(width = 10.dp, height = 4.dp).background(Color(color), CircleShape)) }
                         }
-                        if (values.isNotEmpty() && settings.eventCounts) Text(values.size.toString(), style = MaterialTheme.typography.labelSmall)
+                        if (values.size > 3 && settings.eventCounts) Text("+${values.size - 3}", fontSize = 9.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -413,36 +450,46 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
 @Composable
 fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
     val t = texts()
-    val locale = t.locale
     val tint = Color(occurrence.event.presentationColor())
     val now by produceState(Instant.now(), occurrence.key) { while (true) { kotlinx.coroutines.delay(60000); value = Instant.now() } }
     val ongoing = !occurrence.event.allDay && now >= occurrence.start.toInstant() && now < occurrence.end.toInstant()
     val holiday = occurrence.event.category == Category.HOLIDAY
-    Surface(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("occurrence-${occurrence.key}").clickable(onClick = onClick), shape = RoundedCornerShape(22.dp),
-        color = tint.copy(alpha = if (ongoing || holiday) .18f else .1f), border = BorderStroke(if (ongoing) 2.dp else 1.dp, tint.copy(alpha = if (ongoing) .9f else .35f))) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(3.dp).height(38.dp).background(Color(occurrence.event.presentationColor()), CircleShape))
+    Surface(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("occurrence-${occurrence.key}").clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick), shape = RoundedCornerShape(16.dp),
+        color = if (ongoing || holiday) tint.copy(alpha = .16f).compositeOver(MaterialTheme.colorScheme.surface) else MaterialTheme.colorScheme.surfaceContainerLow, border = if (ongoing) BorderStroke(1.5.dp, tint.copy(alpha = .9f)) else null) {
+        Row(Modifier.height(IntrinsicSize.Min).padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(4.dp).fillMaxHeight().background(tint, CircleShape))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                LocalCategories.current.firstOrNull { it.id == occurrence.event.categoryId }?.let { Text(it.name, color = Color(readableAccent(it.color.toInt(), MaterialTheme.colorScheme.surfaceContainer.toArgb())), style = MaterialTheme.typography.labelSmall) }
-                if (ongoing) Text(t("Jetzt"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-                if (holiday) Text(t("Feiertag"), style = MaterialTheme.typography.labelSmall, color = Color(readableAccent(occurrence.event.presentationColor().toInt(), MaterialTheme.colorScheme.surface.toArgb())))
-                Text(occurrence.event.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(occurrence.event.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(listOf(occurrence.timeLabel(t), occurrence.event.location).filter { it.isNotBlank() }.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                val tags = listOfNotNull(t("Jetzt").takeIf { ongoing }, t("Feiertag").takeIf { holiday }, LocalCategories.current.firstOrNull { it.id == occurrence.event.categoryId }?.name)
+                if (tags.isNotEmpty()) Text(tags.joinToString(" · "), Modifier.padding(top = 2.dp), color = if (ongoing) MaterialTheme.colorScheme.primary else Color(readableAccent(tint.toArgb(), MaterialTheme.colorScheme.surfaceContainerLow.toArgb())), style = MaterialTheme.typography.labelSmall)
             }
-            if (occurrence.originalStart != null) Icon(Icons.Repeat, t(if (occurrence.changed) "Einzeländerung einer Serie" else "Serientermin"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (occurrence.originalStart != null) Icon(Icons.Repeat, t(if (occurrence.changed) "Einzeländerung einer Serie" else "Serientermin"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AgendaList(events: List<Occurrence>, onOpen: (Occurrence) -> Unit, onAdd: () -> Unit, grouped: Boolean = true) {
+private fun AgendaList(events: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: () -> Unit) {
     val t = texts()
     val locale = t.locale
-    if (events.isEmpty()) EmptyAgenda(onAdd) else LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp)) {
-        val groups = if (grouped) events.groupBy { it.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDate() } else mapOf(LocalDate.MIN to events)
+    if (events.isEmpty()) EmptyAgenda(onAdd) else LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 20.dp, bottom = 100.dp)) {
+        val groups = events.groupBy { it.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }
         groups.forEach { (date, items) ->
-            if (grouped) item(key = "header-$date") { Text(date.pretty(locale), Modifier.padding(top = 18.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall) }
-            items(items, key = { it.key }) { occurrence -> EventCard(occurrence) { onOpen(occurrence) } }
+            item(key = "day-$date") {
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    val isToday = date == today
+                    Column(Modifier.width(52.dp).padding(top = 6.dp).semantics(mergeDescendants = true) { contentDescription = date.pretty(locale) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale), style = MaterialTheme.typography.labelSmall, color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Box(Modifier.size(36.dp).background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                        }
+                        if (date.dayOfMonth == 1 || date == groups.keys.first()) Text(date.month.getDisplayName(java.time.format.TextStyle.SHORT, locale), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column(Modifier.weight(1f)) { items.forEach { occurrence -> EventCard(occurrence) { onOpen(occurrence) } } }
+                }
+            }
         }
     }
 }

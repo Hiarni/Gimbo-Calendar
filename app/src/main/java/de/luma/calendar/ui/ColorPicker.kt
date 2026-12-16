@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import de.luma.calendar.i18n.*
 import java.util.Locale
 
-val gimboPalette = listOf(0xFFB9A7FFL, 0xFF8D78F0L, 0xFFFF7AB6L, 0xFFFF7070L, 0xFFF0BD91L, 0xFFFFA447L,
+val gimboPalette = listOf(0xFF40CCBEL, 0xFFB9A7FFL, 0xFF8D78F0L, 0xFFFF7AB6L, 0xFFFF7070L, 0xFFF0BD91L, 0xFFFFA447L,
     0xFFFFD66AL, 0xFFC8DF70L, 0xFFA5D6BEL, 0xFF51CAA4L, 0xFF54D2D5L, 0xFF9DCBEAL, 0xFF69A1FFL, 0xFFAEABFEL, 0xFFD5C6B8L, 0xFFBAC1CAL)
 
 @OptIn(ExperimentalLayoutApi::class)

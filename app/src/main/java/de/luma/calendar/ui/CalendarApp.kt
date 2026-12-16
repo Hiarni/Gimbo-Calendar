@@ -387,6 +387,9 @@ fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1): Event = Even
 fun move(date: LocalDate, view: CalendarView, step: Long): LocalDate = when (view) { CalendarView.MONTH -> date.plusMonths(step); CalendarView.WEEK -> date.plusWeeks(step); CalendarView.DAY -> date.plusDays(step); CalendarView.AGENDA -> date.plusMonths(step) }
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()
 
+/** First and last calendar day an occurrence touches; an end at midnight does not count the next day. */
+internal fun daySpan(o: Occurrence, zone: ZoneId) = o.start.withZoneSameInstant(zone).toLocalDate() to o.end.withZoneSameInstant(zone).minusNanos(1).toLocalDate()
+
 private fun Modifier.bleed(start: androidx.compose.ui.unit.Dp, end: androidx.compose.ui.unit.Dp) = if (start == 0.dp && end == 0.dp) this else layout { measurable, constraints ->
     val left = start.roundToPx(); val width = constraints.maxWidth + left + end.roundToPx()
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
@@ -403,7 +406,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
     val weekendSet = remember(locale) { weekendDays(locale) }
     fun paint(event: Event) = categoryColors[event.categoryId] ?: event.calendarColor(calendars)
     val zone = remember { ZoneId.systemDefault() }
-    val spans = remember(events) { events.associate { it.key to (it.start.withZoneSameInstant(zone).toLocalDate() to it.end.withZoneSameInstant(zone).minusNanos(1).toLocalDate()) } }
+    val spans = remember(events) { events.associate { it.key to daySpan(it, zone) } }
     val byDay = remember(events, start) { (0L..41L).associate { offset -> val day = start.plusDays(offset); day to events.filter { overlapsDay(it, day, zone) }.sortedByDescending { spans.getValue(it.key).let { (a, b) -> b > a } } } }
     val days = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {

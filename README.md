@@ -35,7 +35,7 @@
 | **Extras** | Feiertage, Schulferien, Geburtstage, Anhänge, Wetter und Reiseplanung, jeweils optional |
 | **Daten** | Lokal und ohne Konto, Sicherung als JSON/ZIP, auf Wunsch jede Woche automatisch, Austausch per ICS und VTODO |
 | **Aussehen** | Türkis oder eigene Akzentfarbe, Systemfarben (Material You), hell und dunkel |
-| **Updates** | Direkt in der App, mit den Neuerungen der neuen Version |
+| **Updates** | Direkt in der App, mit den Neuerungen der neuen Version; alternativ über [Obtainium](https://obtainium.imranr.dev) mit der Adresse dieses Repos |
 | **Sprachen** | Deutsch und Englisch, vollständig übersetzt |
 
 Komplett kostenlos, ohne Werbung und ohne Konto.

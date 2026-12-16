@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 object AutoBackup {
     private const val WORK = "auto-backup"
     private const val KEEP = 4
+    private const val PREFIX = "Gimbo-Kalender-auto-"
     private fun prefs(context: Context) = context.getSharedPreferences("auto-backup", Context.MODE_PRIVATE)
 
     fun folder(context: Context): Uri? = prefs(context).getString("folder", null)?.let(Uri::parse)
@@ -40,25 +41,31 @@ object AutoBackup {
         val tree = folder(context) ?: return
         val resolver = context.contentResolver
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        val name = "Gimbo-Kalender-auto-${LocalDate.now()}.zip"
-        val target = DocumentsContract.createDocument(resolver, parent, "application/zip", name) ?: error("Datei kann nicht geöffnet werden.")
+        val name = "$PREFIX${LocalDate.now()}.zip"
+        // One file per day: a second run on the same day overwrites it, so "Jetzt sichern" cannot push older weeks out.
+        val existing = children(context, tree).firstOrNull { it.second == name }?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it.first) }
+        val target = existing ?: DocumentsContract.createDocument(resolver, parent, "application/zip", name) ?: error("Datei kann nicht geöffnet werden.")
         try {
             resolver.openOutputStream(target, "wt")!!.use { AttachmentArchive.write(context, it) }
         } catch (error: Exception) {
-            runCatching { DocumentsContract.deleteDocument(resolver, target) }
+            if (existing == null) runCatching { DocumentsContract.deleteDocument(resolver, target) }
             throw error
         }
-        prune(context, tree)
+        val all = children(context, tree)
+        stale(all.map { it.second }).forEach { old -> all.filter { it.second == old }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
         prefs(context).edit().putLong("last", System.currentTimeMillis()).apply()
     }
 
-    private fun prune(context: Context, tree: Uri) {
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        val old = mutableListOf<Pair<String, String>>()
-        context.contentResolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
-            while (cursor.moveToNext()) cursor.getString(1).takeIf { it.startsWith("Gimbo-Kalender-auto-") && it.endsWith(".zip") }?.let { old += cursor.getString(0) to it }
+    /** Automatic backups beyond the newest [KEEP]; other files in the folder are never touched. */
+    internal fun stale(names: List<String>) = names.filter { it.startsWith(PREFIX) && it.endsWith(".zip") }.distinct().sortedDescending().drop(KEEP)
+
+    private fun children(context: Context, tree: Uri): List<Pair<String, String>> {
+        val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val result = mutableListOf<Pair<String, String>>()
+        context.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) result += cursor.getString(0) to cursor.getString(1)
         }
-        old.sortedByDescending { it.second }.drop(KEEP).forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(context.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
+        return result
     }
 }
 

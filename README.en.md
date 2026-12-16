@@ -35,7 +35,7 @@
 | **Extras** | Public holidays, school holidays, birthdays, attachments, weather and travel planning, all optional |
 | **Data** | Local and without an account, backup as JSON/ZIP, weekly automatic if you like, exchange via ICS and VTODO |
 | **Look** | Turquoise or your own accent colour, system colours (Material You), light and dark |
-| **Updates** | Right in the app, with what's new in the new version |
+| **Updates** | Right in the app, with what's new in the new version; or via [Obtainium](https://obtainium.imranr.dev) using this repo's address |
 | **Languages** | German and English, fully translated |
 
 Completely free, no ads and no account.

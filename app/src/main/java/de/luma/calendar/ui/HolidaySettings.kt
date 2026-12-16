@@ -1,5 +1,6 @@
 package de.luma.calendar.ui
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -44,6 +45,9 @@ fun HolidaySettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onI
         }, enabled = !state.busy && AppLocale.systemLocale().country.length == 2) { Text(t("Geräteland übernehmen")) }
         OutlinedButton({ regionPicker = true }, Modifier.fillMaxWidth(), enabled = !state.busy && regions.isNotEmpty()) {
             Text(if (settings.holidayRegion.isEmpty()) t("Nur landesweite Feiertage") else regionName(settings.holidayRegion))
+        }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(t("Dieses und nächstes Jahr automatisch laden"), Modifier.weight(1f)); Switch(settings.holidayAuto, { onSettings(settings.copy(holidayAuto = it)) }, Modifier.testTag("holiday-auto"))
         }
         Text(t("Gemeindespezifische Feiertage und Sonderregeln können fehlen. Region nach dem ersten Abruf auswählen."), style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

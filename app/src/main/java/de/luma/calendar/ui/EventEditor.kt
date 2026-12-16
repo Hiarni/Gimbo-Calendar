@@ -37,7 +37,7 @@ fun DatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onSelect: (Local
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurrence: Boolean = false, remoteError: String? = null, futureOccurrence: Boolean = false, templates: List<EventTemplate> = emptyList(), external: Boolean = false, externalCalendarName: String = "", sharedAttachment: Boolean = false, startsDirty: Boolean = false, onDirty: (Boolean) -> Unit = {}, onSave: (Event) -> Unit) {
+fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurrence: Boolean = false, remoteError: String? = null, futureOccurrence: Boolean = false, templates: List<EventTemplate> = emptyList(), external: Boolean = false, externalCalendarName: String = "", sharedAttachment: Boolean = false, startsDirty: Boolean = false, onDirty: (Boolean) -> Unit = {}, pinned: Set<Long> = emptySet(), onPin: (Long) -> Unit = {}, onSave: (Event) -> Unit) {
     val t = texts()
     val locale = t.locale
     var templatePicker by remember { mutableStateOf(false) }
@@ -187,12 +187,13 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
         if (templatePicker) AlertDialog(onDismissRequest = { templatePicker = false }, title = { Text(t("Vorlage wählen")) }, text = {
             LazyColumn {
                 if (templates.isNotEmpty()) item { Text(t("Eigene Vorlagen"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 6.dp)) }
-                items(templates, key = { it.id }) { template -> TextButton({
+                items(templates.sortedByDescending { it.id in pinned }, key = { it.id }) { template -> Row(verticalAlignment = Alignment.CenterVertically) { TextButton({
                 val draft = template.draft(start.toLocalDate())
                 title = draft.title; startText = draft.start; endText = draft.end; zone = draft.zone; allDay = draft.allDay; calendarId = draft.calendarId
                 location = draft.location; notes = draft.notes; repeat = draft.repeat.name; interval = draft.interval.toString(); until = draft.until; reminder = draft.reminderMinutes; additionalReminders = draft.additionalReminders; reminderClock = draft.allDayReminderTime; categoryId = draft.categoryId
                 templatePicker = false
-            }, Modifier.fillMaxWidth()) { Text(template.name) } }
+            }, Modifier.weight(1f)) { Text(template.name, Modifier.fillMaxWidth()) }
+                IconButton({ onPin(template.id) }, Modifier.testTag("pin-template-${template.id}")) { Icon(Icons.Pin, t(if (template.id in pinned) "Vorlage lösen" else "Vorlage anheften"), tint = if (template.id in pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) } } }
                 item { Text(t("Fertige Vorlagen"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = if (templates.isEmpty()) 6.dp else 14.dp, bottom = 6.dp)) }
                 item {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -201,7 +202,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                             val from = if (built.allDay) day.atStartOfDay() else day.atTime(built.hour, 0)
                             title = if (built.name == "Geburtstag") "" else t(built.name); allDay = built.allDay; startText = from.toString(); endText = from.plusMinutes(built.minutes.toLong()).toString()
                             calendarId = calendars.firstOrNull { it.id == built.calendarId }?.id ?: calendarId; repeat = built.repeat.name; interval = built.interval.toString(); until = null
-                            reminder = built.reminder; additionalReminders = emptyList(); reminderClock = built.reminderClock
+                            reminder = built.reminder; additionalReminders = built.extra; reminderClock = built.reminderClock
                             templatePicker = false
                         }, { Text(built.emoji + " " + t(built.name)) }, modifier = Modifier.testTag("builtin-template-${built.name}")) }
                     }

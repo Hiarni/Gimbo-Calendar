@@ -21,9 +21,20 @@ import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 import java.time.*
 
-@Composable fun PlanningOverview(state: CalendarState, events: List<Occurrence>, open: (Occurrence) -> Unit, onDate: (LocalDate) -> Unit, onTasks: () -> Unit, onCategories: () -> Unit,
-    onQuickAdd: (String) -> Unit = {}, onAllowNotifications: () -> Unit = {}, onPrecise: () -> Unit = {}, onSettings: () -> Unit = {}, onFinishTask: (de.luma.calendar.model.CalendarTask) -> Unit = {}, onShifts: () -> Unit = {}) {
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun PlanTaskDialog(task: de.luma.calendar.model.CalendarTask, onDismiss: () -> Unit, onPlan: (java.time.LocalTime) -> Unit) {
     val t = texts()
+    val next = java.time.LocalTime.now().plusHours(1).withMinute(0)
+    val picker = rememberTimePickerState(next.hour, 0, true)
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(t("„%1\$s“ einplanen", task.title)) }, text = { Column { Text(t("Legt heute einen Termin von einer Stunde an."), style = MaterialTheme.typography.bodySmall); TimeInput(picker) } },
+        confirmButton = { TextButton({ onPlan(java.time.LocalTime.of(picker.hour, picker.minute)) }, Modifier.testTag("day-plan-confirm")) { Text(t("Einplanen")) } },
+        dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
+}
+
+@Composable fun PlanningOverview(state: CalendarState, events: List<Occurrence>, open: (Occurrence) -> Unit, onDate: (LocalDate) -> Unit, onTasks: () -> Unit, onCategories: () -> Unit,
+    onQuickAdd: (String) -> Unit = {}, onAllowNotifications: () -> Unit = {}, onPrecise: () -> Unit = {}, onSettings: () -> Unit = {}, onFinishTask: (de.luma.calendar.model.CalendarTask) -> Unit = {}, onShifts: () -> Unit = {}, onPlanTask: (de.luma.calendar.model.CalendarTask, java.time.LocalTime) -> Unit = { _, _ -> }) {
+    val t = texts()
+    var planning by remember { mutableStateOf<de.luma.calendar.model.CalendarTask?>(null) }
     val today = rememberToday()
     val context = androidx.compose.ui.platform.LocalContext.current
     var permissionsRevision by remember { mutableIntStateOf(0) }
@@ -38,6 +49,7 @@ import java.time.*
     val dueToday = state.tasks.filter { !it.completed && it.due?.let(LocalDate::parse)?.let { d -> !d.isAfter(today) } == true }.take(6)
     val tasks = state.tasks.filter { !it.completed }
     val overdue = tasks.count { it.due?.let(LocalDate::parse)?.isBefore(today) == true }
+    planning?.let { task -> PlanTaskDialog(task, { planning = null }) { time -> onPlanTask(task, time); planning = null } }
     LazyColumn(Modifier.fillMaxSize().testTag("planning-overview"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer) {
@@ -103,6 +115,7 @@ import java.time.*
                             Checkbox(false, null, enabled = !state.busy)
                             Text(task.title, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             if (task.due != null && LocalDate.parse(task.due).isBefore(today)) Text(t("überfällig"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                            IconButton({ planning = task }, Modifier.testTag("day-plan-${task.id}"), enabled = !state.busy) { Icon(Icons.Clock, t("Zeit einplanen"), Modifier.size(20.dp)) }
                         }
                     }
                 }

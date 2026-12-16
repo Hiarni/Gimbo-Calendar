@@ -63,9 +63,10 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var dateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val date = LocalDate.parse(dateText)
     val shiftMonth = YearMonth.from(date)
-    val shiftEvents = remember(state.shifts, shiftMonth) {
-        val now = YearMonth.now()
-        listOf(now, shiftMonth).distinct().map { it.minusMonths(13).atDay(1) to it.plusMonths(14).atDay(1) }.let { ranges ->
+    val shiftWindow = YearMonth.of(shiftMonth.year, 1)
+    val shiftEvents = remember(state.shifts, shiftWindow) {
+        val now = YearMonth.of(YearMonth.now().year, 1)
+        listOf(now, shiftWindow).distinct().map { it.minusMonths(13).atDay(1) to it.plusMonths(26).atDay(1) }.let { ranges ->
             if (ranges.size == 2 && ranges[0].second >= ranges[1].first && ranges[1].second >= ranges[0].first) listOf(minOf(ranges[0].first, ranges[1].first) to maxOf(ranges[0].second, ranges[1].second)) else ranges
         }.flatMap { (from, until) -> ShiftEngine.events(state.shifts, from.coerceAtLeast(LocalDate.of(1900, 1, 1)), until.coerceAtMost(LocalDate.of(2101, 1, 1))) }
     }
@@ -197,7 +198,10 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else PlanningOverview(state, remember(calendarEvents, state.exceptions, today) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
                     onQuickAdd = { text -> QuickAdd.parse(text, today, locale)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.time == null) event.copy(title = parsed.title) else event.copy(title = parsed.title, start = parsed.date.atTime(parsed.time).toString(), end = parsed.date.atTime(parsed.time).plusHours(1).toString()) }) } },
-                    onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { model.finishTask(it) }, onShifts = { navigate("shifts") })
+                    onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { model.finishTask(it) }, onShifts = { navigate("shifts") }, onPlanTask = { task, time ->
+                    val start = today.atTime(time); val calendar = state.settings.defaultCalendarId
+                    model.save(Event(title = task.title, start = start.toString(), end = start.plusHours(1).toString(), calendarId = calendar, category = state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL))
+                })
             }
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars)
             else if (page == "categories") CategoryManager(state, model) { back() }
@@ -282,9 +286,10 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
-                    val results = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, page, locale, searchScope) {
+                    val found = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, page, locale, searchScope) {
                         if (page == "search") searchOrder(displayed(date, date.plusYears(1)) + displayed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else displayed(date, date.plusYears(1))
                     }
+                    val results = remember(found, state.settings.shiftsInLists, activeCalendar) { if (state.settings.shiftsInLists || activeCalendar == ShiftEngine.CALENDAR_BASE) found else found.filterNot { ShiftEngine.isShift(it.event) } }
                     Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                         Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (results.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
@@ -304,7 +309,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val day = occurrences.filter { onDay(it, date) }
                             if (wide && state.settings.monthList) Row(Modifier.fillMaxSize()) {
                                 Column(Modifier.weight(1.5f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                                    Box(swipe.testTag("month-swipe")) { MonthGrid(date, start, occurrences, state.settings, today, { dateText = it.toString() }) { dateText = it.toString(); openEditor(draft(it)) } }
+                                    Box(swipe.testTag("month-swipe")) { MonthGrid(date, start, occurrences, state.settings, today, state.shifts, { dateText = it.toString() }) { dateText = it.toString(); openEditor(draft(it)) } }
                                 }
                                 LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag("month-day-pane"), contentPadding = PaddingValues(bottom = 40.dp)) {
                                     item { Text(date.pretty(locale), Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium) }
@@ -318,7 +323,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                                         val forward = targetState > initialState
                                         (androidx.compose.animation.slideInHorizontally { if (forward) it / 3 else -it / 3 } + androidx.compose.animation.fadeIn()) togetherWith androidx.compose.animation.fadeOut()
                                     }, label = "month") { shown ->
-                                        if (shown == month) MonthGrid(date, start, occurrences, state.settings, today, { dateText = it.toString() }) { dateText = it.toString(); openEditor(draft(it)) }
+                                        if (shown == month) MonthGrid(date, start, occurrences, state.settings, today, state.shifts, { dateText = it.toString() }) { dateText = it.toString(); openEditor(draft(it)) }
                                     }
                                 }
                                 if (state.settings.monthList) item { Text(date.pretty(locale), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium) }
@@ -393,7 +398,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         else key(record) { EventEditor(record.draft, state.busy, model::dismissProviderEdit, singleOccurrence = true, external = true, externalCalendarName = record.calendar.name, remoteError = state.eventError, onSave = model::saveProviderEvent) }
     }
     LaunchedEffect(editor, selected) { model.clearEventError() }
-    editor?.let { event -> key(editorSession) { EventEditor(event, state.busy, { editor = null; occurrenceEdit = null; futureStart = null; futurePending = null; model.cancelSharedFile() }, sharedAttachment = state.sharedFile != null, startsDirty = editorShared || editorFile != null, onDirty = { editorDirty = it }, templates = state.templates, futureOccurrence = futureStart != null, singleOccurrence = occurrenceEdit != null, remoteError = state.eventError) { value ->
+    editor?.let { event -> key(editorSession) { EventEditor(event, state.busy, pinned = state.settings.pinnedTemplates, onPin = { id -> model.settings(state.settings.copy(pinnedTemplates = if (id in state.settings.pinnedTemplates) state.settings.pinnedTemplates - id else state.settings.pinnedTemplates + id)) }, onDismiss = { editor = null; occurrenceEdit = null; futureStart = null; futurePending = null; model.cancelSharedFile() }, sharedAttachment = state.sharedFile != null, startsDirty = editorShared || editorFile != null, onDirty = { editorDirty = it }, templates = state.templates, futureOccurrence = futureStart != null, singleOccurrence = occurrenceEdit != null, remoteError = state.eventError) { value ->
         val occurrence = occurrenceEdit
         val old = state.events.firstOrNull { it.id == value.id }
         val future = futureStart
@@ -506,7 +511,7 @@ private fun Modifier.bleed(start: androidx.compose.ui.unit.Dp, end: androidx.com
 }
 
 @Composable
-private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, onSelect: (LocalDate) -> Unit, onCreate: (LocalDate) -> Unit) {
+private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, plans: List<ShiftPlan>, onSelect: (LocalDate) -> Unit, onCreate: (LocalDate) -> Unit) {
     val haptic = LocalHapticFeedback.current
     val t = texts()
     val locale = t.locale
@@ -531,13 +536,17 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                 val day = start.plusDays(row * 7L + col)
                 val active = day == selected
                 val today = day == currentDay
-                val values = byDay[day].orEmpty()
+                val dayAll = byDay[day].orEmpty()
+                val shift = dayAll.firstOrNull { ShiftEngine.isShift(it.event) }
+                val values = if (settings.shiftStyle == ShiftStyle.CHIP) dayAll else dayAll.filterNot { ShiftEngine.isShift(it.event) }
+                val shiftColor = shift?.let { Color(it.event.calendarColor(calendars)) }
                 val holidayCount = values.count { it.event.category == Category.HOLIDAY }
                 val detailed = settings.monthStyle == MonthStyle.DETAILED
                 val weekend = day.dayOfWeek in weekendSet
                 val outside = day.month != selected.month
                 val tileColor = when {
                     active -> MaterialTheme.colorScheme.primaryContainer
+                    shiftColor != null && settings.shiftStyle == ShiftStyle.TINT -> shiftColor.copy(alpha = if (outside) .12f else .26f)
                     holidayCount > 0 && settings.highlightHolidays -> Color(Category.HOLIDAY.color).copy(alpha = .14f)
                     weekend && settings.highlightWeekends -> MaterialTheme.colorScheme.surfaceContainerLow
                     else -> Color.Transparent
@@ -546,6 +555,8 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                     .background(tileColor, RoundedCornerShape(12.dp))
                     .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + " · " + t.plural("%1\$s Termine", values.size) + " · " + t.plural("%1\$s Feiertage", holidayCount); this.selected = active }
                     .combinedClickable(onClickLabel = day.pretty(locale), onLongClickLabel = t("Termin hinzufügen"), onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onCreate(day) }) { onSelect(day) }.padding(horizontal = 2.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (shift != null && settings.shiftStyle == ShiftStyle.CODE) Text(shiftCode(shift.event, plans), Modifier.align(Alignment.End).background(shiftColor!!.copy(alpha = if (outside) .45f else 1f), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
+                        fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, color = Color(textOnAccent(shiftColor.toArgb())), maxLines = 1)
                     Box(Modifier.size(28.dp).background(if (today) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                         Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = if (today || active) FontWeight.Bold else FontWeight.Medium,
                             color = when { today -> MaterialTheme.colorScheme.onPrimary; outside -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .45f); active -> MaterialTheme.colorScheme.onPrimaryContainer; weekend -> MaterialTheme.colorScheme.onSurfaceVariant; else -> MaterialTheme.colorScheme.onSurface })
@@ -571,6 +582,11 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
             }
         } }
     }
+}
+
+private fun shiftCode(event: Event, plans: List<ShiftPlan>): String {
+    val key = ShiftEngine.CALENDAR_BASE - event.calendarId
+    return plans.firstOrNull { it.id == key / 100 }?.types?.getOrNull((key % 100).toInt())?.short ?: event.title.take(2)
 }
 
 @Composable
@@ -641,16 +657,16 @@ private fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: L
     val t = texts()
     val locale = t.locale
     val initialHour = if (date == currentDay) maxOf(0, LocalTime.now().hour - 1) else 8
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialHour + if (events.any { it.event.allDay }) 1 else 0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialHour + if (events.any { it.event.allDay || ShiftEngine.isShift(it.event) }) 1 else 0)
     LazyColumn(state = listState, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp)) {
-        val allDay = events.filter { it.event.allDay }
+        val allDay = events.filter { it.event.allDay || ShiftEngine.isShift(it.event) }
         if (allDay.isNotEmpty()) item { Text(t("GANZTÄGIG"), style = MaterialTheme.typography.labelSmall); allDay.forEach { EventCard(it) { onOpen(it) } } }
         items((0..23).toList(), key = { it }) { hour ->
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.Top) {
                 Text(LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.width(52.dp).padding(top = 16.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.weight(1f)) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    val atHour = events.filter { !it.event.allDay && maxOf(it.start.toInstant(), date.atStartOfDay(ZoneId.systemDefault()).toInstant()).atZone(ZoneId.systemDefault()).hour == hour }
+                    val atHour = events.filter { !it.event.allDay && !ShiftEngine.isShift(it.event) && maxOf(it.start.toInstant(), date.atStartOfDay(ZoneId.systemDefault()).toInstant()).atZone(ZoneId.systemDefault()).hour == hour }
                     if (atHour.isEmpty()) Box(Modifier.fillMaxWidth().height(62.dp).clickable(onClickLabel = t("Termin um %1\$s Uhr hinzufügen", hour)) { onAdd(hour) })
                     atHour.forEach { EventCard(it) { onOpen(it) } }
                 }

@@ -979,6 +979,19 @@ object LocalizedText {
         "Schaltfläche Widget anpassen" to R.string.gimbo_0a3d23c54d21,
         "Ein Tipp auf den Monatsnamen springt zurück zum aktuellen Monat. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten." to R.string.gimbo_9bde88d6be70,
         "Schichten anzeigen" to R.string.gimbo_29c28c971f3e,
+        "Als Eintrag" to R.string.gimbo_29d0959f7a07,
+        "Als Tagesfarbe" to R.string.gimbo_0ab2a655bd65,
+        "Als Kürzel" to R.string.gimbo_56e71bf0006b,
+        "SCHICHTEN" to R.string.gimbo_112c3a5391eb,
+        "Schichten im Monat" to R.string.gimbo_41fb02c42f2c,
+        "Schichten auch in Agenda und Suche" to R.string.gimbo_39a61695f0f7,
+        "Dieses und nächstes Jahr automatisch laden" to R.string.gimbo_d9c2daa1ba5e,
+        "Zeit einplanen" to R.string.gimbo_06d7ed4e4d1d,
+        "„%1\$s“ einplanen" to R.string.gimbo_0e54ed4573d7,
+        "Legt heute einen Termin von einer Stunde an." to R.string.gimbo_9e5b4fc7d5c2,
+        "Einplanen" to R.string.gimbo_396087500b73,
+        "Vorlage lösen" to R.string.gimbo_a77cc998bf1a,
+        "Vorlage anheften" to R.string.gimbo_1e9ef05e0c7b,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

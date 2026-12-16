@@ -62,7 +62,8 @@ data class Occurrence(val event: Event, val start: ZonedDateTime, val end: Zoned
     val originalStart: String? = null, val changed: Boolean = false) : java.io.Serializable {
     val key: String get() = "${event.id}/${originalStart ?: start.toInstant()}"
     val age: Int? get() = event.birthYear?.let { start.year - it }?.takeIf { it >= 0 }
-    val title: String get() = if (event.category == Category.BIRTHDAY) "🎈 " + event.title + (age?.let { " ($it)" } ?: "") else event.title
+    val round: Boolean get() = age?.let { it > 0 && it % 10 == 0 } == true
+    val title: String get() = if (event.category == Category.BIRTHDAY) (if (round) "🎉 " else "🎈 ") + event.title + (age?.let { " ($it)" } ?: "") else event.title
 }
 
 fun Occurrence.asSingleEvent(): Event {

@@ -95,6 +95,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             val holidays = try { holidayStore.read() } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot read holidays", error); HolidaySnapshot() }
             val school = try { schoolStore.read(mutableState.value.settings) } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot read school holidays", error); de.luma.calendar.integrations.SchoolSnapshot() }
             mutableState.update { it.copy(holidays = holidays, school = school, holidaysLoaded = true) }
+            autoHolidays(mutableState.value.settings)
         }
         viewModelScope.launch {
             database.observeSnapshot { mutableState.update { it.copy(loading = false, error = t("Termine konnten nicht geladen werden. Bitte die App erneut öffnen.")) } }.catch { mutableState.update { it.copy(loading = false, error = t("Termine konnten nicht geladen werden. Bitte die App erneut öffnen.")) } }
@@ -133,6 +134,18 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableState.update { it.copy(settings = value) }
         viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); if (mutableState.value.settings == value) mutableState.update { it.copy(school = snapshot) } } }
         viewModelScope.launch(Dispatchers.IO) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
+        autoHolidays(value)
+    }
+    private fun autoHolidays(value: AppSettings) {
+        if (!value.holidays || !value.holidayAuto || android.os.Build.FINGERPRINT == "robolectric") return
+        viewModelScope.launch(Dispatchers.IO) { logged("Cannot fetch holidays") {
+            val year = LocalDate.now().year
+            val missing = (year..year + 1).filter { it !in holidayStore.read().years(value.holidayCountry) }
+            if (missing.isEmpty()) return@logged
+            missing.forEach { holidayStore.fetch(value.holidayCountry, it) }
+            mutableState.update { it.copy(holidays = holidayStore.read()) }
+            CalendarWidgets.update(getApplication())
+        } }
     }
     fun receiveSharedFile(uri: Uri) {
         if (uri.scheme != "content") return

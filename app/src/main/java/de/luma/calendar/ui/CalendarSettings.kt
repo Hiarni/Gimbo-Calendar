@@ -91,6 +91,10 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         SettingSwitch(t("Wochenenden hervorheben"), settings.highlightWeekends) { onSettings(settings.copy(highlightWeekends = it)) }
                                         SettingSwitch(t("Terminanzahl anzeigen"), settings.eventCounts) { onSettings(settings.copy(eventCounts = it)) }
                                         SettingSwitch(t("Terminliste unter dem Monat"), settings.monthList) { onSettings(settings.copy(monthList = it)) }
+                                        SectionLabel(t("SCHICHTEN"))
+                                        Text(t("Schichten im Monat"), style = MaterialTheme.typography.titleSmall)
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ShiftStyle.entries.forEach { mode -> FilterChip(settings.shiftStyle == mode, { onSettings(settings.copy(shiftStyle = mode)) }, { Text(t(mode.label)) }, modifier = Modifier.testTag("shift-style-${mode.name}")) } }
+                                        SettingSwitch(t("Schichten auch in Agenda und Suche"), settings.shiftsInLists) { onSettings(settings.copy(shiftsInLists = it)) }
                                         SectionLabel(t("SPRACHE"))
                                         LanguagePicker(settings.language, onLanguage)
                                     }

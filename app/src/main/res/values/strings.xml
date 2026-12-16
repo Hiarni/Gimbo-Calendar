@@ -1050,4 +1050,17 @@
     <string name="gimbo_0a3d23c54d21">Configure widget button</string>
     <string name="gimbo_9bde88d6be70">Tap the month name to return to the current month. Use your home screen’s widget settings to enable hidden controls again.</string>
     <string name="gimbo_29c28c971f3e">Show shifts</string>
+    <string name="gimbo_29d0959f7a07">As an entry</string>
+    <string name="gimbo_0ab2a655bd65">As day colour</string>
+    <string name="gimbo_56e71bf0006b">As a code</string>
+    <string name="gimbo_112c3a5391eb">SHIFTS</string>
+    <string name="gimbo_41fb02c42f2c">Shifts in the month</string>
+    <string name="gimbo_39a61695f0f7">Also show shifts in agenda and search</string>
+    <string name="gimbo_d9c2daa1ba5e">Load this and next year automatically</string>
+    <string name="gimbo_06d7ed4e4d1d">Schedule a time</string>
+    <string name="gimbo_0e54ed4573d7">Schedule “%1$s”</string>
+    <string name="gimbo_9e5b4fc7d5c2">Creates a one-hour event today.</string>
+    <string name="gimbo_396087500b73">Schedule</string>
+    <string name="gimbo_a77cc998bf1a">Unpin template</string>
+    <string name="gimbo_1e9ef05e0c7b">Pin template</string>
 </resources>

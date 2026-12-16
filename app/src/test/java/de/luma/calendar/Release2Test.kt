@@ -22,6 +22,12 @@ class Release2Test {
         val event = birthday(1990)
         val occurrence = EventEngine.occurrences(listOf(event), LocalDate.of(2026, 5, 1), LocalDate.of(2026, 6, 1)).single()
         assertEquals("🎈 Anna (36)", occurrence.title)
+        assertEquals("🎉 Anna (40)", EventEngine.occurrences(listOf(event), LocalDate.of(2030, 5, 1), LocalDate.of(2030, 6, 1)).single().title)
+        assertEquals(listOf(7 * 1440), BuiltInTemplate.all.single { it.name == "Geburtstag" }.extra)
+        val store = SettingsStore(context)
+        val settings = AppSettings(shiftStyle = ShiftStyle.TINT, shiftsInLists = true, holidayAuto = false, pinnedTemplates = setOf(3L, 9L))
+        store.write(settings)
+        assertEquals(settings.copy(), store.read().copy(schoolCountry = settings.schoolCountry, holidayCountry = settings.holidayCountry))
         assertEquals("🎈 Anna", Occurrence(birthday(null), LocalDate.of(2026, 5, 12).atStartOfDay(zone), LocalDate.of(2026, 5, 13).atStartOfDay(zone)).title)
         assertEquals("Meeting", Occurrence(event.copy(title = "Meeting", category = Category.PERSONAL), occurrence.start, occurrence.end).title)
         assertThrows(IllegalArgumentException::class.java) { birthday(1800) }

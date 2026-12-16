@@ -49,7 +49,7 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         const val MAX_BYTES = 2 * 1024 * 1024
         const val NO_YEAR = "Für dieses Jahr liefert der Anbieter keine Feiertage."
 
-        val COUNTRIES = setOf("AT", "DE", "CH", "GB", "US", "CA", "AU", "NZ", "IE", "FR", "IT", "ES", "NL", "BE", "DK", "SE", "NO", "FI", "PL", "PT", "CZ", "HU", "SK", "SI", "HR", "LU")
+        val COUNTRIES = setOf("AT", "DE", "CH", "GB", "US", "CA", "AU", "NZ", "IE", "FR", "IT", "ES", "NL", "BE", "DK", "SE", "NO", "FI", "PL", "PT", "CZ", "HU", "SK", "SI", "HR", "LU", "LI", "EE", "LV", "LT", "RO", "BG", "GR", "RS", "MT", "IS", "MX", "BR", "AR", "ZA", "JP", "KR", "SG")
         fun boundedText(input: InputStream): String {
             val output = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(8192)

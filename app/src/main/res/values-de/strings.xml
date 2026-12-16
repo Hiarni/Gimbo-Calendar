@@ -1050,4 +1050,17 @@
     <string name="gimbo_0a3d23c54d21">Schaltfläche Widget anpassen</string>
     <string name="gimbo_9bde88d6be70">Ein Tipp auf den Monatsnamen springt zurück zum aktuellen Monat. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten.</string>
     <string name="gimbo_29c28c971f3e">Schichten anzeigen</string>
+    <string name="gimbo_29d0959f7a07">Als Eintrag</string>
+    <string name="gimbo_0ab2a655bd65">Als Tagesfarbe</string>
+    <string name="gimbo_56e71bf0006b">Als Kürzel</string>
+    <string name="gimbo_112c3a5391eb">SCHICHTEN</string>
+    <string name="gimbo_41fb02c42f2c">Schichten im Monat</string>
+    <string name="gimbo_39a61695f0f7">Schichten auch in Agenda und Suche</string>
+    <string name="gimbo_d9c2daa1ba5e">Dieses und nächstes Jahr automatisch laden</string>
+    <string name="gimbo_06d7ed4e4d1d">Zeit einplanen</string>
+    <string name="gimbo_0e54ed4573d7">„%1$s“ einplanen</string>
+    <string name="gimbo_9e5b4fc7d5c2">Legt heute einen Termin von einer Stunde an.</string>
+    <string name="gimbo_396087500b73">Einplanen</string>
+    <string name="gimbo_a77cc998bf1a">Vorlage lösen</string>
+    <string name="gimbo_1e9ef05e0c7b">Vorlage anheften</string>
 </resources>

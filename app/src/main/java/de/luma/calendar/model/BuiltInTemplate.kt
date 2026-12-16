@@ -1,7 +1,7 @@
 package de.luma.calendar.model
 
 data class BuiltInTemplate(val name: String, val emoji: String, val calendarId: Long, val minutes: Int, val allDay: Boolean = false, val repeat: Repeat = Repeat.NONE,
-    val interval: Int = 1, val reminder: Int = -1, val reminderClock: String = "09:00", val hour: Int = 9) {
+    val interval: Int = 1, val reminder: Int = -1, val reminderClock: String = "09:00", val hour: Int = 9, val extra: List<Int> = emptyList()) {
     companion object {
         val all = listOf(
             BuiltInTemplate("Arzttermin", "🩺", 1, 60, reminder = 60, hour = 9),
@@ -13,7 +13,7 @@ data class BuiltInTemplate(val name: String, val emoji: String, val calendarId: 
             BuiltInTemplate("Mittagessen", "🍽️", 1, 60, reminder = 30, hour = 12),
             BuiltInTemplate("Abendessen", "🍷", 3, 120, reminder = 60, hour = 19),
             BuiltInTemplate("Elternabend", "🏫", 3, 120, reminder = 120, hour = 19),
-            BuiltInTemplate("Geburtstag", "🎈", 4, 1440, allDay = true, repeat = Repeat.YEARLY, reminder = 0),
+            BuiltInTemplate("Geburtstag", "🎈", 4, 1440, allDay = true, repeat = Repeat.YEARLY, reminder = 0, extra = listOf(7 * 1440)),
             BuiltInTemplate("Jahrestag", "💞", 3, 1440, allDay = true, repeat = Repeat.YEARLY, reminder = 0),
             BuiltInTemplate("Müllabfuhr", "🗑️", 1, 1440, allDay = true, repeat = Repeat.WEEKLY, interval = 2, reminder = 1440, reminderClock = "18:00"),
             BuiltInTemplate("Urlaub", "🏖️", 1, 7 * 1440, allDay = true),

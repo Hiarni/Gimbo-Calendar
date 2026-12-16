@@ -387,7 +387,6 @@ fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1): Event = Even
 fun move(date: LocalDate, view: CalendarView, step: Long): LocalDate = when (view) { CalendarView.MONTH -> date.plusMonths(step); CalendarView.WEEK -> date.plusWeeks(step); CalendarView.DAY -> date.plusDays(step); CalendarView.AGENDA -> date.plusMonths(step) }
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()
 
-/** First and last calendar day an occurrence touches; an end at midnight does not count the next day. */
 internal fun daySpan(o: Occurrence, zone: ZoneId) = o.start.withZoneSameInstant(zone).toLocalDate() to o.end.withZoneSameInstant(zone).minusNanos(1).toLocalDate()
 
 private fun Modifier.bleed(start: androidx.compose.ui.unit.Dp, end: androidx.compose.ui.unit.Dp) = if (start == 0.dp && end == 0.dp) this else layout { measurable, constraints ->

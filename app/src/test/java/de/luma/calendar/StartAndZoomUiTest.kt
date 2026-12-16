@@ -22,7 +22,6 @@ import java.time.*
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StartTodayUiTest {
     private val compose = createAndroidComposeRule<MainActivity>()
-    // The setting must be stored before the rule starts the activity.
     @get:Rule val rules: RuleChain = RuleChain.outerRule(object : ExternalResource() {
         override fun before() { ApplicationProvider.getApplicationContext<CalendarApplication>().let { SettingsStore(it).run { write(read().copy(startToday = true)) } } }
     }).around(compose)

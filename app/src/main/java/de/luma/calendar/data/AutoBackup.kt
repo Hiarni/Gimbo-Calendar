@@ -42,7 +42,6 @@ object AutoBackup {
         val resolver = context.contentResolver
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val name = "$PREFIX${LocalDate.now()}.zip"
-        // One file per day: a second run on the same day overwrites it, so "Jetzt sichern" cannot push older weeks out.
         val existing = children(context, tree).firstOrNull { it.second == name }?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it.first) }
         val target = existing ?: DocumentsContract.createDocument(resolver, parent, "application/zip", name) ?: error("Datei kann nicht geöffnet werden.")
         try {
@@ -56,7 +55,6 @@ object AutoBackup {
         prefs(context).edit().putLong("last", System.currentTimeMillis()).apply()
     }
 
-    /** Automatic backups beyond the newest [KEEP]; other files in the folder are never touched. */
     internal fun stale(names: List<String>) = names.filter { it.startsWith(PREFIX) && it.endsWith(".zip") }.distinct().sortedDescending().drop(KEEP)
 
     private fun children(context: Context, tree: Uri): List<Pair<String, String>> {

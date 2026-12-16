@@ -31,6 +31,7 @@ class RescheduleReceiver : BroadcastReceiver() {
             try {
                 logged("Cannot schedule reminders") { ReminderScheduler.rebuild(context) }
                 logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }
+                logged("Cannot schedule shift reminders") { ShiftReminders.rebuild(context) }
                 logged("Cannot update widgets") { CalendarWidgets.update(context) }
             } finally { result.finish() }
         }

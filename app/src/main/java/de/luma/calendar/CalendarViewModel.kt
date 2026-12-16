@@ -54,6 +54,7 @@ data class CalendarState(
     val formError: String? = null,
     val shifts: List<ShiftPlan> = emptyList(),
 )
+class ShiftDraft(val initial: ShiftPlan) { val plan = androidx.compose.runtime.mutableStateOf(initial) }
 class CalendarViewModel(application: Application) : AndroidViewModel(application) {
     private val database = CalendarDatabase.get(application)
     private val calendarRepository = CalendarRepository(database)
@@ -114,8 +115,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun removeCategory(id: Long) = operation { CategoryRepository(database).remove(id) }
     private suspend fun shiftsChanged() {
         mutableState.update { it.copy(shifts = shiftStore.read()) }
-        viewModelScope.launch(Dispatchers.IO) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
+        viewModelScope.launch(Dispatchers.IO) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }; logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(getApplication()) } }
     }
+    val shiftDraft = MutableStateFlow<ShiftDraft?>(null)
     fun saveShiftPlan(plan: ShiftPlan) = formOperation {
         val current = shiftStore.read()
         val value = if (plan.id == 0L) plan.copy(id = (current.maxOfOrNull { it.id } ?: 0) + 1) else plan

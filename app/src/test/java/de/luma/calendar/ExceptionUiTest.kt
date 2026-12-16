@@ -32,7 +32,8 @@ class ExceptionUiTest {
     private fun manageSeries() {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Series & individual changes"))
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-organize"))
+        compose.onNodeWithTag("settings-group-organize").performClick()
         click("Series & individual changes")
     }
     private fun tag(tag: String) = compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick) { it() }

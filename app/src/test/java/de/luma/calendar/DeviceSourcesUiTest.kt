@@ -46,7 +46,8 @@ class DeviceSourcesUiTest {
     @After fun cleanup() { val app = compose.activity.application as CalendarApplication; app.deviceConnections.close(); app.scope.coroutineContext[Job]?.cancel() }
     private fun manage() {
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Connected device calendars"))
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-connect"))
+        compose.onNodeWithTag("settings-group-connect").performClick()
         compose.onNodeWithText("Connected device calendars").performSemanticsAction(SemanticsActions.OnClick) { it() }
         await { compose.onAllNodesWithTag("device-source-manager").fetchSemanticsNodes().isNotEmpty() }
     }

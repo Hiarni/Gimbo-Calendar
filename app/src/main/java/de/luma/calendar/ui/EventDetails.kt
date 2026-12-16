@@ -36,7 +36,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(event.calendarDisplayName().uppercase(locale), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-            Text(event.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Text(occurrence.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text((if (event.allDay) occurrence.start else occurrence.start.withZoneSameInstant(ZoneId.systemDefault())).format(Formats.fullDate(locale)))
             Text(occurrence.timeLabel(t), color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (event.allDay && occurrence.end.toLocalDate().minusDays(1) > occurrence.start.toLocalDate()) Text(t("Bis %1\$s", occurrence.end.toLocalDate().minusDays(1).format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))))

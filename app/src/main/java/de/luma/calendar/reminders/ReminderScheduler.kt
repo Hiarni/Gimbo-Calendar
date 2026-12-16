@@ -151,11 +151,11 @@ object ReminderScheduler {
         fun line(item: Occurrence): String {
             val local = if (item.event.allDay) item.start.toLocalDateTime() else item.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime()
             val day = if (local.toLocalDate() == LocalDate.now()) "" else local.toLocalDate().format(Formats.shortDay(locale))
-            return listOf(day, if (item.event.allDay) context.text("Ganztägig") else local.format(Formats.time(context, locale)), item.event.title, item.event.location).filter { it.isNotBlank() }.joinToString(" · ")
+            return listOf(day, if (item.event.allDay) context.text("Ganztägig") else local.format(Formats.time(context, locale)), item.title, item.event.location).filter { it.isNotBlank() }.joinToString(" · ")
         }
         val builder = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (due.size > 1) context.plural("%1\$s Terminerinnerungen", due.size) else event.title)
-            .setContentText(if (due.size > 1) due.joinToString(" · ") { it.event.title } else line(occurrence)).setContentIntent(open).setAutoCancel(true)
+            .setContentTitle(if (due.size > 1) context.plural("%1\$s Terminerinnerungen", due.size) else occurrence.title)
+            .setContentText(if (due.size > 1) due.joinToString(" · ") { it.title } else line(occurrence)).setContentIntent(open).setAutoCancel(true)
         if (occurrence.end.toInstant() > now.plusSeconds(600)) builder.addAction(R.drawable.ic_notification, context.text("In 10 Min. erinnern"), snooze)
         if (due.size > 1) builder.setStyle(NotificationCompat.InboxStyle().also { inbox -> due.forEach { inbox.addLine(line(it)) } })
         try { NotificationManagerCompat.from(context).notify(id.toString(), 1, builder.build()) } catch (_: SecurityException) { }

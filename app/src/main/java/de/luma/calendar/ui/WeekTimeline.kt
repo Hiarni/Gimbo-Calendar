@@ -50,7 +50,7 @@ import java.time.*
                         Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, color = if (day == today) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                     }
                     allDay[day].orEmpty().firstOrNull()?.let { o ->
-                        Text(o.event.title + if (allDay[day]!!.size > 1) " +${allDay[day]!!.size - 1}" else "", Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
+                        Text(o.title + if (allDay[day]!!.size > 1) " +${allDay[day]!!.size - 1}" else "", Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
                             .background(Color(o.event.calendarColor(calendars)).copy(alpha = .85f), RoundedCornerShape(4.dp)).padding(horizontal = 2.dp),
                             maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.sp, color = Color(textOnAccent(o.event.calendarColor(calendars).toInt())))
                     }
@@ -73,7 +73,7 @@ import java.time.*
                                 shape = RoundedCornerShape(6.dp), modifier = Modifier.offset { IntOffset(with(density) { (width * block.lane).roundToPx() }, with(density) { (hourHeight * (block.startMinute / 60f)).roundToPx() } + dragged.roundToInt()) }
                                     .width(width).height(maxOf(24.dp, hourHeight * ((block.endMinute - block.startMinute) / 60f))).padding(1.dp)
                                     .testTag("week-event-${block.occurrence.key}")
-                                    .semantics { contentDescription = listOfNotNull(block.occurrence.event.title, block.occurrence.timeLabel(t), if (block.conflict) t("Überschneidung") else null).joinToString(" · ") }
+                                    .semantics { contentDescription = listOfNotNull(block.occurrence.title, block.occurrence.timeLabel(t), if (block.conflict) t("Überschneidung") else null).joinToString(" · ") }
                                     .then(if (block.occurrence.event.id > 0) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, onDrag = { change, amount -> change.consume(); dragged += amount.y },
                                         onDragCancel = { dragged = 0f }, onDragEnd = {
                                             val moved = currentBlock
@@ -83,7 +83,7 @@ import java.time.*
                                 Row {
                                     Box(Modifier.width(3.dp).fillMaxHeight().background(color))
                                     if (width >= 32.dp) Column(Modifier.padding(horizontal = 3.dp, vertical = 2.dp)) {
-                                        Text(block.occurrence.event.title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, style = LocalTextStyle.current.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto, lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph))
+                                        Text(block.occurrence.title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, style = LocalTextStyle.current.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto, lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph))
                                         if (dayWidth / block.lanes >= 70.dp) Text(block.occurrence.timeLabel(t), style = MaterialTheme.typography.labelSmall)
                                         if (block.conflict && width >= 70.dp) Text(t("Überschneidung"), fontSize = 9.sp, color = MaterialTheme.colorScheme.error)
                                     }

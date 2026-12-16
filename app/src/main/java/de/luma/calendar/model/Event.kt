@@ -32,6 +32,7 @@ data class Event(
     @ColumnInfo(defaultValue = "NULL") val categoryId: Long? = null,
     @ColumnInfo(defaultValue = "'[]'") val additionalReminders: List<Int> = emptyList(),
     @ColumnInfo(defaultValue = "'00:00'") val allDayReminderTime: String = "00:00",
+    @ColumnInfo(defaultValue = "NULL") val birthYear: Int? = null,
 ) : java.io.Serializable {
     val reminderOffsets: List<Int> get() = (listOf(reminderMinutes).filter { it >= 0 } + additionalReminders).distinct().sorted()
     fun reminderAt(occurrence: Occurrence, minutes: Int): Instant = if (allDay) occurrence.start.toLocalDate().atTime(LocalTime.parse(allDayReminderTime)).minusMinutes(minutes.toLong()).atZone(occurrence.start.zone).toInstant() else occurrence.start.toInstant().minusSeconds(minutes * 60L)
@@ -42,6 +43,7 @@ data class Event(
         val from = runCatching { LocalDateTime.parse(start) }.getOrNull()
         val to = runCatching { LocalDateTime.parse(end) }.getOrNull()
         require(from != null && to != null && runCatching { ZoneId.of(zone) }.isSuccess && (until == null || runCatching { LocalDate.parse(until) }.isSuccess)) { "Bitte Eingaben prüfen." }
+        require(birthYear == null || birthYear in 1900..2100) { "Bitte ein Geburtsjahr zwischen 1900 und 2100 eingeben." }
         require(from.year in 1900..2100 && to.year in 1900..2101) { "Termine müssen zwischen 1900 und 2100 beginnen." }
         require(to > from && Duration.between(from, to) <= Duration.ofDays(366)) { "Das Ende muss nach dem Beginn liegen; maximal 366 Tage." }
         require(allDay || repeat != Repeat.NONE || to.atZone(ZoneId.of(zone)).toInstant() > from.atZone(ZoneId.of(zone)).toInstant()) { "Der Zeitraum ist wegen des Sommerzeitwechsels ungültig." }
@@ -59,6 +61,8 @@ data class Event(
 data class Occurrence(val event: Event, val start: ZonedDateTime, val end: ZonedDateTime,
     val originalStart: String? = null, val changed: Boolean = false) : java.io.Serializable {
     val key: String get() = "${event.id}/${originalStart ?: start.toInstant()}"
+    val age: Int? get() = event.birthYear?.let { start.year - it }?.takeIf { it >= 0 }
+    val title: String get() = if (event.category == Category.BIRTHDAY) "🎈 " + event.title + (age?.let { " ($it)" } ?: "") else event.title
 }
 
 fun Occurrence.asSingleEvent(): Event {

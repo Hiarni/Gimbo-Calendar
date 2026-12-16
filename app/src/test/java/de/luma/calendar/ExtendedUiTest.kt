@@ -83,6 +83,8 @@ class ExtendedUiTest {
     }
     @Test fun privacyInformationIsReadableInSettings() {
         compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-about"))
+        compose.onNodeWithTag("settings-group-about").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Privacy & data sources")); compose.onNodeWithText("Privacy & data sources").performClick()
         compose.onNodeWithText("JSON, ZIP and ICS are unencrypted. Only ZIP includes attachment files. Choose the destination carefully; Android app backup is disabled.").assertExists()
         compose.onNodeWithTag("privacy-information").performScrollToNode(hasText("OpenStreetMap: source and licence")); compose.onNodeWithText("OpenStreetMap: source and licence").assertIsDisplayed()

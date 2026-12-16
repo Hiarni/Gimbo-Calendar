@@ -31,10 +31,11 @@ import de.luma.calendar.model.*
         }
         LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Text(t("Kategorien ordnen Termine unabhängig vom Kalender. Farben machen Arbeit, Freizeit oder Gesundheit auf einen Blick erkennbar."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (state.categories.isEmpty()) item {
-                Text(t("Noch keine Kategorien"), style = MaterialTheme.typography.titleMedium)
+            val suggestions = listOf("Gesundheit", "Reise", "Sport", "Lernen", "Haushalt", "Finanzen", "Freunde", "Hobby", "Kinder", "Ehrenamt").map { t(it) }.filter { name -> state.categories.none { it.name.equals(name, true) } }
+            if (suggestions.isNotEmpty() && state.categories.size < 100) item {
+                Text(t(if (state.categories.isEmpty()) "Noch keine Kategorien" else "Vorschläge"), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Gesundheit", "Reise", "Sport", "Lernen").forEach { label -> AssistChip({ edit(EventCategory(name = t(label))) }, { Text(t(label)) }) }
+                    suggestions.forEachIndexed { i, label -> AssistChip({ edit(EventCategory(name = label, color = gimboPalette[i % gimboPalette.size])) }, { Text(label) }, leadingIcon = { Box(Modifier.size(10.dp).background(Color(gimboPalette[i % gimboPalette.size]), CircleShape)) }) }
                 }
             }
             items(state.categories, key = { it.id }) { category ->

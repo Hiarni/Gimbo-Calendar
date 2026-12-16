@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
             val state by model.state.collectAsStateWithLifecycle()
             LaunchedEffect(state.needsWritePermission) { if (state.needsWritePermission) { writeCalendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)); model.writePermissionLaunched() } }
             GimboTheme(state.settings) {
-              CompositionLocalProvider(LocalCategories provides state.categories, LocalCalendars provides (state.calendars + state.deviceSources.calendars)) {
+              CompositionLocalProvider(LocalCategories provides state.categories, LocalCalendars provides (state.calendars + state.deviceSources.calendars + de.luma.calendar.model.ShiftEngine.calendars(state.shifts))) {
                 CalendarApp(state, model, target, permissionMessage, { permissionMessage = null },
                     onNotifications = { requestNotifications(false) }, onPrecise = { openPreciseSettings() },
                     onBackup = { backup.launch("Gimbo-Kalender-${LocalDate.now()}.json") },

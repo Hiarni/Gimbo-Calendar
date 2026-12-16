@@ -28,4 +28,5 @@ data class AppSettings(
     val holidayRegion: String = "",
     val importedHolidays: Boolean = true,
     val defaultCalendarId: Long = 1,
+    val monthList: Boolean = true,
 )

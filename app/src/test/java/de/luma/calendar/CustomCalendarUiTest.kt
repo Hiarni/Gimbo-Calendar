@@ -24,6 +24,7 @@ class CustomCalendarUiTest {
         fun click(text: String) = compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick) { it() }
         fun manage() {
             compose.onNodeWithContentDescription("Settings").performClick()
+            if (compose.onAllNodesWithText("Manage calendars").fetchSemanticsNodes().isEmpty()) { compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-organize")); compose.onNodeWithTag("settings-group-organize").performClick() }
             compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Manage calendars"))
             compose.onNodeWithText("Manage calendars").performClick()
         }

@@ -69,7 +69,8 @@ class GimboUiTest {
         compose.onNodeWithText("1 this week").assertIsDisplayed()
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
-        compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Plan together"))
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-connect"))
+        compose.onNodeWithTag("settings-group-connect").performClick()
         compose.onNodeWithText("Plan together").performSemanticsAction(SemanticsActions.OnClick) { it() }
         await { compose.onAllNodesWithTag("shared-calendars").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Plan together").assertIsDisplayed()

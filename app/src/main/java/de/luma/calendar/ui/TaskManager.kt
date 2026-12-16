@@ -27,7 +27,7 @@ import de.luma.calendar.model.*
 import java.time.LocalDate
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun TaskList(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}) {
+@Composable internal fun TaskList(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0) {
     val t = texts()
     var edit by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
     var remove by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
@@ -38,6 +38,8 @@ import java.time.LocalDate
     CompletionEffect(state.taskCompletion) { if (edit != null) { edit = null; if (savedReminder) onNotifications() } }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val undo = remember { SnackbarHostState() }
+    var consumed by rememberSaveable { mutableLongStateOf(createRequest) }
+    LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; model.clearFormError(); edit = CalendarTask(title = "", calendarId = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id ?: 1) } }
     val scope = rememberCoroutineScope()
     fun removeWithUndo(task: CalendarTask) {
         model.deleteTask(task)
@@ -47,7 +49,6 @@ import java.time.LocalDate
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Row(Modifier.weight(1f).toggleable(completed, role = Role.Switch) { completed = it }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Switch(completed, null, Modifier.scale(.8f)); Text(t("Erledigte anzeigen"), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium) }
-            FilledTonalButton({ model.clearFormError(); edit = CalendarTask(title = "", calendarId = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id ?: 1) }) { Icon(Icons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Neue Aufgabe")) }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(calendar == null, { calendar = null }, { Text(t("Alle")) })

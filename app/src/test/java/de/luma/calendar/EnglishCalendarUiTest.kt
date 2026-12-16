@@ -52,6 +52,8 @@ class EnglishCalendarUiTest {
         compose.onNodeWithText("Delete event").assertDoesNotExist()
         compose.onNodeWithText("Close").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithTag("settings-group-look").performClick()
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Deutsch"))
         compose.onNodeWithText("System").assertIsSelected()
         compose.onNodeWithText("Deutsch").assertExists()
         compose.onNodeWithText("English").assertExists()

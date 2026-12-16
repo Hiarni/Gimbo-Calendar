@@ -29,13 +29,14 @@ class SettingsStore(private val context: Context) {
         holidayRegion = prefs.getString("holiday-region", "") ?: "",
         importedHolidays = prefs.getBoolean("holiday-import", true),
         defaultCalendarId = prefs.getLong("default-calendar", 1),
+        monthList = prefs.getBoolean("month-list", true),
     )
     fun write(settings: AppSettings) {
         prefs.edit().putString("month-style", settings.monthStyle.name).putBoolean("highlight-holidays", settings.highlightHolidays).putBoolean("highlight-weekends", settings.highlightWeekends).putBoolean("event-counts", settings.eventCounts).putBoolean("school", settings.schoolHolidays).putString("school-country", settings.schoolCountry).putString("school-region", settings.schoolRegion).putString("school-group", settings.schoolGroup).putString("theme", settings.theme.name).putLong("accent", settings.accent).putBoolean("dynamic-color", settings.dynamicColor).putBoolean("start-today", settings.startToday)
             .also { if (prefs.contains("monday") || settings.mondayFirst != localMondayFirst()) it.putBoolean("monday", settings.mondayFirst) }.putBoolean("weeks", settings.weekNumbers)
             .putString("view", settings.startView.name).putString("language", settings.language.name)
             .putBoolean("holidays", settings.holidays).putString("holiday-country", settings.holidayCountry)
-            .putString("holiday-region", settings.holidayRegion).putBoolean("holiday-import", settings.importedHolidays).putLong("default-calendar", settings.defaultCalendarId).apply()
+            .putString("holiday-region", settings.holidayRegion).putBoolean("holiday-import", settings.importedHolidays).putLong("default-calendar", settings.defaultCalendarId).putBoolean("month-list", settings.monthList).apply()
     }
     private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocale().country)
 }

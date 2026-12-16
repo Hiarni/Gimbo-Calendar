@@ -35,7 +35,6 @@ import de.luma.calendar.model.*
     var label by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
     var removing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
-    var adding by remember { mutableStateOf(false) }
     var taskRequestConsumed by rememberSaveable { mutableLongStateOf(0) }
     var consumed by rememberSaveable { mutableLongStateOf(0) }
     fun create(kind: NoteKind) {
@@ -48,24 +47,19 @@ import de.luma.calendar.model.*
     LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; tasks = false; create(NoteKind.TEXT) } }
     val tabStates = rememberSaveableStateHolder()
     val viewStates = rememberSaveableStateHolder()
+    var taskCreate by rememberSaveable { mutableLongStateOf(0) }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().testTag("notebook")) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Notes, null, tint = MaterialTheme.colorScheme.primary)
             Text(t("Notizblock"), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.headlineSmall)
-            Box {
-                IconButton({ adding = true }, Modifier.testTag("notebook-add"), enabled = !state.busy && !state.loading && state.notes.size < CalendarNote.MAX_COUNT) { Icon(Icons.Add, t("Neue Notiz")) }
-                DropdownMenu(adding, { adding = false }) {
-                    DropdownMenuItem({ Text(t("Textnotiz")) }, { adding = false; create(NoteKind.TEXT) }, leadingIcon = { Icon(Icons.Notes, null) })
-                    DropdownMenuItem({ Text(t("Checkliste")) }, { adding = false; create(NoteKind.CHECKLIST) }, leadingIcon = { Icon(Icons.Check, null) })
-                }
-            }
         }
         TabRow(if (tasks) 1 else 0) {
             Tab(!tasks, { tasks = false }, text = { Text(t("Notizen")) }, modifier = Modifier.testTag("notebook-notes-tab"))
             Tab(tasks, { tasks = true }, text = { Text(t("Aufgaben")) }, modifier = Modifier.testTag("notebook-tasks-tab"))
         }
         tabStates.SaveableStateProvider(tasks) {
-        if (tasks) Box(Modifier.weight(1f)) { TaskList(state, model, onNotifications) }
+        if (tasks) Box(Modifier.weight(1f)) { TaskList(state, model, onNotifications, taskCreate) }
         else {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(query, { query = it.take(200) }, Modifier.weight(1f), label = { Text(t("Notizen suchen")) }, singleLine = true, leadingIcon = { Icon(Icons.Search, null) },
@@ -88,14 +82,22 @@ import de.luma.calendar.model.*
             if (notes.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(t(if (query.isBlank() && label == null) "Noch keine Notizen." else "Keine passenden Notizen.")) }
             else {
                 viewStates.SaveableStateProvider(grid) {
-                    if (grid) LazyVerticalGrid(columns = GridCells.Adaptive(140.dp), modifier = Modifier.weight(1f).testTag("notes-grid"), contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (grid) LazyVerticalGrid(columns = GridCells.Adaptive(140.dp), modifier = Modifier.weight(1f).testTag("notes-grid"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(notes, key = { it.id }) { note -> NoteCard(note, state.busy, { model.clearNoteError(); editing = note }, { model.toggleNoteItem(note.id, it) }, { model.pinNote(note.id) }, { model.archiveNote(note.id) }, { shareNote(context, t, note) }, { removing = note }) }
-                    } else LazyColumn(Modifier.weight(1f).testTag("notes-list"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    } else LazyColumn(Modifier.weight(1f).testTag("notes-list"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(notes, key = { it.id }) { note -> NoteCard(note, state.busy, { model.clearNoteError(); editing = note }, { model.toggleNoteItem(note.id, it) }, { model.pinNote(note.id) }, { model.archiveNote(note.id) }, { shareNote(context, t, note) }, { removing = note }) }
                     }
                 }
             }
         }
+    }
+    }
+    val canAdd = !state.busy && !state.loading && state.notes.size < CalendarNote.MAX_COUNT
+    Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!tasks) SmallFloatingActionButton({ if (canAdd) create(NoteKind.CHECKLIST) }, Modifier.testTag("notebook-add-checklist").semantics { contentDescription = t("Neue Checkliste") },
+            containerColor = MaterialTheme.colorScheme.secondaryContainer) { Icon(Icons.Check, null) }
+        ExtendedFloatingActionButton({ Text(t(if (tasks) "Neue Aufgabe" else "Neue Notiz")) }, { Icon(Icons.Add, null) }, { if (tasks) taskCreate++ else if (canAdd) create(NoteKind.TEXT) },
+            Modifier.testTag(if (tasks) "task-add" else "notebook-add"), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     }
     }
     editing?.let { note -> NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, model::saveNote) }

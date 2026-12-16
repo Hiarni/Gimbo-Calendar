@@ -91,7 +91,7 @@ class NotebookPersistenceTest {
             assertEquals("08:30", migrated.tasks().find(42)!!.reminderTime)
             assertTrue(migrated.notes().all().isEmpty())
             assertTrue(NoteRepository(migrated).save(CalendarNote(title = "After migration")) > 0)
-            assertEquals(7, migrated.openHelper.readableDatabase.version)
+            assertEquals(8, migrated.openHelper.readableDatabase.version)
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun everyLanguageHasNativeNavigationAndUnsupportedTextFallsBackToEnglish() {

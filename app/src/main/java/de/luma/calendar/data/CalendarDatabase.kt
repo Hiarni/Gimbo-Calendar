@@ -81,7 +81,7 @@ interface NoteDao {
     @Query("DELETE FROM notes WHERE id = :id") suspend fun delete(id: Long): Int
     @Query("UPDATE notes SET calendarId = :target WHERE calendarId = :source") suspend fun moveCalendar(source: Long, target: Long): Int
 }
-@Database(entities = [CalendarNote::class, EventCategory::class, Event::class, UserCalendar::class, EventException::class, CalendarTask::class, EventTemplate::class, EventAttachment::class, TravelPlan::class, TaskOrigin::class], version = 7, exportSchema = true)
+@Database(entities = [CalendarNote::class, EventCategory::class, Event::class, UserCalendar::class, EventException::class, CalendarTask::class, EventTemplate::class, EventAttachment::class, TravelPlan::class, TaskOrigin::class], version = 8, exportSchema = true)
 @TypeConverters(EventPayloadConverter::class)
 abstract class CalendarDatabase : RoomDatabase() {
     abstract fun notes(): NoteDao
@@ -155,13 +155,19 @@ abstract class CalendarDatabase : RoomDatabase() {
             }
         }
         fun builder(context: Context, name: String) = Room.databaseBuilder(context.applicationContext, CalendarDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).addCallback(defaultsCallback)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).addCallback(defaultsCallback)
         fun memoryBuilder(context: Context) = Room.inMemoryDatabaseBuilder(context.applicationContext, CalendarDatabase::class.java)
             .addCallback(defaultsCallback)
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, kind TEXT NOT NULL, items TEXT NOT NULL, labels TEXT NOT NULL, color INTEGER NOT NULL, pinned INTEGER NOT NULL, archived INTEGER NOT NULL, calendarId INTEGER NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, FOREIGN KEY(calendarId) REFERENCES calendars(id) ON UPDATE NO ACTION ON DELETE RESTRICT)")
                 db.execSQL("CREATE INDEX index_notes_calendarId ON notes(calendarId)")
+            }
+        }
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE events ADD COLUMN birthYear INTEGER DEFAULT NULL")
+                db.execSQL("UPDATE events SET birthYear = CAST(notes AS INTEGER), notes = '' WHERE category = 'BIRTHDAY' AND repeat = 'YEARLY' AND length(notes) = 4 AND notes GLOB '[12][0-9][0-9][0-9]' AND CAST(notes AS INTEGER) BETWEEN 1900 AND 2100")
             }
         }
         fun get(context: Context): CalendarDatabase = instance ?: synchronized(this) {

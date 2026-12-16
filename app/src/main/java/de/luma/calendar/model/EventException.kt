@@ -29,6 +29,7 @@ object EventCodec {
         .put("location", e.location).put("notes", e.notes).put("repeat", e.repeat.name).put("interval", e.interval)
         .put("until", e.until ?: JSONObject.NULL).put("reminderMinutes", e.reminderMinutes)
         .put("categoryId", e.categoryId ?: JSONObject.NULL).put("additionalReminders", org.json.JSONArray(e.additionalReminders)).put("allDayReminderTime", e.allDayReminderTime)
+        .put("birthYear", e.birthYear ?: JSONObject.NULL)
     fun read(e: JSONObject, legacy: Boolean = false, idOverride: Long? = null, validate: Boolean = true): Event {
         val category = Category.valueOf(e.getString("category"))
         val event = Event(id = idOverride ?: e.optLong("id", 0), title = e.getString("title"), start = e.getString("start"), end = e.getString("end"),
@@ -38,7 +39,8 @@ object EventCodec {
             calendarId = if (legacy) category.defaultCalendarId else e.getLong("calendarId"),
             categoryId = if (e.isNull("categoryId")) null else e.getLong("categoryId"),
             additionalReminders = e.optJSONArray("additionalReminders")?.let { a -> require(a.length() <= 4); (0 until a.length()).map(a::getInt) }.orEmpty(),
-            allDayReminderTime = e.optString("allDayReminderTime", "00:00"))
+            allDayReminderTime = e.optString("allDayReminderTime", "00:00"),
+            birthYear = if (e.has("birthYear") && !e.isNull("birthYear")) e.getInt("birthYear") else null)
         return if (validate) event.checked() else event
     }
 }

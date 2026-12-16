@@ -34,8 +34,7 @@ class NotebookUiTest {
     }
     @Test fun createChecklistCheckPinArchiveAndSearchThroughNativeControls() {
         compose.onNodeWithTag("nav-tasks").performClick()
-        compose.onNodeWithTag("notebook-add").performClick()
-        compose.onNodeWithText("Checklist").performClick()
+        compose.onNodeWithTag("notebook-add-checklist").performClick()
         compose.onNodeWithText("Title").performTextInput("Trip plan")
         compose.onNodeWithText("Content").performTextInput("Beach week")
         compose.onNodeWithTag("note-editor").performScrollToNode(hasTestTag("note-new-item"))
@@ -65,21 +64,19 @@ class NotebookUiTest {
         compose.onNodeWithText("Search notes").performTextReplacement("missing label")
         compose.onNodeWithText("No matching notes.").assertExists()
     }
-    @Test fun settingsReturnKeepsScrollAndCustomHexColourSurvives() {
+    @Test fun settingsReturnKeepsSectionAndCustomHexColourSurvives() {
         compose.onNodeWithTag("nav-settings").performClick()
-        compose.onNodeWithTag("settings-list").performScrollToIndex(2)
+        compose.onNodeWithTag("settings-group-look").performClick()
         compose.onNodeWithTag("custom-colour").performScrollTo().performClick()
         compose.onNodeWithTag("colour-hex").performTextReplacement("123456")
         compose.onNodeWithText("Apply").performClick()
         await { model.state.value.settings.accent == 0xFF123456 }
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Categories"))
-        val before = compose.onNodeWithTag("settings-list").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
-        assertTrue(before > 0)
+        compose.onNodeWithTag("settings-back").performClick()
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-organize"))
+        compose.onNodeWithTag("settings-group-organize").performClick()
         compose.onNodeWithText("Categories").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Categories").assertIsDisplayed()
-        val after = compose.onNodeWithTag("settings-list").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
-        assertEquals(before, after, 1f)
         compose.activityRule.scenario.recreate()
         await { !model.state.value.loading }
         compose.onNodeWithText("Categories").assertIsDisplayed()
@@ -88,7 +85,6 @@ class NotebookUiTest {
     @Test fun failedSaveKeepsDraftAndAllowsChoosingAnExistingCalendar() {
         compose.onNodeWithTag("nav-tasks").performClick()
         compose.onNodeWithTag("notebook-add").performClick()
-        compose.onNodeWithText("Text note").performClick()
         compose.onNodeWithText("Title").performTextInput("Keep draft")
         compose.onNodeWithText("Content").performTextInput("Do not discard this text")
         val db = CalendarDatabase.get(compose.activity)

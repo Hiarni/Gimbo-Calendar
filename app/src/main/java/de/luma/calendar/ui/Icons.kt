@@ -24,6 +24,9 @@ object Icons {
     val Pin by lazy { icon("Anheften", "M8,3H16L15,9L19,13H5L9,9ZM12,13V22") }
     val Archive by lazy { icon("Archiv", "M3,3H21V7H3ZM5,7V21H19V7M10,11H14") }
     val Share by lazy { icon("Teilen", "M6,13L18,6M6,13L18,20M8,13A3,3 0,1 1,2,13A3,3 0,1 1,8,13M22,5A3,3 0,1 1,16,5A3,3 0,1 1,22,5M22,20A3,3 0,1 1,16,20A3,3 0,1 1,22,20") }
+    val Shift by lazy { icon("Schichtplan", "M20,12A8,8 0,1 1,17,5.8M21,3V7H17M12,7V12L15,14") }
+    val Palette by lazy { icon("Darstellung", "M12,3A9,9 0,1 0,12,21Q14,21 14,19Q14,17 16,17H18Q21,17 21,13Q21,3 12,3M7.5,11H7.6M10,7H10.1M15,7H15.1M17.5,11H17.6") }
+    val Info by lazy { icon("Info", "M21,12A9,9 0,1 1,3,12A9,9 0,1 1,21,12M12,11V16M12,8H12.1") }
     val Add by lazy { icon("Hinzufügen", "M12,5V19M5,12H19") }
     val Back by lazy { icon("Zurück", "M19,12H5M12,5L5,12L12,19") }
     val Left by lazy { icon("Vorheriger Zeitraum", "M15,6L9,12L15,18") }

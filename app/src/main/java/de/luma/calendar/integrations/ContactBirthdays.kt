@@ -31,7 +31,7 @@ object ContactBirthdays {
                 if (!seen.add("${c.getLong(0)}/$date")) continue
                 require(size < 10000) { "Maximal 10.000 Termine pro Import." }
                 val event = runCatching { Event(id = size + 1L, title = name.take(200), start = date.atStartOfDay().toString(), end = date.plusDays(1).atStartOfDay().toString(),
-                    allDay = true, category = Category.BIRTHDAY, repeat = Repeat.YEARLY, notes = if (known) parsed.year.toString() else "").checked() }.getOrNull()
+                    allDay = true, category = Category.BIRTHDAY, repeat = Repeat.YEARLY, birthYear = if (known) parsed.year else null).checked() }.getOrNull()
                 if (event == null) { invalid = true; continue }
                 add(event)
             } }

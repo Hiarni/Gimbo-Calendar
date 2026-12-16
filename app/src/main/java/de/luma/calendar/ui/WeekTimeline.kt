@@ -57,7 +57,7 @@ import java.time.*
                 } }
             }
             HorizontalDivider(color = line)
-            Row(Modifier.pointerInput(Unit) { pinch { zoom = (zoom * it).coerceIn(.5f, 2.5f) } }.verticalScroll(rememberScrollState(with(density) { (7 * hourHeight.value).dp.roundToPx() }))) {
+            Row(Modifier.pointerInput(Unit) { pinch { val next = (zoom * it).coerceIn(.5f, 2.5f); if (next != zoom && (next == .5f || next == 2.5f)) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate); zoom = next } }.verticalScroll(rememberScrollState(with(density) { (7 * hourHeight.value).dp.roundToPx() }))) {
                 Column(Modifier.width(40.dp)) { (0..23).forEach { hour -> Text(if (hour == 0) "" else LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.height(hourHeight).offset(y = (-7).dp).padding(end = 6.dp).fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End) } }
                 days.forEach { day ->
                     val blocks = remember(occurrences, day) { TimelineLayout.blocks(occurrences, day) }
@@ -83,7 +83,7 @@ import java.time.*
                                 Row {
                                     Box(Modifier.width(3.dp).fillMaxHeight().background(color))
                                     if (width >= 32.dp) Column(Modifier.padding(horizontal = 3.dp, vertical = 2.dp)) {
-                                        Text(block.occurrence.event.title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                                        Text(block.occurrence.event.title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, style = LocalTextStyle.current.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto, lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph))
                                         if (dayWidth / block.lanes >= 70.dp) Text(block.occurrence.timeLabel(t), style = MaterialTheme.typography.labelSmall)
                                         if (block.conflict && width >= 70.dp) Text(t("Überschneidung"), fontSize = 9.sp, color = MaterialTheme.colorScheme.error)
                                     }

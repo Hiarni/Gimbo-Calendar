@@ -348,7 +348,6 @@
     <string name="next_5f82bbffc6">Geburtstage konnten nicht gelesen werden.</string>
     <string name="next_a2795e7509">Keine Geburtstage in den Kontakten gefunden.</string>
     <string name="next_441189448b">Ohne Kontaktfreigabe ist kein Geburtstagsimport möglich.</string>
-    <string name="next_54c28591cf">Geburtstage werden nach Kontaktfreigabe als lokale jährliche Termine übernommen. Erneuter Import erzeugt Duplikate; Kontakte werden nicht verändert. Schalttage erscheinen alle vier Jahre.</string>
     <string name="next_265060f704">ENTWICKLUNGSFASSUNG · 0.5.0</string>
     <string name="next_2d43cf6341">Nur ganztägige Feiertagstermine sind erlaubt.</string>
     <string name="next_d22b55e8e7">Ganztägige ICS-Serien werden für fünf Jahre ab diesem Jahr übernommen. Einzeltermine behalten ihr Datum. Nicht unterstützte Regeln werden abgelehnt. Anbieterfeiertage verwenden deutsche Namen, soweit zugeordnet; sonst den englischen Namen.</string>
@@ -825,4 +824,8 @@
     <string name="gimbo_1d044bbe1695">Jetzt sichern</string>
     <string name="gimbo_174e171b788c">Schnell eintragen …</string>
     <string name="gimbo_16a34851cb54">z. B. „Zahnarzt morgen 10 Uhr“</string>
+    <string name="gimbo_67c0dcf84ac0">Morgen</string>
+    <string name="gimbo_bc3fc0a05b3f">Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen.</string>
+    <string name="gimbo_25d4e9640396">Ordner wählen</string>
+    <string name="gimbo_e8658b9d08a4">Geburtstage werden nach Kontaktfreigabe als lokale jährliche Termine übernommen. Erneuter Import erzeugt Duplikate; Kontakte werden nicht verändert. Geburtstage am 29. Februar erscheinen jedes Jahr am 28. Februar.</string>
 </resources>

@@ -189,6 +189,7 @@ object Updater {
                     @Suppress("DEPRECATION")
                     val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                     runCatching { ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    infoOf(state)?.let { state = UpdateState.Available(it) }
                 }
                 PackageInstaller.STATUS_SUCCESS -> Unit
                 else -> state = UpdateState.Failed(AppLocale.wrap(ctx).text("Installation abgebrochen"), infoOf(state))

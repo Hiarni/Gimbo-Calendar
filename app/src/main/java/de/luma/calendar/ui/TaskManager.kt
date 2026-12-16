@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
 import de.luma.calendar.*
@@ -69,13 +71,12 @@ import java.time.LocalDate
                         contentAlignment = if (end) androidx.compose.ui.Alignment.CenterEnd else androidx.compose.ui.Alignment.CenterStart) { Icon(if (end) Icons.Delete else Icons.Check, null) }
                 }) {
                     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Row(Modifier.fillMaxWidth().testTag("task-${task.id}").clickable { model.clearFormError(); edit = task }.padding(end = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().testTag("task-${task.id}").semantics { customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction(t("Entfernen")) { if (!state.busy) remove = task; !state.busy }) }.combinedClickable(onLongClick = { if (!state.busy) remove = task }) { model.clearFormError(); edit = task }.padding(end = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Checkbox(task.completed, { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); model.finishTask(task) }, Modifier.semantics { contentDescription = task.title }, enabled = !state.busy)
                             Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
                                 Text(task.title, style = MaterialTheme.typography.bodyLarge, textDecoration = if (task.completed) androidx.compose.ui.text.style.TextDecoration.LineThrough else null, color = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                                 Text((task.due?.let { mediumDate(it, t.locale) } ?: t("Ohne Datum")) + if (task.repeat == Repeat.NONE) "" else " · ${t(task.repeat.label)}", style = MaterialTheme.typography.bodySmall, color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            IconButton({ remove = task }, enabled = !state.busy) { Icon(Icons.Delete, t("Entfernen"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                 }

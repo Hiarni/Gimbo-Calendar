@@ -537,7 +537,6 @@ object LocalizedText {
         "Geburtstage konnten nicht gelesen werden." to R.string.next_5f82bbffc6,
         "Keine Geburtstage in den Kontakten gefunden." to R.string.next_a2795e7509,
         "Ohne Kontaktfreigabe ist kein Geburtstagsimport möglich." to R.string.next_441189448b,
-        "Geburtstage werden nach Kontaktfreigabe als lokale jährliche Termine übernommen. Erneuter Import erzeugt Duplikate; Kontakte werden nicht verändert. Schalttage erscheinen alle vier Jahre." to R.string.next_54c28591cf,
         "ENTWICKLUNGSFASSUNG · 0.5.0" to R.string.next_265060f704,
         "Nur ganztägige Feiertagstermine sind erlaubt." to R.string.next_2d43cf6341,
         "Ganztägige ICS-Serien werden für fünf Jahre ab diesem Jahr übernommen. Einzeltermine behalten ihr Datum. Nicht unterstützte Regeln werden abgelehnt. Anbieterfeiertage verwenden deutsche Namen, soweit zugeordnet; sonst den englischen Namen." to R.string.next_d22b55e8e7,
@@ -781,6 +780,10 @@ object LocalizedText {
         "Jetzt sichern" to R.string.gimbo_1d044bbe1695,
         "Schnell eintragen …" to R.string.gimbo_174e171b788c,
         "z. B. „Zahnarzt morgen 10 Uhr“" to R.string.gimbo_16a34851cb54,
+        "Morgen" to R.string.gimbo_67c0dcf84ac0,
+        "Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen." to R.string.gimbo_bc3fc0a05b3f,
+        "Ordner wählen" to R.string.gimbo_25d4e9640396,
+        "Geburtstage werden nach Kontaktfreigabe als lokale jährliche Termine übernommen. Erneuter Import erzeugt Duplikate; Kontakte werden nicht verändert. Geburtstage am 29. Februar erscheinen jedes Jahr am 28. Februar." to R.string.gimbo_e8658b9d08a4,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

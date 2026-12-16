@@ -24,6 +24,14 @@ class QuickAddTest {
         assertEquals(QuickAdd.Parsed("Meeting", today.plusDays(7), LocalTime.of(9, 0)), QuickAdd.parse("Meeting next Wednesday 9:00", today, Locale.ENGLISH))
     }
 
+    @Test fun dottedTimesAndGermanAmAreNoDatesOrMeridiem() {
+        assertEquals(QuickAdd.Parsed("Training", LocalDate.of(2026, 12, 21), LocalTime.of(18, 10)), QuickAdd.parse("Training am Montag 18.10 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Treffen", today, LocalTime.of(9, 5)), QuickAdd.parse("Treffen um 9.05", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Mittagessen am Markt", today, LocalTime.of(12, 0)), QuickAdd.parse("Mittagessen um 12 am Markt", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Call with Anna", today, LocalTime.of(15, 0)), QuickAdd.parse("Call at 3pm with Anna", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Konzert", LocalDate.of(2027, 1, 18), LocalTime.of(20, 0)), QuickAdd.parse("Konzert 18.1. um 20 Uhr", today, Locale.GERMAN))
+    }
+
     @Test fun keepsNumbersThatAreNoTimeAndRejectsEmpty() {
         assertEquals(QuickAdd.Parsed("3 Kisten holen", today, null), QuickAdd.parse("3 Kisten holen", today, Locale.GERMAN))
         assertNull(QuickAdd.parse("morgen 10 Uhr", today, Locale.GERMAN))

@@ -348,7 +348,6 @@
     <string name="next_5f82bbffc6">Birthdays could not be read.</string>
     <string name="next_a2795e7509">No birthdays found in contacts.</string>
     <string name="next_441189448b">Birthday import needs contacts permission.</string>
-    <string name="next_54c28591cf">Birthdays are imported as local yearly events after contacts permission is granted. Reimport creates duplicates; contacts are unchanged. Leap-day birthdays appear only in leap years.</string>
     <string name="next_265060f704">DEVELOPMENT BUILD · 0.5.0</string>
     <string name="next_2d43cf6341">Only all-day holiday events are allowed.</string>
     <string name="next_d22b55e8e7">All-day ICS series are imported for five years from this year. Single events keep their dates. Unsupported rules are rejected. Provider holidays use German names where available, otherwise the English name.</string>
@@ -825,4 +824,8 @@
     <string name="gimbo_1d044bbe1695">Back up now</string>
     <string name="gimbo_174e171b788c">Quick add …</string>
     <string name="gimbo_16a34851cb54">e.g. \"Dentist tomorrow 10 am\"</string>
+    <string name="gimbo_67c0dcf84ac0">Tomorrow</string>
+    <string name="gimbo_bc3fc0a05b3f">The last automatic backup failed. Please choose the folder again.</string>
+    <string name="gimbo_25d4e9640396">Choose folder</string>
+    <string name="gimbo_e8658b9d08a4">Birthdays are imported as local yearly events after contacts permission is granted. Reimport creates duplicates; contacts are unchanged. Birthdays on 29 February appear on 28 February every year.</string>
 </resources>

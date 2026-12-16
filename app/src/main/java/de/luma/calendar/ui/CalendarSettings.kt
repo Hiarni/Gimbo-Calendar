@@ -106,13 +106,17 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                 if (autoFolder != null) {
                     val last = remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.lastRun(context) }
                     Text(t("Ordner: %1\$s", autoFolder) + if (last > 0) " · " + t("Zuletzt: %1\$s", java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, t.locale).format(java.util.Date(last))) else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.failed(context) }) {
+                        Text(t("Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        TextButton(onAutoBackup) { Text(t("Ordner wählen")) }
+                    }
                     TextButton({ de.luma.calendar.data.AutoBackup.now(context) }) { Text(t("Jetzt sichern")) }
                 }
                 Text(t("Die Gimbo-Sicherung enthält lokale Kalender, Kategorien, Termine mit Serien und Einzeländerungen, Notizen und Checklisten, Aufgaben mit Erinnerungen, Vorlagen und Abfahrtserinnerungen. Für Anhangdateien die ZIP-Sicherung unter Verbindungen & Erweiterungen verwenden."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SettingRow(t("Terminsicherung speichern"), enabled = !state.busy && !state.loading && state.error == null, onClick = onBackup)
                 SettingRow(t("Gimbo-Sicherung importieren"), enabled = !state.busy && !state.loading && state.error == null, onClick = onRestore)
                 SettingRow(t("Geburtstage aus Kontakten importieren"), enabled = !state.busy, onClick = onContactBirthdays)
-                Text(t("Geburtstage werden nach Kontaktfreigabe als lokale jährliche Termine übernommen. Erneuter Import erzeugt Duplikate; Kontakte werden nicht verändert. Schalttage erscheinen alle vier Jahre."), style = MaterialTheme.typography.bodySmall)
+                Text(t("Geburtstage werden nach Kontaktfreigabe als lokale jährliche Termine übernommen. Erneuter Import erzeugt Duplikate; Kontakte werden nicht verändert. Geburtstage am 29. Februar erscheinen jedes Jahr am 28. Februar."), style = MaterialTheme.typography.bodySmall)
                 SettingRow(t("Gerätekalender importieren"), enabled = !state.busy, onClick = onDeviceCalendars)
                 SettingRow(t("Termine importieren (.ics)"), enabled = !state.busy && !state.loading && state.error == null, onClick = onEventImport)
                 SettingRow(t("Kalender exportieren (.ics)"), enabled = !state.busy && !state.loading && state.error == null, onClick = onIcs)

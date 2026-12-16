@@ -17,20 +17,21 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/en/01-month.png" width="24%" alt="Month">
-  <img src="docs/screenshots/en/02-week.png" width="24%" alt="Week">
-  <img src="docs/screenshots/en/03-agenda.png" width="24%" alt="Agenda">
-  <img src="docs/screenshots/en/05-notes.png" width="24%" alt="Notes">
+  <img src="docs/screenshots/en/01-month.png" width="19%" alt="Month">
+  <img src="docs/screenshots/en/07-year.png" width="19%" alt="Year">
+  <img src="docs/screenshots/en/02-week.png" width="19%" alt="Week">
+  <img src="docs/screenshots/en/03-agenda.png" width="19%" alt="Agenda">
+  <img src="docs/screenshots/en/05-notes.png" width="19%" alt="Notes">
 </p>
 
 ## Features
 
 | | |
 |---|---|
-| **Views** | Today, month, week, day, agenda and search, swipe to change months and days, pinch to zoom the week, multi-day events as bars |
+| **Views** | Today, year, month, week, day, agenda and search (also just upcoming or past events), swipe to change months and days, pinch to zoom the week, multi-day events as bars |
 | **Events** | Quick add ("Dentist tomorrow 10 am"), recurring events, single-occurrence edits, templates, categories and up to five reminders |
 | **Notes & tasks** | Text notes, checklists, labels, archive and recurring tasks, swipe to complete or remove tasks |
-| **Widgets** | Month, week, day or agenda with adjustable colours, text size and transparency |
+| **Widgets** | Next event (2×1), month, week, day or agenda with adjustable colours, text size and transparency |
 | **Plan together** | Shared account calendars via Google, Microsoft or CalDAV accounts already set up on the device |
 | **Extras** | Public holidays, school holidays, birthdays, attachments, weather and travel planning, all optional |
 | **Data** | Local and without an account, backup as JSON/ZIP, weekly automatic if you like, exchange via ICS and VTODO |

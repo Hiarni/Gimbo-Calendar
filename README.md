@@ -17,20 +17,21 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/de/01-month.png" width="24%" alt="Monat">
-  <img src="docs/screenshots/de/02-week.png" width="24%" alt="Woche">
-  <img src="docs/screenshots/de/03-agenda.png" width="24%" alt="Agenda">
-  <img src="docs/screenshots/de/05-notes.png" width="24%" alt="Notizen">
+  <img src="docs/screenshots/de/01-month.png" width="19%" alt="Monat">
+  <img src="docs/screenshots/de/07-year.png" width="19%" alt="Jahr">
+  <img src="docs/screenshots/de/02-week.png" width="19%" alt="Woche">
+  <img src="docs/screenshots/de/03-agenda.png" width="19%" alt="Agenda">
+  <img src="docs/screenshots/de/05-notes.png" width="19%" alt="Notizen">
 </p>
 
 ## Funktionen
 
 | | |
 |---|---|
-| **Ansichten** | Heute, Monat, Woche, Tag, Agenda und Suche, Monate und Tage per Wischen wechseln, Woche mit zwei Fingern zoomen, mehrtägige Termine als Balken |
+| **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche (auch nur kommende oder vergangene Termine), Monate und Tage per Wischen wechseln, Woche mit zwei Fingern zoomen, mehrtägige Termine als Balken |
 | **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), Serien, Einzeländerungen, Vorlagen, Kategorien und bis zu fünf Erinnerungen |
 | **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben, Aufgaben per Wischen erledigen oder entfernen |
-| **Widgets** | Monat, Woche, Tag oder Agenda mit anpassbaren Farben, Schrift und Transparenz |
+| **Widgets** | Nächster Termin (2×1), Monat, Woche, Tag oder Agenda mit anpassbaren Farben, Schrift und Transparenz |
 | **Gemeinsam planen** | Kontokalender über Google, Microsoft oder CalDAV, die schon auf dem Gerät eingerichtet sind |
 | **Extras** | Feiertage, Schulferien, Geburtstage, Anhänge, Wetter und Reiseplanung, jeweils optional |
 | **Daten** | Lokal und ohne Konto, Sicherung als JSON/ZIP, auf Wunsch jede Woche automatisch, Austausch per ICS und VTODO |

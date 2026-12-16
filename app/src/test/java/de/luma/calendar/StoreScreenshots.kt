@@ -125,6 +125,10 @@ abstract class StoreScreenshots(private val english: Boolean) {
         capture("05-notes")
         compose.onNodeWithTag("notebook-tasks-tab").performClick()
         capture("06-tasks")
+        compose.onNodeWithTag("nav-calendar").performClick()
+        compose.onNodeWithTag("view-YEAR").performClick()
+        capture("07-year")
+        compose.onNodeWithTag("view-MONTH").performClick()
         if (english) return
         val preview = File("build/preview")
         compose.onNodeWithTag("nav-calendar").performClick()

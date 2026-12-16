@@ -12,6 +12,13 @@
 
 </div>
 
+## 1.2.0
+
+- New year view: all twelve months at a glance, days with events marked, one tap opens the month
+- Search just upcoming or just past events if you like
+- New “Next event” widget in 2×1, the agenda widget can now shrink down to a single row
+- Database and background tasks moved to current libraries
+
 ## 1.1.0
 
 - Week: titles are hyphenated instead of breaking mid-word, long titles in the month fade out softly

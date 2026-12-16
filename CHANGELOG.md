@@ -12,6 +12,13 @@
 
 </div>
 
+## 1.2.0
+
+- Neue Jahresansicht: alle zwölf Monate auf einen Blick, Tage mit Terminen markiert, ein Tipp öffnet den Monat
+- Suche wahlweise nur in kommenden oder vergangenen Terminen
+- Neues Widget „Nächster Termin“ im Format 2×1, das Agenda-Widget lässt sich bis auf eine Zeile verkleinern
+- Datenbank und Hintergrundaufgaben auf aktuelle Bibliotheken gebracht
+
 ## 1.1.0
 
 - Woche: Titel werden nach Silben getrennt statt mitten im Wort, im Monat laufen lange Titel weich aus

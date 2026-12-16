@@ -56,7 +56,7 @@ class PlanningUiTest {
         val tag = "week-event-${occurrence.key}"
         await { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
-        compose.onAllNodesWithText("Überschneidung").onFirst().assertExists()
+        compose.onNodeWithTag(tag).assertContentDescriptionContains("Überschneidung", substring = true)
         val distance = 72f * compose.activity.resources.displayMetrics.density
         compose.onNodeWithTag(tag).performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(650)

@@ -73,6 +73,7 @@ import java.time.*
                                 shape = RoundedCornerShape(6.dp), modifier = Modifier.offset { IntOffset(with(density) { (width * block.lane).roundToPx() }, with(density) { (hourHeight * (block.startMinute / 60f)).roundToPx() } + dragged.roundToInt()) }
                                     .width(width).height(maxOf(24.dp, hourHeight * ((block.endMinute - block.startMinute) / 60f))).padding(1.dp)
                                     .testTag("week-event-${block.occurrence.key}")
+                                    .semantics { contentDescription = listOfNotNull(block.occurrence.event.title, block.occurrence.timeLabel(t), if (block.conflict) t("Überschneidung") else null).joinToString(" · ") }
                                     .then(if (block.occurrence.event.id > 0) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, onDrag = { change, amount -> change.consume(); dragged += amount.y },
                                         onDragCancel = { dragged = 0f }, onDragEnd = {
                                             val moved = currentBlock

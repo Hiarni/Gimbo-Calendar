@@ -60,3 +60,26 @@ class WeekZoomUiTest {
         await { hour() < before }
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = CalendarApplication::class, qualifiers = "de-rDE")
+@LooperMode(LooperMode.Mode.PAUSED)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class YearAndSearchUiTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    @After fun cleanup() { (compose.activity.application as CalendarApplication).scope.coroutineContext[Job]?.cancel() }
+    private val model get() = androidx.lifecycle.ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
+    private fun await(block: () -> Boolean) { compose.waitUntil(10000) { compose.waitForIdle(); block() } }
+    @Test fun yearOpensTheTappedMonthAndSearchFiltersByTime() {
+        await { !model.state.value.loading && model.state.value.holidaysLoaded }
+        compose.onNodeWithTag("view-YEAR").performClick()
+        await { compose.onAllNodesWithTag("year-grid").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(LocalDate.now().year.toString()).assertExists()
+        compose.onNodeWithTag("year-grid").performScrollToNode(hasTestTag("year-month-3"))
+        compose.onNodeWithTag("year-month-3").performClick()
+        await { compose.onAllNodesWithTag("calendar-day-${LocalDate.now().withMonth(3).withDayOfMonth(1)}").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("nav-search").performClick()
+        compose.onNodeWithTag("search-scope-1").performClick().assertIsSelected()
+        compose.onNodeWithTag("search-scope-0").assertIsNotSelected()
+    }
+}

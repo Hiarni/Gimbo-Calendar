@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">Gimbo Kalender</string>
     <string name="agenda_widget">Gimbo Kalender · Agenda</string>
+    <string name="next_widget">Gimbo Kalender · Nächster Termin</string>
+    <string name="next_description">Dein nächster Termin auf einen Blick.</string>
     <string name="month_widget">Gimbo Kalender · Monat</string>
     <string name="agenda_description">Deine nächsten Termine auf dem Homescreen.</string>
     <string name="month_description">Monatsübersicht und nächster Termin.</string>
@@ -828,4 +830,7 @@
     <string name="gimbo_bc3fc0a05b3f">Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen.</string>
     <string name="gimbo_25d4e9640396">Ordner wählen</string>
     <string name="gimbo_e8658b9d08a4">Geburtstage werden nach Kontaktfreigabe als lokale jährliche Termine übernommen. Erneuter Import erzeugt Duplikate; Kontakte werden nicht verändert. Geburtstage am 29. Februar erscheinen jedes Jahr am 28. Februar.</string>
+    <string name="gimbo_70c83bf161fb">Kommend</string>
+    <string name="gimbo_1575a741f766">Vergangen</string>
+    <string name="gimbo_caf91fecdbaf">Jederzeit</string>
 </resources>

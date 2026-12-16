@@ -4,7 +4,7 @@ import de.luma.calendar.i18n.AppLanguage
 import de.luma.calendar.i18n.AppLocale
 
 enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Hell"), DARK("Dunkel") }
-enum class CalendarView(val label: String) { MONTH("Monat"), WEEK("Woche"), DAY("Tag"), AGENDA("Agenda") }
+enum class CalendarView(val label: String) { MONTH("Monat"), WEEK("Woche"), DAY("Tag"), AGENDA("Agenda"), YEAR("Jahr") }
 enum class MonthStyle(val label: String) { DETAILED("Titel und Farben"), COMPACT("Markierungen") }
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,

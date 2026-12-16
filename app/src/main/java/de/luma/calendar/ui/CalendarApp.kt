@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -67,6 +68,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     val pageStates = rememberSaveableStateHolder()
     val viewStates = rememberSaveableStateHolder()
     var taskTabRequest by rememberSaveable { mutableLongStateOf(0) }
+    var searchScope by rememberSaveable { mutableIntStateOf(0) }
     fun navigate(destination: String, root: Boolean = false) {
         if (destination == page && !root) return
         pages = if (root) if (destination == "calendar") listOf("calendar") else listOf("calendar", destination) else pages.indexOf(destination).let { index -> if (index >= 0) pages.take(index + 1) else pages + destination }
@@ -196,14 +198,14 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     SingleChoiceSegmentedButtonRow(modifier) {
                         CalendarView.entries.forEachIndexed { index, mode ->
                             SegmentedButton(view == mode.name, { if (view != mode.name) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); view = mode.name }, SegmentedButtonDefaults.itemShape(index, CalendarView.entries.size), Modifier.testTag(if (mode == CalendarView.AGENDA) "nav-agenda" else "view-${mode.name}"), icon = {}) {
-                                Text(t(mode.label), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                                androidx.compose.foundation.text.BasicText(t(mode.label), maxLines = 1, style = MaterialTheme.typography.labelMedium.copy(color = LocalContentColor.current), autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize))
                             }
                         }
                     }
                 }
                 val arrows: @Composable () -> Unit = {
-                    IconButton({ dateText = move(date, CalendarView.valueOf(view), -1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
-                    IconButton({ dateText = move(date, CalendarView.valueOf(view), 1).toString() }) { Icon(Icons.Right, t("Nächster Zeitraum")) }
+                    IconButton({ dateText = move(date, CalendarView.valueOf(view), -1).toString() }, Modifier.size(40.dp)) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
+                    IconButton({ dateText = move(date, CalendarView.valueOf(view), 1).toString() }, Modifier.size(40.dp)) { Icon(Icons.Right, t("Nächster Zeitraum")) }
                 }
                 if (page == "search") {
                     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -214,10 +216,13 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                         placeholder = { Text(t("Titel, Ort oder Notiz suchen")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true,
                         trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Close, t("Suche leeren")) } }, shape = RoundedCornerShape(18.dp))
+                    Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Jederzeit", "Kommend", "Vergangen").forEachIndexed { index, label -> FilterChip(searchScope == index, { searchScope = index }, { Text(t(label)) }, Modifier.testTag("search-scope-$index")) }
+                    }
                 } else {
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton({ jump = true }, if (compact) Modifier else Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Text(if (view == CalendarView.MONTH.name || view == CalendarView.AGENDA.name) date.format(Formats.monthTitle(locale)) else date.format(Formats.mediumDate(locale)),
+                            Text(if (view == CalendarView.YEAR.name) date.year.toString() else if (view == CalendarView.MONTH.name || view == CalendarView.AGENDA.name) date.format(Formats.monthTitle(locale)) else date.format(Formats.mediumDate(locale)),
                                 Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Icon(Icons.Down, null, Modifier.padding(start = 2.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -252,8 +257,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
-                    val results = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, page, locale) {
-                        if (page == "search") searchOrder(displayed(date, date.plusYears(1)) + displayed(date.minusYears(1), date), Instant.now()) else displayed(date, date.plusYears(1))
+                    val results = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, page, locale, searchScope) {
+                        if (page == "search") searchOrder(displayed(date, date.plusYears(1)) + displayed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else displayed(date, date.plusYears(1))
                     }
                     Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                         Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -305,6 +310,11 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, locale) { displayed(date, date.plusDays(1)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
                             Box(swipe) { DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) }) }
+                        }
+                        CalendarView.YEAR -> {
+                            val first = LocalDate.of(date.year, 1, 1)
+                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, first, locale) { displayed(first, first.plusYears(1)) }
+                            Box(swipe) { YearGrid(date.year, occurrences, state.settings, today) { dateText = it.toString(); view = CalendarView.MONTH.name } }
                         }
                         CalendarView.AGENDA -> Unit
                     }
@@ -396,13 +406,53 @@ internal fun futureStartAllowed(parent: Event, originalStart: String, value: Eve
     return cutoff == LocalDateTime.parse(parent.start) || LocalDateTime.parse(value.start).toLocalDate() >= cutoff.toLocalDate()
 }
 fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1): Event = Event(calendarId = calendarId, title = "", start = date.atTime(hour, 0).toString(), end = date.atTime(hour, 0).plusHours(1).toString())
-fun move(date: LocalDate, view: CalendarView, step: Long): LocalDate = when (view) { CalendarView.MONTH -> date.plusMonths(step); CalendarView.WEEK -> date.plusWeeks(step); CalendarView.DAY -> date.plusDays(step); CalendarView.AGENDA -> date.plusMonths(step) }
+fun move(date: LocalDate, view: CalendarView, step: Long): LocalDate = when (view) { CalendarView.MONTH -> date.plusMonths(step); CalendarView.YEAR -> date.plusYears(step); CalendarView.WEEK -> date.plusWeeks(step); CalendarView.DAY -> date.plusDays(step); CalendarView.AGENDA -> date.plusMonths(step) }
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()
 
 private fun Modifier.fadeEnd() = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
     drawContent()
     val edge = 6.dp.toPx()
     drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - edge, endX = size.width), topLeft = androidx.compose.ui.geometry.Offset(size.width - edge, 0f), size = androidx.compose.ui.geometry.Size(edge, size.height), blendMode = BlendMode.DstIn)
+}
+
+@Composable
+private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, onMonth: (LocalDate) -> Unit) {
+    val t = texts()
+    val locale = t.locale
+    val busy = remember(events, year) { busyDays(events, year, ZoneId.systemDefault()) }
+    LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize().testTag("year-grid"), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 100.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(12) { index ->
+            val month = YearMonth.of(year, index + 1)
+            val first = month.atDay(1)
+            val offset = (if (settings.mondayFirst) first.dayOfWeek.value - 1 else first.dayOfWeek.value % 7)
+            val name = first.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
+            val count = remember(events, month) { events.count { o -> daySpan(o, ZoneId.systemDefault()).let { (a, b) -> a <= month.atEndOfMonth() && b >= first } } }
+            Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = name) { onMonth(first) }.testTag("year-month-${index + 1}").semantics(mergeDescendants = true) { contentDescription = "$name $year · " + t.plural("%1\$s Termine", count) }.padding(4.dp)) {
+                Text(name, Modifier.padding(start = 2.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = if (YearMonth.from(currentDay) == month) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                repeat((offset + month.lengthOfMonth() + 6) / 7) { row ->
+                    Row {
+                        repeat(7) { col ->
+                            val number = row * 7 + col - offset + 1
+                            Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                                if (number in 1..month.lengthOfMonth()) {
+                                    val day = month.atDay(number)
+                                    val today = day == currentDay
+                                    Box(Modifier.fillMaxSize(.9f).background(when { today -> MaterialTheme.colorScheme.primary; day in busy -> MaterialTheme.colorScheme.primary.copy(alpha = .22f); else -> Color.Transparent }, CircleShape), contentAlignment = Alignment.Center) {
+                                        Text(number.toString(), fontSize = 8.5.sp, lineHeight = 9.sp, color = if (today) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal fun busyDays(events: List<Occurrence>, year: Int, zone: ZoneId): Set<LocalDate> = buildSet {
+    val first = LocalDate.of(year, 1, 1); val last = LocalDate.of(year, 12, 31)
+    events.forEach { o -> val (a, b) = daySpan(o, zone); var day = maxOf(a, first); while (day <= minOf(b, last)) { add(day); day = day.plusDays(1) } }
 }
 
 internal fun daySpan(o: Occurrence, zone: ZoneId) = o.start.withZoneSameInstant(zone).toLocalDate() to o.end.withZoneSameInstant(zone).minusNanos(1).toLocalDate()

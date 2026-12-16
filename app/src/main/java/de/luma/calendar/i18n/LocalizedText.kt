@@ -784,6 +784,9 @@ object LocalizedText {
         "Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen." to R.string.gimbo_bc3fc0a05b3f,
         "Ordner wählen" to R.string.gimbo_25d4e9640396,
         "Geburtstage werden nach Kontaktfreigabe als lokale jährliche Termine übernommen. Erneuter Import erzeugt Duplikate; Kontakte werden nicht verändert. Geburtstage am 29. Februar erscheinen jedes Jahr am 28. Februar." to R.string.gimbo_e8658b9d08a4,
+        "Kommend" to R.string.gimbo_70c83bf161fb,
+        "Vergangen" to R.string.gimbo_1575a741f766,
+        "Jederzeit" to R.string.gimbo_caf91fecdbaf,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

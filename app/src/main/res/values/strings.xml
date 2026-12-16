@@ -1,6 +1,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">Gimbo Kalender</string>
     <string name="agenda_widget">Gimbo Kalender · Agenda</string>
+    <string name="next_widget">Gimbo Kalender · Next event</string>
+    <string name="next_description">Your next event at a glance.</string>
     <string name="month_widget">Gimbo Kalender · Month</string>
     <string name="agenda_description">Your upcoming events on your home screen.</string>
     <string name="month_description">Month overview and next event.</string>
@@ -828,4 +830,7 @@
     <string name="gimbo_bc3fc0a05b3f">The last automatic backup failed. Please choose the folder again.</string>
     <string name="gimbo_25d4e9640396">Choose folder</string>
     <string name="gimbo_e8658b9d08a4">Birthdays are imported as local yearly events after contacts permission is granted. Reimport creates duplicates; contacts are unchanged. Birthdays on 29 February appear on 28 February every year.</string>
+    <string name="gimbo_70c83bf161fb">Upcoming</string>
+    <string name="gimbo_1575a741f766">Past</string>
+    <string name="gimbo_caf91fecdbaf">Any time</string>
 </resources>

@@ -45,6 +45,7 @@ class WidgetClockReceiver : BroadcastReceiver() {
 }
 class AgendaWidget : CalendarWidget()
 class MonthWidget : CalendarWidget()
+class NextWidget : CalendarWidget()
 
 object CalendarWidgets {
     private val updateMutex = Mutex()
@@ -71,8 +72,9 @@ object CalendarWidgets {
         val manager = AppWidgetManager.getInstance(context)
         val agenda = manager.getAppWidgetIds(ComponentName(context, AgendaWidget::class.java))
         val month = manager.getAppWidgetIds(ComponentName(context, MonthWidget::class.java))
-        clock(context, agenda.isNotEmpty() || month.isNotEmpty())
-        if (agenda.isEmpty() && month.isEmpty()) return@withLock
+        val next = manager.getAppWidgetIds(ComponentName(context, NextWidget::class.java))
+        clock(context, agenda.isNotEmpty() || month.isNotEmpty() || next.isNotEmpty())
+        if (agenda.isEmpty() && month.isEmpty() && next.isEmpty()) return@withLock
         val today = LocalDate.now()
         val settings = SettingsStore(local).read()
         val db = CalendarDatabase.get(context)
@@ -84,7 +86,7 @@ object CalendarWidgets {
             val options = WidgetSettingsStore(context).read(id)
             return linked.sources.any { it.status != de.luma.calendar.integrations.SourceStatus.READY && (options.calendars == null || it.calendar.displayId in options.calendars) }
         }
-        agenda.forEach { id -> manager.updateAppWidget(id, render(local, id, false, settings, events, calendars, snapshot.exceptions, snapshot.tasks, unavailable(id))) }
+        (agenda + next).forEach { id -> manager.updateAppWidget(id, render(local, id, false, settings, events, calendars, snapshot.exceptions, snapshot.tasks, unavailable(id))) }
         month.forEach { id -> manager.updateAppWidget(id, render(local, id, true, settings, events, calendars, snapshot.exceptions, snapshot.tasks, unavailable(id))) }
     }
 
@@ -171,7 +173,7 @@ object CalendarWidgets {
             repeat(rows) { number -> views.addView(R.id.widget_days, row((0L..6L).map { start.plusDays(number * 7L + it) }, false)) }
         }
         val space = height - pad * 2 - (if (showHeader) headerHeight else 0) - (if (showActions) 48 else 0) - gridHeight
-        val limit = if (showEntries) minOf(options.entries, (space / rowHeight).coerceIn(0, 15)) else 0
+        val limit = if (showEntries) minOf(options.entries, (space / rowHeight).coerceIn(1, 15)) else 0
         data class Entry(val date: LocalDate, val title: String, val detail: String, val color: Long, val intent: PendingIntent)
         val rows = upcoming.take(limit).map { o ->
             val date = o.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDate()

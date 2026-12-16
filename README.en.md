@@ -27,7 +27,7 @@
 
 | | |
 |---|---|
-| **Views** | Today, month, week, day, agenda and search, swipe to change months and days |
+| **Views** | Today, month, week, day, agenda and search, swipe to change months and days, pinch to zoom the week, multi-day events as bars |
 | **Events** | Quick add ("Dentist tomorrow 10 am"), recurring events, single-occurrence edits, templates, categories and up to five reminders |
 | **Notes & tasks** | Text notes, checklists, labels, archive and recurring tasks, swipe to complete tasks |
 | **Widgets** | Month, week, day or agenda with adjustable colours, text size and transparency |
@@ -36,7 +36,7 @@
 | **Data** | Local and without an account, backup as JSON/ZIP, weekly automatic if you like, exchange via ICS and VTODO |
 | **Look** | Turquoise or your own accent colour, system colours (Material You), light and dark |
 | **Updates** | Right in the app, with what's new in the new version |
-| **Languages** | Selectable in the app: 33 languages, German and English fully translated |
+| **Languages** | German and English, fully translated |
 
 Completely free, no ads and no account.
 
@@ -47,6 +47,7 @@ Requires JDK 21 and Android SDK 36. Set the SDK path via `ANDROID_HOME` or `loca
 | Command | Result |
 |---|---|
 | `./gradlew assembleDebug` | Debug APK |
+| `./gradlew assembleRelease` | Shrunk release APK (gimbo key if set up, otherwise debug key) |
 | `./gradlew testDebugUnitTest lintDebug` | Tests and lint |
 | `./gradlew bundleRelease` | Release bundle |
 | `./gradlew testDebugUnitTest -Pscreenshots --tests '*StoreScreenshots*'` | Screenshots in `docs/screenshots` |

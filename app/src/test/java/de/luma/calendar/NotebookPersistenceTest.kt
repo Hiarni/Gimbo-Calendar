@@ -95,7 +95,7 @@ class NotebookPersistenceTest {
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun everyLanguageHasNativeNavigationAndUnsupportedTextFallsBackToEnglish() {
-        assertEquals(33, AppLanguage.entries.count { it != AppLanguage.SYSTEM })
+        assertEquals(listOf("de", "en"), AppLanguage.entries.filter { it != AppLanguage.SYSTEM }.map { it.tag })
         for (language in AppLanguage.entries.filter { it != AppLanguage.SYSTEM }) {
             val config = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language.tag)) }
             val localized = context.createConfigurationContext(config)
@@ -103,12 +103,10 @@ class NotebookPersistenceTest {
             assertTrue(localized.text("Notizblock").isNotBlank())
         }
         val french = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.FRENCH) })
-        assertEquals("Calendrier", french.text("Kalender"))
-        assertEquals("Bloc-notes", french.text("Notizblock"))
+        assertEquals("Calendar", french.text("Kalender"))
         assertEquals("The note is too large.", french.text("Notiz ist zu groß."))
-        assertEquals(AppLanguage.CHINESE_TRADITIONAL, AppLanguage.fromTag("zh-TW"))
-        assertEquals(AppLanguage.CHINESE_SIMPLIFIED, AppLanguage.fromTag("zh-Hans-CN"))
-        assertEquals(AppLanguage.NORWEGIAN, AppLanguage.fromTag("no-NO"))
+        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag("fr-FR"))
+        assertEquals(AppLanguage.GERMAN, AppLanguage.fromTag("de-AT"))
     }
     @Test fun customColourAndMonthAppearanceAreStoredWithoutRestrictingPalette() {
         val store = SettingsStore(context)

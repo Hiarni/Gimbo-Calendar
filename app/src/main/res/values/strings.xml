@@ -713,9 +713,6 @@
     <string name="gimbo_c96823dec1ac">%1$s of %2$s completed</string>
     <string name="gimbo_85cf4173f3a6">Labels</string>
     <string name="gimbo_b872fbc18f6b">Pinned</string>
-    <string name="gimbo_57e18dc748fd">Choose language</string>
-    <string name="gimbo_72c15652519a">Search languages</string>
-    <string name="gimbo_722127f8d598">German and English are fully translated. Other languages have translated main navigation and controls; remaining text appears in English.</string>
     <string name="gimbo_6f5cce771d54">DEVELOPMENT VERSION · %1$s</string>
     <string name="gimbo_c8768f0c07ee">%1$s events and %2$s notes added</string>
     <string name="gimbo_761f7c9a82d9">Events, tasks, notes and calendars will be added. Matching calendars are reused; name conflicts receive an import suffix. Reimporting creates duplicates.</string>

@@ -11,7 +11,7 @@ version = re.search(r'versionName = "([^"]+)"', (root / "app/build.gradle.kts").
 output = root / "artifacts"
 output.mkdir(exist_ok=True)
 apk = output / f"Gimbo-Calendar-{version}.apk"
-shutil.copyfile(root / "app/build/outputs/apk/debug/app-debug.apk", apk)
+shutil.copyfile(root / "app/build/outputs/apk/release/app-release.apk", apk)
 archive = output / f"Gimbo-Calendar-{version}-Quellcode.zip"
 files = [root / name for name in (
     ".gitattributes", ".gitignore", "README.md", "build.gradle.kts", "settings.gradle.kts", "gradle.properties",

@@ -10,6 +10,7 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val accent: Long = 0xFF40CCBE,
     val dynamicColor: Boolean = false,
+    val startToday: Boolean = false,
     val monthStyle: MonthStyle = MonthStyle.DETAILED,
     val highlightHolidays: Boolean = true,
     val highlightWeekends: Boolean = true,

@@ -48,7 +48,6 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
             item {
                 SectionLabel(t("SPRACHE"))
                 LanguagePicker(settings.language, onLanguage)
-                Text(t("Deutsch und Englisch sind vollständig übersetzt. Weitere Sprachen haben übersetzte Hauptnavigation und Bedienelemente; übrige Texte erscheinen auf Englisch."), style = MaterialTheme.typography.bodySmall)
             }
             item { HolidaySettings(state, onSettings, onHolidayImport, onFetchHolidays, onRemoveHolidayImport) }
             item {
@@ -75,7 +74,10 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                 SettingSwitch(t("Woche beginnt am Montag"), settings.mondayFirst) { onSettings(settings.copy(mondayFirst = it)) }
                 SettingSwitch(t("ISO-Kalenderwochen anzeigen"), settings.weekNumbers) { onSettings(settings.copy(weekNumbers = it)) }
                 Text(t("Startansicht"), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CalendarView.entries.forEach { view -> FilterChip(settings.startView == view, { onSettings(settings.copy(startView = view)) }, { Text(t(view.label)) }) } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(settings.startToday, { onSettings(settings.copy(startToday = true)) }, { Text(t("Heute")) })
+                    CalendarView.entries.forEach { view -> FilterChip(!settings.startToday && settings.startView == view, { onSettings(settings.copy(startView = view, startToday = false)) }, { Text(t(view.label)) }) }
+                }
             }
             item {
                 SectionLabel(t("AUF DEINEM HOMESCREEN"))

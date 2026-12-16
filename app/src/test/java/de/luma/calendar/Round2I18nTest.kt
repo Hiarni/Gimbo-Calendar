@@ -25,12 +25,6 @@ class Round2I18nTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private fun localized(tag: String): Context = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) })
 
-    @Test fun hebrewAndIndonesianResourcesAreFoundUnderTheLegacyFolders() {
-        assertEquals("היום", localized("he").getString(R.string.text_heute_1ab33))
-        assertEquals("Hari ini", localized("id").getString(R.string.text_heute_1ab33))
-        assertEquals("היום", localized(AppLocale.resolve(AppLanguage.HEBREW, Locale.GERMANY).toLanguageTag()).text("Heute"))
-    }
-
     @Test fun monthTitlesUseTheStandaloneMonthAndLocaleOrder() {
         val day = LocalDate.of(2026, 11, 30)
         val russian = day.format(Formats.monthTitle(Locale.forLanguageTag("ru")))
@@ -58,8 +52,6 @@ class Round2I18nTest {
         val german = localized("de")
         assertEquals("1 Termin", german.plural("%1\$s Termine", 1))
         assertEquals("2 Termine", german.plural("%1\$s Termine", 2))
-        val russian = localized("ru")
-        assertEquals(listOf("1 событие", "3 события", "5 событий", "21 событие"), listOf(1, 3, 5, 21).map { russian.plural("%1\$s Termine", it) })
         assertEquals("Reminder 1 day before", context.plural("Erinnerung %1\$s Tage vorher", 1))
         assertEquals("Add 2 events, 1 template?", context.text("%1\$s hinzufügen?", context.counts("%1\$s Termine" to 2, "%1\$s Aufgaben" to 0, "%1\$s Vorlagen" to 1)))
         assertEquals("0 events", context.counts("%1\$s Termine" to 0, "%1\$s Aufgaben" to 0))

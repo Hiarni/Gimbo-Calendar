@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.*
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.compositeOver
@@ -52,7 +53,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var dateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val date = LocalDate.parse(dateText)
     var view by rememberSaveable { mutableStateOf(state.settings.startView.name) }
-    var pages by rememberSaveable { mutableStateOf(listOf("calendar")) }
+    var pages by rememberSaveable { mutableStateOf(if (state.settings.startToday) listOf("calendar", "overview") else listOf("calendar")) }
     val page = pages.last()
     val pageStates = rememberSaveableStateHolder()
     val viewStates = rememberSaveableStateHolder()
@@ -386,6 +387,12 @@ fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1): Event = Even
 fun move(date: LocalDate, view: CalendarView, step: Long): LocalDate = when (view) { CalendarView.MONTH -> date.plusMonths(step); CalendarView.WEEK -> date.plusWeeks(step); CalendarView.DAY -> date.plusDays(step); CalendarView.AGENDA -> date.plusMonths(step) }
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()
 
+private fun Modifier.bleed(start: androidx.compose.ui.unit.Dp, end: androidx.compose.ui.unit.Dp) = if (start == 0.dp && end == 0.dp) this else layout { measurable, constraints ->
+    val left = start.roundToPx(); val width = constraints.maxWidth + left + end.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-left, 0) }
+}
+
 @Composable
 private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, onSelect: (LocalDate) -> Unit) {
     val t = texts()
@@ -395,7 +402,9 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
     val categoryColors = remember(categories) { categories.associate { it.id to it.color } }
     val weekendSet = remember(locale) { weekendDays(locale) }
     fun paint(event: Event) = categoryColors[event.categoryId] ?: event.calendarColor(calendars)
-    val byDay = remember(events, start) { val zone = ZoneId.systemDefault(); (0L..41L).associate { offset -> val day = start.plusDays(offset); day to events.filter { overlapsDay(it, day, zone) } } }
+    val zone = remember { ZoneId.systemDefault() }
+    val spans = remember(events) { events.associate { it.key to (it.start.withZoneSameInstant(zone).toLocalDate() to it.end.withZoneSameInstant(zone).minusNanos(1).toLocalDate()) } }
+    val byDay = remember(events, start) { (0L..41L).associate { offset -> val day = start.plusDays(offset); day to events.filter { overlapsDay(it, day, zone) }.sortedByDescending { spans.getValue(it.key).let { (a, b) -> b > a } } } }
     val days = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         Row(Modifier.padding(bottom = 4.dp)) {
@@ -431,7 +440,11 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                     if (detailed) {
                         values.take(2).forEach { occurrence ->
                             val color = Color(paint(occurrence.event))
-                            Text(occurrence.event.title, Modifier.fillMaxWidth().padding(top = 2.dp).background(color.copy(alpha = if (outside) .45f else .9f), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
+                            val (first, last) = spans.getValue(occurrence.key)
+                            val left = day > first && col > 0
+                            val right = day < last && col < 6
+                            val shape = RoundedCornerShape(topStart = if (left) 0.dp else 4.dp, bottomStart = if (left) 0.dp else 4.dp, topEnd = if (right) 0.dp else 4.dp, bottomEnd = if (right) 0.dp else 4.dp)
+                            Text(if (left) " " else occurrence.event.title, Modifier.fillMaxWidth().padding(top = 2.dp).bleed(if (left) 3.5.dp else 0.dp, if (right) 3.5.dp else 0.dp).background(color.copy(alpha = if (outside) .45f else .9f), shape).padding(horizontal = 3.dp),
                                 maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = Color(textOnAccent(color.toArgb())))
                         }
                         if (values.size > 2 && settings.eventCounts) Text("+${values.size - 2}", Modifier.padding(top = 1.dp), fontSize = 9.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

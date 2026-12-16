@@ -67,11 +67,20 @@ jobs:
           sdk_manager="${sdk_managers[0]}"
           test -x "$sdk_manager"
           "$sdk_manager" 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0'
-      - name: Verify optimized unsigned release bundle
-        run: ./gradlew bundleRelease --console=plain
-      - name: Save release bundle
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.GIMBO_KEYSTORE }}
+        run: |
+          [ -z "$KEY" ] && { echo "::warning::No signing key, release is debug-signed"; exit 0; }
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/gimbo.jks"
+          echo "ORG_GRADLE_PROJECT_gimboStoreFile=$RUNNER_TEMP/gimbo.jks" >> "$GITHUB_ENV"
+      - name: Build optimized signed release
+        env:
+          ORG_GRADLE_PROJECT_gimboStorePassword: ${{ secrets.GIMBO_KEYSTORE_PASSWORD }}
+        run: ./gradlew assembleRelease bundleRelease --console=plain
+      - name: Save release APK
         uses: actions/upload-artifact@v7.0.2
         with:
           retention-days: 7
           name: Gimbo-Calendar-ci-release
-          path: app/build/outputs/bundle/release/app-release.aab
+          path: app/build/outputs/apk/release/app-release.apk

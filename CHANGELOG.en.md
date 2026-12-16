@@ -18,10 +18,12 @@
 - Tidier header: month, view, today and filter at a glance, swipe to change months and days
 - New bottom bar with Today, Calendar and Notes, plus a plus button for events and notes
 - Today page with quick add ("Dentist tomorrow 10 am") and a short setup on first start
-- Clearer month grid, week with all seven days and a now line, agenda with large dates
+- Clearer month grid, multi-day events as one continuous bar, week with all seven days, a now line and two-finger zoom, agenda with large dates
+- Today selectable as start page, weekly automatic backup to a folder of your choice
 - Swipe tasks to complete or delete them, with undo
 - Updates right in the app, what's new is listed in the settings
 - App shortcuts: long-press the icon for a new event, a new note or Today
+- German and English only, both complete; the app is much smaller as a result (about 5 instead of 32 MB)
 - New app ID and own signature: save a backup once, install 1.0.0, import the backup and remove the old version
 
 ## 0.9.3-alpha

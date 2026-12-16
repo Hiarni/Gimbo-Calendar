@@ -27,7 +27,7 @@
 
 | | |
 |---|---|
-| **Ansichten** | Heute, Monat, Woche, Tag, Agenda und Suche, Monate und Tage per Wischen wechseln |
+| **Ansichten** | Heute, Monat, Woche, Tag, Agenda und Suche, Monate und Tage per Wischen wechseln, Woche mit zwei Fingern zoomen, mehrtägige Termine als Balken |
 | **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), Serien, Einzeländerungen, Vorlagen, Kategorien und bis zu fünf Erinnerungen |
 | **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben, Aufgaben per Wischen erledigen |
 | **Widgets** | Monat, Woche, Tag oder Agenda mit anpassbaren Farben, Schrift und Transparenz |
@@ -36,7 +36,7 @@
 | **Daten** | Lokal und ohne Konto, Sicherung als JSON/ZIP, auf Wunsch jede Woche automatisch, Austausch per ICS und VTODO |
 | **Aussehen** | Türkis oder eigene Akzentfarbe, Systemfarben (Material You), hell und dunkel |
 | **Updates** | Direkt in der App, mit den Neuerungen der neuen Version |
-| **Sprachen** | In der App wählbar: 33 Sprachen, Deutsch und Englisch vollständig übersetzt |
+| **Sprachen** | Deutsch und Englisch, vollständig übersetzt |
 
 Komplett kostenlos, ohne Werbung und ohne Konto.
 
@@ -47,6 +47,7 @@ Benötigt JDK 21 und das Android SDK 36. Den SDK-Pfad über `ANDROID_HOME` oder 
 | Befehl | Ergebnis |
 |---|---|
 | `./gradlew assembleDebug` | Debug-APK |
+| `./gradlew assembleRelease` | Verkleinerte Release-APK (mit Gimbo-Schlüssel, sonst Debug-Schlüssel) |
 | `./gradlew testDebugUnitTest lintDebug` | Tests und Lint |
 | `./gradlew bundleRelease` | Release-Bundle |
 | `./gradlew testDebugUnitTest -Pscreenshots --tests '*StoreScreenshots*'` | Screenshots in `docs/screenshots` |

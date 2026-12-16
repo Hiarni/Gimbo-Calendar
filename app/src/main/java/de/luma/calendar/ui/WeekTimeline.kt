@@ -15,6 +15,11 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -29,7 +34,8 @@ import java.time.*
     onDay: (LocalDate) -> Unit, onMove: (Occurrence, LocalDateTime) -> Unit) {
     val t = texts(); val calendars = LocalCalendars.current; val categories = LocalCategories.current
     val haptic = LocalHapticFeedback.current
-    val hourHeight = 64.dp; val density = LocalDensity.current; val pixelsPerMinute = with(density) { hourHeight.toPx() } / 60
+    var zoom by androidx.compose.runtime.saveable.rememberSaveable { mutableFloatStateOf(1f) }
+    val hourHeight = 64.dp * zoom; val density = LocalDensity.current; val pixelsPerMinute = with(density) { hourHeight.toPx() } / 60
     val days = (0L..6).map(start::plusDays)
     val allDay = days.associateWith { day -> occurrences.filter { it.event.allDay && overlapsDay(it, day) } }
     val now by produceState(LocalDateTime.now()) { while (true) { kotlinx.coroutines.delay(60000); value = LocalDateTime.now() } }
@@ -51,7 +57,7 @@ import java.time.*
                 } }
             }
             HorizontalDivider(color = line)
-            Row(Modifier.verticalScroll(rememberScrollState(with(density) { (7 * hourHeight.value).dp.roundToPx() }))) {
+            Row(Modifier.pointerInput(Unit) { pinch { zoom = (zoom * it).coerceIn(.5f, 2.5f) } }.verticalScroll(rememberScrollState(with(density) { (7 * hourHeight.value).dp.roundToPx() }))) {
                 Column(Modifier.width(40.dp)) { (0..23).forEach { hour -> Text(if (hour == 0) "" else LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.height(hourHeight).offset(y = (-7).dp).padding(end = 6.dp).fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End) } }
                 days.forEach { day ->
                     val blocks = remember(occurrences, day) { TimelineLayout.blocks(occurrences, day) }
@@ -95,4 +101,12 @@ internal fun weekMoveStart(block: TimeBlock, day: LocalDate, deltaMinutes: Float
     val start = block.occurrence.start.withZoneSameInstant(zone).toLocalDateTime()
     return if (start.toLocalDate() < day) start.plusMinutes((kotlin.math.round(deltaMinutes / 15) * 15).toLong())
     else day.atStartOfDay().plusMinutes(TimelineLayout.snappedMinute(block.startMinute + deltaMinutes).toLong())
+}
+
+private suspend fun PointerInputScope.pinch(onZoom: (Float) -> Unit) = awaitEachGesture {
+    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    do {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        if (event.changes.count { it.pressed } >= 2) { event.calculateZoom().takeIf { it != 1f }?.let(onZoom); event.changes.forEach { it.consume() } }
+    } while (event.changes.any { it.pressed })
 }

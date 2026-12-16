@@ -125,26 +125,6 @@ for directory in ('data', 'integrations', 'model'):
             if '$' in literal.replace('\\$', ''): continue
             key = json.loads(literal.replace('\\$', '$'))
             if key not in keys and key not in technical_messages: issues.append(str(path.relative_to(root)) + ': untranslated error message: ' + key)
-core_sources = ('Kalender', 'Agenda', 'Notizen', 'Gemeinsam', 'Monat', 'Woche', 'Tag', 'Heute', 'Übersicht', 'Einstellungen', 'Neuer Termin', 'Hinzufügen', 'Feiertag', 'Kategorien', 'Aufgaben', 'Notizblock', 'Neue Notiz', 'Checkliste', 'Speichern', 'Abbrechen', 'Suche')
-source_names = {json.loads(literal.replace('\\$', '$')): name for literal, name in re.findall(r'^\s*("(?:\\.|[^"\\])*")\s+to R\.string\.(\w+)', source, re.M)}
-locale_config = ET.parse(root / 'app/src/main/res/xml/locales_config.xml').getroot()
-locale_tags = {item.attrib['{http://schemas.android.com/apk/res/android}name'] for item in locale_config}
-for tag in locale_tags - {'de', 'en'}:
-    legacy = {'he': 'iw', 'id': 'in'}
-    if tag in legacy and (root / 'app/src/main/res' / ('values-b+' + tag)).exists(): issues.append(tag + ': Android only finds values-' + legacy[tag])
-    path = root / 'app/src/main/res' / ('values-' + legacy[tag] if tag in legacy else 'values-b+' + tag.replace('-', '+')) / 'strings.xml'
-    if not path.exists(): issues.append(tag + ': missing language resources'); continue
-    values = ET.parse(path).getroot().findall('string')
-    names = [item.attrib['name'] for item in values]
-    if len(names) != len(set(names)): issues.append(tag + ': duplicate resources')
-    if not {source_names[text] for text in core_sources}.issubset(names): issues.append(tag + ': incomplete main navigation')
-    for value in values:
-        name = value.attrib['name']
-        if name not in resources['values']: issues.append(tag + ': unknown resource: ' + name)
-        elif sorted(pattern.findall(value.text or '')) != sorted(pattern.findall(resources['values'][name])): issues.append(tag + ': format parameters differ: ' + name)
-    translated = plurals_of(path)
-    plural_issues(tag, translated)
-    if not set(plurals['values']).issubset(translated): issues.append(tag + ': missing count texts: ' + ', '.join(sorted(set(plurals['values']) - set(translated))))
 if issues:
     raise SystemExit('\n'.join(issues))
-print(f'Source style, complete DE/EN and main navigation for {len(locale_tags)} languages verified.')
+print('Source style and complete DE/EN verified.')

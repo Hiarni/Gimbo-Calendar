@@ -58,8 +58,8 @@ abstract class StoreScreenshots(private val english: Boolean) {
     private fun at(day: LocalDate, time: String) = day.atTime(LocalTime.parse(time)).toString()
     private fun event(title: String, day: LocalDate, from: String, to: String, category: Category, repeat: Repeat = Repeat.NONE, location: String = "", categoryId: Long? = null) =
         Event(title = title, start = at(day, from), end = at(day, to), category = category, repeat = repeat, location = location, categoryId = categoryId)
-    private fun allDay(title: String, day: LocalDate, category: Category, repeat: Repeat = Repeat.NONE) =
-        Event(title = title, start = day.atStartOfDay().toString(), end = day.plusDays(1).atStartOfDay().toString(), allDay = true, category = category, repeat = repeat)
+    private fun allDay(title: String, day: LocalDate, category: Category, repeat: Repeat = Repeat.NONE, days: Long = 1) =
+        Event(title = title, start = day.atStartOfDay().toString(), end = day.plusDays(days).atStartOfDay().toString(), allDay = true, category = category, repeat = repeat)
 
     @Before fun seed() {
         Shadows.shadowOf(compose.activity.application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -83,6 +83,7 @@ abstract class StoreScreenshots(private val english: Boolean) {
                 event(s("Elternabend", "Parents' evening"), monday.plusDays(16), "19:00", "20:30", Category.FAMILY),
                 event(s("Quartalsbericht", "Quarterly report"), monday.plusDays(-5), "14:00", "15:30", Category.WORK, categoryId = project),
                 allDay(s("Ausflug ins Grüne", "Day trip"), monday.plusDays(13), Category.FAMILY),
+                allDay(s("Urlaub am Meer", "Seaside holiday"), monday.plusDays(15), Category.FAMILY, days = 4),
                 allDay(s("Geburtstag Alex", "Alex's birthday"), monday.plusDays(9), Category.BIRTHDAY, Repeat.YEARLY),
                 allDay(s("Wohnung putzen", "Clean the flat"), monday.plusDays(-2), Category.FAMILY),
                 event(s("Friseur", "Haircut"), month.plusDays(2), "16:00", "16:45", Category.PERSONAL),

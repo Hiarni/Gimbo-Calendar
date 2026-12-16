@@ -36,18 +36,15 @@ class ReliabilityIntegrationsTest {
         assertEquals(1, requests); assertEquals("Paris, France", result.single().name)
         assertEquals(result, PlaceSearch(context) { error("must use repaired cache") }.search("Graz", "de"))
     }
-    @Test fun hebrewIndonesianAndAllAppLanguagesAreRecognised() {
-        assertEquals(AppLanguage.HEBREW, AppLanguage.fromTag("he")); assertEquals(AppLanguage.HEBREW, AppLanguage.fromTag("iw-IL"))
-        assertEquals(AppLanguage.INDONESIAN, AppLanguage.fromTag("id-ID")); assertEquals(AppLanguage.INDONESIAN, AppLanguage.fromTag("in"))
+    @Test fun allAppLanguagesAreRecognised() {
         AppLanguage.entries.forEach { assertEquals(it, AppLanguage.fromTag(it.tag)) }
     }
     @Test fun systemRegionIsKeptWhenTheLanguageMatches() {
         assertEquals(Locale.forLanguageTag("de-AT"), AppLocale.resolve(AppLanguage.SYSTEM, Locale.forLanguageTag("de-AT")))
         assertEquals(Locale.forLanguageTag("en-GB"), AppLocale.resolve(AppLanguage.SYSTEM, Locale.forLanguageTag("en-GB")))
         assertEquals(Locale.forLanguageTag("de-CH"), AppLocale.resolve(AppLanguage.GERMAN, Locale.forLanguageTag("de-CH")))
-        assertEquals(Locale.forLanguageTag("fr"), AppLocale.resolve(AppLanguage.FRENCH, Locale.forLanguageTag("de-AT")))
+        assertEquals(Locale.forLanguageTag("en"), AppLocale.resolve(AppLanguage.ENGLISH, Locale.forLanguageTag("de-AT")))
         assertEquals(Locale.ENGLISH, AppLocale.resolve(AppLanguage.SYSTEM, Locale.forLanguageTag("is-IS")))
-        assertEquals(Locale.forLanguageTag("zh-Hant"), AppLocale.resolve(AppLanguage.SYSTEM, Locale.forLanguageTag("zh-TW")))
     }
     @Test @Config(qualifiers = "de-rAT") fun austrianSystemLocaleKeepsItsRegion() {
         assertEquals("AT", AppLocale.locale(context).country); assertEquals("Kalender", AppLocale.wrap(context).text("Kalender"))

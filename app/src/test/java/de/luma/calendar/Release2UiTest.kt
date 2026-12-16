@@ -49,7 +49,7 @@ class Release2UiTest {
         val today = LocalDate.now()
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
-        compose.onNodeWithTag("settings-group-shifts").performClick()
+        compose.onNodeWithTag("settings-group-shifts").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("shift-create").performClick()
         compose.onNodeWithTag("shift-preset-0").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
@@ -91,16 +91,18 @@ class Release2UiTest {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
         listOf("look", "calendar", "shifts", "organize", "connect", "reminders", "widgets", "backup", "about").forEach { compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-$it")) }
-        compose.onNodeWithTag("settings-group-about").performClick()
+        compose.onNodeWithTag("settings-group-about").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("settings-list").performScrollToNode(hasText("PROGRAMM-UPDATE"))
         compose.onNodeWithText("PROGRAMM-UPDATE").assertExists()
-        compose.onNodeWithTag("settings-back").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-look"))
-        compose.onNodeWithTag("settings-group-look").performClick()
+        compose.onNodeWithTag("settings-group-look").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText("PROGRAMM-UPDATE").assertDoesNotExist()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Terminliste unter dem Monat"))
         compose.onNodeWithText("Terminliste unter dem Monat").performClick()
         await { !model.state.value.settings.monthList }
         compose.onNodeWithText("Terminliste unter dem Monat").performClick()
         await { model.state.value.settings.monthList }
+        compose.onNodeWithTag("settings-back").performClick()
+        compose.onNodeWithTag("settings-list").assertDoesNotExist()
     }
 }

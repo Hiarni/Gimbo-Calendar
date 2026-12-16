@@ -114,7 +114,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun removeCategory(id: Long) = operation { CategoryRepository(database).remove(id) }
     private suspend fun shiftsChanged() {
         mutableState.update { it.copy(shifts = shiftStore.read()) }
-        logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
+        viewModelScope.launch(Dispatchers.IO) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
     }
     fun saveShiftPlan(plan: ShiftPlan) = formOperation {
         val current = shiftStore.read()
@@ -346,6 +346,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun confirmImport() = operation(durable = true) {
         val backup = mutableState.value.pendingImport ?: return@operation
         val archive = mutableState.value.pendingArchive
+        shiftStore.fresh(backup.shifts)
         val count = try { archive?.let { de.luma.calendar.integrations.AttachmentStore(getApplication()).restore(it) { name -> t(name) } } ?: calendarRepository.import(backup) { t(it) } }
             finally { archive?.let { done -> done.discard(); mutableState.update { it.copy(pendingImport = null, pendingArchive = null) } } }
         mutableState.update { it.copy(pendingImport = null, pendingArchive = null) }

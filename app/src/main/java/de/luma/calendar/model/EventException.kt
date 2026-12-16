@@ -41,6 +41,7 @@ object EventCodec {
             additionalReminders = e.optJSONArray("additionalReminders")?.let { a -> require(a.length() <= 4); (0 until a.length()).map(a::getInt) }.orEmpty(),
             allDayReminderTime = e.optString("allDayReminderTime", "00:00"),
             birthYear = if (e.has("birthYear") && !e.isNull("birthYear")) e.getInt("birthYear") else null)
+            .let { old -> old.notes.toIntOrNull()?.takeIf { !e.has("birthYear") && old.category == Category.BIRTHDAY && old.repeat == Repeat.YEARLY && old.notes.length == 4 && it in 1900..2100 }?.let { old.copy(birthYear = it, notes = "") } ?: old }
         return if (validate) event.checked() else event
     }
 }

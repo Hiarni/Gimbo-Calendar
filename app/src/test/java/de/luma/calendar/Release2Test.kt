@@ -27,6 +27,18 @@ class Release2Test {
         assertThrows(IllegalArgumentException::class.java) { birthday(1800) }
         assertEquals(1990, EventCodec.read(EventCodec.json(event)).birthYear)
         assertNull(EventCodec.read(EventCodec.json(event).apply { remove("birthYear") }).birthYear)
+        val legacy = EventCodec.read(EventCodec.json(birthday(null).copy(notes = "1985")).apply { remove("birthYear") })
+        assertEquals(1985, legacy.birthYear); assertEquals("", legacy.notes)
+        assertEquals("1985", EventCodec.read(EventCodec.json(birthday(null).copy(notes = "1985", category = Category.PERSONAL)).apply { remove("birthYear") }).notes)
+        assertEquals(1990, IcsFiles.read(IcsFiles.write(listOf(event), UserCalendar.defaults(), emptyList())).events.single().birthYear)
+    }
+    @Test fun restoringTheSameShiftPlanTwiceAddsItOnlyOnce() {
+        val store = ShiftStore(context)
+        val plan = ShiftPresets.plan(1, ShiftPresets.models[0], LocalDate.of(2026, 1, 1), { it })
+        store.write(listOf(plan))
+        assertTrue(store.fresh(listOf(plan.copy(id = 7, enabled = false))).isEmpty())
+        assertEquals(1, store.fresh(listOf(plan.copy(id = 7, name = "Andere"), plan.copy(id = 8, name = "Andere"))).size)
+        assertThrows(IllegalArgumentException::class.java) { store.fresh((1..20).map { plan.copy(id = it + 10L, name = "P$it") }) }
     }
     @Test fun schemaSevenMovesContactBirthYearFromNotesIntoItsOwnColumn(): Unit = runBlocking {
         val name = "schema-seven"

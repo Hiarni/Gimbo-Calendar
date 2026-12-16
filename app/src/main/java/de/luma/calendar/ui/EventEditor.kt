@@ -69,6 +69,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     val end = LocalDateTime.parse(endText)
     fun chosenReminders() = (listOf(reminder).filter { it >= 0 } + additionalReminders).distinct().sorted()
     fun chooseReminders(values: List<Int>) { val sorted = values.distinct().sorted(); reminder = sorted.firstOrNull() ?: -1; additionalReminders = sorted.drop(1) }
+    val kind = calendars.firstOrNull { it.id == calendarId }?.defaultCategory ?: if (calendarId == event.calendarId && event.id != 0L) event.category else Category.PERSONAL
     val changed = birthYear != event.birthYear?.toString().orEmpty() || categoryId != event.categoryId || additionalReminders != event.additionalReminders || reminderClock != event.allDayReminderTime || title != event.title || startText != event.start || endText != event.end || allDay != event.allDay || calendarId != event.calendarId ||
         location != event.location || notes != event.notes || repeat != event.repeat.name || interval != event.interval.toString() || until != event.until || reminder != event.reminderMinutes || zone != event.zone
     val dirty = changed || startsDirty
@@ -86,8 +87,8 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                     navigationIcon = { IconButton({ close() }, enabled = !busy) { Icon(Icons.Close, t("Abbrechen")) } },
                     actions = { TextButton(onClick = {
                         try {
-                            val value = Event(event.id, title, startText, endText, zone, allDay, calendars.firstOrNull { it.id == calendarId }?.defaultCategory ?: Category.PERSONAL, location, notes,
-                                Repeat.valueOf(repeat), if (repeat == Repeat.NONE.name) 1 else interval.toIntOrNull() ?: 0, if (repeat == Repeat.NONE.name) null else until, reminder, calendarId, categoryId, additionalReminders, reminderClock, birthYear.toIntOrNull()?.takeIf { (calendars.firstOrNull { it.id == calendarId }?.defaultCategory ?: Category.PERSONAL) == Category.BIRTHDAY }).checked()
+                            val value = Event(event.id, title, startText, endText, zone, allDay, kind, location, notes,
+                                Repeat.valueOf(repeat), if (repeat == Repeat.NONE.name) 1 else interval.toIntOrNull() ?: 0, if (repeat == Repeat.NONE.name) null else until, reminder, calendarId, categoryId, additionalReminders, reminderClock, birthYear.toIntOrNull()?.takeIf { kind == Category.BIRTHDAY }).checked()
                             error = null; onSave(value)
                         } catch (e: Exception) { error = t.error(e.message) }
                     }, enabled = !busy) { Text(if (busy) t("Speichert…") else t("Speichern")) } })
@@ -120,7 +121,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                             calendars.forEach { item -> FilterChip(calendarId == item.id, { calendarId = item.id }, { Text(item.displayName { t(it) }) }, modifier = Modifier.testTag("editor-calendar-${item.id}")) }
                         }
                     }
-                    if (!external && calendars.firstOrNull { it.id == calendarId }?.defaultCategory == Category.BIRTHDAY) item {
+                    if (!external && kind == Category.BIRTHDAY) item {
                         OutlinedTextField(birthYear, { birthYear = it.filter(Char::isDigit).take(4) }, Modifier.fillMaxWidth().testTag("editor-birth-year"), label = { Text(t("Geburtsjahr (optional)")) },
                             supportingText = { Text(birthYear.toIntOrNull()?.takeIf { it in 1900..start.year }?.let { t("Wird %1\$s", start.year - it) } ?: t("Dann steht das Alter neben dem Namen.")) },
                             singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), shape = RoundedCornerShape(16.dp))
@@ -185,7 +186,14 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
         }
         if (templatePicker) AlertDialog(onDismissRequest = { templatePicker = false }, title = { Text(t("Vorlage wählen")) }, text = {
             LazyColumn {
-                item { Text(t("Fertige Vorlagen"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 6.dp)) }
+                if (templates.isNotEmpty()) item { Text(t("Eigene Vorlagen"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 6.dp)) }
+                items(templates, key = { it.id }) { template -> TextButton({
+                val draft = template.draft(start.toLocalDate())
+                title = draft.title; startText = draft.start; endText = draft.end; zone = draft.zone; allDay = draft.allDay; calendarId = draft.calendarId
+                location = draft.location; notes = draft.notes; repeat = draft.repeat.name; interval = draft.interval.toString(); until = draft.until; reminder = draft.reminderMinutes; additionalReminders = draft.additionalReminders; reminderClock = draft.allDayReminderTime; categoryId = draft.categoryId
+                templatePicker = false
+            }, Modifier.fillMaxWidth()) { Text(template.name) } }
+                item { Text(t("Fertige Vorlagen"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = if (templates.isEmpty()) 6.dp else 14.dp, bottom = 6.dp)) }
                 item {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         BuiltInTemplate.all.forEach { built -> AssistChip({
@@ -197,14 +205,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                             templatePicker = false
                         }, { Text(built.emoji + " " + t(built.name)) }, modifier = Modifier.testTag("builtin-template-${built.name}")) }
                     }
-                }
-                if (templates.isNotEmpty()) item { Text(t("Eigene Vorlagen"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
-                items(templates, key = { it.id }) { template -> TextButton({
-                val draft = template.draft(start.toLocalDate())
-                title = draft.title; startText = draft.start; endText = draft.end; zone = draft.zone; allDay = draft.allDay; calendarId = draft.calendarId
-                location = draft.location; notes = draft.notes; repeat = draft.repeat.name; interval = draft.interval.toString(); until = draft.until; reminder = draft.reminderMinutes; additionalReminders = draft.additionalReminders; reminderClock = draft.allDayReminderTime; categoryId = draft.categoryId
-                templatePicker = false
-            }, Modifier.fillMaxWidth()) { Text(template.name) } } }
+                } }
         }, confirmButton = { TextButton({ templatePicker = false }) { Text(t("Abbrechen")) } })
         if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
             confirmButton = { TextButton(onClick = onDismiss) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ discard = false }) { Text(t("Weiter bearbeiten")) } })

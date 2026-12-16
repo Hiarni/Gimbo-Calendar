@@ -31,7 +31,7 @@ class PlanningUiTest {
     private fun await(block: () -> Boolean) { compose.waitUntil(10000) { compose.waitForIdle(); block() } }
     @Test fun createCompleteAndReopenTaskThroughTheNativeScreen() {
         compose.waitForIdle(); compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("notebook-tasks-tab").performClick()
-        compose.onNodeWithText("Neue Aufgabe").performClick(); compose.onNodeWithText("Titel").performTextInput("Aufgabe UI")
+        compose.onNodeWithTag("task-add").performClick(); compose.onNodeWithText("Titel").performTextInput("Aufgabe UI")
         compose.onNodeWithText("Speichern").performClick()
         await { !model.state.value.busy && compose.onAllNodesWithText("Aufgabe UI").fetchSemanticsNodes().isNotEmpty() }
         val db = CalendarDatabase.get(compose.activity)
@@ -99,7 +99,7 @@ class PlanningUiTest {
         compose.onNodeWithText("Speichern").performClick()
         await { !model.state.value.busy && model.state.value.templates.size == 1 }
         compose.onNodeWithContentDescription("Neuer Termin").performClick()
-        compose.onNodeWithText("Vorlage wählen").performClick(); compose.onNodeWithText("Planungsvorlage UI").performClick()
+        compose.onNodeWithText("Vorlage wählen").performClick(); compose.onNodeWithText("Planungsvorlage UI").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Titel").assertTextContains("Vorlage UI")
         compose.onNodeWithText("Speichern").performClick()
         await { runBlocking { db.events().all().size } == 2 }

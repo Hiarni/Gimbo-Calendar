@@ -1,6 +1,7 @@
 package de.luma.calendar.ui
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
@@ -98,8 +99,8 @@ import java.time.*
                     }
                     if (shiftDays.isNotEmpty() && dueToday.isNotEmpty()) HorizontalDivider()
                     dueToday.forEach { task ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(false, { onFinishTask(task) }, Modifier.testTag("day-task-${task.id}"), enabled = !state.busy)
+                        Row(Modifier.toggleable(false, enabled = !state.busy, role = androidx.compose.ui.semantics.Role.Checkbox) { onFinishTask(task) }.testTag("day-task-${task.id}"), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(false, null, enabled = !state.busy)
                             Text(task.title, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             if (task.due != null && LocalDate.parse(task.due).isBefore(today)) Text(t("überfällig"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                         }

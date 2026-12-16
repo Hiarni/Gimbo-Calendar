@@ -66,7 +66,7 @@ class WidgetSettingsStore(context: Context) {
     fun month(id: Int, today: LocalDate = LocalDate.now()): YearMonth = preferences.getString("month-$id", null)?.split('@')
         ?.takeIf { it.size == 2 && it[1] == today.toString() }?.let { runCatching { YearMonth.parse(it[0]) }.getOrNull() } ?: YearMonth.from(today)
     fun move(id: Int, months: Int, today: LocalDate = LocalDate.now()) {
-        val next = if (months == 0) YearMonth.from(today) else month(id, today).plusMonths(months.toLong()).let { if (it < YearMonth.from(today).minusYears(5) || it > YearMonth.from(today).plusYears(5)) YearMonth.from(today) else it }
+        val next = if (months == 0) YearMonth.from(today) else month(id, today).plusMonths(months.toLong()).let { if (it < YearMonth.from(today).minusMonths(11) || it > YearMonth.from(today).plusMonths(11)) YearMonth.from(today) else it }
         preferences.edit().putString("month-$id", "$next@$today").apply()
     }
     fun remove(id: Int) { preferences.edit().remove(id.toString()).remove("month-$id").apply() }

@@ -48,7 +48,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
         val initial = store.read(id)
         setContent {
             val t = texts()
-            val data by produceState<WidgetData?>(null) { value = withContext(Dispatchers.IO) { CalendarWidgets.load(this@WidgetConfigurationActivity, listOf(store.month(id))) } }
+            val data by produceState<WidgetData?>(null) { value = withContext(Dispatchers.IO) { runCatching { CalendarWidgets.load(this@WidgetConfigurationActivity, listOf(store.month(id))) }.getOrElse { CalendarWidgets.load(this@WidgetConfigurationActivity, emptyList()) } } }
             var options by rememberSaveable { mutableStateOf(initial) }
             var tab by rememberSaveable { mutableIntStateOf(0) }
             var saving by remember { mutableStateOf(false) }

@@ -50,10 +50,10 @@ class NotebookUiTest {
         assertEquals(listOf("travel", "family"), note.labels)
         compose.onNodeWithTag("note-item-${note.id}-${note.items.first().id}").performScrollTo().assertIsEnabled().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         await { model.state.value.notes.single().items.first().checked && !model.state.value.busy }
-        compose.onNodeWithContentDescription("Note actions").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Note actions").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Pin").performClick()
         await { model.state.value.notes.single().pinned && !model.state.value.busy }
-        compose.onNodeWithContentDescription("Note actions").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Note actions").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Archive note").performClick()
         await { model.state.value.notes.single().archived && !model.state.value.busy }
         compose.onNodeWithTag("note-${note.id}").assertDoesNotExist()
@@ -66,14 +66,13 @@ class NotebookUiTest {
     }
     @Test fun settingsReturnKeepsSectionAndCustomHexColourSurvives() {
         compose.onNodeWithTag("nav-settings").performClick()
-        compose.onNodeWithTag("settings-group-look").performClick()
+        compose.onNodeWithTag("settings-group-look").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("custom-colour").performScrollTo().performClick()
         compose.onNodeWithTag("colour-hex").performTextReplacement("123456")
         compose.onNodeWithText("Apply").performClick()
         await { model.state.value.settings.accent == 0xFF123456 }
-        compose.onNodeWithTag("settings-back").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-organize"))
-        compose.onNodeWithTag("settings-group-organize").performClick()
+        compose.onNodeWithTag("settings-group-organize").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Categories").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Categories").assertIsDisplayed()

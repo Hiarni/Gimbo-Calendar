@@ -52,9 +52,9 @@ class EnglishCalendarUiTest {
         compose.onNodeWithText("Delete event").assertDoesNotExist()
         compose.onNodeWithText("Close").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithTag("settings-group-look").performClick()
+        compose.onNodeWithTag("settings-group-look").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Deutsch"))
-        compose.onNodeWithText("System").assertIsSelected()
+        compose.onAllNodesWithText("System").assertAny(isSelected())
         compose.onNodeWithText("Deutsch").assertExists()
         compose.onNodeWithText("English").assertExists()
     }

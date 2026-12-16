@@ -12,6 +12,31 @@
 
 </div>
 
+## 2.0.0
+
+- Schichtplan: alle gängigen Schichtsysteme oder eigener Rhythmus, Sonderphasen wie Regie mit frei wählbarem Wiedereinstieg, Änderungen pro Tag und Stunden je Monat
+- Heute wird zum Tagesplaner mit Schicht von heute und morgen und fälligen Aufgaben zum Abhaken
+- Geburtstage mit Geburtsjahr: daneben stehen Alter und 🎈, 14 fertige Vorlagen und Vorschläge für Kategorien
+- Widgets neu: Monat mit farbigen Einträgen und Blättern, jedes Element einzeln ein- und ausblendbar, Live-Vorschau und Vorschau in der Widget-Auswahl
+- Einstellungen als aufklappbare Gruppen, neue Farben, neues App-Icon, Querformat mit Seitenleiste und zweispaltigem Monat
+- Notizen und Aufgaben legt der große Knopf unten rechts an
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Wischen im Monat blättert beliebig weit und überspringt den aktuellen Monat nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Termine aus importierten Kalendern behalten beim Bearbeiten ihre Art, Geburtstage bleiben Geburtstage |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Geburtsjahre aus Kontakten und älteren Sicherungen landen nicht mehr in den Notizen |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Das Geburtsjahr bleibt beim Austausch per ICS erhalten |
+| <picture><img src="https://img.shields.io/badge/Widget-14B8A6?style=flat-square" alt="Widget"></picture> | Widgets bekommen eine Vorschau in der Widget-Auswahl und zeigen Geburtstage mit Alter |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Die eigenen Vorlagen stehen in der Vorlagen-Auswahl jetzt oben |
+
+</details>
+
 ## 1.2.0
 
 - Neue Jahresansicht: alle zwölf Monate auf einen Blick, Tage mit Terminen markiert, ein Tipp öffnet den Monat

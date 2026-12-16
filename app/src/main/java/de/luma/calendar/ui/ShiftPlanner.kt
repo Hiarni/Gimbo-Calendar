@@ -38,13 +38,16 @@ private fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60
 @Composable private fun ShiftCell(type: ShiftType?, label: String? = null, size: Int = 40, selected: Boolean = false, faded: Boolean = false, onClick: (() -> Unit)? = null) {
     val back = type?.let { Color(it.color) } ?: MaterialTheme.colorScheme.surfaceContainerHighest
     val ink = type?.let { Color(textOnAccent(it.color.toInt())) } ?: MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(onClick = onClick ?: {}, enabled = onClick != null, shape = RoundedCornerShape(10.dp), color = back.copy(alpha = if (faded) .45f else 1f),
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null, modifier = Modifier.size(size.dp)) {
+    val content: @Composable () -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             if (label != null) Text(label, fontSize = 9.sp, color = ink.copy(alpha = .8f), maxLines = 1)
             Text(type?.short ?: "·", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = ink, maxLines = 1)
         }
     }
+    val shape = RoundedCornerShape(10.dp); val fill = back.copy(alpha = if (faded) .45f else 1f)
+    val border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null
+    if (onClick != null) Surface(onClick = onClick, shape = shape, color = fill, border = border, modifier = Modifier.size(size.dp), content = content)
+    else Surface(Modifier.size(size.dp).semantics(mergeDescendants = true) {}, shape = shape, color = fill, border = border, content = content)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -163,7 +166,8 @@ private fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60
     var addType by remember { mutableStateOf(false) }
     val problem = runCatching { plan.checked() }.exceptionOrNull()?.message?.let { t(it) }
     val n = plan.cycle.size
-    val todayIndex = Math.floorMod(ChronoUnit.DAYS.between(LocalDate.parse(plan.anchor), today), n.toLong()).toInt()
+    val todayShift = runCatching { plan.day(today) }.getOrNull()
+    val todayIndex = todayShift?.position ?: Math.floorMod(ChronoUnit.DAYS.between(LocalDate.parse(plan.anchor), today), n.toLong()).toInt()
     androidx.activity.compose.BackHandler { if (plan != initial) discard = true else onCancel() }
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -215,7 +219,7 @@ private fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(t("Heute ist Tag %1\$s im Rhythmus", todayIndex + 1), style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("shift-today"))
-                            Text(plan.type(plan.cycle[todayIndex])?.name.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(listOfNotNull(todayShift?.phase?.name, (todayShift?.type ?: plan.type(plan.cycle[todayIndex]))?.name).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton({ plan = plan.copy(anchor = LocalDate.parse(plan.anchor).plusDays(1).toString()) }, Modifier.testTag("shift-today-minus")) { Icon(Icons.Left, t("Einen Tag früher")) }
                         IconButton({ plan = plan.copy(anchor = LocalDate.parse(plan.anchor).minusDays(1).toString()) }, Modifier.testTag("shift-today-plus")) { Icon(Icons.Right, t("Einen Tag später")) }

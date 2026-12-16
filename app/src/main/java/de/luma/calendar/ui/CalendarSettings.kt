@@ -43,7 +43,6 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     if (privacy) PrivacyInformation { privacy = false }
     if (licenses) OpenSourceLicenses { licenses = false }
     var section by rememberSaveable { mutableStateOf<String?>(null) }
-    androidx.activity.compose.BackHandler(section != null) { section = null }
     val groups = listOf(
         SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), Color(0xFFB9A7FF)),
         SettingsGroup("calendar", Icons.Calendar, t("Kalender & Ansicht"), t("Startansicht, Wochen, Feiertage und Ferien"), Color(0xFF40CCBE)),
@@ -57,7 +56,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     )
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ if (section != null) section = null else onBack() }, Modifier.testTag("settings-back")) { Icon(Icons.Back, t("Zurück")) }
+            IconButton(onBack, Modifier.testTag("settings-back")) { Icon(Icons.Back, t("Zurück")) }
             Text(t("Einstellungen"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -67,7 +66,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                     val open = section == group.key
                     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().animateContentSize()) {
                         Column {
-                            Row(Modifier.fillMaxWidth().clickable { if (group.key == "shifts") onShifts() else section = if (open) null else group.key }.testTag("settings-group-${group.key}").padding(horizontal = 16.dp, vertical = 14.dp),
+                            Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { if (group.key == "shifts") onShifts() else section = if (open) null else group.key }.semantics { if (group.key != "shifts") { if (open) collapse { section = null; true } else expand { section = group.key; true } } }.testTag("settings-group-${group.key}").padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 Box(Modifier.size(42.dp).background(group.tint.copy(alpha = .18f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon(group.icon, null, tint = group.tint) }
                                 Column(Modifier.weight(1f)) {

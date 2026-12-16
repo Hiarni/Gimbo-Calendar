@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import de.luma.calendar.data.CalendarDatabase
 import de.luma.calendar.model.*
+import de.luma.calendar.i18n.text
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -129,6 +130,13 @@ abstract class StoreScreenshots(private val english: Boolean) {
         compose.onNodeWithTag("view-YEAR").performClick()
         capture("07-year")
         compose.onNodeWithTag("view-MONTH").performClick()
+        model.saveShiftPlan(ShiftPresets.plan(1, ShiftPresets.models[0], today.minusDays(4), { compose.activity.text(it) }, s("Team A", "Team A")))
+        await { !model.state.value.busy && model.state.value.shifts.isNotEmpty() }
+        compose.onNodeWithTag("nav-settings").performClick()
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-shifts"))
+        compose.onNodeWithTag("settings-group-shifts").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        capture("08-shifts")
+        compose.onNodeWithTag("nav-calendar").performClick()
         if (english) return
         val preview = File("build/preview")
         compose.onNodeWithTag("nav-calendar").performClick()
@@ -142,13 +150,11 @@ abstract class StoreScreenshots(private val english: Boolean) {
         compose.onNodeWithTag("nav-settings").performClick()
         capture("p3-einstellungen", preview)
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-about"))
-        compose.onNodeWithTag("settings-group-about").performClick()
+        compose.onNodeWithTag("settings-group-about").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         capture("p4-update", preview)
-        compose.onNodeWithTag("settings-back").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-backup"))
-        compose.onNodeWithTag("settings-group-backup").performClick()
+        compose.onNodeWithTag("settings-group-backup").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         capture("p5-sichern", preview)
-        compose.onNodeWithTag("settings-back").performClick()
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("view-YEAR").performClick()
         capture("p9-jahr", preview)

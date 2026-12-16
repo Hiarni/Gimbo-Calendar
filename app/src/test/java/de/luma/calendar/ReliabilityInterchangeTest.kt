@@ -114,7 +114,7 @@ class ReliabilityInterchangeTest {
         val events = ContactBirthdays.read(context.contentResolver).events
         assertEquals(listOf("Leap", "Old", "Iso", "Plain"), events.map { it.title })
         assertEquals(listOf("2024-02-28T00:00", "2024-03-01T00:00", "1980-05-23T00:00", "1975-01-02T00:00"), events.map { it.start })
-        assertEquals(listOf("", "", "1980", "1975"), events.map { it.notes })
+        assertEquals(listOf(null, null, 1980, 1975), events.map { it.birthYear })
         assertTrue(EventEngine.occurrences(events.take(1), LocalDate.parse("2027-01-01"), LocalDate.parse("2028-01-01"), ZoneOffset.UTC).isNotEmpty())
         ShadowContentResolver.registerProviderInternal(ContactsContract.AUTHORITY, Contacts(listOf("Broken" to "next Friday")))
         assertEquals("Ein Geburtstag hat ein nicht unterstütztes Datumsformat.", assertThrows(IllegalArgumentException::class.java) { ContactBirthdays.read(context.contentResolver) }.message)

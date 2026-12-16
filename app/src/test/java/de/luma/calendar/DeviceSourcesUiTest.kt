@@ -47,7 +47,7 @@ class DeviceSourcesUiTest {
     private fun manage() {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-connect"))
-        compose.onNodeWithTag("settings-group-connect").performClick()
+        compose.onNodeWithTag("settings-group-connect").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Connected device calendars").performSemanticsAction(SemanticsActions.OnClick) { it() }
         await { compose.onAllNodesWithTag("device-source-manager").fetchSemanticsNodes().isNotEmpty() }
     }

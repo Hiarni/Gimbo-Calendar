@@ -34,7 +34,9 @@ class GimboUiTest {
     @Test fun createCategoryChooseMultipleRemindersAndUseOverviewAndSharedNavigation() {
         await { !model.state.value.loading && model.state.value.holidaysLoaded }
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Categories"))
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-organize"))
+        compose.onNodeWithTag("settings-group-organize").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Categories"))
         compose.onNodeWithText("Categories").performClick()
         compose.onNodeWithContentDescription("Add category").performClick()
         compose.onNodeWithText("Name").performTextInput("Health planning")
@@ -70,7 +72,7 @@ class GimboUiTest {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-connect"))
-        compose.onNodeWithTag("settings-group-connect").performClick()
+        compose.onNodeWithTag("settings-group-connect").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Plan together").performSemanticsAction(SemanticsActions.OnClick) { it() }
         await { compose.onAllNodesWithTag("shared-calendars").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Plan together").assertIsDisplayed()

@@ -12,6 +12,31 @@
 
 </div>
 
+## 2.0.0
+
+- Shift plan: all common shift systems or your own rotation, special phases such as day duty with a free restart point, changes per day and hours per month
+- Today becomes a day planner with today's and tomorrow's shift and due tasks to tick off
+- Birthdays with year of birth show the age and 🎈, plus 14 ready-made templates and category suggestions
+- New widgets: month with coloured entries and paging, every element can be shown or hidden, live preview and a preview in the widget picker
+- Settings as expandable groups, new colours, new app icon, landscape with side rail and a two-column month
+- The large button at the bottom right adds notes and tasks
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-6.svg" alt="6 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Swiping in the month view pages as far as you like and no longer skips the current month |
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | Events from imported calendars keep their kind when edited, birthdays stay birthdays |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Years of birth from contacts and older backups no longer end up in the notes |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | The year of birth survives an ICS export and import |
+| <picture><img src="https://img.shields.io/badge/Widget-14B8A6?style=flat-square" alt="Widget"></picture> | Widgets have a preview in the widget picker and show birthdays with age |
+| <picture><img src="https://img.shields.io/badge/Usability-EF4444?style=flat-square" alt="Usability"></picture> | Your own templates now come first in the template picker |
+
+</details>
+
 ## 1.2.0
 
 - New year view: all twelve months at a glance, days with events marked, one tap opens the month

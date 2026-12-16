@@ -88,8 +88,8 @@ object CalendarWidgets {
         val local = AppLocale.wrap(context)
         val today = LocalDate.now()
         val shown = months + YearMonth.from(today)
-        val from = shown.min().atDay(1).minusDays(7)
         val until = maxOf(shown.max().plusMonths(1).atDay(1).plusDays(14), today.plusMonths(3).plusDays(1))
+        val from = maxOf(shown.min().atDay(1).minusDays(7), until.minusYears(2))
         val settings = SettingsStore(local).read()
         val db = CalendarDatabase.get(context)
         val snapshot = db.withTransaction { CalendarSnapshot(db.events().all(), db.calendars().all(), db.exceptions().all(), db.tasks().all(), emptyList(), categories = db.categories().all()) }
@@ -262,7 +262,7 @@ object CalendarWidgets {
                                 val chip = RemoteViews(context.packageName, R.layout.widget_chip)
                                 val color = paint(o.event)
                                 val local = o.start.withZoneSameInstant(zone)
-                                chip.setTextViewText(R.id.widget_chip_text, (if (options.chipTimes && !o.event.allDay && local.toLocalDate() == date) local.format(time) + " " else "") + o.event.title)
+                                chip.setTextViewText(R.id.widget_chip_text, (if (options.chipTimes && !o.event.allDay && local.toLocalDate() == date) local.format(time) + " " else "") + o.title)
                                 chip.setTextViewTextSize(R.id.widget_chip_text, TypedValue.COMPLEX_UNIT_SP, chipSize)
                                 chip.setInt(R.id.widget_chip_text, "setHeight", px(chipHeight.toFloat()))
                                 if (options.chips == WidgetChips.FILLED) {
@@ -305,7 +305,7 @@ object CalendarWidgets {
             val start = if (o.event.allDay) context.text("ganztägig") else o.start.withZoneSameInstant(zone).format(time)
             val detail = listOf(date.format(Formats.numericDay(locale)), start,
                 if (options.calendarNames) o.event.calendarLabel(calendars) { context.text(it) } else "", if (options.locations) o.event.location else "").filter { it.isNotBlank() }.joinToString(" · ")
-            Entry(date, o.event.title, detail, paint(o.event), open(context, date, o.event.id, occurrenceKey = o.key))
+            Entry(date, o.title, detail, paint(o.event), open(context, date, o.event.id, occurrenceKey = o.key))
         } + if (options.tasks) tasks.filter { !it.completed && (options.calendars == null || it.calendarId in options.calendars) && (it.due == null || LocalDate.parse(it.due) < end) }.sortedBy { it.due?.let(LocalDate::parse) ?: today }.take(limit).map { task ->
             val date = task.due?.let(LocalDate::parse) ?: today
             Entry(date, "○  " + task.title, context.text(if (date < today) "Überfällig" else "Aufgabe") + if (task.due == null) "" else " · " + date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT).withLocale(locale)), (calendars.firstOrNull { it.id == task.calendarId }?.color ?: settings.accent).toInt(), open(context, date, page = "tasks"))

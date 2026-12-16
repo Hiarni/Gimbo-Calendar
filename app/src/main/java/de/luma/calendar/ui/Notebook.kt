@@ -95,7 +95,7 @@ import de.luma.calendar.model.*
     val canAdd = !state.busy && !state.loading && state.notes.size < CalendarNote.MAX_COUNT
     Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!tasks) SmallFloatingActionButton({ if (canAdd) create(NoteKind.CHECKLIST) }, Modifier.testTag("notebook-add-checklist").semantics { contentDescription = t("Neue Checkliste") },
-            containerColor = MaterialTheme.colorScheme.secondaryContainer) { Icon(Icons.Check, null) }
+            containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) { Icon(Icons.Check, null) }
         ExtendedFloatingActionButton({ Text(t(if (tasks) "Neue Aufgabe" else "Neue Notiz")) }, { Icon(Icons.Add, null) }, { if (tasks) taskCreate++ else if (canAdd) create(NoteKind.TEXT) },
             Modifier.testTag(if (tasks) "task-add" else "notebook-add"), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     }

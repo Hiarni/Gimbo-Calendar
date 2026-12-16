@@ -301,7 +301,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val first = month.atDay(1)
                             val start = first.minusDays((if (state.settings.mondayFirst) first.dayOfWeek.value - 1 else first.dayOfWeek.value % 7).toLong())
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, start, locale) { displayed(start, start.plusDays(42)) }
-                            val day = occurrences.filter { overlapsDay(it, date) }
+                            val day = occurrences.filter { onDay(it, date) }
                             if (wide && state.settings.monthList) Row(Modifier.fillMaxSize()) {
                                 Column(Modifier.weight(1.5f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                                     Box(swipe.testTag("month-swipe")) { MonthGrid(date, start, occurrences, state.settings, today, { dateText = it.toString() }) { dateText = it.toString(); openEditor(draft(it)) } }
@@ -448,6 +448,7 @@ internal fun futureStartAllowed(parent: Event, originalStart: String, value: Eve
 }
 fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1): Event = Event(calendarId = calendarId, title = "", start = date.atTime(hour, 0).toString(), end = date.atTime(hour, 0).plusHours(1).toString())
 fun move(date: LocalDate, view: CalendarView, step: Long): LocalDate = when (view) { CalendarView.MONTH -> date.plusMonths(step); CalendarView.YEAR -> date.plusYears(step); CalendarView.WEEK -> date.plusWeeks(step); CalendarView.DAY -> date.plusDays(step); CalendarView.AGENDA -> date.plusMonths(step) }
+fun onDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = if (de.luma.calendar.model.ShiftEngine.isShift(o.event)) o.start.withZoneSameInstant(zone).toLocalDate() == date else overlapsDay(o, date, zone)
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()
 
 private fun Modifier.fadeEnd() = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
@@ -516,7 +517,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
     fun paint(event: Event) = categoryColors[event.categoryId] ?: event.calendarColor(calendars)
     val zone = remember { ZoneId.systemDefault() }
     val spans = remember(events) { events.associate { it.key to daySpan(it, zone) } }
-    val byDay = remember(events, start) { (0L..41L).associate { offset -> val day = start.plusDays(offset); day to events.filter { overlapsDay(it, day, zone) }.sortedByDescending { spans.getValue(it.key).let { (a, b) -> b > a } } } }
+    val byDay = remember(events, start) { (0L..41L).associate { offset -> val day = start.plusDays(offset); day to events.filter { onDay(it, day, zone) }.sortedByDescending { spans.getValue(it.key).let { (a, b) -> b > a } } } }
     val days = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         Row(Modifier.padding(bottom = 4.dp)) {

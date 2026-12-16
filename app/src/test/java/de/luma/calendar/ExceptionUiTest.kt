@@ -33,7 +33,8 @@ class ExceptionUiTest {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-organize"))
-        compose.onNodeWithTag("settings-group-organize").performClick()
+        if (compose.onAllNodesWithText("Series & individual changes").fetchSemanticsNodes().isEmpty()) compose.onNodeWithTag("settings-group-organize").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Series & individual changes"))
         click("Series & individual changes")
     }
     private fun tag(tag: String) = compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick) { it() }

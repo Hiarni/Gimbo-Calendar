@@ -10,18 +10,24 @@ import java.io.File
 class ShiftStore(context: Context) {
     private val file = AtomicFile(File(context.applicationContext.filesDir, "shifts.json"))
     @Synchronized fun read(): List<ShiftPlan> = runCatching { if (!file.baseFile.exists()) emptyList() else ShiftCodec.read(JSONArray(String(file.readFully(), Charsets.UTF_8))) }
-        .onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it) }.getOrDefault(emptyList())
+        .onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it); runCatching { file.baseFile.copyTo(File(file.baseFile.parentFile, "shifts-unreadable.json"), overwrite = true) } }.getOrDefault(emptyList())
     @Synchronized fun write(plans: List<ShiftPlan>) {
         val checked = plans.map { it.checked() }
         require(checked.size <= 20 && checked.map { it.id }.distinct().size == checked.size) { "Höchstens 20 Schichtpläne." }
         val stream = file.startWrite()
         try { stream.write(ShiftCodec.json(checked).toString().toByteArray(Charsets.UTF_8)); file.finishWrite(stream) } catch (error: Exception) { file.failWrite(stream); throw error }
     }
-    fun merge(incoming: List<ShiftPlan>): Int {
-        if (incoming.isEmpty()) return 0
+    fun fresh(incoming: List<ShiftPlan>): List<ShiftPlan> {
         val current = read()
+        return incoming.filter { plan -> current.none { it.copy(id = 0, enabled = true) == plan.copy(id = 0, enabled = true) } }.distinctBy { it.copy(id = 0, enabled = true) }
+            .also { require(current.size + it.size <= 20) { "Höchstens 20 Schichtpläne." } }
+    }
+    fun merge(incoming: List<ShiftPlan>): Int {
+        val current = read()
+        val fresh = fresh(incoming)
+        if (fresh.isEmpty()) return 0
         var next = (current.maxOfOrNull { it.id } ?: 0) + 1
-        val added = incoming.map { plan -> plan.copy(id = next++) }
+        val added = fresh.map { plan -> plan.copy(id = next++) }
         write(current + added)
         return added.size
     }

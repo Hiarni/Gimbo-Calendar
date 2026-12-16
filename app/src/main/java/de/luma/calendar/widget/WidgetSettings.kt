@@ -4,20 +4,26 @@ import android.content.Context
 import de.luma.calendar.model.*
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
+import java.time.YearMonth
 
 enum class WidgetLayout(val label: String) { DEFAULT("Automatisch"), AGENDA("Agenda"), MONTH("Monat"), MONTH_AGENDA("Monat und Agenda"), WEEK("Woche"), DAY("Tag") }
 enum class WidgetPalette(val label: String) { SYSTEM("Wie die App"), LIGHT("Hell"), DARK("Dunkel") }
 enum class WidgetInk(val label: String) { AUTO("Automatisch"), LIGHT("Helle Schrift"), DARK("Dunkle Schrift") }
 enum class WidgetDensity(val label: String) { COMFORTABLE("Komfortabel"), COMPACT("Kompakt") }
+enum class WidgetChips(val label: String) { FILLED("Farbige Kästchen"), TEXT("Farbige Schrift"), DOTS("Nur Punkte") }
 
 data class WidgetSettings(
     val calendars: Set<Long>? = null, val holidays: Boolean = true, val opacity: Int = 100, val entries: Int = 5,
     val layout: WidgetLayout = WidgetLayout.DEFAULT, val palette: WidgetPalette = WidgetPalette.SYSTEM,
     val ink: WidgetInk = WidgetInk.AUTO, val density: WidgetDensity = WidgetDensity.COMFORTABLE,
     val textScale: Int = 100, val corners: Int = 24, val horizon: Int = 90, val tasks: Boolean = false,
-    val calendarNames: Boolean = true, val locations: Boolean = false, val header: Boolean = true, val actions: Boolean = true,
+    val calendarNames: Boolean = true, val locations: Boolean = false, val header: Boolean = true,
+    val add: Boolean = true, val configure: Boolean = true, val arrows: Boolean = true, val title: Boolean = true,
+    val weekNumbers: Boolean = true, val weekdays: Boolean = true, val weekend: Boolean = true,
+    val chips: WidgetChips = WidgetChips.FILLED, val chipTimes: Boolean = false, val shifts: Boolean = true,
 ) : java.io.Serializable {
-    fun includesEvent(event: Event) = if (event.category == Category.HOLIDAY) holidays else calendars == null || event.calendarId in calendars
+    fun includesEvent(event: Event) = if (ShiftEngine.isShift(event)) shifts else if (event.category == Category.HOLIDAY) holidays else calendars == null || event.calendarId in calendars
     fun includes(occurrence: Occurrence) = includesEvent(occurrence.event)
     fun checked(): WidgetSettings {
         require(opacity in 0..100 && entries in 1..15 && textScale in 80..140 && corners in 0..32 && horizon in 1..90)
@@ -30,6 +36,7 @@ class WidgetSettingsStore(context: Context) {
     fun read(id: Int): WidgetSettings = runCatching {
         val r = JSONObject(preferences.getString(id.toString(), null) ?: return WidgetSettings())
         val array = if (r.isNull("calendars")) null else r.getJSONArray("calendars")
+        val actions = r.optBoolean("actions", true)
         WidgetSettings(
             calendars = array?.let { (0 until it.length()).map(it::getLong).toSet() },
             holidays = r.optBoolean("holidays", true), opacity = r.optInt("opacity", 100), entries = r.optInt("entries", 5),
@@ -37,7 +44,11 @@ class WidgetSettingsStore(context: Context) {
             ink = WidgetInk.valueOf(r.optString("ink", "AUTO")), density = WidgetDensity.valueOf(r.optString("density", "COMFORTABLE")),
             textScale = r.optInt("textScale", 100), corners = r.optInt("corners", 24), horizon = r.optInt("horizon", 90),
             tasks = r.optBoolean("tasks", false), calendarNames = r.optBoolean("calendarNames", true), locations = r.optBoolean("locations", false),
-            header = r.optBoolean("header", true), actions = r.optBoolean("actions", true),
+            header = r.optBoolean("header", true), add = r.optBoolean("add", actions), configure = r.optBoolean("configure", actions),
+            arrows = r.optBoolean("arrows", true), title = r.optBoolean("title", true), weekNumbers = r.optBoolean("weekNumbers", true),
+            weekdays = r.optBoolean("weekdays", true), weekend = r.optBoolean("weekend", true),
+            chips = runCatching { WidgetChips.valueOf(r.optString("chips", "FILLED")) }.getOrDefault(WidgetChips.FILLED),
+            chipTimes = r.optBoolean("chipTimes", false), shifts = r.optBoolean("shifts", true),
         ).checked()
     }.getOrDefault(WidgetSettings())
     fun write(id: Int, value: WidgetSettings) {
@@ -46,8 +57,17 @@ class WidgetSettingsStore(context: Context) {
             .put("holidays", value.holidays).put("opacity", value.opacity).put("entries", value.entries)
             .put("layout", value.layout.name).put("palette", value.palette.name).put("ink", value.ink.name).put("density", value.density.name)
             .put("textScale", value.textScale).put("corners", value.corners).put("horizon", value.horizon).put("tasks", value.tasks)
-            .put("calendarNames", value.calendarNames).put("locations", value.locations).put("header", value.header).put("actions", value.actions)
+            .put("calendarNames", value.calendarNames).put("locations", value.locations).put("header", value.header)
+            .put("add", value.add).put("configure", value.configure).put("arrows", value.arrows).put("title", value.title)
+            .put("weekNumbers", value.weekNumbers).put("weekdays", value.weekdays).put("weekend", value.weekend)
+            .put("chips", value.chips.name).put("chipTimes", value.chipTimes).put("shifts", value.shifts)
         check(preferences.edit().putString(id.toString(), json.toString()).commit())
     }
-    fun remove(id: Int) { preferences.edit().remove(id.toString()).apply() }
+    fun month(id: Int, today: LocalDate = LocalDate.now()): YearMonth = preferences.getString("month-$id", null)?.split('@')
+        ?.takeIf { it.size == 2 && it[1] == today.toString() }?.let { runCatching { YearMonth.parse(it[0]) }.getOrNull() } ?: YearMonth.from(today)
+    fun move(id: Int, months: Int, today: LocalDate = LocalDate.now()) {
+        val next = if (months == 0) YearMonth.from(today) else month(id, today).plusMonths(months.toLong()).let { if (it < YearMonth.from(today).minusYears(5) || it > YearMonth.from(today).plusYears(5)) YearMonth.from(today) else it }
+        preferences.edit().putString("month-$id", "$next@$today").apply()
+    }
+    fun remove(id: Int) { preferences.edit().remove(id.toString()).remove("month-$id").apply() }
 }

@@ -885,4 +885,26 @@
     <string name="gimbo_1a023986a327">Tagdienst, Wochenende frei</string>
     <string name="gimbo_d389220e5037">Eigener Zyklus</string>
     <string name="gimbo_7a61498caf47">Selbst zusammenstellen</string>
+    <string name="widget_preview_month">Dezember</string>
+    <string name="widget_preview_agenda">Agenda</string>
+    <string name="widget_preview_today">Mittwoch, 16. Dezember</string>
+    <string name="widget_preview_early">Früh</string>
+    <string name="widget_preview_late">Mittag</string>
+    <string name="widget_preview_night">Nacht</string>
+    <string name="widget_preview_off">Frei</string>
+    <string name="widget_preview_event">Team</string>
+    <string name="widget_preview_birthday">🎈 Anna</string>
+    <string name="widget_preview_wd0">M</string>
+    <string name="widget_preview_wd1">D</string>
+    <string name="widget_preview_wd2">M</string>
+    <string name="widget_preview_wd3">D</string>
+    <string name="widget_preview_wd4">F</string>
+    <string name="widget_preview_wd5">S</string>
+    <string name="widget_preview_wd6">S</string>
+    <string name="widget_preview_time1">16.12. · 09:30</string>
+    <string name="widget_preview_title1">Teamrunde</string>
+    <string name="widget_preview_time2">16.12. · 12:00</string>
+    <string name="widget_preview_title2">Mittagessen mit Max</string>
+    <string name="widget_preview_time3">17.12. · ganztägig</string>
+    <string name="widget_preview_title3">Geburtstag Anna</string>
 </resources>

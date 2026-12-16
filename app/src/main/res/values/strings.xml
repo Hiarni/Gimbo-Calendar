@@ -885,4 +885,26 @@
     <string name="gimbo_1a023986a327">Day duty, weekends off</string>
     <string name="gimbo_d389220e5037">Custom cycle</string>
     <string name="gimbo_7a61498caf47">Build your own</string>
+    <string name="widget_preview_month">December</string>
+    <string name="widget_preview_agenda">Agenda</string>
+    <string name="widget_preview_today">Wednesday, 16 December</string>
+    <string name="widget_preview_early">Early</string>
+    <string name="widget_preview_late">Late</string>
+    <string name="widget_preview_night">Night</string>
+    <string name="widget_preview_off">Off</string>
+    <string name="widget_preview_event">Team</string>
+    <string name="widget_preview_birthday">🎈 Anna</string>
+    <string name="widget_preview_wd0">M</string>
+    <string name="widget_preview_wd1">T</string>
+    <string name="widget_preview_wd2">W</string>
+    <string name="widget_preview_wd3">T</string>
+    <string name="widget_preview_wd4">F</string>
+    <string name="widget_preview_wd5">S</string>
+    <string name="widget_preview_wd6">S</string>
+    <string name="widget_preview_time1">16/12 · 09:30</string>
+    <string name="widget_preview_title1">Team meeting</string>
+    <string name="widget_preview_time2">16/12 · 12:00</string>
+    <string name="widget_preview_title2">Lunch with Max</string>
+    <string name="widget_preview_time3">17/12 · all day</string>
+    <string name="widget_preview_title3">Anna’s birthday</string>
 </resources>

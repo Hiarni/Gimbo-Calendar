@@ -56,9 +56,9 @@ class GimboWidgetReminderTest {
         assertTrue(runCatching { store.write(4, WidgetSettings(textScale = 200)) }.isFailure)
     }
     @Test fun realMonthCellsOpenTheirOwnDateAndHiddenControlsCanBeConfiguredAgain() {
-        WidgetSettingsStore(context).write(1, WidgetSettings(layout = WidgetLayout.MONTH, header = false, actions = false))
+        WidgetSettingsStore(context).write(1, WidgetSettings(layout = WidgetLayout.MONTH, header = false, add = false, configure = false))
         val view = render(1)
-        assertEquals(android.view.View.GONE, view.findViewById<LinearLayout>(R.id.widget_actions).visibility)
+        assertEquals(android.view.View.GONE, view.findViewById<LinearLayout>(R.id.widget_header).visibility)
         val grid = view.findViewById<LinearLayout>(R.id.widget_days)
         assertTrue(grid.childCount in 5..7)
         val target = LocalDate.now().withDayOfMonth(15)
@@ -67,7 +67,7 @@ class GimboWidgetReminderTest {
             val week = grid.getChildAt(row) as LinearLayout
             for (column in 0 until week.childCount) {
                 val cell = week.getChildAt(column)
-                if (cell.findViewById<TextView>(R.id.widget_day_number).text.toString() == "15") { assertTrue(cell.performClick()); clicked = true }
+                if (cell.findViewById<TextView>(R.id.widget_day_number)?.text?.toString() == "15") { assertTrue(cell.performClick()); clicked = true }
             }
         }
         assertTrue(clicked)
@@ -77,7 +77,7 @@ class GimboWidgetReminderTest {
     }
     @Test fun taskRowsRespectCalendarCompletionAndHorizonAndOpenTasksWithoutCompletingThem() {
         val today = LocalDate.now()
-        WidgetSettingsStore(context).write(1, WidgetSettings(calendars = setOf(2), tasks = true, horizon = 7, entries = 15, header = false, actions = false))
+        WidgetSettingsStore(context).write(1, WidgetSettings(calendars = setOf(2), tasks = true, horizon = 7, entries = 15, header = false))
         val tasks = listOf(CalendarTask(id = 1, title = "Overdue task", calendarId = 2, due = today.minusDays(1).toString()), CalendarTask(id = 2, title = "Wrong calendar", calendarId = 1),
             CalendarTask(id = 3, title = "Completed", calendarId = 2, completed = true), CalendarTask(id = 4, title = "Later", calendarId = 2, due = today.plusDays(10).toString()))
         val view = render(1, tasks = tasks)

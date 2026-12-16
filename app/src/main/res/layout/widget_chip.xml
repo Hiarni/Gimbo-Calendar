@@ -1,0 +1,4 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp">
+    <ImageView android:id="@+id/widget_chip_background" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_chip" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/widget_chip_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="3dp" android:paddingEnd="2dp" android:gravity="center_vertical" android:textSize="9sp" android:maxLines="1" android:scrollHorizontally="true" android:ellipsize="none" android:includeFontPadding="false" android:importantForAccessibility="no"/>
+</FrameLayout>

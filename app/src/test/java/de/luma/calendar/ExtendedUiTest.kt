@@ -45,7 +45,7 @@ class ExtendedUiTest {
     @Test fun nativeSourceEditAndConfirmedDeletionChangeProviderAndNeverCreateLocalCopies() {
         val provider=WritableCalendarProvider(); ShadowContentResolver.registerProviderInternal(CalendarContract.AUTHORITY,provider)
         DeviceCalendarLinksStore(compose.activity).connect(provider.calendars.single()); model.refreshDeviceSources(); await { !model.state.value.sourcesLoading && model.state.value.deviceSources.events.size==1 }
-        compose.onNodeWithTag("nav-agenda").performClick(); compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Connected meeting")); compose.onNodeWithText("Connected meeting").performClick(); click("Edit in device calendar")
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick(); compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Connected meeting")); compose.onNodeWithText("Connected meeting").performClick(); click("Edit in device calendar")
         await { model.state.value.providerEditor!=null }; compose.onNode(hasSetTextAction() and hasText("Title")).performTextReplacement("Provider edited in UI"); compose.onNodeWithText("Save").performClick()
         await { !model.state.value.busy && model.state.value.providerEditor==null && model.state.value.deviceSources.events.singleOrNull()?.title=="Provider edited in UI" }
         assertTrue(runBlocking { db.events().all().isEmpty() }); assertEquals(1,provider.writes)
@@ -70,7 +70,7 @@ class ExtendedUiTest {
         await { model.state.value.sharedFile!=null }; compose.onNodeWithText("The shared file is saved only when you save the event.").assertExists(); assertTrue(runBlocking { db.events().all().isEmpty() })
         compose.onNode(hasSetTextAction() and hasText("Title")).performTextInput("Shared document event"); compose.onNodeWithText("Save").performClick()
         await { !model.state.value.busy && model.state.value.events.size==1 && model.state.value.attachments.size==1 }
-        compose.onNodeWithTag("nav-agenda").performClick(); compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Shared document event")); compose.onNodeWithText("Shared document event").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick(); compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Shared document event")); compose.onNodeWithText("Shared document event").performClick()
         compose.onNodeWithText("shared.txt").performScrollTo().assertExists(); assertEquals("Private file from another app",source.readText()); val a=model.state.value.attachments.single(); assertEquals(source.readText(),AttachmentStore(compose.activity).file(a.fileId).readText())
     }
     @Test fun taskReminderCanBeEnabledSavedAndCompletedThroughNativeControls() {
@@ -93,6 +93,6 @@ class ExtendedUiTest {
         send(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"Meeting from share").putExtra(Intent.EXTRA_TEXT,text))
         compose.onNodeWithText("Meeting from share").assertExists(); assertTrue(runBlocking { db.events().all().isEmpty() }); compose.onNodeWithText("Save").performClick()
         await { !model.state.value.busy && model.state.value.events.singleOrNull()?.notes==text }
-        compose.onNodeWithTag("nav-agenda").performClick(); compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Meeting from share")); compose.onNodeWithText("Meeting from share").performClick(); compose.onNodeWithText("Open link · meet.google.com").performScrollTo().assertExists()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick(); compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Meeting from share")); compose.onNodeWithText("Meeting from share").performClick(); compose.onNodeWithText("Open link · meet.google.com").performScrollTo().assertExists()
     }
 }

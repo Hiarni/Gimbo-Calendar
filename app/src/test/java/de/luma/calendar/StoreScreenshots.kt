@@ -117,7 +117,7 @@ abstract class StoreScreenshots(private val english: Boolean) {
         capture("01-month")
         compose.onAllNodesWithText(s("Woche", "Week")).onFirst().performClick()
         capture("02-week")
-        compose.onNodeWithTag("nav-agenda").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         capture("03-agenda")
         compose.onNodeWithTag("nav-overview").performClick()
         capture("04-overview")

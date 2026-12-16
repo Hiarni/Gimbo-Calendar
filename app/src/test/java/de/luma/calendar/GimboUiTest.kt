@@ -1,5 +1,6 @@
 package de.luma.calendar
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -69,8 +70,8 @@ class GimboUiTest {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Plan together"))
-        compose.onNodeWithText("Plan together").performClick()
-        compose.onNodeWithTag("shared-calendars").assertExists()
+        compose.onNodeWithText("Plan together").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        await { compose.onAllNodesWithTag("shared-calendars").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Plan together").assertIsDisplayed()
         compose.onNodeWithText("Connect calendar").assertIsDisplayed()
     }

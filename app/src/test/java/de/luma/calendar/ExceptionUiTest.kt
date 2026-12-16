@@ -30,6 +30,7 @@ class ExceptionUiTest {
         return model.state.value.events.single { it.title == title }
     }
     private fun manageSeries() {
+        compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Series & individual changes"))
         click("Series & individual changes")
@@ -39,7 +40,7 @@ class ExceptionUiTest {
     @Test fun editOneOccurrenceChangeCalendarSkipAllAndRestoreThroughSeriesManager() {
         val parent = series("UI series individual")
         val original = EventEngine.occurrences(listOf(parent), LocalDate.now(), LocalDate.now().plusDays(1)).single()
-        compose.onNodeWithTag("nav-agenda").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("occurrence-${original.key}"))
         tag("occurrence-${original.key}")
         compose.onNodeWithText("Edit this occurrence").performScrollTo().performClick()
@@ -79,7 +80,7 @@ class ExceptionUiTest {
         click("Close")
         repeat(2) { compose.onNodeWithContentDescription("Back").performSemanticsAction(SemanticsActions.OnClick) { it() } }
         click("All")
-        compose.onNodeWithTag("nav-agenda").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("occurrence-${original.key}"))
         await { compose.onAllNodesWithTag("occurrence-${original.key}").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(parent.title).assertExists()

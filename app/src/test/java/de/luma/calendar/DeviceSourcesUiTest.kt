@@ -61,7 +61,7 @@ class DeviceSourcesUiTest {
     @Test fun connectingThroughSettingsIsReadOnlyAndCopyOpensAnEditorBeforeSaving() {
         provider.rows[0] = provider.rows[0].copy(notes = "Quelle: Nager.Date")
         connectThroughPicker(); assertTrue(runBlocking { db.events().all().isEmpty() })
-        compose.onNodeWithTag("nav-agenda").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Connected meeting"))
         compose.onNodeWithText("Connected meeting").performClick()
         compose.onNodeWithText("This event comes from a connected device calendar. The Android provider handles reminders and account sync.").assertExists()
@@ -81,7 +81,7 @@ class DeviceSourcesUiTest {
         connectThroughPicker()
         val today = LocalDate.now()
         runBlocking { db.events().insert(Event(title = "Local appointment", start = today.atTime(12, 0).toString(), end = today.atTime(13, 0).toString())) }
-        compose.onNodeWithTag("nav-agenda").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         provider.rows[0] = provider.rows[0].copy(title = "Updated provider appointment")
         compose.activity.contentResolver.notifyChange(CalendarContract.Events.CONTENT_URI, null)
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()

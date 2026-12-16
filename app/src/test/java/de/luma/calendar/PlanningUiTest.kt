@@ -55,8 +55,6 @@ class PlanningUiTest {
         val occurrence = EventEngine.occurrences(listOf(event.copy(id = id)), today, today.plusDays(1)).single()
         val tag = "week-event-${occurrence.key}"
         await { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
-        val horizontal = (today.dayOfWeek.value - 1) * 156f * compose.activity.resources.displayMetrics.density
-        compose.onNodeWithTag("week-timeline").performSemanticsAction(SemanticsActions.ScrollBy) { it(horizontal, 0f) }
         compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithText("Überschneidung").onFirst().assertExists()
         val distance = 72f * compose.activity.resources.displayMetrics.density
@@ -74,7 +72,7 @@ class PlanningUiTest {
         val original = Event(title = "Serie UI", start = today.minusWeeks(1).atTime(9, 0).toString(), end = today.minusWeeks(1).atTime(10, 0).toString(), repeat = Repeat.WEEKLY, until = today.plusWeeks(2).toString())
         val id = runBlocking { db.events().insert(original) }
         compose.waitUntil(10000) { model.state.value.events.any { it.id == id } }
-        compose.onNodeWithTag("nav-agenda").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Serie UI"))
         compose.onAllNodesWithText("Serie UI").onFirst().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Ab diesem Termin bearbeiten").performScrollTo().performClick()
@@ -93,7 +91,7 @@ class PlanningUiTest {
         val original = Event(title = "Vorlage UI", start = today.atTime(9, 0).toString(), end = today.atTime(10, 30).toString(), location = "Vienna")
         runBlocking { db.events().insert(original) }
         await { model.state.value.events.any { it.title == original.title } }
-        compose.onNodeWithTag("nav-agenda").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Vorlage UI"))
         compose.onNodeWithText("Vorlage UI").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Als Vorlage speichern").performScrollTo().performClick()

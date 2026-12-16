@@ -44,7 +44,7 @@ class EnglishCalendarUiTest {
         Shadows.shadowOf(compose.activity.contentResolver).registerInputStream(uri, text.byteInputStream())
         compose.runOnUiThread { model.importHolidays(uri) }
         compose.waitUntil(10000) { !model.state.value.busy && model.state.value.holidays.holidays.any { it.name == "Imported holiday" } }
-        compose.onNodeWithTag("nav-agenda").performClick()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.waitUntil(10000) { compose.onAllNodesWithText("Imported holiday").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Imported holiday").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("This public holiday is read-only. Change country and region or hide holidays in settings.").assertExists()
@@ -52,9 +52,8 @@ class EnglishCalendarUiTest {
         compose.onNodeWithText("Delete event").assertDoesNotExist()
         compose.onNodeWithText("Close").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("System language").performClick()
+        compose.onNodeWithText("System").assertIsSelected()
         compose.onNodeWithText("Deutsch").assertExists()
         compose.onNodeWithText("English").assertExists()
-        compose.onAllNodesWithText("System language").onLast().assertExists()
     }
 }

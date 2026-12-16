@@ -29,7 +29,7 @@
 |---|---|
 | **Views** | Today, month, week, day, agenda and search, swipe to change months and days, pinch to zoom the week, multi-day events as bars |
 | **Events** | Quick add ("Dentist tomorrow 10 am"), recurring events, single-occurrence edits, templates, categories and up to five reminders |
-| **Notes & tasks** | Text notes, checklists, labels, archive and recurring tasks, swipe to complete tasks |
+| **Notes & tasks** | Text notes, checklists, labels, archive and recurring tasks, swipe to complete or remove tasks |
 | **Widgets** | Month, week, day or agenda with adjustable colours, text size and transparency |
 | **Plan together** | Shared account calendars via Google, Microsoft or CalDAV accounts already set up on the device |
 | **Extras** | Public holidays, school holidays, birthdays, attachments, weather and travel planning, all optional |

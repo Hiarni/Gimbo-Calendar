@@ -12,6 +12,30 @@
 
 </div>
 
+## 1.1.0
+
+- Woche: Titel werden nach Silben getrennt statt mitten im Wort, im Monat laufen lange Titel weich aus
+- Lange auf einen Tag im Monat drücken legt dort direkt einen neuen Termin an
+- Agenda mit „Heute“ und „Morgen“, der Monat bleibt beim Scrollen oben stehen
+- Aufgaben ohne Mülleimer: entfernen per Wischen, langem Drücken oder TalkBack
+- Leichtes Vibrieren beim Wechsel der Ansicht und an den Zoom-Grenzen, Seiten blenden sanft ein
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Schnelleingabe erkennt „18.10 Uhr“ als Uhrzeit statt als 18. Oktober |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Schnelleingabe: „um 12 am Markt“ ergibt 12 Uhr statt Mitternacht |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Das Update bleibt nicht mehr beim Installieren hängen, wenn man die App während des Downloads verlässt |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Eine fehlgeschlagene automatische Sicherung steht jetzt in den Einstellungen, mit „Ordner wählen“ |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Mehrmals „Jetzt sichern“ am selben Tag verdrängt keine älteren Wochen mehr |
+| <picture><img src="https://img.shields.io/badge/Kontakte-E5A00D?style=flat-square" alt="Kontakte"></picture> | Der Hinweis zu Geburtstagen am 29. Februar stimmt jetzt: sie erscheinen jedes Jahr am 28. |
+
+</details>
+
 ## 1.0.0
 
 - Neuer Look: Türkis passend zum Icon, Schrift Inter, auf Wunsch die Systemfarben von Android (Material You)

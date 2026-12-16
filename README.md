@@ -29,7 +29,7 @@
 |---|---|
 | **Ansichten** | Heute, Monat, Woche, Tag, Agenda und Suche, Monate und Tage per Wischen wechseln, Woche mit zwei Fingern zoomen, mehrtägige Termine als Balken |
 | **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), Serien, Einzeländerungen, Vorlagen, Kategorien und bis zu fünf Erinnerungen |
-| **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben, Aufgaben per Wischen erledigen |
+| **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben, Aufgaben per Wischen erledigen oder entfernen |
 | **Widgets** | Monat, Woche, Tag oder Agenda mit anpassbaren Farben, Schrift und Transparenz |
 | **Gemeinsam planen** | Kontokalender über Google, Microsoft oder CalDAV, die schon auf dem Gerät eingerichtet sind |
 | **Extras** | Feiertage, Schulferien, Geburtstage, Anhänge, Wetter und Reiseplanung, jeweils optional |

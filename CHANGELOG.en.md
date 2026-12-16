@@ -12,6 +12,30 @@
 
 </div>
 
+## 1.1.0
+
+- Week: titles are hyphenated instead of breaking mid-word, long titles in the month fade out softly
+- Long-press a day in the month to add an event there right away
+- Agenda shows “Today” and “Tomorrow” and keeps the month at the top while scrolling
+- Tasks without bin icons: remove them by swiping, long-pressing or with TalkBack
+- Gentle vibration when switching views and at the zoom limits, pages fade in smoothly
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-6.svg" alt="6 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | Quick add reads “18.10 Uhr” as a time instead of 18 October |
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | Quick add: “um 12 am Markt” gives noon instead of midnight |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Leaving the app during the download no longer leaves the update stuck while installing |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | A failed automatic backup now shows in settings, with “Choose folder” |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Tapping “Back up now” several times a day no longer pushes out older weeks |
+| <picture><img src="https://img.shields.io/badge/Contacts-E5A00D?style=flat-square" alt="Contacts"></picture> | The note on 29 February birthdays is now correct: they appear every year on the 28th |
+
+</details>
+
 ## 1.0.0
 
 - New look: turquoise to match the icon, Inter typeface and, if you like, Android's system colours (Material You)

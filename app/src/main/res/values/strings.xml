@@ -1063,4 +1063,25 @@
     <string name="gimbo_396087500b73">Schedule</string>
     <string name="gimbo_a77cc998bf1a">Unpin template</string>
     <string name="gimbo_1e9ef05e0c7b">Pin template</string>
+    <string name="widget_preview_countdown_label">Gimbo Kalender · Countdown</string>
+    <string name="widget_preview_countdown_description">Days left until an event or a date of your choice.</string>
+    <string name="widget_preview_countdown_value">8 days to go</string>
+    <string name="widget_preview_countdown_title">Christmas Eve</string>
+    <string name="widget_preview_countdown_date">24 Dec 2026</string>
+    <string name="gimbo_0a3d6965a4ec">Previous week</string>
+    <string name="gimbo_393f10c7b38d">Next week</string>
+    <string name="gimbo_4702158b36ac">Arrows for browsing</string>
+    <string name="gimbo_958b2a9573c1">Tap the title to return to the current month or week. Use your home screen’s widget settings to enable hidden controls again.</string>
+    <string name="gimbo_177f8622e237">Over</string>
+    <string name="gimbo_75a94da7f483">Today!</string>
+    <string name="gimbo_d0f1310d5853">%1$s days to go</string>
+    <string name="gimbo_b307e1c3e487">Countdown</string>
+    <string name="gimbo_7c0678366af6">Tap to choose a target</string>
+    <string name="gimbo_44d126210d5e">Target</string>
+    <string name="gimbo_a10b688cd3e7">Count down to</string>
+    <string name="gimbo_a311047189ad">Custom target</string>
+    <string name="gimbo_4f84b31530a8">Set title and date yourself</string>
+    <string name="gimbo_b7a43848d820">Upcoming events</string>
+    <string name="gimbo_c8b50f931733">No upcoming events in the next 12 months.</string>
+    <string name="gimbo_9548deaabd5d">Recurring events such as birthdays automatically move on to their next date.</string>
 </resources>

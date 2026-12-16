@@ -992,6 +992,22 @@ object LocalizedText {
         "Einplanen" to R.string.gimbo_396087500b73,
         "Vorlage lösen" to R.string.gimbo_a77cc998bf1a,
         "Vorlage anheften" to R.string.gimbo_1e9ef05e0c7b,
+        "Vorige Woche" to R.string.gimbo_0a3d6965a4ec,
+        "Nächste Woche" to R.string.gimbo_393f10c7b38d,
+        "Pfeile zum Blättern" to R.string.gimbo_4702158b36ac,
+        "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten." to R.string.gimbo_958b2a9573c1,
+        "Vorbei" to R.string.gimbo_177f8622e237,
+        "Heute!" to R.string.gimbo_75a94da7f483,
+        "Noch %1\$s Tage" to R.string.gimbo_d0f1310d5853,
+        "Countdown" to R.string.gimbo_b307e1c3e487,
+        "Tippen, um ein Ziel zu wählen" to R.string.gimbo_7c0678366af6,
+        "Ziel" to R.string.gimbo_44d126210d5e,
+        "Countdown bis" to R.string.gimbo_a10b688cd3e7,
+        "Eigenes Ziel" to R.string.gimbo_a311047189ad,
+        "Titel und Datum selbst festlegen" to R.string.gimbo_4f84b31530a8,
+        "Nächste Termine" to R.string.gimbo_b7a43848d820,
+        "Keine anstehenden Termine in den nächsten 12 Monaten." to R.string.gimbo_c8b50f931733,
+        "Wiederkehrende Termine wie Geburtstage springen automatisch zum nächsten Termin." to R.string.gimbo_9548deaabd5d,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

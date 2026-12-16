@@ -90,6 +90,18 @@ class ReminderWidgetTest {
         assertTrue(alarms.scheduledAlarms.isEmpty())
     }
 
+    @Test fun countdownWidgetUpdatesFromDatabaseAndRollsBirthdaysOver() = runBlocking {
+        val widgets = Shadows.shadowOf(AppWidgetManager.getInstance(context))
+        val id = widgets.createWidget(CountdownWidget::class.java, R.layout.countdown_widget)
+        val day = LocalDate.now().minusYears(30).plusDays(1)
+        val eventId = CalendarDatabase.get(context).events().insert(Event(title = "Anna", start = day.atStartOfDay().toString(), end = day.plusDays(1).atStartOfDay().toString(), allDay = true, category = Category.BIRTHDAY, repeat = Repeat.YEARLY, birthYear = day.year))
+        WidgetSettingsStore(context).write(id, WidgetSettings(countdownEvent = eventId, countdownCalendar = 4, countdownTitle = "Anna", countdownDate = day.toString()))
+        CalendarWidgets.update(context)
+        val view = widgets.getViewFor(id)
+        assertEquals("Morgen", view.findViewById<android.widget.TextView>(R.id.countdown_value).text.toString())
+        assertEquals("🎈 Anna (30)", view.findViewById<android.widget.TextView>(R.id.countdown_title).text.toString())
+    }
+
     @Test fun widgetsRenderDatabaseEventsAndUpdateAfterDeletion() = runBlocking {
         val manager = AppWidgetManager.getInstance(context)
         val widgets = Shadows.shadowOf(manager)

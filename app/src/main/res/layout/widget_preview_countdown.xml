@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_preview_background" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="@string/widget_preview_countdown_value" android:textColor="#FF40CCBE" android:textSize="26sp" android:textStyle="bold" android:maxLines="1"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="@string/widget_preview_countdown_title" android:textColor="#FFF4F4FA" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="@string/widget_preview_countdown_date" android:textColor="#BEF4F4FA" android:textSize="12sp" android:maxLines="1"/>
+</LinearLayout>

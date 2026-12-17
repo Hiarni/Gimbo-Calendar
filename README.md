@@ -6,9 +6,9 @@
 
 # Gimbo Kalender
 
-**Termine, Aufgaben und Notizen an einem Ort.**
+**Termine, Schichten, Aufgaben und Notizen an einem Ort.**
 
-`1.0.0` · Android 10+ · Kotlin & Jetpack Compose
+`2.25.0` · Android 10+ · Kotlin & Jetpack Compose
 
 [**APK herunterladen**](../../releases/latest) · [Änderungen](CHANGELOG.md)
 
@@ -28,8 +28,9 @@
 
 | | |
 |---|---|
-| **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche (auch nur kommende oder vergangene Termine), Monate, Wochen, Tage und Agenda per Wischen wechseln, Woche mit 7, 5 oder 3 Tagen und mit zwei Fingern zoomen, Tag als Liste oder Zeitraster, 2 bis 4 Termine pro Tag im Monat, vergangene Termine abblenden, mehrtägige Termine als Balken |
-| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), 14 fertige Vorlagen, Serien, Einzeländerungen, Kategorien mit Vorschlägen, Geburtstage mit Alter 🎈 (runde mit 🎉), Lieblingsvorlagen und bis zu fünf Erinnerungen |
+| **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche (auch nur kommende oder vergangene Termine), alle per Wischen blättern, Zurück-Taste führt in die vorige Ansicht, mehrtägige Termine als Balken |
+| **Darstellung** | Woche mit 7 Tagen, Arbeitswoche oder 3 Tagen, mit zwei Fingern zoomen (bleibt gespeichert), Tagesbeginn wählbar, Tag als Liste oder Zeitraster, im Monat 2 bis 4 Termine pro Tag mit Uhrzeit, Kalenderwochen, Wochenenden und Feiertage hervorheben, vergangene Termine abblenden, Schichten als Eintrag, Tagesfarbe oder Kürzel |
+| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), 14 fertige Vorlagen, Serien, Einzeländerungen, Kategorien mit Vorschlägen, Geburtstage mit Alter 🎈 (runde mit 🎉), Lieblingsvorlagen und bis zu fünf Erinnerungen; Tagesplaner: fällige Aufgaben per Uhr direkt als Termin einplanen |
 | **Schichtplan** | Alle gängigen Schichtsysteme als Vorlage (3×3, Vollkonti, Wechselschicht, 4 auf 4 ab, 24/48 …) oder eigener Rhythmus, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“ mit frei wählbarem Wiedereinstieg, Tausch, Urlaub und Krankheit pro Tag, Erinnerung am Vorabend, Stundenkonto mit Nacht-, Sonntags- und Feiertagsstunden, Teilen als ICS, gemeinsame freie Tage |
 | **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben, Aufgaben per Wischen erledigen oder entfernen |
 | **Widgets** | Monat mit farbigen Einträgen, Kalenderwochen und Blättern, Woche mit Blättern, Tag, Agenda, Nächster Termin und Countdown; jedes Element ein- und ausblendbar, Live-Vorschau beim Anpassen, Vorschau in der Widget-Auswahl |

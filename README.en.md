@@ -6,9 +6,9 @@
 
 # Gimbo Kalender
 
-**Events, tasks and notes in one place.**
+**Events, shifts, tasks and notes in one place.**
 
-`1.0.0` · Android 10+ · Kotlin & Jetpack Compose
+`2.25.0` · Android 10+ · Kotlin & Jetpack Compose
 
 [**Download APK**](../../releases/latest) · [Changelog](CHANGELOG.en.md)
 
@@ -28,8 +28,9 @@
 
 | | |
 |---|---|
-| **Views** | Today, year, month, week, day, agenda and search (also just upcoming or past events), swipe to change months, weeks, days and agenda, week with 7, 5 or 3 days and pinch to zoom, day as a list or time grid, 2 to 4 entries per day in the month, dim past events, multi-day events as bars |
-| **Events** | Quick add ("Dentist tomorrow 10 am"), 14 ready-made templates, recurring events, single-occurrence edits, categories with suggestions, birthdays with age 🎈 (round ones with 🎉), favourite templates and up to five reminders |
+| **Views** | Today, year, month, week, day, agenda and search (also just upcoming or past events), swipe through all of them, Back returns to the previous view, multi-day events as bars |
+| **Display** | Week with 7 days, work week or 3 days, pinch to zoom (remembered), adjustable day start, day as a list or time grid, 2 to 4 entries per day in the month with start times, highlight week numbers, weekends and holidays, dim past events, shifts as entry, day colour or code |
+| **Events** | Quick add ("Dentist tomorrow 10 am"), 14 ready-made templates, recurring events, single-occurrence edits, categories with suggestions, birthdays with age 🎈 (round ones with 🎉), favourite templates and up to five reminders; day planner: schedule due tasks as events with the clock button |
 | **Shift plan** | All common shift systems as presets (3×3, continuous, rotating, 4 on 4 off, 24/48 …) or your own rotation, special phases such as "3 weeks of day duty every 3 months" with a free restart point, swaps, holidays and sick days per day, reminder the evening before, hours account with night, Sunday and holiday hours, share as ICS, shared days off |
 | **Notes & tasks** | Text notes, checklists, labels, archive and recurring tasks, swipe to complete or remove tasks |
 | **Widgets** | Month with coloured entries, week numbers and paging, week with paging, day, agenda, next event and countdown; every element can be shown or hidden, live preview while customising, preview in the widget picker |

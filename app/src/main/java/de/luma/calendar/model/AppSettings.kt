@@ -34,4 +34,11 @@ data class AppSettings(
     val shiftsInLists: Boolean = false,
     val holidayAuto: Boolean = true,
     val pinnedTemplates: Set<Long> = emptySet(),
+    val weekDays: Int = 7,
+    val dayStart: Int = 7,
+    val dayGrid: Boolean = false,
+    val monthEntries: Int = 2,
+    val monthTimes: Boolean = false,
+    val dimPast: Boolean = false,
+    val timelineZoom: Float = 1f,
 )

@@ -1041,6 +1041,15 @@ object LocalizedText {
         "Intervall: 1 bis 99." to R.string.gimbo_9d3cc408977e,
         "Importierte Feiertage entfernen?" to R.string.gimbo_c535c274fccc,
         "Die importierte Feiertagsdatei wird gelöscht. Das lässt sich nicht rückgängig machen." to R.string.gimbo_7af5a6de0d58,
+        "Wochenansicht zeigt" to R.string.gimbo_d273343a4a4c,
+        "7 Tage" to R.string.gimbo_abda8a941c42,
+        "Arbeitswoche (Mo–Fr)" to R.string.gimbo_9ab7e18e3d81,
+        "3 Tage" to R.string.gimbo_6d3823976a67,
+        "Woche und Tag beginnen um" to R.string.gimbo_abe386387a47,
+        "Termine pro Tag im Monat" to R.string.gimbo_cd9da3499aef,
+        "Uhrzeit vor Terminen im Monat" to R.string.gimbo_b757d13db0d9,
+        "Vergangene Termine abblenden" to R.string.gimbo_205fb8f1be90,
+        "Tagesansicht als Zeitraster wie die Woche" to R.string.gimbo_b1a80c1265e4,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

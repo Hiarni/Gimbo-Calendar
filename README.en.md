@@ -28,7 +28,7 @@
 
 | | |
 |---|---|
-| **Views** | Today, year, month, week, day, agenda and search (also just upcoming or past events), swipe to change months and days, pinch to zoom the week, multi-day events as bars |
+| **Views** | Today, year, month, week, day, agenda and search (also just upcoming or past events), swipe to change months, weeks, days and agenda, week with 7, 5 or 3 days and pinch to zoom, day as a list or time grid, 2 to 4 entries per day in the month, dim past events, multi-day events as bars |
 | **Events** | Quick add ("Dentist tomorrow 10 am"), 14 ready-made templates, recurring events, single-occurrence edits, categories with suggestions, birthdays with age 🎈 (round ones with 🎉), favourite templates and up to five reminders |
 | **Shift plan** | All common shift systems as presets (3×3, continuous, rotating, 4 on 4 off, 24/48 …) or your own rotation, special phases such as "3 weeks of day duty every 3 months" with a free restart point, swaps, holidays and sick days per day, reminder the evening before, hours account with night, Sunday and holiday hours, share as ICS, shared days off |
 | **Notes & tasks** | Text notes, checklists, labels, archive and recurring tasks, swipe to complete or remove tasks |

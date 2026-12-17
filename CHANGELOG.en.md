@@ -12,6 +12,35 @@
 
 </div>
 
+## 2.25.0
+
+- More display options: week with 7 days, work week or 3 days, adjustable day start, day view as a time grid
+- Month with 2 to 4 entries per day and optional start times, dim past events
+- Week zoom is remembered
+- Swiping in week and agenda, Back returns to the previous view
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Swiping in the week view now moves to the next and previous week |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Back returns from day or month to week or year instead of closing the app |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Agenda: arrows and swiping go to the 1st of the month, nothing is skipped |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Swiping also works on the event list below the month |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Year view no longer looks fully booked when a shift plan is active |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Today and day changes scroll week and day to the current hour |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Zooming the week keeps the same time in view |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | All-day events in the week open on tap and use the category colour |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Week view shows week number, weekends and holidays like the month |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Year view with weekday row, weekends and holidays |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Opening the current month from the year view selects today, and moving by month no longer drifts the day |
+| <picture><img src="https://img.shields.io/badge/Details-64748B?style=flat-square" alt="Details"></picture> | Landscape: settings only once in the side rail |
+
+</details>
+
 ## 2.1.1
 
 - Fixes from three thorough reviews of the whole app: events from account calendars, night shifts in day view, swiping and undo for tasks, widgets and large backups

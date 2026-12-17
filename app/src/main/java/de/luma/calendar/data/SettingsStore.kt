@@ -33,6 +33,13 @@ class SettingsStore(private val context: Context) {
         shiftStyle = runCatching { ShiftStyle.valueOf(prefs.getString("shift-style", null) ?: "CHIP") }.getOrDefault(ShiftStyle.CHIP),
         shiftsInLists = prefs.getBoolean("shifts-in-lists", false),
         holidayAuto = prefs.getBoolean("holiday-auto", true),
+        weekDays = prefs.getInt("week-days", 7).takeIf { it in WEEK_DAYS } ?: 7,
+        dayStart = prefs.getInt("day-start", 7).coerceIn(0, 12),
+        dayGrid = prefs.getBoolean("day-grid", false),
+        monthEntries = prefs.getInt("month-entries", 2).coerceIn(2, 4),
+        monthTimes = prefs.getBoolean("month-times", false),
+        dimPast = prefs.getBoolean("dim-past", false),
+        timelineZoom = prefs.getFloat("timeline-zoom", 1f).coerceIn(.5f, 2.5f),
         pinnedTemplates = prefs.getStringSet("pinned-templates", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
     )
     fun write(settings: AppSettings) {
@@ -42,9 +49,13 @@ class SettingsStore(private val context: Context) {
             .putBoolean("holidays", settings.holidays).putString("holiday-country", settings.holidayCountry)
             .putString("holiday-region", settings.holidayRegion).putBoolean("holiday-import", settings.importedHolidays).putLong("default-calendar", settings.defaultCalendarId).putBoolean("month-list", settings.monthList)
             .putString("shift-style", settings.shiftStyle.name).putBoolean("shifts-in-lists", settings.shiftsInLists).putBoolean("holiday-auto", settings.holidayAuto)
-            .putStringSet("pinned-templates", settings.pinnedTemplates.map { it.toString() }.toSet()).apply()
+            .putStringSet("pinned-templates", settings.pinnedTemplates.map { it.toString() }.toSet())
+            .putInt("week-days", settings.weekDays.takeIf { it in WEEK_DAYS } ?: 7).putInt("day-start", settings.dayStart.coerceIn(0, 12))
+            .putBoolean("day-grid", settings.dayGrid).putInt("month-entries", settings.monthEntries.coerceIn(2, 4)).putBoolean("month-times", settings.monthTimes)
+            .putBoolean("dim-past", settings.dimPast).putFloat("timeline-zoom", settings.timelineZoom.coerceIn(.5f, 2.5f)).apply()
     }
     private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocale().country)
 }
+internal val WEEK_DAYS = setOf(3, 5, 7)
 internal fun mondayFirstFor(locale: java.util.Locale, systemCountry: String): Boolean =
     java.time.temporal.WeekFields.of(java.util.Locale(locale.language, locale.country.ifEmpty { systemCountry })).firstDayOfWeek != java.time.DayOfWeek.SUNDAY

@@ -1117,4 +1117,13 @@
     <string name="gimbo_9d3cc408977e">Intervall: 1 bis 99.</string>
     <string name="gimbo_c535c274fccc">Importierte Feiertage entfernen?</string>
     <string name="gimbo_7af5a6de0d58">Die importierte Feiertagsdatei wird gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="gimbo_d273343a4a4c">Wochenansicht zeigt</string>
+    <string name="gimbo_abda8a941c42">7 Tage</string>
+    <string name="gimbo_9ab7e18e3d81">Arbeitswoche (Mo–Fr)</string>
+    <string name="gimbo_6d3823976a67">3 Tage</string>
+    <string name="gimbo_abe386387a47">Woche und Tag beginnen um</string>
+    <string name="gimbo_cd9da3499aef">Termine pro Tag im Monat</string>
+    <string name="gimbo_b757d13db0d9">Uhrzeit vor Terminen im Monat</string>
+    <string name="gimbo_205fb8f1be90">Vergangene Termine abblenden</string>
+    <string name="gimbo_b1a80c1265e4">Tagesansicht als Zeitraster wie die Woche</string>
 </resources>

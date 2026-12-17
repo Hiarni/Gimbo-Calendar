@@ -149,6 +149,14 @@ abstract class StoreScreenshots(private val english: Boolean) {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
         capture("p3-einstellungen", preview)
+        for (group in listOf("look", "calendar")) {
+            compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-$group"))
+            compose.onNodeWithTag("settings-group-$group").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+            compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag(if (group == "look") "month-entries-2" else "week-days-7"))
+            capture("p11-darstellung-$group", preview)
+            compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-$group"))
+            compose.onNodeWithTag("settings-group-$group").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        }
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-about"))
         compose.onNodeWithTag("settings-group-about").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         capture("p4-update", preview)

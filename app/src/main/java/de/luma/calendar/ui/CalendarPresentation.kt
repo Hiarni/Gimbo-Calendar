@@ -10,6 +10,7 @@ import java.util.Locale
 val LocalCategories = compositionLocalOf<List<EventCategory>> { emptyList() }
 @Composable fun Event.presentationColor(): Long = LocalCategories.current.firstOrNull { it.id == categoryId }?.color ?: calendarColor(LocalCalendars.current)
 val LocalCalendars = compositionLocalOf<List<UserCalendar>> { UserCalendar.defaults() }
+val LocalDimPast = compositionLocalOf { false }
 @Composable fun Event.calendarDisplayName(): String {
     val t = texts()
     return calendarLabel(LocalCalendars.current) { t(it) }

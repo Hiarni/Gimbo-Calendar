@@ -91,6 +91,12 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         SettingSwitch(t("Wochenenden hervorheben"), settings.highlightWeekends) { onSettings(settings.copy(highlightWeekends = it)) }
                                         SettingSwitch(t("Terminanzahl anzeigen"), settings.eventCounts) { onSettings(settings.copy(eventCounts = it)) }
                                         SettingSwitch(t("Terminliste unter dem Monat"), settings.monthList) { onSettings(settings.copy(monthList = it)) }
+                                        if (settings.monthStyle == MonthStyle.DETAILED) {
+                                            Text(t("Termine pro Tag im Monat"), style = MaterialTheme.typography.titleSmall)
+                                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (2..4).forEach { n -> FilterChip(settings.monthEntries == n, { onSettings(settings.copy(monthEntries = n)) }, { Text("$n") }, modifier = Modifier.testTag("month-entries-$n")) } }
+                                            SettingSwitch(t("Uhrzeit vor Terminen im Monat"), settings.monthTimes) { onSettings(settings.copy(monthTimes = it)) }
+                                        }
+                                        SettingSwitch(t("Vergangene Termine abblenden"), settings.dimPast) { onSettings(settings.copy(dimPast = it)) }
                                         SectionLabel(t("SCHICHTEN"))
                                         Text(t("Schichten im Monat"), style = MaterialTheme.typography.titleSmall)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ShiftStyle.entries.forEach { mode -> FilterChip(settings.shiftStyle == mode, { onSettings(settings.copy(shiftStyle = mode)) }, { Text(t(mode.label)) }, modifier = Modifier.testTag("shift-style-${mode.name}")) } }
@@ -107,6 +113,13 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                     }
                                         SettingSwitch(t("Woche beginnt am Montag"), settings.mondayFirst) { onSettings(settings.copy(mondayFirst = it)) }
                                         SettingSwitch(t("ISO-Kalenderwochen anzeigen"), settings.weekNumbers) { onSettings(settings.copy(weekNumbers = it)) }
+                                        Text(t("Wochenansicht zeigt"), style = MaterialTheme.typography.titleSmall)
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(7 to "7 Tage", 5 to "Arbeitswoche (Mo–Fr)", 3 to "3 Tage").forEach { (days, label) ->
+                                            FilterChip(settings.weekDays == days, { onSettings(settings.copy(weekDays = days)) }, { Text(t(label)) }, modifier = Modifier.testTag("week-days-$days")) } }
+                                        Text(t("Woche und Tag beginnen um"), style = MaterialTheme.typography.titleSmall)
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(0, 6, 7, 8, 9).forEach { hour ->
+                                            FilterChip(settings.dayStart == hour, { onSettings(settings.copy(dayStart = hour)) }, { Text(java.time.LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale))) }) } }
+                                        SettingSwitch(t("Tagesansicht als Zeitraster wie die Woche"), settings.dayGrid) { onSettings(settings.copy(dayGrid = it)) }
                                 HolidaySettings(state, onSettings, onHolidayImport, onFetchHolidays, onRemoveHolidayImport)
                                     }
                                     "organize" -> {

@@ -12,6 +12,35 @@
 
 </div>
 
+## 2.25.0
+
+- Mehr Darstellung: Woche mit 7 Tagen, Arbeitswoche oder 3 Tagen, einstellbarer Tagesbeginn, Tagesansicht als Zeitraster
+- Monat mit 2 bis 4 Terminen pro Tag und auf Wunsch mit Uhrzeit, vergangene Termine abblenden
+- Zoom der Woche bleibt gespeichert
+- Wischen in Woche und Agenda, Zurück-Taste führt in die vorige Ansicht
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Wischen in der Woche blättert jetzt zur nächsten und vorherigen Woche |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Zurück führt aus Tag oder Monat wieder in Woche oder Jahr, statt die App zu schließen |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Agenda: Pfeile und Wischen springen auf den Monatsersten, nichts wird übersprungen |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Wischen klappt auch auf der Terminliste unter dem Monat |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Jahresansicht wirkt mit Schichtplan nicht mehr komplett belegt |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Heute und Tageswechsel scrollen Woche und Tag zur aktuellen Uhrzeit |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Zoomen in der Woche behält die Uhrzeit im Blick |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Ganztägige Termine in der Woche lassen sich öffnen und haben die Kategorie-Farbe |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Woche zeigt Kalenderwoche, Wochenenden und Feiertage wie der Monat |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Jahresansicht mit Wochentag-Zeile, Wochenenden und Feiertagen |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Monat aus der Jahresansicht öffnet auf heute, Blättern im Monat verschiebt den Tag nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Querformat: Einstellungen nur noch einmal in der Seitenleiste |
+
+</details>
+
 ## 2.1.1
 
 - Korrekturen aus drei gründlichen Prüfungen des ganzen Programms: Termine aus Konto-Kalendern, Nachtschichten in der Tagesansicht, Wischen und Rückgängig bei Aufgaben, Widgets und große Sicherungen

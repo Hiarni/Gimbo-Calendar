@@ -28,7 +28,7 @@
 
 | | |
 |---|---|
-| **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche (auch nur kommende oder vergangene Termine), Monate und Tage per Wischen wechseln, Woche mit zwei Fingern zoomen, mehrtägige Termine als Balken |
+| **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche (auch nur kommende oder vergangene Termine), Monate, Wochen, Tage und Agenda per Wischen wechseln, Woche mit 7, 5 oder 3 Tagen und mit zwei Fingern zoomen, Tag als Liste oder Zeitraster, 2 bis 4 Termine pro Tag im Monat, vergangene Termine abblenden, mehrtägige Termine als Balken |
 | **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), 14 fertige Vorlagen, Serien, Einzeländerungen, Kategorien mit Vorschlägen, Geburtstage mit Alter 🎈 (runde mit 🎉), Lieblingsvorlagen und bis zu fünf Erinnerungen |
 | **Schichtplan** | Alle gängigen Schichtsysteme als Vorlage (3×3, Vollkonti, Wechselschicht, 4 auf 4 ab, 24/48 …) oder eigener Rhythmus, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“ mit frei wählbarem Wiedereinstieg, Tausch, Urlaub und Krankheit pro Tag, Erinnerung am Vorabend, Stundenkonto mit Nacht-, Sonntags- und Feiertagsstunden, Teilen als ICS, gemeinsame freie Tage |
 | **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben, Aufgaben per Wischen erledigen oder entfernen |

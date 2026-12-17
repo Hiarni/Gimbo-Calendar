@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
@@ -32,22 +33,39 @@ import kotlin.math.roundToInt
 import java.time.*
 
 @Composable fun WeekTimeline(start: LocalDate, occurrences: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: (LocalDate, Int) -> Unit,
-    onDay: (LocalDate) -> Unit, onMove: (Occurrence, LocalDateTime) -> Unit) {
+    onDay: (LocalDate) -> Unit, count: Int = 7, startHour: Int = 7, settings: de.luma.calendar.model.AppSettings = de.luma.calendar.model.AppSettings(), onZoom: (Float) -> Unit = {}, onMove: (Occurrence, LocalDateTime) -> Unit) {
     val t = texts(); val calendars = LocalCalendars.current; val categories = LocalCategories.current
     val haptic = LocalHapticFeedback.current
-    var zoom by androidx.compose.runtime.saveable.rememberSaveable { mutableFloatStateOf(1f) }
+    var zoom by androidx.compose.runtime.saveable.rememberSaveable { mutableFloatStateOf(settings.timelineZoom) }
     val hourHeight = 64.dp * zoom; val density = LocalDensity.current; val pixelsPerMinute = with(density) { hourHeight.toPx() } / 60
-    val days = (0L..6).map(start::plusDays)
+    val days = (0L until count).map(start::plusDays)
     val shiftDays = days.associateWith { day -> occurrences.filter { de.luma.calendar.model.ShiftEngine.isShift(it.event) && onDay(it, day) } }
     val timed = remember(occurrences) { occurrences.filterNot { de.luma.calendar.model.ShiftEngine.isShift(it.event) } }
     val allDay = days.associateWith { day -> timed.filter { it.event.allDay && overlapsDay(it, day) } }
     val now by produceState(LocalDateTime.now()) { while (true) { kotlinx.coroutines.delay(60000); value = LocalDateTime.now() } }
     val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f)
+    val dim = LocalDimPast.current
+    fun topHour() = if (today in days) maxOf(0, LocalTime.now().hour - 1) else startHour
+    val scroll = rememberScrollState(with(density) { (topHour() * hourHeight.value).dp.roundToPx() })
+    var anchor by remember { mutableFloatStateOf(-1f) }
+    LaunchedEffect(start, count) { scroll.scrollTo(with(density) { (topHour() * hourHeight.value).dp.roundToPx() }) }
+    LaunchedEffect(zoom) {
+        if (anchor >= 0f) { androidx.compose.runtime.withFrameNanos { }; scroll.scrollTo((anchor * pixelsPerMinute).roundToInt()); anchor = -1f }
+        kotlinx.coroutines.delay(600); if (zoom != settings.timelineZoom) onZoom(zoom)
+    }
+    val weekendSet = remember(t.locale) { weekendDays(t.locale) }
+    val todayTint = MaterialTheme.colorScheme.primary.copy(alpha = .04f); val weekendTint = MaterialTheme.colorScheme.surfaceContainerLow; val holidayTint = Color(de.luma.calendar.model.Category.HOLIDAY.color).copy(alpha = .08f)
+    fun dayTint(day: LocalDate) = when {
+        day == today -> todayTint
+        settings.highlightHolidays && allDay[day].orEmpty().any { it.event.category == de.luma.calendar.model.Category.HOLIDAY } -> holidayTint
+        settings.highlightWeekends && day.dayOfWeek in weekendSet -> weekendTint
+        else -> Color.Transparent
+    }
     BoxWithConstraints(Modifier.fillMaxSize().testTag("week-timeline")) {
-        val dayWidth = maxOf(44.dp, (maxWidth - 40.dp) / 7)
-        Column(Modifier.horizontalScroll(rememberScrollState())) {
+        val dayWidth = (maxWidth - 40.dp) / count
+        Column {
             Row(Modifier.padding(start = 40.dp)) {
-                days.forEach { day -> Column(Modifier.width(dayWidth).clickable(onClickLabel = day.pretty(t.locale)) { onDay(day) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                days.forEach { day -> Column(Modifier.width(dayWidth).background(dayTint(day)).clickable(onClickLabel = day.pretty(t.locale)) { onDay(day) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, t.locale), style = MaterialTheme.typography.labelSmall, color = if (day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     Box(Modifier.size(30.dp).background(if (day == today) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                         Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, color = if (day == today) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
@@ -59,17 +77,17 @@ import java.time.*
                     }
                     allDay[day].orEmpty().firstOrNull()?.let { o ->
                         Text(o.title + if (allDay[day]!!.size > 1) " +${allDay[day]!!.size - 1}" else "", Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
-                            .background(Color(o.event.calendarColor(calendars)).copy(alpha = .85f), RoundedCornerShape(4.dp)).padding(horizontal = 2.dp),
-                            maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.sp, color = Color(textOnAccent(o.event.calendarColor(calendars).toInt())))
+                            .background(Color(o.event.presentationColor()).copy(alpha = .85f), RoundedCornerShape(4.dp)).clickable(onClickLabel = o.title) { onOpen(o) }.padding(horizontal = 2.dp),
+                            maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.sp, color = Color(textOnAccent(o.event.presentationColor().toInt())))
                     }
                 } }
             }
             HorizontalDivider(color = line)
-            Row(Modifier.pointerInput(Unit) { pinch { val next = (zoom * it).coerceIn(.5f, 2.5f); if (next != zoom && (next == .5f || next == 2.5f)) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate); zoom = next } }.verticalScroll(rememberScrollState(with(density) { (7 * hourHeight.value).dp.roundToPx() }))) {
+            Row(Modifier.pointerInput(Unit) { pinch { val next = (zoom * it).coerceIn(.5f, 2.5f); if (next != zoom) { if (anchor < 0f) anchor = scroll.value / (64.dp.toPx() * zoom / 60); if (next == .5f || next == 2.5f) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate); zoom = next } } }.verticalScroll(scroll)) {
                 Column(Modifier.width(40.dp)) { (0..23).forEach { hour -> Text(if (hour == 0) "" else LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.height(hourHeight).offset(y = (-7).dp).padding(end = 6.dp).fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End) } }
                 days.forEach { day ->
                     val blocks = remember(timed, day) { TimelineLayout.blocks(timed, day) }
-                    Box(Modifier.width(dayWidth).height(hourHeight * 24).background(if (day == today) MaterialTheme.colorScheme.primary.copy(alpha = .04f) else Color.Transparent)) {
+                    Box(Modifier.width(dayWidth).height(hourHeight * 24).background(dayTint(day))) {
                         (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale)), onClick = { onAdd(day, hour) })) { HorizontalDivider(color = line); VerticalDivider(Modifier.align(Alignment.TopStart), color = line) } }
                         blocks.forEach { block -> key(block.occurrence.key) {
                             var dragged by remember(block.occurrence.key) { mutableFloatStateOf(0f) }
@@ -79,7 +97,7 @@ import java.time.*
                             val fill = color.copy(alpha = .28f).compositeOver(MaterialTheme.colorScheme.surface)
                             Surface(onClick = { onOpen(block.occurrence) }, color = fill, contentColor = MaterialTheme.colorScheme.onSurface,
                                 shape = RoundedCornerShape(6.dp), modifier = Modifier.offset { IntOffset(with(density) { (width * block.lane).roundToPx() }, with(density) { (hourHeight * (block.startMinute / 60f)).roundToPx() } + dragged.roundToInt()) }
-                                    .width(width).height(maxOf(24.dp, hourHeight * ((block.endMinute - block.startMinute) / 60f))).padding(1.dp)
+                                    .width(width).height(maxOf(24.dp, hourHeight * ((block.endMinute - block.startMinute) / 60f))).padding(1.dp).alpha(if (dim && block.occurrence.end.withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime() <= now) .5f else 1f)
                                     .testTag("week-event-${block.occurrence.key}")
                                     .semantics { contentDescription = listOfNotNull(block.occurrence.title, block.occurrence.timeLabel(t), if (block.conflict) t("Überschneidung") else null).joinToString(" · ") }
                                     .then(if (block.occurrence.event.id > 0) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, onDrag = { change, amount -> change.consume(); dragged += amount.y },

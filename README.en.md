@@ -8,7 +8,7 @@
 
 **Events, shifts, tasks and notes in one place.**
 
-`2.25.0` · Android 10+ · Kotlin & Jetpack Compose
+`2.26.0` · Android 10+ · Kotlin & Jetpack Compose
 
 [**Download APK**](../../releases/latest) · [Changelog](CHANGELOG.en.md)
 
@@ -38,7 +38,7 @@
 | **Extras** | Public holidays for 43 countries (automatic if you like), school holidays, birthdays, attachments, weather and travel planning, all optional |
 | **Data** | Local and without an account, backup as JSON/ZIP, weekly automatic if you like, exchange via ICS and VTODO |
 | **Look** | Turquoise or your own accent colour with matching tones, system colours (Material You), light and dark, landscape and tablets with a side rail |
-| **Updates** | Right in the app, with what's new in the new version; or via [Obtainium](https://obtainium.imranr.dev) using this repo's address |
+| **Updates** | Right in the app with a hint on the gear and what's new in the new version, without asking again on Android 12 and later; or via [Obtainium](https://obtainium.imranr.dev) using this repo's address |
 | **Languages** | German and English, fully translated |
 
 Completely free, no ads and no account.

@@ -12,6 +12,23 @@
 
 </div>
 
+## 2.26.0
+
+- Update hint: a dot on the gear, and settings then show "Update & info" expanded at the top
+- One-time setup on first start: allow notifications and exact alarms with one tap
+- Updates install without asking again on Android 12 and later
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | "Update & info" also expands for an update when settings were opened before |
+
+</details>
+
 ## 2.25.0
 
 - More display options: week with 7 days, work week or 3 days, adjustable day start, day view as a time grid

@@ -8,7 +8,7 @@
 
 **Termine, Schichten, Aufgaben und Notizen an einem Ort.**
 
-`2.25.0` · Android 10+ · Kotlin & Jetpack Compose
+`2.26.0` · Android 10+ · Kotlin & Jetpack Compose
 
 [**APK herunterladen**](../../releases/latest) · [Änderungen](CHANGELOG.md)
 
@@ -38,7 +38,7 @@
 | **Extras** | Feiertage für 43 Länder (auf Wunsch automatisch), Schulferien, Geburtstage, Anhänge, Wetter und Reiseplanung, jeweils optional |
 | **Daten** | Lokal und ohne Konto, Sicherung als JSON/ZIP, auf Wunsch jede Woche automatisch, Austausch per ICS und VTODO |
 | **Aussehen** | Türkis oder eigene Akzentfarbe mit abgestimmten Farben, Systemfarben (Material You), hell und dunkel, Querformat und Tablets mit Seitenleiste |
-| **Updates** | Direkt in der App, mit den Neuerungen der neuen Version; alternativ über [Obtainium](https://obtainium.imranr.dev) mit der Adresse dieses Repos |
+| **Updates** | Direkt in der App mit Hinweis am Zahnrad und den Neuerungen der neuen Version, ab Android 12 ohne Rückfrage; alternativ über [Obtainium](https://obtainium.imranr.dev) mit der Adresse dieses Repos |
 | **Sprachen** | Deutsch und Englisch, vollständig übersetzt |
 
 Komplett kostenlos, ohne Werbung und ohne Konto.

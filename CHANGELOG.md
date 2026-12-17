@@ -12,6 +12,23 @@
 
 </div>
 
+## 2.26.0
+
+- Update-Hinweis: Punkt am Zahnrad, in den Einstellungen steht „Update & Info“ dann aufgeklappt ganz oben
+- Einmalige Einrichtung beim ersten Start: Benachrichtigungen und genaue Alarme mit einem Tipp erlauben
+- Updates ab Android 12 ohne erneute Rückfrage installieren
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | „Update & Info“ klappt bei einem Update auch auf, wenn die Einstellungen vorher schon offen waren |
+
+</details>
+
 ## 2.25.0
 
 - Mehr Darstellung: Woche mit 7 Tagen, Arbeitswoche oder 3 Tagen, einstellbarer Tagesbeginn, Tagesansicht als Zeitraster

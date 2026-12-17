@@ -40,7 +40,7 @@ Diese Dienste werden nur aufgerufen, wenn du die Funktion ausdrücklich nutzt. D
 
 | Dienst | Übertragene Daten |
 |---|---|
-| Nager.Date (Feiertage) | Land und Jahr |
+| Nager.Date (Feiertage) | Land und Jahr; bei eingeschalteten Feiertagen automatisch für dieses und nächstes Jahr (abschaltbar) |
 | OpenHolidays API (Schulferien) | Land, Jahr, Region und Schulgruppe |
 | OpenStreetMap Nominatim (Ortssuche) | Suchbegriff und Sprache |
 | MET Norway (Wetter) | Koordinaten |

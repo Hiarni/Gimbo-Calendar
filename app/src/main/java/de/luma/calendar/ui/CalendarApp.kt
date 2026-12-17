@@ -162,6 +162,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         calendarEvents.filter { matches(it) || it.id in matchingParents }
     }
     fun displayed(from: LocalDate, to: LocalDate) = EventEngine.occurrences(filtered, from, to, exceptions = state.exceptions, filterEvent = ::matches)
+    fun listed(from: LocalDate, to: LocalDate) = EventEngine.occurrences(filtered, from, to, exceptions = state.exceptions,
+        filterEvent = { matches(it) && (state.settings.shiftsInLists || activeCalendar == ShiftEngine.CALENDAR_BASE || !ShiftEngine.isShift(it)) })
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
@@ -286,10 +288,10 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
-                    val found = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, page, locale, searchScope) {
-                        if (page == "search") searchOrder(displayed(date, date.plusYears(1)) + displayed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else displayed(date, date.plusYears(1))
+                    val found = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, page, locale, searchScope, state.settings.shiftsInLists) {
+                        if (page == "search") searchOrder(listed(date, date.plusYears(1)) + listed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(date, date.plusYears(1))
                     }
-                    val results = remember(found, state.settings.shiftsInLists, activeCalendar) { if (state.settings.shiftsInLists || activeCalendar == ShiftEngine.CALENDAR_BASE) found else found.filterNot { ShiftEngine.isShift(it.event) } }
+                    val results = found
                     Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                         Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (results.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
@@ -553,7 +555,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                 }
                 Column(Modifier.weight(1f).heightIn(min = if (detailed) 76.dp else 56.dp).padding(1.5.dp)
                     .background(tileColor, RoundedCornerShape(12.dp))
-                    .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + " · " + t.plural("%1\$s Termine", values.size) + " · " + t.plural("%1\$s Feiertage", holidayCount); this.selected = active }
+                    .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + (shift?.let { " · " + it.event.title }.orEmpty()) + " · " + t.plural("%1\$s Termine", values.size) + " · " + t.plural("%1\$s Feiertage", holidayCount); this.selected = active }
                     .combinedClickable(onClickLabel = day.pretty(locale), onLongClickLabel = t("Termin hinzufügen"), onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onCreate(day) }) { onSelect(day) }.padding(horizontal = 2.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (shift != null && settings.shiftStyle == ShiftStyle.CODE) Text(shiftCode(shift.event, plans), Modifier.align(Alignment.End).background(shiftColor!!.copy(alpha = if (outside) .45f else 1f), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
                         fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, color = Color(textOnAccent(shiftColor.toArgb())), maxLines = 1)

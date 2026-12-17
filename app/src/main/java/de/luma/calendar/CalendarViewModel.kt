@@ -138,13 +138,17 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
         autoHolidays(value)
     }
+    private var holidayJob: kotlinx.coroutines.Job? = null
+    private val holidayTried = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     private fun autoHolidays(value: AppSettings) {
         if (!value.holidays || !value.holidayAuto || android.os.Build.FINGERPRINT == "robolectric") return
-        viewModelScope.launch(Dispatchers.IO) { logged("Cannot fetch holidays") {
+        if (holidayJob?.isActive == true) return
+        holidayJob = viewModelScope.launch(Dispatchers.IO) { logged("Cannot fetch holidays") {
             val year = LocalDate.now().year
-            val missing = (year..year + 1).filter { it !in holidayStore.read().years(value.holidayCountry) }
+            val missing = (year..year + 1).filter { it !in holidayStore.read().years(value.holidayCountry) && holidayTried.add("${value.holidayCountry}-$it") }
             if (missing.isEmpty()) return@logged
-            missing.forEach { holidayStore.fetch(value.holidayCountry, it) }
+            val loaded = missing.count { runCatching { holidayStore.fetch(value.holidayCountry, it) }.isSuccess }
+            if (loaded == 0) return@logged
             mutableState.update { it.copy(holidays = holidayStore.read()) }
             CalendarWidgets.update(getApplication())
         } }

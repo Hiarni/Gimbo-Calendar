@@ -1113,4 +1113,5 @@
     <string name="gimbo_456d5bc7e72a">pro Monat</string>
     <string name="gimbo_5d598c710f37">pro Woche</string>
     <string name="gimbo_cd5ddf192f28">Schichterinnerungen</string>
+    <string name="gimbo_5982db85282f">Feiertage werden automatisch für dieses und nächstes Jahr geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar.</string>
 </resources>

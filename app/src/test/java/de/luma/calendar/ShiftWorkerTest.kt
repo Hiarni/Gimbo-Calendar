@@ -37,6 +37,10 @@ class ShiftWorkerTest {
         assertNull(ShiftWork.nextEvening(listOf(p.copy(remind = false)), ZonedDateTime.of(2026, 1, 5, 19, 0, 0, 0, berlin)))
         assertEquals(ZonedDateTime.of(2026, 1, 6, 20, 0, 0, 0, berlin), ShiftWork.nextEvening(listOf(p), ZonedDateTime.of(2026, 1, 5, 19, 0, 0, 0, berlin)))
         assertEquals(ZonedDateTime.of(2026, 1, 8, 20, 0, 0, 0, berlin), ShiftWork.nextEvening(listOf(p), ZonedDateTime.of(2026, 1, 6, 20, 0, 1, 0, berlin)))
+        assertNull(ShiftWork.nextEvening(listOf(p.copy(enabled = false)), ZonedDateTime.of(2026, 1, 5, 19, 0, 0, 0, berlin)))
+        assertTrue(ShiftWork.eveningDue(listOf(p.copy(enabled = false)), ZonedDateTime.of(2026, 1, 6, 20, 0, 0, 0, berlin)).isEmpty())
+        assertEquals(ZonedDateTime.of(2026, 1, 6, 20, 0, 0, 0, berlin), ShiftWork.nextEvening(listOf(p), ZonedDateTime.of(2026, 1, 6, 0, 0, 0, 0, berlin)))
+        assertEquals(ZonedDateTime.of(2026, 1, 8, 20, 0, 0, 0, berlin), ShiftWork.nextEvening(listOf(p), ZonedDateTime.of(2026, 1, 6, 0, 0, 0, 0, berlin)) { _, at -> at.dayOfMonth == 6 })
         assertTrue(ShiftWork.eveningDue(listOf(p), ZonedDateTime.of(2026, 1, 5, 20, 0, 0, 0, berlin)).isEmpty())
         val due = ShiftWork.eveningDue(listOf(p), ZonedDateTime.of(2026, 1, 6, 20, 0, 0, 0, berlin)).single()
         assertEquals("Früh 06:00–14:00", ShiftWork.line(due.second) { it.toString() })
@@ -118,11 +122,13 @@ class ShiftWorkerTest {
         ShiftStore(context).write(listOf(plan(1, listOf(early, free), "F", now.toLocalDate().minusDays(3).toString()).copy(remind = true, remindAt = time)))
         ShiftReminders.rebuild(context)
         val alarms = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
-        @Suppress("DEPRECATION") val trigger = alarms.single().triggerAtTime
-        assertEquals(now.toLocalDate().plusDays(1).atTime(LocalTime.parse(time)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), trigger)
         val at = now.toLocalDate().atTime(LocalTime.parse(time)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        @Suppress("DEPRECATION") assertEquals(at, alarms.single().triggerAtTime)
         ShiftReminders.notify(context, at)
         ShiftReminders.notify(context, at)
+        ShiftReminders.rebuild(context)
+        @Suppress("DEPRECATION") assertEquals(now.toLocalDate().plusDays(1).atTime(LocalTime.parse(time)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single().triggerAtTime)
         val shown = Shadows.shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
         assertEquals(1, shown.size)
         assertTrue(shown.single().extras.getCharSequence("android.title").toString().contains("Früh"))

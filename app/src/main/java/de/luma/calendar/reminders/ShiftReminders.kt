@@ -20,7 +20,9 @@ object ShiftReminders {
     private fun pending(context: Context, at: Instant = Instant.EPOCH): PendingIntent = PendingIntent.getBroadcast(context, 0,
         Intent(context, ShiftReminderReceiver::class.java).setData(Uri.parse("luma://shift-evening")).putExtra("at", at.toEpochMilli()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     suspend fun rebuild(context: Context) = mutex.withLock {
-        val next = ShiftWork.nextEvening(ShiftStore(context).read(), ZonedDateTime.now())?.toInstant()
+        val now = ZonedDateTime.now(); val delivered = ReminderLedger.delivered(context)
+        val since = maxOf(now.minusNanos(ReminderLedger.GRACE_MILLIS * 1_000_000), now.toLocalDate().atStartOfDay(now.zone))
+        val next = ShiftWork.nextEvening(ShiftStore(context).read(), since) { plan, at -> ReminderLedger.key("shift", plan.id, at.toInstant(), at.toLocalDate().plusDays(1).toString()) in delivered }?.toInstant()
         if (next == null) context.getSystemService(AlarmManager::class.java).cancel(pending(context)) else ReminderScheduler.schedule(context, next, pending(context, next))
     }
     suspend fun notify(base: Context, atMillis: Long) = mutex.withLock {

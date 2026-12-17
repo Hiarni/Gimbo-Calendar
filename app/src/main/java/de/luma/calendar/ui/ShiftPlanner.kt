@@ -1,5 +1,6 @@
 package de.luma.calendar.ui
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -76,6 +77,7 @@ private fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minute
     val nextId = (state.shifts.maxOfOrNull { it.id } ?: 0) + 1
     val holidays = remember(state.holidays, state.settings, locale) { ShiftWork.holidays(state.holidays.visible(state.settings), locale) }
     draft?.let { current -> ShiftPlanEditor(current, state, holidays, { model.clearFormError(); model.saveShiftPlan(it) }) { model.shiftDraft.value = null }; return }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "shared").listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.delete() } } }
     fun share(plan: ShiftPlan, months: Long) = scope.launch {
         try {
             val first = YearMonth.from(today).atDay(1)
@@ -342,9 +344,9 @@ private fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minute
             }
             item {
                 SectionCard(t("Erinnerung am Vorabend"), t("Benachrichtigung am Abend vor jeder Schicht mit Schichtname und Zeiten. Freie Tage werden übersprungen.")) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.toggleable(plan.remind, role = androidx.compose.ui.semantics.Role.Switch) { plan = plan.copy(remind = it) }.testTag("shift-remind"), verticalAlignment = Alignment.CenterVertically) {
                         Text(t("Am Vorabend erinnern"), Modifier.weight(1f))
-                        Switch(plan.remind, { plan = plan.copy(remind = it) }, Modifier.testTag("shift-remind"))
+                        Switch(plan.remind, null)
                     }
                     if (plan.remind) {
                         AssistChip({ remindField = true }, { Text(t("Um %1\$s", Formats.timeText(context, locale, plan.remindAt))) }, Modifier.testTag("shift-remind-time"))

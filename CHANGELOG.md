@@ -12,6 +12,28 @@
 
 </div>
 
+## 2.1.0
+
+- Schichtarbeit: Erinnerung am Vorabend, Stundenkonto mit Soll, Saldo, Nacht-, Sonntags- und Feiertagsstunden, Schichtplan als ICS teilen, Feiertage im Schichtplan markiert und gemeinsame freie Tage mehrerer Pläne
+- Schichten im Monat wahlweise als Eintrag, Tagesfarbe oder Kürzel, in Woche und Tag als schmaler Streifen oben, Agenda und Suche bleiben frei
+- Feiertage laden auf Wunsch automatisch für dieses und nächstes Jahr, jetzt 43 Länder
+- Neues Countdown-Widget („Noch 12 Tage“), das Wochen-Widget blättert wie der Monat
+- Runde Geburtstage mit 🎉, Geburtstagsvorlage erinnert zusätzlich eine Woche vorher, Lieblingsvorlagen anheften
+- Tagesplaner: fällige Aufgaben mit einem Tipp als Termin einplanen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Schichtplan-8B5CF6?style=flat-square" alt="Schichtplan"></picture> | Der Schichtplan-Editor stürzt bei sehr vielen Tagesänderungen nicht mehr ab, wenn die App in den Hintergrund geht oder das Gerät gedreht wird |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Blättern im Monat bleibt auch mit mehreren Schichtplänen flüssig |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Schichten stehen in Woche und Tag nicht mehr als hohe Blöcke zwischen den Terminen |
+
+</details>
+
 ## 2.0.0
 
 - Schichtplan: alle gängigen Schichtsysteme oder eigener Rhythmus, Sonderphasen wie Regie mit frei wählbarem Wiedereinstieg, Änderungen pro Tag und Stunden je Monat

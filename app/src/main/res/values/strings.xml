@@ -1113,4 +1113,5 @@
     <string name="gimbo_456d5bc7e72a">per month</string>
     <string name="gimbo_5d598c710f37">per week</string>
     <string name="gimbo_cd5ddf192f28">Shift reminders</string>
+    <string name="gimbo_5982db85282f">Public holidays load automatically for this and next year. Nager.Date receives the country, the year and your IP address, no events. Loaded data stays available offline.</string>
 </resources>

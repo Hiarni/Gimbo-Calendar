@@ -1,5 +1,6 @@
 package de.luma.calendar.ui
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,8 +47,8 @@ fun HolidaySettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onI
         OutlinedButton({ regionPicker = true }, Modifier.fillMaxWidth(), enabled = !state.busy && regions.isNotEmpty()) {
             Text(if (settings.holidayRegion.isEmpty()) t("Nur landesweite Feiertage") else regionName(settings.holidayRegion))
         }
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(t("Dieses und nächstes Jahr automatisch laden"), Modifier.weight(1f)); Switch(settings.holidayAuto, { onSettings(settings.copy(holidayAuto = it)) }, Modifier.testTag("holiday-auto"))
+        Row(Modifier.toggleable(settings.holidayAuto, role = androidx.compose.ui.semantics.Role.Switch) { onSettings(settings.copy(holidayAuto = it)) }.testTag("holiday-auto"), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(t("Dieses und nächstes Jahr automatisch laden"), Modifier.weight(1f)); Switch(settings.holidayAuto, null)
         }
         Text(t("Gemeindespezifische Feiertage und Sonderregeln können fehlen. Region nach dem ersten Abruf auswählen."), style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -55,7 +56,7 @@ fun HolidaySettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onI
                 label = { Text(t("Jahr")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             Button({ year?.let(onFetch) }, enabled = year != null && settings.holidayCountry in HolidayStore.COUNTRIES && !state.busy) { Text(t(if (state.busy) "Lädt…" else "Feiertage abrufen")) }
         }
-        Text(t("Feiertage werden erst beim Abrufen geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t(if (settings.holidayAuto) "Feiertage werden automatisch für dieses und nächstes Jahr geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar." else "Feiertage werden erst beim Abrufen geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(if (years.isEmpty()) t("Noch keine Feiertage geladen.") else t("Geladene Jahre: %1\$s", years.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
         if (years.isNotEmpty()) OutlinedButton({ preview = true }, enabled = year != null) { Text(t.plural("%1\$s Feiertage", holidays.size) + " · " + (year ?: "")) }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))

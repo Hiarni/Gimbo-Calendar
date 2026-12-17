@@ -12,6 +12,28 @@
 
 </div>
 
+## 2.1.0
+
+- Shift work: reminder the evening before, hours account with target, balance, night, Sunday and holiday hours, share the shift plan as ICS, holidays marked in the plan and days off shared by several plans
+- Shifts in the month as an entry, day colour or code, in week and day as a slim strip at the top, agenda and search stay clear
+- Public holidays can load automatically for this and next year, now 43 countries
+- New countdown widget ("12 days to go"), the week widget pages like the month
+- Round birthdays get 🎉, the birthday template also reminds a week ahead, pin favourite templates
+- Day planner: schedule a due task as an event with one tap
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Shift_plan-8B5CF6?style=flat-square" alt="Shift plan"></picture> | The shift plan editor no longer crashes with very many day changes when the app goes to the background or the device is rotated |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Paging through months stays smooth even with several shift plans |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Shifts no longer appear as tall blocks between events in week and day view |
+
+</details>
+
 ## 2.0.0
 
 - Shift plan: all common shift systems or your own rotation, special phases such as day duty with a free restart point, changes per day and hours per month

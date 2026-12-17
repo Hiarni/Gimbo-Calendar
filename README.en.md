@@ -29,12 +29,12 @@
 | | |
 |---|---|
 | **Views** | Today, year, month, week, day, agenda and search (also just upcoming or past events), swipe to change months and days, pinch to zoom the week, multi-day events as bars |
-| **Events** | Quick add ("Dentist tomorrow 10 am"), 14 ready-made templates, recurring events, single-occurrence edits, categories with suggestions, birthdays with age 🎈 and up to five reminders |
-| **Shift plan** | All common shift systems as presets (3×3, continuous, rotating, 4 on 4 off, 24/48 …) or your own rotation, special phases such as "3 weeks of day duty every 3 months" with a free restart point, swaps, holidays and sick days per day, hours per month |
+| **Events** | Quick add ("Dentist tomorrow 10 am"), 14 ready-made templates, recurring events, single-occurrence edits, categories with suggestions, birthdays with age 🎈 (round ones with 🎉), favourite templates and up to five reminders |
+| **Shift plan** | All common shift systems as presets (3×3, continuous, rotating, 4 on 4 off, 24/48 …) or your own rotation, special phases such as "3 weeks of day duty every 3 months" with a free restart point, swaps, holidays and sick days per day, reminder the evening before, hours account with night, Sunday and holiday hours, share as ICS, shared days off |
 | **Notes & tasks** | Text notes, checklists, labels, archive and recurring tasks, swipe to complete or remove tasks |
-| **Widgets** | Month with coloured entries, week numbers and paging, week, day, agenda and next event; every element can be shown or hidden, live preview while customising, preview in the widget picker |
+| **Widgets** | Month with coloured entries, week numbers and paging, week with paging, day, agenda, next event and countdown; every element can be shown or hidden, live preview while customising, preview in the widget picker |
 | **Plan together** | Shared account calendars via Google, Microsoft or CalDAV accounts already set up on the device |
-| **Extras** | Public holidays, school holidays, birthdays, attachments, weather and travel planning, all optional |
+| **Extras** | Public holidays for 43 countries (automatic if you like), school holidays, birthdays, attachments, weather and travel planning, all optional |
 | **Data** | Local and without an account, backup as JSON/ZIP, weekly automatic if you like, exchange via ICS and VTODO |
 | **Look** | Turquoise or your own accent colour with matching tones, system colours (Material You), light and dark, landscape and tablets with a side rail |
 | **Updates** | Right in the app, with what's new in the new version; or via [Obtainium](https://obtainium.imranr.dev) using this repo's address |

@@ -99,7 +99,7 @@ class ReminderWidgetTest {
         CalendarWidgets.update(context)
         val view = widgets.getViewFor(id)
         assertEquals("Morgen", view.findViewById<android.widget.TextView>(R.id.countdown_value).text.toString())
-        assertEquals("🎈 Anna (30)", view.findViewById<android.widget.TextView>(R.id.countdown_title).text.toString())
+        assertEquals("🎉 Anna (30)", view.findViewById<android.widget.TextView>(R.id.countdown_title).text.toString())
     }
 
     @Test fun widgetsRenderDatabaseEventsAndUpdateAfterDeletion() = runBlocking {

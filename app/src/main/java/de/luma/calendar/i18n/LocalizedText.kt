@@ -1037,6 +1037,7 @@ object LocalizedText {
         "pro Monat" to R.string.gimbo_456d5bc7e72a,
         "pro Woche" to R.string.gimbo_5d598c710f37,
         "Schichterinnerungen" to R.string.gimbo_cd5ddf192f28,
+        "Feiertage werden automatisch für dieses und nächstes Jahr geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar." to R.string.gimbo_5982db85282f,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

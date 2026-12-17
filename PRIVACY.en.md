@@ -40,7 +40,7 @@ These services are only contacted when you explicitly use the feature. The provi
 
 | Service | Data sent |
 |---|---|
-| Nager.Date (public holidays) | Country and year |
+| Nager.Date (public holidays) | Country and year; with public holidays on, automatically for this and next year (can be turned off) |
 | OpenHolidays API (school holidays) | Country, year, region and school group |
 | OpenStreetMap Nominatim (place search) | Search term and language |
 | MET Norway (weather) | Coordinates |

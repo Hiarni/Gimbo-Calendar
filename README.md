@@ -29,12 +29,12 @@
 | | |
 |---|---|
 | **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche (auch nur kommende oder vergangene Termine), Monate und Tage per Wischen wechseln, Woche mit zwei Fingern zoomen, mehrtägige Termine als Balken |
-| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), 14 fertige Vorlagen, Serien, Einzeländerungen, Kategorien mit Vorschlägen, Geburtstage mit Alter 🎈 und bis zu fünf Erinnerungen |
-| **Schichtplan** | Alle gängigen Schichtsysteme als Vorlage (3×3, Vollkonti, Wechselschicht, 4 auf 4 ab, 24/48 …) oder eigener Rhythmus, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“ mit frei wählbarem Wiedereinstieg, Tausch, Urlaub und Krankheit pro Tag, Stunden je Monat |
+| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), 14 fertige Vorlagen, Serien, Einzeländerungen, Kategorien mit Vorschlägen, Geburtstage mit Alter 🎈 (runde mit 🎉), Lieblingsvorlagen und bis zu fünf Erinnerungen |
+| **Schichtplan** | Alle gängigen Schichtsysteme als Vorlage (3×3, Vollkonti, Wechselschicht, 4 auf 4 ab, 24/48 …) oder eigener Rhythmus, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“ mit frei wählbarem Wiedereinstieg, Tausch, Urlaub und Krankheit pro Tag, Erinnerung am Vorabend, Stundenkonto mit Nacht-, Sonntags- und Feiertagsstunden, Teilen als ICS, gemeinsame freie Tage |
 | **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben, Aufgaben per Wischen erledigen oder entfernen |
-| **Widgets** | Monat mit farbigen Einträgen, Kalenderwochen und Blättern, Woche, Tag, Agenda und Nächster Termin; jedes Element ein- und ausblendbar, Live-Vorschau beim Anpassen, Vorschau in der Widget-Auswahl |
+| **Widgets** | Monat mit farbigen Einträgen, Kalenderwochen und Blättern, Woche mit Blättern, Tag, Agenda, Nächster Termin und Countdown; jedes Element ein- und ausblendbar, Live-Vorschau beim Anpassen, Vorschau in der Widget-Auswahl |
 | **Gemeinsam planen** | Kontokalender über Google, Microsoft oder CalDAV, die schon auf dem Gerät eingerichtet sind |
-| **Extras** | Feiertage, Schulferien, Geburtstage, Anhänge, Wetter und Reiseplanung, jeweils optional |
+| **Extras** | Feiertage für 43 Länder (auf Wunsch automatisch), Schulferien, Geburtstage, Anhänge, Wetter und Reiseplanung, jeweils optional |
 | **Daten** | Lokal und ohne Konto, Sicherung als JSON/ZIP, auf Wunsch jede Woche automatisch, Austausch per ICS und VTODO |
 | **Aussehen** | Türkis oder eigene Akzentfarbe mit abgestimmten Farben, Systemfarben (Material You), hell und dunkel, Querformat und Tablets mit Seitenleiste |
 | **Updates** | Direkt in der App, mit den Neuerungen der neuen Version; alternativ über [Obtainium](https://obtainium.imranr.dev) mit der Adresse dieses Repos |

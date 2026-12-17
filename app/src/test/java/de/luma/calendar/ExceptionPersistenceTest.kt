@@ -139,15 +139,4 @@ class ExceptionPersistenceTest {
         assertEquals(listOf(parent), db.events().all())
         assertEquals(1, db.exceptions().all().size)
     }
-    @Test fun icsSnapshotIncludesMovedOccurrenceAndOmitsSkippedAndOriginalDates() = runBlocking {
-        val parent = parent()
-        repository.exception(parent, "2026-10-08T09:00", replacement(parent))
-        repository.exception(parent, "2026-10-15T09:00", null)
-        val text = CalendarFiles.ics(db.events().all(), LocalDate.parse("2026-10-01"), LocalDate.parse("2026-10-23"), ZoneId.of("Europe/Berlin"), db.exceptions().all())
-        assertEquals(3, Regex("BEGIN:VEVENT").findAll(text).count())
-        assertTrue(text.contains("SUMMARY:Einzeln geändert"))
-        assertTrue(text.contains("DTSTART:20261009T160000Z"))
-        assertFalse(text.contains("DTSTART:20261008"))
-        assertFalse(text.contains("DTSTART:20261015"))
-    }
 }

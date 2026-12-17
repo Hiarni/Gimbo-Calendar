@@ -44,7 +44,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private fun ShiftType.time(): String = if (start == null || end == null || off) "" else "$start–$end"
-private fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60}" else String.format(java.util.Locale.ROOT, "%.1f", minutes / 60.0)
+@Composable
+private fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60}" else java.text.NumberFormat.getNumberInstance(texts().locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(minutes / 60.0)
+@Composable
 private fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minutes < 0) "−" else "") + hours(kotlin.math.abs(minutes))
 
 @Composable private fun ShiftCell(type: ShiftType?, label: String? = null, size: Int = 40, selected: Boolean = false, faded: Boolean = false, onClick: (() -> Unit)? = null) {
@@ -109,6 +111,7 @@ private fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minute
             items(state.shifts, key = { it.id }) { plan ->
                 val month = YearMonth.from(today)
                 val worked = remember(plan, month) { plan.days(month.atDay(1), month.plusMonths(1).atDay(1)).mapNotNull { it.type }.filter { !it.off } }
+                val planned = remember(plan, month, holidays) { ShiftWork.month(plan, month, holidays.keys).planned }
                 val day = remember(plan, today) { plan.day(today) }
                 val account = remember(plan, month, holidays) { if (plan.target > 0) ShiftWork.account(plan, month, holidays.keys) else null }
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.testTag("shift-plan-${plan.id}")) {
@@ -124,7 +127,7 @@ private fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minute
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             plan.cycle.forEach { ShiftCell(plan.type(it), size = 30) }
                         }
-                        Text(t("%1\$s: %2\$s · %3\$s Stunden", month.atDay(1).format(Formats.monthTitle(locale)), t.plural("%1\$s Schichten", worked.size), hours(worked.sumOf { it.minutes })),
+                        Text(t("%1\$s: %2\$s · %3\$s Stunden", month.atDay(1).format(Formats.monthTitle(locale)), t.plural("%1\$s Schichten", worked.size), hours(planned)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         account?.let { Text(t("Soll %1\$s Std. · Saldo %2\$s Std.", hours(it.target ?: 0), signed(it.balance ?: 0)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("shift-balance-${plan.id}")) }
                         plan.breaks.firstNotNullOfOrNull { rule -> rule.starts(today.plusYears(2)).firstOrNull { it >= today }?.let { rule to it } }?.let { (rule, start) ->
@@ -358,7 +361,8 @@ private fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minute
                 }
             }
             item {
-                var targetText by rememberSaveable { mutableStateOf(if (plan.target > 0) hours(plan.target) else "") }
+                val targetStart = if (plan.target > 0) hours(plan.target) else ""
+                var targetText by rememberSaveable { mutableStateOf(targetStart) }
                 SectionCard(t("Stundenkonto"), t("Soll-Stunden für Differenz und Saldo. Leer lassen, wenn es kein Soll gibt.")) {
                     OutlinedTextField(targetText, { value -> targetText = value.filter { it.isDigit() || it == ',' || it == '.' }.take(6); plan = plan.copy(target = ((targetText.replace(',', '.').toDoubleOrNull() ?: 0.0) * 60).roundToInt()) },
                         Modifier.width(160.dp).testTag("shift-target"), label = { Text(t("Soll-Stunden")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -407,7 +411,8 @@ private fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minute
                         }
                     }
                     val minutes = days.mapNotNull { it.type }.filter { !it.off }
-                    Text(t("%1\$s · %2\$s Stunden", t.plural("%1\$s Schichten", minutes.size), hours(minutes.sumOf { it.minutes })), style = MaterialTheme.typography.bodyMedium)
+                    val planned = remember(plan, shown) { runCatching { ShiftWork.month(plan.checked(), shown, emptySet()).planned }.getOrDefault(0) }
+                    Text(t("%1\$s · %2\$s Stunden", t.plural("%1\$s Schichten", minutes.size), hours(planned)), style = MaterialTheme.typography.bodyMedium)
                     Text(days.mapNotNull { it.type }.groupingBy { it }.eachCount().entries.joinToString(" · ") { "${it.key.name} ${it.value}" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(t("Tippe auf einen Tag, um ihn einzeln zu ändern."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

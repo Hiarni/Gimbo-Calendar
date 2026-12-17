@@ -15,7 +15,7 @@ const val CONNECTION_WORK = "gimbo-calendar-connections"
 enum class CalendarPurpose(val label: String) { PERSONAL("Persönlich"), PARTNER("Partner"), FAMILY("Familie"), TEAM("Team / Betrieb") }
 enum class CalendarAccess(val label: String) { OWNER("Verwalten und bearbeiten"), EDITOR("Bearbeiten"), READ_ONLY("Nur lesen"), UNKNOWN("Rechte beim Anbieter prüfen") }
 enum class SyncRequest { REQUESTED, NO_ADAPTER, UNAVAILABLE }
-data class CalendarCapabilities(val access: CalendarAccess = CalendarAccess.UNKNOWN, val syncEnabled: Boolean = false)
+data class CalendarCapabilities(val access: CalendarAccess = CalendarAccess.UNKNOWN)
 class SharedCalendarStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("shared-calendar-settings", Context.MODE_PRIVATE)
     fun purpose(calendar: DeviceCalendar) = runCatching { CalendarPurpose.valueOf(prefs.getString("purpose/${calendar.identity}", "PERSONAL")!!) }.getOrDefault(CalendarPurpose.PERSONAL)
@@ -35,9 +35,9 @@ object SharedCalendars {
         if (!DeviceCalendarSources.allowed(context)) return CalendarCapabilities()
         return runCatching {
             require(DeviceCalendars.list(context.contentResolver).any { it.identity == calendar.identity })
-            val fields = arrayOf(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.SYNC_EVENTS)
+            val fields = arrayOf(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL)
             context.contentResolver.query(ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, calendar.id), fields, null, null, null)?.use { c ->
-                if (!c.moveToFirst()) CalendarCapabilities() else CalendarCapabilities(access(c.getInt(c.getColumnIndexOrThrow(fields[0]))), c.getInt(c.getColumnIndexOrThrow(fields[1])) != 0)
+                if (!c.moveToFirst()) CalendarCapabilities() else CalendarCapabilities(access(c.getInt(c.getColumnIndexOrThrow(fields[0]))))
             } ?: CalendarCapabilities()
         }.getOrDefault(CalendarCapabilities())
     }
@@ -82,7 +82,7 @@ class CalendarConnectionWorker(context: Context, parameters: WorkerParameters) :
         if (!DeviceCalendarSources.allowed(context)) return Result.success()
         DeviceCalendarLinksStore(context).read().distinctBy { it.account to it.accountType }.forEach { SharedCalendars.requestSync(context, it, manual = false) }
         return try {
-            (context as CalendarApplication).deviceConnections.refresh()
+            (context as CalendarApplication).deviceConnections.refresh(widgets = false)
             CalendarWidgets.update(context)
             Result.success()
         } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }

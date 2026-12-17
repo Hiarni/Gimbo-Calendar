@@ -68,7 +68,12 @@ fun HolidaySettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onI
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(t("Importierte Feiertage anzeigen"), Modifier.weight(1f)); Switch(settings.importedHolidays, { onSettings(settings.copy(importedHolidays = it)) })
             }
-            TextButton(onRemoveImport, enabled = !state.busy) { Text(t("Importierte Feiertage entfernen")) }
+            var confirmRemove by rememberSaveable { mutableStateOf(false) }
+            TextButton({ confirmRemove = true }, enabled = !state.busy) { Text(t("Importierte Feiertage entfernen")) }
+            if (confirmRemove) AlertDialog(onDismissRequest = { confirmRemove = false }, title = { Text(t("Importierte Feiertage entfernen?")) },
+                text = { Text(t("Die importierte Feiertagsdatei wird gelöscht. Das lässt sich nicht rückgängig machen.")) },
+                confirmButton = { TextButton({ confirmRemove = false; onRemoveImport() }, enabled = !state.busy) { Text(t("Entfernen")) } },
+                dismissButton = { TextButton({ confirmRemove = false }) { Text(t("Abbrechen")) } })
         }
     }
     if (countryPicker) {

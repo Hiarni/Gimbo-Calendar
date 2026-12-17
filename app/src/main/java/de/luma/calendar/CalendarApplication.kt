@@ -19,12 +19,12 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
     override fun onCreate() {
         super.onCreate()
         appearance = appearance(resources.configuration)
-        deviceConnections.refresh()
+        deviceConnections.refresh(widgets = false)
         scope.launch {
             try { de.luma.calendar.integrations.AttachmentStore(this@CalendarApplication).collectGarbage() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot clean unreferenced attachment copies", error) }
-            CalendarDatabase.get(this@CalendarApplication).observeSnapshot().map { it.copy(notes = emptyList()) }.distinctUntilChanged()
+            CalendarDatabase.get(this@CalendarApplication).observeSnapshot(background = true).distinctUntilChanged()
                 .catch { android.util.Log.e("GimboCalendar", "Cannot observe local events", it) }
                 .collectLatest {
                     try {

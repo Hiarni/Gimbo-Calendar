@@ -56,6 +56,11 @@ class WidgetSettingsStore(context: Context) {
             countdownTitle = r.optString("countdownTitle", ""), countdownDate = if (r.isNull("countdownDate")) null else r.getString("countdownDate"),
         ).checked()
     }.getOrDefault(WidgetSettings())
+    fun replaceCalendar(source: Long, target: Long) = preferences.all.keys.mapNotNull(String::toIntOrNull).filter { it > 0 }.forEach { id ->
+        val value = read(id)
+        if (value.calendars?.contains(source) == true || value.countdownCalendar == source)
+            write(id, value.copy(calendars = value.calendars?.let { it - source + target }, countdownCalendar = if (value.countdownCalendar == source) target else value.countdownCalendar))
+    }
     fun write(id: Int, value: WidgetSettings) {
         require(id > 0); value.checked()
         val json = JSONObject().put("calendars", value.calendars?.let { JSONArray(it.sorted()) } ?: JSONObject.NULL)

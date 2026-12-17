@@ -11,7 +11,7 @@ import java.security.MessageDigest
 import java.util.zip.*
 
 object AttachmentArchive {
-    data class Read(val backup: CalendarBackup, val attachments: List<Pair<EventAttachment, File>>, val travel: List<TravelPlan>, val directory: File? = null) {
+    data class Read(val backup: CalendarBackup, val attachments: List<Pair<EventAttachment, File>>, val directory: File? = null) {
         fun discard() { directory?.let { open.remove(it.absolutePath); it.deleteRecursively() } }
     }
     private val open: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
@@ -61,7 +61,7 @@ object AttachmentArchive {
                 val size = File(directory, name.removePrefix("attachments/")).outputStream().use { AttachmentStore.bounded(zip, DigestOutputStream(it, digest), AttachmentStore.MAX_FILE) }
                 stored[name] = size to hex(digest.digest()); total += size
             } else {
-                val bytes = AttachmentStore.bounded(zip, if (name == "manifest.json") HolidayStore.MAX_BYTES else AttachmentStore.MAX_FILE)
+                val bytes = AttachmentStore.bounded(zip, when (name) { "manifest.json" -> HolidayStore.MAX_BYTES; "calendar.json" -> CalendarFiles.MAX_BYTES; else -> AttachmentStore.MAX_FILE })
                 files[name] = bytes; total += bytes.size
             }
             require(total <= AttachmentStore.MAX_TOTAL + CalendarFiles.MAX_BYTES + HolidayStore.MAX_BYTES) { "Die Datei ist zu groß." }
@@ -81,8 +81,7 @@ object AttachmentArchive {
         }
         require(values.map { it.first.fileId }.distinct().size == values.size && values.groupBy { it.first.eventId }.values.all { it.size <= 20 } && values.sumOf { it.first.bytes } <= AttachmentStore.MAX_TOTAL)
         require(files.keys == setOf("calendar.json", "manifest.json") && stored.keys == values.map { "attachments/${it.first.fileId}" }.toSet())
-        val plans = backup.travel
-        return Read(backup, values, plans, directory)
+        return Read(backup, values, directory)
     }
     private fun hex(digest: ByteArray) = digest.joinToString("") { "%02x".format(it.toInt() and 255) }
 }

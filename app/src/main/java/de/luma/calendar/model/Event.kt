@@ -120,10 +120,6 @@ object EventEngine {
         return buildList { while (queue.isNotEmpty() && size < maxOccurrences) { val cursor = queue.remove(); add(cursor.value); enqueue(cursor.iterator) } }
     }
 
-    fun nextReminder(event: Event, now: Instant, viewZone: ZoneId = ZoneId.systemDefault(), exceptions: List<EventException> = emptyList()): Pair<Occurrence, Instant>? {
-        return nextReminders(event, now, viewZone, exceptions).minByOrNull { it.trigger }?.let { it.occurrence to it.trigger }
-    }
-
     data class ScheduledReminder(val occurrence: Occurrence, val minutes: Int, val trigger: Instant)
     fun nextReminders(event: Event, now: Instant, viewZone: ZoneId = ZoneId.systemDefault(), exceptions: List<EventException> = emptyList()): List<ScheduledReminder> {
         val offsets = (event.reminderOffsets + exceptions.filter { it.eventId == event.id }.flatMap { it.replacement?.reminderOffsets.orEmpty() }).distinct()

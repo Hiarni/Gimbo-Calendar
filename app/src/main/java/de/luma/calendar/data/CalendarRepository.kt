@@ -77,21 +77,22 @@ class CalendarRepository(private val database: CalendarDatabase) {
             val id = database.events().insert(category(event).copy(id = 0, calendarId = target).checked())
             eventIds[event.id] = id
         }
-        require(database.exceptions().all().size + backup.exceptions.size <= 10000) { "Maximal 10.000 Serienausnahmen." }
+        require(database.exceptions().count() + backup.exceptions.size <= 10000) { "Maximal 10.000 Serienausnahmen." }
+        val parents = HashMap<Long, Event>()
         backup.exceptions.forEach { change ->
             val id = eventIds[change.eventId] ?: error("Ungültige Serienausnahme.")
             val replacement = change.replacement?.let { category(it).copy(id = id, calendarId = ids[it.calendarId] ?: error("Ungültige Serienausnahme.")) }
-            val parent = database.events().find(id) ?: error("Ungültige Serienausnahme.")
+            val parent = parents.getOrPut(id) { database.events().find(id) ?: error("Ungültige Serienausnahme.") }
             database.exceptions().save(EventException(id, change.originalStart, replacement).checked(parent))
         }
-        require(database.tasks().all().size + backup.tasks.size <= 10000) { "Maximal 10.000 Aufgaben." }
+        require(database.tasks().count() + backup.tasks.size <= 10000) { "Maximal 10.000 Aufgaben." }
         val taskIds = backup.tasks.map { task -> database.tasks().insert(task.copy(id = 0, calendarId = ids[task.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }
         backup.taskOrigins.forEach { origin -> if (database.integrations().origin(origin.uid) == null) database.integrations().origin(origin.copy(taskId = taskIds.getOrNull(origin.taskId.toInt() - 1) ?: error("Bitte Eingaben prüfen."))) }
-        require(database.templates().all().size + backup.templates.size <= 1000) { "Maximal 1.000 Vorlagen." }
+        require(database.templates().count() + backup.templates.size <= 1000) { "Maximal 1.000 Vorlagen." }
         backup.templates.forEach { template -> val id = ids[template.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")
             database.templates().insert(template.copy(id = 0, calendarId = id, event = category(template.event).copy(id = 0, calendarId = id)).checked()) }
         backup.travel.forEach { plan -> database.integrations().travel(plan.copy(eventId = eventIds[plan.eventId] ?: error("Ungültige Abfahrtserinnerung.")).checked()) }
-        require(database.notes().all().size + backup.notes.size <= CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
+        require(database.notes().count() + backup.notes.size <= CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
         backup.notes.forEach { note -> database.notes().insert(note.copy(id = 0, calendarId = ids[note.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }
         onEvents(eventIds)
         backup.events.size

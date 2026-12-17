@@ -43,7 +43,7 @@ import java.time.LocalDate
     val scope = rememberCoroutineScope()
     fun removeWithUndo(task: CalendarTask) {
         model.deleteTask(task)
-        scope.launch { if (undo.showSnackbar(t("Aufgabe entfernt"), t("Rückgängig"), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) model.saveTask(task.copy(id = 0)) }
+        scope.launch { if (undo.showSnackbar(t("Aufgabe entfernt"), t("Rückgängig"), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) model.restoreTask(task) }
     }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -58,10 +58,11 @@ import java.time.LocalDate
         LazyColumn(contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (tasks.isEmpty()) item { Text(t("Noch keine Aufgaben."), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(tasks, key = { it.id }) { task ->
+                val current by rememberUpdatedState(task); val busyNow by rememberUpdatedState(state.busy)
                 val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
                     when (value) {
-                        SwipeToDismissBoxValue.StartToEnd -> { if (!task.completed && !state.busy) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); model.finishTask(task) }; false }
-                        SwipeToDismissBoxValue.EndToStart -> { if (!state.busy) removeWithUndo(task); !state.busy }
+                        SwipeToDismissBoxValue.StartToEnd -> { if (!current.completed && !busyNow) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); model.finishTask(current) }; false }
+                        SwipeToDismissBoxValue.EndToStart -> { if (!busyNow) removeWithUndo(current); false }
                         else -> false
                     }
                 })

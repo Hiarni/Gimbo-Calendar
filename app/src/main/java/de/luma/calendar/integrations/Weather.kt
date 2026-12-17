@@ -66,7 +66,7 @@ class WeatherStore(context: Context, private val request: (String, String?) -> H
         private fun httpRequest(url: String, modifiedSince: String?): HttpResult {
             val connection = java.net.URL(url).openConnection() as javax.net.ssl.HttpsURLConnection
             connection.connectTimeout = 15000; connection.readTimeout = 15000; connection.instanceFollowRedirects = false
-            connection.setRequestProperty("User-Agent", "Gimbo-Kalender/${de.luma.calendar.BuildConfig.VERSION_NAME} (+https://github.com/Hiarni/Gimbo-Calendar)")
+            connection.setRequestProperty("User-Agent", IntegrationHttp.AGENT)
             connection.setRequestProperty("Accept", "application/json"); modifiedSince?.let { connection.setRequestProperty("If-Modified-Since", it) }
             try {
                 val code = connection.responseCode; val expires = connection.getHeaderFieldDate("Expires", 0L).takeIf { it > 0L }?.let(Instant::ofEpochMilli); val modified = connection.getHeaderField("Last-Modified")

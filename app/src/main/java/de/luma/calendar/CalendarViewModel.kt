@@ -11,6 +11,7 @@ import de.luma.calendar.model.*
 import de.luma.calendar.integrations.*
 import de.luma.calendar.reminders.ReminderScheduler
 import de.luma.calendar.widget.CalendarWidgets
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.time.LocalDate
@@ -84,7 +85,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             combine(connections.revision, sourceDate) { revision, date -> revision to date }.collectLatest { (_, date) ->
                 if (date != loaded) mutableState.update { it.copy(sourcesLoading = true) }
                 val from = date.minusYears(1).coerceAtLeast(LocalDate.of(1900, 1, 1))
-                val until = date.plusYears(1).coerceAtMost(LocalDate.of(2101, 1, 1))
+                val until = date.plusMonths(1).plusYears(1).coerceAtMost(LocalDate.of(2101, 1, 1))
                 val snapshot = try { withContext(Dispatchers.IO) { DeviceCalendarSources.read(getApplication(), from, until) } }
                     catch (cancelled: CancellationException) { throw cancelled }
                     catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot read device calendars", error); mutableState.value.deviceSources }
@@ -206,7 +207,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun exportTasks(uri: Uri) = operation {
         val namespace = exchangeNamespace()
         val text = database.withTransaction { de.luma.calendar.integrations.TaskExchange.write(database.tasks().all(), database.integrations().origins(), namespace) }
-        require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 10 MB)." }
+        require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 32 MB)." }
         val output = output(uri)
         output.use { it.write(text.toByteArray(Charsets.UTF_8)) }; mutableMessages.emit(t("Aufgaben exportiert"))
     }
@@ -236,7 +237,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun saveTemplate(template: EventTemplate) = operation { database.withTransaction {
         val value = template.checked()
         require(database.calendars().find(value.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
-        if (value.id == 0L) { require(database.templates().all().size < 1000) { "Maximal 1.000 Vorlagen." }; database.templates().insert(value) }
+        if (value.id == 0L) { require(database.templates().count() < 1000) { "Maximal 1.000 Vorlagen." }; database.templates().insert(value) }
         else check(database.templates().update(value) == 1)
     }; mutableMessages.emit(t("Vorlage gespeichert")) }
     fun deleteTemplate(id: Long) = operation { database.templates().delete(id) }
@@ -257,7 +258,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun saveTask(task: CalendarTask) = formOperation { database.withTransaction {
         val value = task.checked()
         require(database.calendars().find(value.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
-        if (value.id == 0L) { require(database.tasks().all().size < 10000) { "Maximal 10.000 Aufgaben." }; database.tasks().insert(value) }
+        if (value.id == 0L) { require(database.tasks().count() < 10000) { "Maximal 10.000 Aufgaben." }; database.tasks().insert(value) }
         else check(database.tasks().update(value) == 1)
     }; mutableState.update { it.copy(taskCompletion = it.taskCompletion + 1) }; mutableMessages.emit(t("Aufgabe gespeichert")) }
     fun finishTask(task: CalendarTask) = operation { database.withTransaction {
@@ -265,7 +266,16 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         require(current == task) { "Bitte Eingaben prüfen." }
         database.tasks().update(current.finish())
     }; mutableMessages.emit(t(if (task.repeat == Repeat.NONE) "Aufgabe aktualisiert" else "Erledigt. Die nächste Wiederholung ist eingeplant.")) }
-    fun deleteTask(task: CalendarTask) = operation { database.tasks().delete(task.id); logged("Cannot schedule extra reminders") { de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(getApplication()) } }
+    private val removedOrigins = java.util.concurrent.ConcurrentHashMap<Long, de.luma.calendar.model.TaskOrigin>()
+    fun restoreTask(task: CalendarTask) = operation {
+        database.withTransaction {
+            require(database.tasks().count() < 10000) { "Maximal 10.000 Aufgaben." }
+            database.tasks().insert(task.checked())
+            removedOrigins.remove(task.id)?.let { database.integrations().origin(it) }
+        }
+        logged("Cannot schedule extra reminders") { de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(getApplication()) }
+    }
+    fun deleteTask(task: CalendarTask) = operation { database.integrations().originOf(task.id)?.let { removedOrigins[task.id] = it }; database.tasks().delete(task.id); logged("Cannot schedule extra reminders") { de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(getApplication()) } }
     fun save(event: Event) = eventOperation {
         require(event.id >= 0 && event.category != Category.HOLIDAY) { "Ungültige Feiertagsdaten." }
         val checked = event.checked()
@@ -312,7 +322,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             val events = database.events().all()
             if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), shifts = shiftStore.read(), origins = database.integrations().origins())
         }
-        require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 10 MB)." }
+        require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 32 MB)." }
         val stream = output(uri)
         stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
         mutableMessages.emit(if (ics) t("Kalender mit vollständigen Serien exportiert") else t("Terminsicherung gespeichert"))
@@ -325,12 +335,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             while (true) {
                 val count = stream.read(buffer)
                 if (count < 0) break
-                require(output.size() + count <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 10 MB)." }
+                require(output.size() + count <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 32 MB)." }
                 output.write(buffer, 0, count)
             }
             output.toByteArray()
         }
-        require(bytes.size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 10 MB)." }
+        require(bytes.size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 32 MB)." }
         val content = if (ics) IcsFiles.decode(bytes) else Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
         val backup = if (ics) IcsFiles.read(content, untitled = t("Ohne Titel")) else CalendarFiles.readCalendarBackup(content)
         require(backup.events.isNotEmpty() || backup.calendars.isNotEmpty() || backup.tasks.isNotEmpty() || backup.notes.isNotEmpty()) { "Diese Sicherung enthält keine Termine." }
@@ -393,6 +403,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     fun removeCalendar(source: Long, target: Long) = calendarOperation {
         calendarRepository.removeAndMove(source, target)
+        de.luma.calendar.widget.WidgetSettingsStore(getApplication()).replaceCalendar(source, target)
         val settings = mutableState.value.settings
         if (settings.defaultCalendarId == source) this.settings(settings.copy(defaultCalendarId = target))
         mutableState.update { it.copy(calendarCompletion = it.calendarCompletion + 1) }
@@ -424,7 +435,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     fun importHolidays(uri: Uri) = operation {
         val stream = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
-        holidayStore.importCalendarIcs(stream.use { HolidayStore.boundedText(it) }, untitled = t("Ohne Titel"))
+        holidayStore.importCalendarIcs(IcsFiles.decode(stream.use { de.luma.calendar.integrations.AttachmentStore.bounded(it, HolidayStore.MAX_BYTES) }), untitled = t("Ohne Titel"))
         val settings = mutableState.value.settings.copy(importedHolidays = true)
         settingsStore.write(settings)
         mutableState.update { it.copy(holidays = holidayStore.read(), settings = settings) }
@@ -445,14 +456,17 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val resolver = getApplication<Application>().contentResolver
         return (try { resolver.openOutputStream(uri, "wt") } catch (_: IllegalArgumentException) { null } catch (_: java.io.FileNotFoundException) { null } ?: resolver.openOutputStream(uri, "w")) ?: error("Datei kann nicht geöffnet werden.")
     }
+    private val operations = kotlinx.coroutines.sync.Mutex()
+    private val queued = java.util.concurrent.atomic.AtomicInteger()
     private fun operation(durable: Boolean = false, block: suspend () -> Unit) {
-        if (mutableState.value.busy) return
+        queued.incrementAndGet()
         mutableState.update { it.copy(busy = true) }
         viewModelScope.launch(Dispatchers.IO) {
-            try { if (durable) withContext(NonCancellable) { block() } else block() }
+            try { operations.withLock { if (durable) withContext(NonCancellable) { block() } else block() } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { mutableMessages.emit(failure(error)) }
-            finally { mutableState.update { it.copy(busy = false) } }
+            catch (_: OutOfMemoryError) { mutableMessages.emit(t("Die Datei ist zu groß.")) }
+            finally { queued.decrementAndGet(); mutableState.update { it.copy(busy = queued.get() > 0) } }
         }
     }
 }

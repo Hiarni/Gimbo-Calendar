@@ -5,11 +5,9 @@ import androidx.room.*
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import de.luma.calendar.model.*
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface EventDao {
-    @Query("SELECT * FROM events ORDER BY start, id") fun observe(): Flow<List<Event>>
     @Query("SELECT * FROM events ORDER BY start, id") suspend fun all(): List<Event>
     @Query("SELECT * FROM events WHERE id = :id") suspend fun find(id: Long): Event?
     @Insert suspend fun insert(event: Event): Long
@@ -19,7 +17,6 @@ interface EventDao {
 }
 @Dao
 interface CalendarDao {
-    @Query("SELECT * FROM calendars ORDER BY id") fun observe(): Flow<List<UserCalendar>>
     @Query("SELECT * FROM calendars ORDER BY id") suspend fun all(): List<UserCalendar>
     @Query("SELECT * FROM calendars WHERE id = :id") suspend fun find(id: Long): UserCalendar?
     @Insert suspend fun insert(calendar: UserCalendar): Long
@@ -28,8 +25,8 @@ interface CalendarDao {
 }
 @Dao
 interface ExceptionDao {
-    @Query("SELECT * FROM event_exceptions ORDER BY eventId, originalStart") fun observe(): Flow<List<EventException>>
     @Query("SELECT * FROM event_exceptions ORDER BY eventId, originalStart") suspend fun all(): List<EventException>
+    @Query("SELECT COUNT(*) FROM event_exceptions") suspend fun count(): Int
     @Query("SELECT * FROM event_exceptions WHERE eventId = :id ORDER BY originalStart") suspend fun forEvent(id: Long): List<EventException>
     @Query("SELECT * FROM event_exceptions WHERE calendarId = :id") suspend fun forCalendar(id: Long): List<EventException>
     @Upsert suspend fun save(exception: EventException)
@@ -39,6 +36,7 @@ interface ExceptionDao {
 @Dao
 interface TaskDao {
     @Query("SELECT * FROM tasks ORDER BY completed, due IS NULL, due, id") suspend fun all(): List<CalendarTask>
+    @Query("SELECT COUNT(*) FROM tasks") suspend fun count(): Int
     @Query("SELECT * FROM tasks WHERE id = :id") suspend fun find(id: Long): CalendarTask?
     @Insert suspend fun insert(task: CalendarTask): Long
     @Update suspend fun update(task: CalendarTask): Int
@@ -48,6 +46,7 @@ interface TaskDao {
 @Dao
 interface TemplateDao {
     @Query("SELECT * FROM templates ORDER BY name, id") suspend fun all(): List<EventTemplate>
+    @Query("SELECT COUNT(*) FROM templates") suspend fun count(): Int
     @Insert suspend fun insert(template: EventTemplate): Long
     @Update suspend fun update(template: EventTemplate): Int
     @Query("DELETE FROM templates WHERE id = :id") suspend fun delete(id: Long): Int
@@ -62,6 +61,7 @@ interface IntegrationDao {
     @Query("DELETE FROM travel_plans WHERE eventId = :id") suspend fun removeTravel(id: Long)
     @Query("SELECT * FROM task_origins WHERE uid = :uid") suspend fun origin(uid: String): TaskOrigin?
     @Query("SELECT * FROM task_origins ORDER BY uid") suspend fun origins(): List<TaskOrigin>
+    @Query("SELECT * FROM task_origins WHERE taskId = :id") suspend fun originOf(id: Long): TaskOrigin?
     @Upsert suspend fun origin(value: TaskOrigin)
 }
 @Dao
@@ -75,6 +75,7 @@ interface CategoryDao {
 @Dao
 interface NoteDao {
     @Query("SELECT * FROM notes ORDER BY pinned DESC, updatedAt DESC, id DESC") suspend fun all(): List<CalendarNote>
+    @Query("SELECT COUNT(*) FROM notes") suspend fun count(): Int
     @Query("SELECT * FROM notes WHERE id = :id") suspend fun find(id: Long): CalendarNote?
     @Insert suspend fun insert(value: CalendarNote): Long
     @Update suspend fun update(value: CalendarNote): Int

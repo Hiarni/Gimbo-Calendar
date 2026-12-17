@@ -6,6 +6,8 @@ import org.junit.Test
 import java.time.*
 
 class ExceptionEngineTest {
+    private fun nextReminder(event: Event, now: java.time.Instant, viewZone: java.time.ZoneId = java.time.ZoneId.systemDefault(), exceptions: List<EventException> = emptyList()) =
+        EventEngine.nextReminders(event, now, viewZone, exceptions).minByOrNull { it.trigger }?.let { it.occurrence to it.trigger }
     private val zone = ZoneId.of("Europe/Berlin")
     private val weekly = Event(id = 7, title = "Training", start = "2026-10-01T09:00", end = "2026-10-01T10:00", zone = zone.id, repeat = Repeat.WEEKLY)
     private fun range(changes: List<EventException>, from: String = "2026-10-01", to: String = "2026-10-23", event: Event = weekly, view: ZoneId = zone) =
@@ -71,20 +73,20 @@ class ExceptionEngineTest {
         val now = Instant.parse("2026-10-07T00:00:00Z")
         val exception = changed("2026-10-08T09:00", "2026-10-08T12:00")
         val changes = listOf(exception.copy(replacement = exception.replacement!!.copy(reminderMinutes = 15)))
-        val next = EventEngine.nextReminder(weekly, now, zone, changes)!!
+        val next = nextReminder(weekly, now, zone, changes)!!
         assertEquals(Instant.parse("2026-10-08T09:45:00Z"), next.second)
         assertEquals(exception.originalStart, next.first.originalStart)
-        assertNull(EventEngine.nextReminder(weekly, now, zone, listOf(EventException(weekly.id, exception.originalStart))))
+        assertNull(nextReminder(weekly, now, zone, listOf(EventException(weekly.id, exception.originalStart))))
     }
     @Test fun nextReminderUsesEarliestTriggerAndSkipsCancelledOccurrences() {
         val parent = weekly.copy(reminderMinutes = 0)
         val exception = changed("2026-10-15T09:00", "2026-10-09T08:00", parent = parent)
         val early = exception.copy(replacement = exception.replacement!!.copy(reminderMinutes = 1440))
 
-        val next = EventEngine.nextReminder(parent, Instant.parse("2026-10-08T00:00:00Z"), zone, listOf(early))!!
+        val next = nextReminder(parent, Instant.parse("2026-10-08T00:00:00Z"), zone, listOf(early))!!
         assertEquals("2026-10-15T09:00", next.first.originalStart)
         val skipped = EventException(parent.id, "2026-10-08T09:00").checked(parent)
-        assertEquals("2026-10-15T09:00", EventEngine.nextReminder(parent, Instant.parse("2026-10-07T00:00:00Z"), zone, listOf(skipped))!!.first.originalStart)
+        assertEquals("2026-10-15T09:00", nextReminder(parent, Instant.parse("2026-10-07T00:00:00Z"), zone, listOf(skipped))!!.first.originalStart)
     }
     @Test fun multidayReplacementOverlapsRangeWithExclusiveEnd() {
         val exception = changed("2026-10-08T09:00", "2026-11-01T09:00", "2026-11-03T00:00")

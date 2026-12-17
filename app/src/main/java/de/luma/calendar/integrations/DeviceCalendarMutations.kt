@@ -43,7 +43,7 @@ object DeviceCalendarMutations {
         val start = Instant.ofEpochMilli(values.getAsLong(CalendarContract.Events.DTSTART)); val end = Instant.ofEpochMilli(values.getAsLong(CalendarContract.Events.DTEND) ?: error("Serien und Einladungen bitte in der ursprünglichen Kalender-App bearbeiten."))
         if (!allDay && (start.atZone(zone).toLocalDateTime().atZone(zone).toInstant() != start || end.atZone(zone).toLocalDateTime().atZone(zone).toInstant() != end || end.atZone(zone).toLocalDateTime() <= start.atZone(zone).toLocalDateTime())) zone = ZoneOffset.UTC
         val draft = Event(title = values.getAsString(CalendarContract.Events.TITLE).orEmpty().ifBlank { calendar.name }, start = start.atZone(zone).toLocalDateTime().toString(), end = end.atZone(zone).toLocalDateTime().toString(), zone = zone.id, allDay = allDay,
-            location = values.getAsString(CalendarContract.Events.EVENT_LOCATION).orEmpty(), notes = values.getAsString(CalendarContract.Events.DESCRIPTION).orEmpty()).checked()
+            location = values.getAsString(CalendarContract.Events.EVENT_LOCATION).orEmpty(), notes = values.getAsString(CalendarContract.Events.DESCRIPTION).orEmpty()).let { if (remove) it else it.checked() }
         return ProviderEdit(calendar, eventId, values, draft, remove)
     }
     private fun invitation(context: Context, calendar: DeviceCalendar, eventId: Long): Boolean = runCatching {
@@ -65,7 +65,7 @@ object DeviceCalendarMutations {
             val e = draft.copy(id = 0, calendarId = 1, reminderMinutes = -1).checked(); require(e.repeat == Repeat.NONE)
             val zone = if (e.allDay) ZoneOffset.UTC else ZoneId.of(e.zone)
             val values = ContentValues().apply {
-                put(CalendarContract.Events.CALENDAR_ID, edit.calendar.id); put(CalendarContract.Events.TITLE, e.title)
+                put(CalendarContract.Events.CALENDAR_ID, edit.calendar.id); put(CalendarContract.Events.TITLE, if (e.title == edit.draft.title && edit.baseline?.getAsString(CalendarContract.Events.TITLE).isNullOrBlank() == true) "" else e.title)
                 put(CalendarContract.Events.DTSTART, LocalDateTime.parse(e.start).atZone(zone).toInstant().toEpochMilli()); put(CalendarContract.Events.DTEND, LocalDateTime.parse(e.end).atZone(zone).toInstant().toEpochMilli())
                 put(CalendarContract.Events.EVENT_TIMEZONE, if (zone == ZoneOffset.UTC) "UTC" else zone.id); put(CalendarContract.Events.ALL_DAY, if (e.allDay) 1 else 0)
                 put(CalendarContract.Events.EVENT_LOCATION, e.location); put(CalendarContract.Events.DESCRIPTION, e.notes)

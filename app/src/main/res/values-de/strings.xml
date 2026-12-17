@@ -139,11 +139,11 @@
     <string name="text_termin_angelegt_53ab4">Termin angelegt</string>
     <string name="text_termin_aktualisiert_ec248">Termin aktualisiert</string>
     <string name="text_termin_entfernt_95853">Termin entfernt</string>
-    <string name="text_der_export_ist_zu_gro_maximal_10_mb_05f0b">Der Export ist zu groß (maximal 10 MB).</string>
+    <string name="text_der_export_ist_zu_gro_maximal_10_mb_05f0b">Der Export ist zu groß (maximal 32 MB).</string>
     <string name="text_datei_kann_nicht_geoffnet_werden_e1129">Datei kann nicht geöffnet werden.</string>
     <string name="text_kalender_fur_die_nachsten_12_monate_exportiert_4d2bd">Kalender für die nächsten 12 Monate exportiert</string>
     <string name="text_terminsicherung_gespeichert_314e6">Terminsicherung gespeichert</string>
-    <string name="text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa">Die Sicherung ist zu groß (maximal 10 MB).</string>
+    <string name="text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa">Die Sicherung ist zu groß (maximal 32 MB).</string>
     <string name="text_diese_sicherung_enthalt_keine_termine_c9db6">Diese Sicherung enthält keine Termine.</string>
     <string name="text_die_aktion_konnte_nicht_abgeschlossen_werden_d4ed3">Die Aktion konnte nicht abgeschlossen werden.</string>
     <string name="text_bitte_einen_titel_mit_hochstens_200_zeichen_eingeben_e8de6">Bitte einen Titel mit höchstens 200 Zeichen eingeben.</string>
@@ -257,7 +257,6 @@
     <string name="series_ec6c5f9f25">Dieses Vorkommen wurde ausgelassen.</string>
     <string name="series_225ccff6b5">Ursprüngliches Vorkommen wiederhergestellt</string>
     <string name="series_b0f9d35344">Einzeländerungen zurücksetzen?</string>
-    <string name="series_61d34c8ca1">Beginn, Zeitzone oder Wiederholung ändern den Serienrhythmus. Bisherige Einzeländerungen und ausgelassene Vorkommen werden zurückgesetzt.</string>
     <string name="series_cc2d8c1332">Zurücksetzen &amp; speichern</string>
     <string name="series_d3660cbb40">Serien &amp; Einzeländerungen</string>
     <string name="series_75a26623f2">ENTWICKLUNGSFASSUNG · 0.4.0</string>
@@ -1114,4 +1113,8 @@
     <string name="gimbo_5d598c710f37">pro Woche</string>
     <string name="gimbo_cd5ddf192f28">Schichterinnerungen</string>
     <string name="gimbo_5982db85282f">Feiertage werden automatisch für dieses und nächstes Jahr geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar.</string>
+    <string name="gimbo_c94cf28a4245">Beginn, Zeitzone, Wiederholung oder ein früheres Enddatum passen nicht mehr zu allen Einzeländerungen. Nicht mehr passende Einzeländerungen und ausgelassene Vorkommen werden entfernt.</string>
+    <string name="gimbo_9d3cc408977e">Intervall: 1 bis 99.</string>
+    <string name="gimbo_c535c274fccc">Importierte Feiertage entfernen?</string>
+    <string name="gimbo_7af5a6de0d58">Die importierte Feiertagsdatei wird gelöscht. Das lässt sich nicht rückgängig machen.</string>
 </resources>

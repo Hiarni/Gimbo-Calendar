@@ -17,6 +17,8 @@ import java.time.*
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29, 35], application = Application::class)
 class GimboPlanningTest {
+    private fun nextReminder(event: Event, now: java.time.Instant, viewZone: java.time.ZoneId = java.time.ZoneId.systemDefault(), exceptions: List<EventException> = emptyList()) =
+        EventEngine.nextReminders(event, now, viewZone, exceptions).minByOrNull { it.trigger }?.let { it.occurrence to it.trigger }
     private fun event() = Event(title = "Check", start = "2030-10-05T09:00", end = "2030-10-05T10:00", zone = "Europe/Vienna", reminderMinutes = 15, additionalReminders = listOf(60, 1440))
     @Test fun multipleRemindersRespectOffsetsAndGanztagClockAcrossDst() {
         val now = Instant.parse("2030-10-01T12:00:00Z")
@@ -35,7 +37,7 @@ class GimboPlanningTest {
         val parent = Event(id = 1, title = "Base", start = start.toString(), end = start.plusHours(1).toString(), repeat = Repeat.DAILY, reminderMinutes = 60, zone = "UTC")
         val replacement = parent.copy(start = today.minusDays(1).atStartOfDay().toString(), end = today.plusDays(1).atStartOfDay().toString(), repeat = Repeat.NONE, reminderMinutes = -1)
         val exceptions = (0L until 1000).map { EventException(1, start.plusDays(it).toString(), replacement) }
-        val reminder = EventEngine.nextReminder(parent, today.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC, exceptions)
+        val reminder = nextReminder(parent, today.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC, exceptions)
         assertNotNull(reminder)
         assertEquals(today.plusDays(1).atTime(8, 0).toInstant(ZoneOffset.UTC), reminder!!.second)
     }

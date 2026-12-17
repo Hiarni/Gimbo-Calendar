@@ -23,8 +23,7 @@ class EventRepository(private val database: CalendarDatabase) {
         val value = EventException(parent.id, originalStart, replacement).checked(current)
         require(value.calendarId == null || database.calendars().find(value.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
         require(value.replacement?.categoryId == null || database.categories().find(value.replacement.categoryId) != null) { "Diese Kategorie wurde entfernt." }
-        val existing = database.exceptions().all()
-        require(existing.size < 10000 || existing.any { it.eventId == value.eventId && it.originalStart == originalStart }) { "Maximal 10.000 Serienausnahmen." }
+        require(database.exceptions().count() < 10000 || database.exceptions().forEvent(value.eventId).any { it.originalStart == originalStart }) { "Maximal 10.000 Serienausnahmen." }
         database.exceptions().save(value)
     }
 

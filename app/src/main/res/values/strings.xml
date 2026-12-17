@@ -139,11 +139,11 @@
     <string name="text_termin_angelegt_53ab4">Event created</string>
     <string name="text_termin_aktualisiert_ec248">Event updated</string>
     <string name="text_termin_entfernt_95853">Event deleted</string>
-    <string name="text_der_export_ist_zu_gro_maximal_10_mb_05f0b">The export is too large (10 MB maximum).</string>
+    <string name="text_der_export_ist_zu_gro_maximal_10_mb_05f0b">The export is too large (32 MB maximum).</string>
     <string name="text_datei_kann_nicht_geoffnet_werden_e1129">Cannot open file.</string>
     <string name="text_kalender_fur_die_nachsten_12_monate_exportiert_4d2bd">Calendar exported for the next 12 months</string>
     <string name="text_terminsicherung_gespeichert_314e6">Event backup saved</string>
-    <string name="text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa">The backup is too large (10 MB maximum).</string>
+    <string name="text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa">The backup is too large (32 MB maximum).</string>
     <string name="text_diese_sicherung_enthalt_keine_termine_c9db6">This backup contains no events.</string>
     <string name="text_die_aktion_konnte_nicht_abgeschlossen_werden_d4ed3">The action could not be completed.</string>
     <string name="text_bitte_einen_titel_mit_hochstens_200_zeichen_eingeben_e8de6">Enter a title of no more than 200 characters.</string>
@@ -257,7 +257,6 @@
     <string name="series_ec6c5f9f25">This occurrence has been skipped.</string>
     <string name="series_225ccff6b5">Original occurrence restored</string>
     <string name="series_b0f9d35344">Reset individual changes?</string>
-    <string name="series_61d34c8ca1">Changing the start, time zone or recurrence changes the series pattern. Existing individual changes and skipped occurrences will be reset.</string>
     <string name="series_cc2d8c1332">Reset &amp; save</string>
     <string name="series_d3660cbb40">Series &amp; individual changes</string>
     <string name="series_75a26623f2">DEVELOPMENT BUILD · 0.4.0</string>
@@ -1114,4 +1113,8 @@
     <string name="gimbo_5d598c710f37">per week</string>
     <string name="gimbo_cd5ddf192f28">Shift reminders</string>
     <string name="gimbo_5982db85282f">Public holidays load automatically for this and next year. Nager.Date receives the country, the year and your IP address, no events. Loaded data stays available offline.</string>
+    <string name="gimbo_c94cf28a4245">The new start, time zone, repeat rule or earlier end date no longer fits every single change. Changes and skipped dates that no longer fit are removed.</string>
+    <string name="gimbo_9d3cc408977e">Interval: 1 to 99.</string>
+    <string name="gimbo_c535c274fccc">Remove imported holidays?</string>
+    <string name="gimbo_7af5a6de0d58">The imported holiday file is deleted. This cannot be undone.</string>
 </resources>

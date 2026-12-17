@@ -34,7 +34,7 @@ object DeviceCalendars {
         }.distinctBy { it.first.id }
 
     private fun instances(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId, connected: Boolean): List<Pair<Event, Long>> {
-        require(until > from && until <= from.plusYears(2))
+        require(until > from && until <= from.plusYears(2).plusMonths(1))
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { builder ->
             ContentUris.appendId(builder, from.atStartOfDay(zone).toInstant().toEpochMilli())
             ContentUris.appendId(builder, until.atStartOfDay(zone).toInstant().toEpochMilli())
@@ -43,6 +43,7 @@ object DeviceCalendars {
             CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION, CalendarContract.Instances.EVENT_TIMEZONE, CalendarContract.Instances.STATUS, CalendarContract.Instances.SELF_ATTENDEE_STATUS) + if (connected) arrayOf(CalendarContract.Instances.EVENT_ID) else emptyArray()
         return resolver.query(uri, fields, "${CalendarContract.Instances.CALENDAR_ID} = ?", arrayOf(calendar.id.toString()), CalendarContract.Instances.BEGIN)?.use { c ->
             buildList<Pair<Event, Long>> { while (c.moveToNext()) {
+                if (connected && size >= 10000) break
                 require(size < 10000) { "Maximal 10.000 Termine pro Import." }
                 if (!c.isNull(7) && c.getInt(7) == CalendarContract.Events.STATUS_CANCELED || !c.isNull(8) && c.getInt(8) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
                 val allDay = c.getInt(3) != 0

@@ -34,10 +34,10 @@ class DeviceCalendarConnections(private val context: Context, private val scope:
         SharedCalendars.configureBackground(context)
     }
     fun disconnect(id: Long) { DeviceCalendarLinksStore(context).disconnect(id); refresh(); SharedCalendars.configureBackground(context) }
-    fun refresh() {
+    fun refresh(widgets: Boolean = true) {
         reconcileObserver()
         changes.update { it + 1 }
-        scope.launch { refreshWidgets() }
+        if (widgets) scope.launch { refreshWidgets() }
     }
     @Synchronized private fun registrationChanged(): Boolean { val before = registered; reconcileObserver(); return before != registered }
     @Synchronized private fun reconcileObserver() {

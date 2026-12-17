@@ -6,6 +6,8 @@ import org.junit.Test
 import java.time.*
 
 class EventEngineTest {
+    private fun nextReminder(event: Event, now: java.time.Instant, viewZone: java.time.ZoneId = java.time.ZoneId.systemDefault(), exceptions: List<EventException> = emptyList()) =
+        EventEngine.nextReminders(event, now, viewZone, exceptions).minByOrNull { it.trigger }?.let { it.occurrence to it.trigger }
     private val vienna = ZoneId.of("Europe/Vienna")
     private fun event(start: String, end: String, repeat: Repeat = Repeat.NONE) =
         Event(id = 1, title = "Test", start = start, end = end, zone = vienna.id, repeat = repeat).checked()
@@ -62,16 +64,16 @@ class EventEngineTest {
     }
     @Test fun nextReminderSkipsMissedOccurrence() {
         val e = event("2026-10-01T09:00", "2026-10-01T10:00", Repeat.DAILY).copy(reminderMinutes = 15)
-        val next = EventEngine.nextReminder(e, ZonedDateTime.of(2026, 10, 1, 8, 50, 0, 0, vienna).toInstant(), vienna)!!
+        val next = nextReminder(e, ZonedDateTime.of(2026, 10, 1, 8, 50, 0, 0, vienna).toInstant(), vienna)!!
         assertEquals(2, next.first.start.dayOfMonth)
         assertEquals(LocalTime.of(8, 45), next.second.atZone(vienna).toLocalTime())
     }
     @Test fun oneDayPriorReminderSchedulesFromTodayForTomorrow() {
         val e = event("2026-10-02T09:00", "2026-10-02T10:00").copy(reminderMinutes = 1440)
-        val next = EventEngine.nextReminder(e, ZonedDateTime.of(2026, 10, 1, 8, 0, 0, 0, vienna).toInstant(), vienna)!!
+        val next = nextReminder(e, ZonedDateTime.of(2026, 10, 1, 8, 0, 0, 0, vienna).toInstant(), vienna)!!
         assertEquals(LocalDate.of(2026, 10, 1), next.second.atZone(vienna).toLocalDate())
     }
-    @Test fun noReminderReturnsNull() { assertNull(EventEngine.nextReminder(event("2026-10-01T09:00", "2026-10-01T10:00"), Instant.now())) }
+    @Test fun noReminderReturnsNull() { assertNull(nextReminder(event("2026-10-01T09:00", "2026-10-01T10:00"), Instant.now())) }
     @Test fun longRecurringEventOverlapsRange() {
         val e = event("2026-01-01T09:00", "2026-01-20T10:00", Repeat.MONTHLY)
         assertEquals(1, range(e, "2026-02-15", "2026-02-16").size)

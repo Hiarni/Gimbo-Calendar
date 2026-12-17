@@ -12,6 +12,48 @@
 
 </div>
 
+## 2.1.1
+
+- Fixes from three thorough reviews of the whole app: events from account calendars, night shifts in day view, swiping and undo for tasks, widgets and large backups
+- Faster with large calendars and one permission less
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-27.svg" alt="27 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | An all-day event from an account calendar switched to a time no longer ends up one or two hours late |
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | An earlier series end now asks before later single changes and skipped dates are removed |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Day view shows a night shift only on its start day instead of twice |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Year view shows the 10,000 event limit hint like all other views |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Undo and other actions are no longer lost while something is still saving, they now run one after another |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Backups are more compact and may be up to 32 MB, large calendars with many notes can be backed up again |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Auto backup replaces the file of the same day only after success and runs only once when switched on |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Hours on the plan card and in the hours account match even on the night the clocks change and follow the app language |
+| <picture><img src="https://img.shields.io/badge/Import-EC4899?style=flat-square" alt="Import"></picture> | ICS files in Windows encoding (such as from older Outlook) are read instead of rejected, also for holiday import |
+| <picture><img src="https://img.shields.io/badge/Performance-3B82F6?style=flat-square" alt="Performance"></picture> | Faster with large calendars: less reloading of database and widgets, fewer system calls when scheduling reminders, quicker background start |
+| <picture><img src="https://img.shields.io/badge/Details-64748B?style=flat-square" alt="Details"></picture> | An unneeded permission (write sync settings) was removed |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Tasks can be swiped done again and again, including repeating and just renamed ones |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Undo after deleting a task restores it unchanged, importing the same ICS again no longer duplicates it |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Imported holidays are removed only after asking |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | An emptied checklist line no longer blocks saving the note |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | A backup that is too large reports this on restore instead of closing the app |
+| <picture><img src="https://img.shields.io/badge/Widgets-0EA5E9?style=flat-square" alt="Widgets"></picture> | Widgets showing one calendar follow it when it is removed and moved into another |
+| <picture><img src="https://img.shields.io/badge/Import-EC4899?style=flat-square" alt="Import"></picture> | Contact birthdays with an unreadable date are reported as skipped on import |
+| <picture><img src="https://img.shields.io/badge/Accessibility-14B8A6?style=flat-square" alt="Accessibility"></picture> | TalkBack now reads checklist boxes, the calendar choice when removing and settings rows correctly |
+| <picture><img src="https://img.shields.io/badge/Details-64748B?style=flat-square" alt="Details"></picture> | For repeating tasks the error message names a wrong interval instead of a missing date |
+| <picture><img src="https://img.shields.io/badge/Editing-8B5CF6?style=flat-square" alt="Editing"></picture> | A birthday moved when a calendar was removed keeps its category and birth year when edited |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | After zooming the week, dragging an event moves it by exactly the dragged time again |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | The shift dialog stays open while linked calendars reload |
+| <picture><img src="https://img.shields.io/badge/Performance-3B82F6?style=flat-square" alt="Performance"></picture> | Linked device calendars are read again only when the month changes, not on every day tap |
+| <picture><img src="https://img.shields.io/badge/Device_calendars-F97316?style=flat-square" alt="Device calendars"></picture> | A large linked calendar is cut at 10,000 occurrences instead of being hidden as an error |
+| <picture><img src="https://img.shields.io/badge/Device_calendars-F97316?style=flat-square" alt="Device calendars"></picture> | Events without a title or with the same start and end can be removed from the device calendar, a missing title stays empty when saving |
+| <picture><img src="https://img.shields.io/badge/Widgets-0EA5E9?style=flat-square" alt="Widgets"></picture> | Month and countdown widgets switch to the right day right after a time zone change |
+
+</details>
+
 ## 2.1.0
 
 - Shift work: reminder the evening before, hours account with target, balance, night, Sunday and holiday hours, share the shift plan as ICS, holidays marked in the plan and days off shared by several plans

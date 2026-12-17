@@ -60,7 +60,6 @@ object ReminderScheduler {
     }
     suspend fun cancel(context: Context, event: Event) = mutex.withLock {
         val alarm = context.getSystemService(AlarmManager::class.java)
-        alarm.cancel(pending(context, event.id))
         val identities = preferences(context).getStringSet("scheduled", emptySet()).orEmpty()
         identities.filter { it.startsWith("${event.id}/") }.forEach { alarm.cancel(pending(context, event.id, it.substringAfter('/').toInt())) }
         event.reminderOffsets.forEach { alarm.cancel(pending(context, event.id, it)) }
@@ -78,7 +77,7 @@ object ReminderScheduler {
             val parts = key.split('/')
             if (parts.size == 2) alarm.cancel(pending(context, parts[0].toLong(), parts[1].toInt()))
         }
-        events.forEach { alarm.cancel(pending(context, it.id)) }
+        if (!preferences(context).getBoolean("legacy-cleared", false)) { events.forEach { alarm.cancel(pending(context, it.id)) }; preferences(context).edit().putBoolean("legacy-cleared", true).apply() }
         val ready = ReminderLedger.ready(context, "events"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
         fun due(id: Long, r: EventEngine.ScheduledReminder): Instant? {
             val key = ReminderLedger.key("event", id, r.trigger, "${r.minutes}|${r.occurrence.key}")

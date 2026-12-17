@@ -45,7 +45,7 @@ class WidgetClockReceiver : BroadcastReceiver() {
         when (intent.action) {
             CalendarWidgets.MONTH -> WidgetSettingsStore(context).move(id, intent.getIntExtra("months", 0))
             CalendarWidgets.WEEK -> WidgetSettingsStore(context).moveWeek(id, intent.getIntExtra("weeks", 0))
-            null, Intent.ACTION_LOCALE_CHANGED -> Unit
+            null, Intent.ACTION_LOCALE_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> Unit
             else -> return
         }
         val result = goAsync()

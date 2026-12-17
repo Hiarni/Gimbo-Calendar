@@ -69,7 +69,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     val end = LocalDateTime.parse(endText)
     fun chosenReminders() = (listOf(reminder).filter { it >= 0 } + additionalReminders).distinct().sorted()
     fun chooseReminders(values: List<Int>) { val sorted = values.distinct().sorted(); reminder = sorted.firstOrNull() ?: -1; additionalReminders = sorted.drop(1) }
-    val kind = calendars.firstOrNull { it.id == calendarId }?.defaultCategory ?: if (calendarId == event.calendarId && event.id != 0L) event.category else Category.PERSONAL
+    val kind = if (calendarId == event.calendarId && event.id != 0L) event.category else calendars.firstOrNull { it.id == calendarId }?.defaultCategory ?: Category.PERSONAL
     val changed = birthYear != event.birthYear?.toString().orEmpty() || categoryId != event.categoryId || additionalReminders != event.additionalReminders || reminderClock != event.allDayReminderTime || title != event.title || startText != event.start || endText != event.end || allDay != event.allDay || calendarId != event.calendarId ||
         location != event.location || notes != event.notes || repeat != event.repeat.name || interval != event.interval.toString() || until != event.until || reminder != event.reminderMinutes || zone != event.zone
     val dirty = changed || startsDirty
@@ -107,7 +107,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                                 allDay = value
                                 if (value && event.id == 0L && reminderClock == "00:00") reminderClock = "09:00"
                                 if (value) { timedRange = startText to endText; startText = start.toLocalDate().atStartOfDay().toString(); endText = maxOf(start.toLocalDate().plusDays(1), end.toLocalDate().plusDays(if (end.toLocalTime() == LocalTime.MIDNIGHT) 0 else 1)).atStartOfDay().toString() }
-                                else timedAfterAllDay(start, timedRange).let { (from, to) -> startText = from; endText = to }
+                                else { if (zone == java.time.ZoneOffset.UTC.id && timedRange == null) zone = ZoneId.systemDefault().id; timedAfterAllDay(start, timedRange).let { (from, to) -> startText = from; endText = to } }
                             }, verticalAlignment = Alignment.CenterVertically) {
                             Text(t("Ganztägig"), Modifier.weight(1f), fontWeight = FontWeight.Medium)
                             Switch(allDay, null)

@@ -12,6 +12,48 @@
 
 </div>
 
+## 2.1.1
+
+- Korrekturen aus drei gründlichen Prüfungen des ganzen Programms: Termine aus Konto-Kalendern, Nachtschichten in der Tagesansicht, Wischen und Rückgängig bei Aufgaben, Widgets und große Sicherungen
+- Schneller bei großen Kalendern und eine Berechtigung weniger
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-27.svg" alt="27 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Ein ganztägiger Termin aus einem Konto-Kalender, auf eine Uhrzeit umgestellt, landet nicht mehr ein bis zwei Stunden zu spät |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Ein früheres Serienende fragt jetzt nach, bevor spätere Einzeländerungen und ausgelassene Termine entfernt werden |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Die Tagesansicht zeigt eine Nachtschicht nur noch an ihrem Starttag statt zweimal |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Die Jahresansicht weist wie alle anderen Ansichten auf die Grenze von 10.000 Terminen hin |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Rückgängig und andere Aktionen gehen nicht mehr verloren, wenn gerade noch etwas gespeichert wird, sie laufen der Reihe nach |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Sicherungen sind kompakter und dürfen bis 32 MB groß sein, große Kalender mit vielen Notizen lassen sich wieder sichern |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Die automatische Sicherung überschreibt die Datei vom selben Tag erst nach Erfolg und läuft beim Einschalten nur einmal |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Stunden auf der Plankarte und im Stundenkonto stimmen auch in der Nacht der Zeitumstellung überein und folgen der App-Sprache |
+| <picture><img src="https://img.shields.io/badge/Import-EC4899?style=flat-square" alt="Import"></picture> | ICS-Dateien in Windows-Kodierung (etwa aus älterem Outlook) werden gelesen statt abgelehnt, auch beim Feiertagsimport |
+| <picture><img src="https://img.shields.io/badge/Leistung-3B82F6?style=flat-square" alt="Leistung"></picture> | Schneller bei großen Kalendern: weniger Neuladen der Datenbank und der Widgets, weniger Systemaufrufe beim Planen der Erinnerungen, schnellerer Start im Hintergrund |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Eine nicht benötigte Berechtigung (Synchronisierungseinstellungen schreiben) ist entfernt |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Aufgaben lassen sich wieder mehrfach per Wischen abhaken, auch wiederkehrende und gerade umbenannte |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Rückgängig nach dem Löschen einer Aufgabe stellt sie unverändert wieder her, ein erneuter ICS-Import legt sie nicht doppelt an |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Importierte Feiertage werden erst nach einer Rückfrage entfernt |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Eine geleerte Zeile in einer Checkliste verhindert das Speichern der Notiz nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Eine zu große Sicherung meldet beim Wiederherstellen „zu groß“, statt die App zu beenden |
+| <picture><img src="https://img.shields.io/badge/Widgets-0EA5E9?style=flat-square" alt="Widgets"></picture> | Widgets, die nur einen Kalender zeigen, folgen ihm, wenn er entfernt und in einen anderen verschoben wird |
+| <picture><img src="https://img.shields.io/badge/Import-EC4899?style=flat-square" alt="Import"></picture> | Kontakt-Geburtstage mit unlesbarem Datum werden beim Import als übersprungen gemeldet |
+| <picture><img src="https://img.shields.io/badge/Barrierefreiheit-14B8A6?style=flat-square" alt="Barrierefreiheit"></picture> | TalkBack liest Checklisten-Kästchen, die Kalenderwahl beim Entfernen und Einstellungszeilen jetzt richtig vor |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Bei wiederkehrenden Aufgaben nennt die Fehlermeldung ein falsches Intervall statt eines fehlenden Datums |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-8B5CF6?style=flat-square" alt="Bearbeiten"></picture> | Ein Geburtstag, der beim Entfernen eines Kalenders verschoben wurde, behält beim Bearbeiten Kategorie und Geburtsjahr |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Ein Termin lässt sich nach dem Zoomen in der Woche wieder genau um die gezogene Zeit verschieben |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Der Schicht-Dialog bleibt offen, während verbundene Kalender neu geladen werden |
+| <picture><img src="https://img.shields.io/badge/Leistung-3B82F6?style=flat-square" alt="Leistung"></picture> | Verbundene Gerätekalender werden nur noch beim Monatswechsel neu gelesen statt bei jedem Tipp auf einen Tag |
+| <picture><img src="https://img.shields.io/badge/Ger%C3%A4tekalender-F97316?style=flat-square" alt="Gerätekalender"></picture> | Ein großer verbundener Kalender wird oberhalb von 10.000 Vorkommen gekürzt statt ganz als Fehler ausgeblendet |
+| <picture><img src="https://img.shields.io/badge/Ger%C3%A4tekalender-F97316?style=flat-square" alt="Gerätekalender"></picture> | Termine ohne Titel oder mit gleichem Beginn und Ende lassen sich aus dem Gerätekalender entfernen, ein fehlender Titel bleibt beim Speichern leer |
+| <picture><img src="https://img.shields.io/badge/Widgets-0EA5E9?style=flat-square" alt="Widgets"></picture> | Monats- und Countdown-Widgets springen nach einem Zeitzonenwechsel sofort auf den richtigen Tag |
+
+</details>
+
 ## 2.1.0
 
 - Schichtarbeit: Erinnerung am Vorabend, Stundenkonto mit Soll, Saldo, Nacht-, Sonntags- und Feiertagsstunden, Schichtplan als ICS teilen, Feiertage im Schichtplan markiert und gemeinsame freie Tage mehrerer Pläne

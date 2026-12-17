@@ -26,7 +26,7 @@ object AutoBackup {
     fun enable(context: Context, tree: Uri) {
         context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         prefs(context).edit().putString("folder", tree.toString()).apply()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, PeriodicWorkRequestBuilder<AutoBackupWorker>(7, TimeUnit.DAYS).build())
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, PeriodicWorkRequestBuilder<AutoBackupWorker>(7, TimeUnit.DAYS).setInitialDelay(7, TimeUnit.DAYS).build())
     }
 
     fun disable(context: Context) {
@@ -35,7 +35,7 @@ object AutoBackup {
         try { WorkManager.getInstance(context).cancelUniqueWork(WORK) } catch (_: IllegalStateException) { }
     }
 
-    fun now(context: Context) { WorkManager.getInstance(context).enqueue(androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>().build()) }
+    fun now(context: Context) { WorkManager.getInstance(context).enqueueUniqueWork("$WORK-now", androidx.work.ExistingWorkPolicy.KEEP, androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>().build()) }
 
     fun folderName(context: Context): String? = folder(context)?.let { runCatching { DocumentsContract.getTreeDocumentId(it).substringAfter(':').ifBlank { "/" } }.getOrNull() }
 
@@ -43,15 +43,16 @@ object AutoBackup {
         val tree = folder(context) ?: return
         val resolver = context.contentResolver
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        val name = "$PREFIX${LocalDate.now()}.zip"
-        val existing = children(context, tree).firstOrNull { it.second == name }?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it.first) }
-        val target = existing ?: DocumentsContract.createDocument(resolver, parent, "application/zip", name) ?: error("Datei kann nicht geöffnet werden.")
+        val day = "$PREFIX${LocalDate.now()}"
+        val earlier = children(context, tree).filter { it.second.startsWith(day) }
+        val target = DocumentsContract.createDocument(resolver, parent, "application/zip", "$day.zip") ?: error("Datei kann nicht geöffnet werden.")
         try {
             resolver.openOutputStream(target, "wt")!!.use { AttachmentArchive.write(context, it) }
         } catch (error: Exception) {
-            if (existing == null) runCatching { DocumentsContract.deleteDocument(resolver, target) }
+            runCatching { DocumentsContract.deleteDocument(resolver, target) }
             throw error
         }
+        earlier.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
         val all = children(context, tree)
         stale(all.map { it.second }).forEach { old -> all.filter { it.second == old }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
         prefs(context).edit().putLong("last", System.currentTimeMillis()).putBoolean("failed", false).apply()

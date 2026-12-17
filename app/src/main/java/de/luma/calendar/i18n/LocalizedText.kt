@@ -327,11 +327,11 @@ object LocalizedText {
         "Termin angelegt" to R.string.text_termin_angelegt_53ab4,
         "Termin aktualisiert" to R.string.text_termin_aktualisiert_ec248,
         "Termin entfernt" to R.string.text_termin_entfernt_95853,
-        "Der Export ist zu groß (maximal 10 MB)." to R.string.text_der_export_ist_zu_gro_maximal_10_mb_05f0b,
+        "Der Export ist zu groß (maximal 32 MB)." to R.string.text_der_export_ist_zu_gro_maximal_10_mb_05f0b,
         "Datei kann nicht geöffnet werden." to R.string.text_datei_kann_nicht_geoffnet_werden_e1129,
         "Kalender für die nächsten 12 Monate exportiert" to R.string.text_kalender_fur_die_nachsten_12_monate_exportiert_4d2bd,
         "Terminsicherung gespeichert" to R.string.text_terminsicherung_gespeichert_314e6,
-        "Die Sicherung ist zu groß (maximal 10 MB)." to R.string.text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa,
+        "Die Sicherung ist zu groß (maximal 32 MB)." to R.string.text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa,
         "Diese Sicherung enthält keine Termine." to R.string.text_diese_sicherung_enthalt_keine_termine_c9db6,
         "Die Aktion konnte nicht abgeschlossen werden." to R.string.text_die_aktion_konnte_nicht_abgeschlossen_werden_d4ed3,
         "Bitte einen Titel mit höchstens 200 Zeichen eingeben." to R.string.text_bitte_einen_titel_mit_hochstens_200_zeichen_eingeben_e8de6,
@@ -445,7 +445,6 @@ object LocalizedText {
         "Dieses Vorkommen wurde ausgelassen." to R.string.series_ec6c5f9f25,
         "Ursprüngliches Vorkommen wiederhergestellt" to R.string.series_225ccff6b5,
         "Einzeländerungen zurücksetzen?" to R.string.series_b0f9d35344,
-        "Beginn, Zeitzone oder Wiederholung ändern den Serienrhythmus. Bisherige Einzeländerungen und ausgelassene Vorkommen werden zurückgesetzt." to R.string.series_61d34c8ca1,
         "Zurücksetzen & speichern" to R.string.series_cc2d8c1332,
         "Serien & Einzeländerungen" to R.string.series_d3660cbb40,
         "ENTWICKLUNGSFASSUNG · 0.4.0" to R.string.series_75a26623f2,
@@ -1038,6 +1037,10 @@ object LocalizedText {
         "pro Woche" to R.string.gimbo_5d598c710f37,
         "Schichterinnerungen" to R.string.gimbo_cd5ddf192f28,
         "Feiertage werden automatisch für dieses und nächstes Jahr geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar." to R.string.gimbo_5982db85282f,
+        "Beginn, Zeitzone, Wiederholung oder ein früheres Enddatum passen nicht mehr zu allen Einzeländerungen. Nicht mehr passende Einzeländerungen und ausgelassene Vorkommen werden entfernt." to R.string.gimbo_c94cf28a4245,
+        "Intervall: 1 bis 99." to R.string.gimbo_9d3cc408977e,
+        "Importierte Feiertage entfernen?" to R.string.gimbo_c535c274fccc,
+        "Die importierte Feiertagsdatei wird gelöscht. Das lässt sich nicht rückgängig machen." to R.string.gimbo_7af5a6de0d58,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

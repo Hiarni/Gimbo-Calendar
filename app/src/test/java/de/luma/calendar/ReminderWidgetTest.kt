@@ -124,7 +124,7 @@ class ReminderWidgetTest {
         native.applicationLocales = android.os.LocaleList.forLanguageTags("en")
         val day = LocalDate.now().plusDays(1).format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
         val store = de.luma.calendar.data.HolidayStore(context)
-        store.importIcs("BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:widget-holiday\nDTSTART;VALUE=DATE:$day\nSUMMARY:Widget holiday\nEND:VEVENT\nEND:VCALENDAR\n")
+        store.importCalendarIcs("BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:widget-holiday\nDTSTART;VALUE=DATE:$day\nSUMMARY:Widget holiday\nEND:VEVENT\nEND:VCALENDAR\n")
         val manager = AppWidgetManager.getInstance(context)
         val shadow = Shadows.shadowOf(manager)
         val id = shadow.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)

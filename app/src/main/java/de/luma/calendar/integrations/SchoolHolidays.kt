@@ -24,8 +24,8 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
     fun metadata(country: String) {
         require(country.matches(Regex("[A-Z]{2}")))
         val countries = download("$BASE/Countries"); choices(countries, true); write("countries.json", countries); val regions = download("$BASE/Subdivisions?countryIsoCode=$country"); val groups = download("$BASE/Groups?countryIsoCode=$country")
-        choices(countries, true); choices(regions); choices(groups)
-        write("countries.json", countries); write("regions-$country.json", regions); write("groups-$country.json", groups)
+        choices(regions); choices(groups)
+        write("regions-$country.json", regions); write("groups-$country.json", groups)
     }
     fun fetch(country: String, region: String, group: String, year: Int) {
         validate(country, region, group); require(year in 1900..2100)

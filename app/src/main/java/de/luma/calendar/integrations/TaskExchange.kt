@@ -3,6 +3,7 @@ package de.luma.calendar.integrations
 import androidx.room.withTransaction
 import de.luma.calendar.data.CalendarDatabase
 import de.luma.calendar.data.CalendarFiles
+import de.luma.calendar.data.IcsFiles
 import de.luma.calendar.model.*
 import org.json.JSONObject
 import java.time.*
@@ -23,17 +24,17 @@ object TaskExchange {
         tasks.forEach { t -> t.checked(); val uid = uids[t.id] ?: "$namespace-${t.id}@luma.calendar"
             require(uid.isNotBlank() && uid.length <= 512 && uid.none { it.isISOControl() })
             lines += "BEGIN:VTODO"; lines += "UID:$uid"; lines += "DTSTAMP:${DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(Instant.now())}"
-            lines += "SUMMARY:${escape(t.title)}"; lines += "STATUS:${if (t.completed) "COMPLETED" else "NEEDS-ACTION"}"
+            lines += "SUMMARY:${IcsFiles.escape(t.title)}"; lines += "STATUS:${if (t.completed) "COMPLETED" else "NEEDS-ACTION"}"
             t.due?.let { lines += "DUE;VALUE=DATE:${LocalDate.parse(it).format(date)}" }
             if (t.repeat != Repeat.NONE) { lines += "DTSTART;VALUE=DATE:${LocalDate.parse(t.due).format(date)}"; lines += "X-GIMBO-ANCHOR;VALUE=DATE:${LocalDate.parse(t.anchor).format(date)}"; lines += "RRULE:FREQ=${t.repeat.name};INTERVAL=${t.interval}" }
             t.reminderTime?.let { time ->
                 val seconds = LocalTime.parse(time).toSecondOfDay()
-                lines += "BEGIN:VALARM"; lines += "ACTION:DISPLAY"; lines += "TRIGGER;RELATED=END:${Duration.ofSeconds(seconds.toLong())}"; lines += "DESCRIPTION:${escape(t.title)}"; lines += "END:VALARM"
+                lines += "BEGIN:VALARM"; lines += "ACTION:DISPLAY"; lines += "TRIGGER;RELATED=END:${Duration.ofSeconds(seconds.toLong())}"; lines += "DESCRIPTION:${IcsFiles.escape(t.title)}"; lines += "END:VALARM"
             }
             lines += "END:VTODO"
         }
         lines += "END:VCALENDAR"
-        return lines.joinToString("\r\n") { fold(it) } + "\r\n"
+        return lines.joinToString("\r\n") { IcsFiles.fold(it) } + "\r\n"
     }
     fun read(text: String, calendarId: Long): List<ExchangedTask> {
         val invalid = "Keine unterstützte Aufgaben-ICS-Datei. Nur VTODO mit Tagesdatum und einfachen Wiederholungen ist erlaubt."
@@ -96,7 +97,7 @@ object TaskExchange {
     }
     suspend fun apply(db: CalendarDatabase, plan: List<TaskPreview>, replace: Set<String> = emptySet()): Int = db.withTransaction {
         require(plan.size <= 10000 && plan.map { it.incoming.uid }.distinct().size == plan.size)
-        require(db.tasks().all().size + plan.count { it.change == TaskChange.NEW } <= 10000)
+        require(db.tasks().count() + plan.count { it.change == TaskChange.NEW } <= 10000)
         var changed = 0
         plan.forEach { p ->
             require(db.integrations().origin(p.incoming.uid) == p.origin && (p.local == null || db.tasks().find(p.local.id) == p.local)) { "Aufgaben wurden inzwischen geändert. Bitte den Import erneut öffnen." }
@@ -109,7 +110,5 @@ object TaskExchange {
         }
         changed
     }
-    private fun escape(text: String) = text.replace("\\", "\\\\").replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n").replace(";", "\\;").replace(",", "\\,")
     private fun unescape(text: String): String { val out = StringBuilder(); var escaped = false; for (c in text) { if (escaped) { require(c in listOf('n', 'N', '\\', ';', ',')); out.append(if (c == 'n' || c == 'N') '\n' else c); escaped = false } else if (c == '\\') escaped = true else out.append(c) }; require(!escaped); return out.toString() }
-    private fun fold(line: String): String { val out = StringBuilder(); var bytes = 0; line.codePoints().forEach { cp -> val part = String(Character.toChars(cp)); val size = part.toByteArray().size; if (bytes + size > 75) { out.append("\r\n "); bytes = 1 }; out.append(part); bytes += size }; return out.toString() }
 }

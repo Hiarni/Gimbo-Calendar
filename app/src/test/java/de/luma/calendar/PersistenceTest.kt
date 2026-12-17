@@ -17,6 +17,7 @@ import java.time.*
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class PersistenceTest {
+    private fun readBackup(text: String) = CalendarFiles.readCalendarBackup(text).events.map { it.copy(id = 0) }
     private lateinit var context: Context
     private lateinit var db: CalendarDatabase
     private val event = Event(title = "Familie, Café; Urlaub", start = "2026-10-10T09:00", end = "2026-10-10T10:00", zone = "Europe/Vienna",
@@ -45,13 +46,13 @@ class PersistenceTest {
         assertEquals(settings, SettingsStore(context).read())
     }
     @Test fun backupPreservesSeriesAndEscapingAndClearsIds() {
-        val result = CalendarFiles.readBackup(CalendarFiles.backup(listOf(event.copy(id = 99))))
+        val result = readBackup(CalendarFiles.backup(listOf(event.copy(id = 99))))
         assertEquals(listOf(event.checked()), result)
     }
     @Test fun invalidBackupDoesNotModifyDatabase() = runBlocking {
         db.events().insert(event)
         val text = CalendarFiles.backup(listOf(event, event.copy(title = "")))
-        assertThrows(IllegalArgumentException::class.java) { CalendarFiles.readBackup(text) }
+        assertThrows(IllegalArgumentException::class.java) { readBackup(text) }
         assertEquals(1, db.events().all().size)
     }
     @Test fun importTransactionRollsBackOnFailure() = runBlocking {
@@ -60,26 +61,24 @@ class PersistenceTest {
         assertEquals(1, db.events().all().size)
     }
     @Test fun icsEscapesAndUsesCrLf() {
-        val text = CalendarFiles.ics(listOf(event.copy(id = 1, repeat = Repeat.NONE)), LocalDate.of(2026, 10, 1), LocalDate.of(2026, 11, 1), ZoneId.of("Europe/Vienna"))
+        val text = IcsFiles.write(listOf(event.copy(id = 1, repeat = Repeat.NONE)), UserCalendar.defaults(), emptyList())
         assertTrue(text.contains("SUMMARY:Familie\\, Café\\; Urlaub\r\n"))
-        assertTrue(text.contains("DTSTART:20261010T070000Z\r\n"))
         assertTrue(text.contains("DESCRIPTION:Zeile 1\\nZeile 2 \\\\ Ende"))
         assertTrue(text.endsWith("END:VCALENDAR\r\n"))
     }
     @Test fun icsFoldsUtf8WithoutSplittingCharacters() {
-        val text = CalendarFiles.ics(listOf(event.copy(title = "ä".repeat(120))), LocalDate.of(2026, 10, 1), LocalDate.of(2026, 11, 1))
+        val text = IcsFiles.write(listOf(event.copy(id = 1, title = "ä".repeat(120))), UserCalendar.defaults(), emptyList())
         assertTrue(text.split("\r\n").all { it.toByteArray(Charsets.UTF_8).size <= 75 })
         assertTrue(text.replace("\r\n ", "").contains("SUMMARY:${"ä".repeat(120)}"))
     }
     @Test fun icsAllDayUsesExclusiveEnd() {
-        val e = event.copy(start = "2026-10-10T00:00", end = "2026-10-12T00:00", allDay = true, repeat = Repeat.NONE)
-        val text = CalendarFiles.ics(listOf(e), LocalDate.of(2026, 10, 1), LocalDate.of(2026, 11, 1))
+        val e = event.copy(id = 1, start = "2026-10-10T00:00", end = "2026-10-12T00:00", allDay = true, repeat = Repeat.NONE)
+        val text = IcsFiles.write(listOf(e), UserCalendar.defaults(), emptyList())
         assertTrue(text.contains("DTSTART;VALUE=DATE:20261010"))
         assertTrue(text.contains("DTEND;VALUE=DATE:20261012"))
     }
-    @Test fun icsExportsOccurrencesWithinExplicitHorizon() {
-        val text = CalendarFiles.ics(listOf(event), LocalDate.of(2026, 10, 10), LocalDate.of(2026, 11, 1))
-        assertEquals(2, Regex("BEGIN:VEVENT").findAll(text).count())
-        assertFalse(text.contains("RRULE"))
+    @Test fun windows1252IcsIsReadInsteadOfRejected() {
+        val bytes = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Müller\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n".toByteArray(charset("windows-1252"))
+        assertTrue(IcsFiles.decode(bytes).contains("SUMMARY:Müller"))
     }
 }

@@ -64,4 +64,30 @@ class Release21UiTest {
         assertEquals(today, LocalDateTime.parse(event.start).toLocalDate())
         assertEquals(60L, Duration.between(LocalDateTime.parse(event.start), LocalDateTime.parse(event.end)).toMinutes())
     }
+
+    @Test fun aSecondActionWhileTheFirstRunsIsQueuedInsteadOfDropped() {
+        model.saveTask(CalendarTask(title = "Erste", calendarId = 1))
+        model.saveTask(CalendarTask(title = "Zweite", calendarId = 1))
+        await { !model.state.value.busy && model.state.value.tasks.size == 2 }
+    }
+
+    @Test fun undoAfterDeletingAnImportedTaskKeepsItsIdAndOrigin() {
+        val db = CalendarDatabase.get(compose.activity)
+        val id = runBlocking { db.tasks().insert(CalendarTask(title = "Aus ICS", calendarId = 1)) }
+        runBlocking { db.integrations().origin(de.luma.calendar.model.TaskOrigin("uid-1", id, "{}")) }
+        val task = runBlocking { db.tasks().find(id)!! }
+        model.deleteTask(task)
+        await { !model.state.value.busy }
+        model.restoreTask(task)
+        await { !model.state.value.busy && model.state.value.tasks.any { it.id == id } }
+        assertEquals(id, runBlocking { db.integrations().origin("uid-1")?.taskId })
+    }
+
+    @Test fun removingACalendarMovesWidgetFiltersToTheTarget() {
+        val store = de.luma.calendar.widget.WidgetSettingsStore(compose.activity)
+        store.write(5, de.luma.calendar.widget.WidgetSettings(calendars = setOf(3L)))
+        model.removeCalendar(3, 1)
+        await { !model.state.value.busy && model.state.value.calendars.none { it.id == 3L } }
+        assertEquals(setOf(1L), store.read(5).calendars)
+    }
 }

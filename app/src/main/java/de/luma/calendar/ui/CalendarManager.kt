@@ -1,5 +1,6 @@
 package de.luma.calendar.ui
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -115,8 +116,8 @@ private fun CalendarRemoval(calendar: UserCalendar, state: CalendarState, onDism
             Text(t("„%1\$s“ wird entfernt. Termine, Serien, Aufgaben und Vorlagen werden in den gewählten Kalender verschoben. Erinnerungen bleiben erhalten.", calendar.displayName { t(it) }))
             Text(t("Termine verschieben nach"), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
             LazyColumn(Modifier.heightIn(max = 240.dp)) { items(targets, key = { it.id }) { destination ->
-                Row(Modifier.fillMaxWidth().clickable(enabled = !state.busy) { target = destination.id }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(target == destination.id, { target = destination.id }, enabled = !state.busy)
+                Row(Modifier.fillMaxWidth().selectable(target == destination.id, enabled = !state.busy, role = androidx.compose.ui.semantics.Role.RadioButton) { target = destination.id }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(target == destination.id, null, enabled = !state.busy)
                     Text(destination.displayName { t(it) })
                 }
             } }

@@ -81,7 +81,7 @@ class ReliabilityDataTest {
         val context: Context = ApplicationProvider.getApplicationContext(); val db = CalendarDatabase.memoryBuilder(context).build()
         try {
             val backup = CalendarBackup(listOf(UserCalendar(id = 50, name = "Work", color = 0xFF112233)), listOf(Event(id = 9, title = "Import", start = "2026-10-01T09:00", end = "2026-10-01T10:00", zone = "Europe/Berlin", calendarId = 50)))
-            AttachmentStore(context, db).restore(AttachmentArchive.Read(backup, emptyList(), emptyList())) { if (it == "Arbeit") "Work" else it }
+            AttachmentStore(context, db).restore(AttachmentArchive.Read(backup, emptyList())) { if (it == "Arbeit") "Work" else it }
             val names = db.calendars().all().map { it.name }
             assertTrue(names.contains("Work (Import 2)")); assertFalse(names.contains("Work"))
         } finally { db.close() }

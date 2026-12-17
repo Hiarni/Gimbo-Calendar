@@ -38,12 +38,6 @@ class PlaceSearch(context: Context, private val download: (String) -> String = :
             require(text.toByteArray().size <= HolidayStore.MAX_BYTES); val array = JSONArray(text); require(array.length() <= 5)
             return (0 until array.length()).map { i -> val row=array.getJSONObject(i); val name=row.getString("display_name").trim(); require(name.isNotEmpty() && name.length <= 1000); WeatherPlace(name,WeatherPoint(row.getString("lat").toDouble(),row.getString("lon").toDouble()).checked()) }
         }
-        private fun download(url: String): String {
-            val connection=java.net.URL(url).openConnection() as javax.net.ssl.HttpsURLConnection
-            connection.connectTimeout=15000; connection.readTimeout=15000; connection.instanceFollowRedirects=false
-            connection.setRequestProperty("User-Agent","Gimbo-Kalender/${de.luma.calendar.BuildConfig.VERSION_NAME} (+https://github.com/Hiarni/Gimbo-Calendar)"); connection.setRequestProperty("Accept","application/json")
-            try { check(connection.responseCode==200) { "Ortssuche derzeit nicht verfügbar. Koordinaten oder Gerätestandort verwenden." }; return connection.inputStream.use { HolidayStore.boundedText(it) } }
-            catch (e: java.io.IOException) { throw IllegalStateException("Ortssuche derzeit nicht verfügbar. Koordinaten oder Gerätestandort verwenden.", e) } finally { connection.disconnect() }
-        }
+        private fun download(url: String): String = IntegrationHttp.download(url, "Ortssuche derzeit nicht verfügbar. Koordinaten oder Gerätestandort verwenden.")
     }
 }

@@ -122,9 +122,9 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             ?: state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId } ?: state.calendars.firstOrNull()
         return newEvent(day, hour, chosen?.id ?: 1)
     }
-    LaunchedEffect(date, page, today) { model.sourceDate(if (page == "overview") today else date) }
+    LaunchedEffect(date, page, today) { model.sourceDate(java.time.YearMonth.from(if (page == "overview") today else date).atDay(1)) }
     LaunchedEffect(state.deviceSources) {
-        if (!state.sourcesLoading && selected?.event?.calendarId?.let { it < 0 } == true && state.deviceSources.events.none { it.id == selected?.event?.id }) selected = null
+        if (!state.sourcesLoading && selected?.event?.let { it.calendarId < 0 && !ShiftEngine.isShift(it) } == true && state.deviceSources.events.none { it.id == selected?.event?.id }) selected = null
     }
     LaunchedEffect(state.categories) { if (!state.loading && activeCategory != null && state.categories.none { it.id == activeCategory }) activeCategory = null }
     LaunchedEffect(displayCalendars, state.loading, state.sourcesLoading) {
@@ -355,6 +355,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         CalendarView.YEAR -> {
                             val first = LocalDate.of(date.year, 1, 1)
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, first, locale) { displayed(first, first.plusYears(1)) }
+                            if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
                             Box(swipe) { YearGrid(date.year, occurrences, state.settings, today) { dateText = it.toString(); view = CalendarView.MONTH.name } }
                         }
                         CalendarView.AGENDA -> Unit
@@ -407,7 +408,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         if (future != null) { require(futureStartAllowed(occurrenceParent!!, future, value)) { "Der Beginn darf nicht vor dem gewählten Serientermin liegen." }; futurePending = value }
         else if (occurrence != null) {
             model.saveOccurrence(occurrenceParent ?: old ?: occurrence.event, occurrence.originalStart!!, value)
-        } else if (old != null && old.recurrenceChanged(value) && state.exceptions.any { it.eventId == old.id }) resetSeries = value
+        } else if (old != null && state.exceptions.any { it.eventId == old.id && it.carriedTo(old, value) == null }) resetSeries = value
         else model.save(value)
     } } }
     futurePending?.let { value -> AlertDialog(onDismissRequest = { futurePending = null }, title = { Text(t("Serie ab hier ändern?")) },
@@ -417,7 +418,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         confirmButton = { TextButton({ model.saveFuture(occurrenceParent!!, futureStart!!, value); futurePending = null }, enabled = !state.busy) { Text(t("Ab hier speichern")) } },
         dismissButton = { TextButton({ futurePending = null }, enabled = !state.busy) { Text(t("Weiter bearbeiten")) } }) }
     resetSeries?.let { value -> AlertDialog(onDismissRequest = { resetSeries = null }, title = { Text(t("Einzeländerungen zurücksetzen?")) },
-        text = { Text(t("Beginn, Zeitzone oder Wiederholung ändern den Serienrhythmus. Bisherige Einzeländerungen und ausgelassene Vorkommen werden zurückgesetzt.")) },
+        text = { Text(t("Beginn, Zeitzone, Wiederholung oder ein früheres Enddatum passen nicht mehr zu allen Einzeländerungen. Nicht mehr passende Einzeländerungen und ausgelassene Vorkommen werden entfernt.")) },
         confirmButton = { TextButton({ model.save(value); resetSeries = null }, enabled = !state.busy) { Text(t("Zurücksetzen & speichern")) } },
         dismissButton = { TextButton({ resetSeries = null }, enabled = !state.busy) { Text(t("Weiter bearbeiten")) } }) }
     managedSeries?.let { id -> state.events.firstOrNull { it.id == id }?.let { parent ->
@@ -655,13 +656,13 @@ private fun EmptyAgenda(onAdd: () -> Unit) {
 }
 
 @Composable
-private fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: (Int) -> Unit) {
+internal fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: (Int) -> Unit) {
     val t = texts()
     val locale = t.locale
     val initialHour = if (date == currentDay) maxOf(0, LocalTime.now().hour - 1) else 8
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialHour + if (events.any { it.event.allDay || ShiftEngine.isShift(it.event) }) 1 else 0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialHour + if (events.any { it.event.allDay || ShiftEngine.isShift(it.event) && onDay(it, date) }) 1 else 0)
     LazyColumn(state = listState, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp)) {
-        val allDay = events.filter { it.event.allDay || ShiftEngine.isShift(it.event) }
+        val allDay = events.filter { it.event.allDay || ShiftEngine.isShift(it.event) && onDay(it, date) }
         if (allDay.isNotEmpty()) item { Text(t("GANZTÄGIG"), style = MaterialTheme.typography.labelSmall); allDay.forEach { EventCard(it) { onOpen(it) } } }
         items((0..23).toList(), key = { it }) { hour ->
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.Top) {

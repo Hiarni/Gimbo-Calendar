@@ -163,7 +163,7 @@ private fun shareNote(context: android.content.Context, t: Texts, note: Calendar
                     IconButton({ close() }, enabled = !busy) { Icon(Icons.Back, t("Zurück")) }
                     Text(t(if (note.id == 0L) "Neue Notiz" else "Notiz bearbeiten"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     Button({ try {
-                        val pending = if (entry.isNotBlank() && note.kind == NoteKind.CHECKLIST) items + NoteItem(text = entry) else items
+                        val pending = if (entry.isNotBlank() && note.kind == NoteKind.CHECKLIST) items.filter { it.text.isNotBlank() } + NoteItem(text = entry) else items.filter { it.text.isNotBlank() }
                         onSave(note.copy(title = title, body = body, items = pending, labels = labels.split(',', '،').map(String::trim).filter(String::isNotBlank), color = color, calendarId = calendar).checked())
                     } catch (e: Exception) { error = t.error(e.message) } }, enabled = !busy) { Text(t("Speichern")) }
                 }
@@ -175,7 +175,7 @@ private fun shareNote(context: android.content.Context, t: Texts, note: Calendar
                         itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
                             Column {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(item.checked, { checked -> items = items.map { if (it.id == item.id) it.copy(checked = checked) else it } }, enabled = !busy)
+                                    Checkbox(item.checked, { checked -> items = items.map { if (it.id == item.id) it.copy(checked = checked) else it } }, Modifier.semantics { contentDescription = item.text }, enabled = !busy)
                                     OutlinedTextField(item.text, { value -> items = items.map { if (it.id == item.id) it.copy(text = value.take(500)) else it } }, Modifier.weight(1f), label = { Text(t("Inhalt")) }, enabled = !busy)
                                     IconButton({ items = items.filterNot { it.id == item.id } }, enabled = !busy) { Icon(Icons.Delete, t("Eintrag entfernen")) }
                                 }

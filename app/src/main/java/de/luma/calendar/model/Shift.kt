@@ -107,9 +107,6 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
         }
         return out
     }
-
-    fun minutes(from: LocalDate, until: LocalDate): Map<ShiftType, Int> =
-        days(from, until).mapNotNull { it.type }.groupingBy { it }.eachCount().mapValues { (type, count) -> type.minutes * count }
 }
 
 object ShiftEngine {

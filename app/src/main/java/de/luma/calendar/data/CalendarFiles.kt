@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 object CalendarFiles {
-    const val MAX_BYTES = 10 * 1024 * 1024
+    const val MAX_BYTES = 32 * 1024 * 1024
     fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList(), shifts: List<ShiftPlan> = emptyList()): String {
         val eventIds = events.mapIndexed { index, event -> event.id to index + 1L }.toMap()
         val taskIds = tasks.mapIndexed { index, task -> task.id to index + 1L }.filter { it.first > 0 }.toMap()
@@ -28,12 +28,11 @@ object CalendarFiles {
                 val id = eventIds[change.eventId] ?: error("Ungültige Serienausnahme.")
                 array.put(JSONObject().put("eventId", id).put("originalStart", change.originalStart)
                     .put("replacement", change.replacement?.let { EventCodec.json(it.copy(id = id)) } ?: JSONObject.NULL))
-            } }).toString(2).also { require(it.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Sicherung ist zu groß (maximal 10 MB)." } }
+            } }).toString().also { require(it.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Sicherung ist zu groß (maximal 32 MB)." } }
     }
 
-    fun readBackup(text: String): List<Event> = readCalendarBackup(text).events.map { it.copy(id = 0) }
     fun readCalendarBackup(text: String): CalendarBackup {
-        require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Sicherung ist zu groß (maximal 10 MB)." }
+        require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Sicherung ist zu groß (maximal 32 MB)." }
         val root = try { JSONObject(text) } catch (error: StackOverflowError) { throw IllegalArgumentException("Keine unterstützte Gimbo-Kalender-Sicherung.", error) }
         val version = root.getInt("version")
         require(root.getString("format") == "luma-calendar" && version in 1..7) { "Keine unterstützte Gimbo-Kalender-Sicherung." }
@@ -102,41 +101,5 @@ object CalendarFiles {
             origins.map { it.uid }.distinct().size == origins.size && origins.map { it.taskId }.distinct().size == origins.size) { "Bitte Eingaben prüfen." }
         val shifts = root.optJSONArray("shifts")?.let { ShiftCodec.read(it) }.orEmpty()
         return CalendarBackup(calendars, events, changes, tasks, templates, travel, categories, notes, origins, shifts = shifts)
-    }
-
-    fun ics(events: List<Event>, from: LocalDate, to: LocalDate, zone: ZoneId = ZoneId.systemDefault(), exceptions: List<EventException> = emptyList()): String {
-        val lines = mutableListOf("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gimbo//Gimbo Kalender//EN", "CALSCALE:GREGORIAN")
-        val stamp = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
-        EventEngine.occurrences(events, from, to, zone, exceptions).forEach { o ->
-            lines += "BEGIN:VEVENT"
-            lines += "UID:${UUID.nameUUIDFromBytes(o.key.toByteArray())}@luma.calendar"
-            lines += "DTSTAMP:${stamp.format(Instant.now())}"
-            if (o.event.allDay) {
-                lines += "DTSTART;VALUE=DATE:${o.start.toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)}"
-                lines += "DTEND;VALUE=DATE:${o.end.toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)}"
-            } else {
-                lines += "DTSTART:${stamp.format(o.start.toInstant())}"
-                lines += "DTEND:${stamp.format(o.end.toInstant())}"
-            }
-            lines += "SUMMARY:${escape(o.event.title)}"
-            lines += "LOCATION:${escape(o.event.location)}"
-            lines += "DESCRIPTION:${escape(o.event.notes)}"
-            lines += "END:VEVENT"
-        }
-        lines += "END:VCALENDAR"
-        return lines.joinToString("\r\n") { fold(it) } + "\r\n"
-    }
-    private fun escape(value: String) = value.replace("\\", "\\\\").replace("\r\n", "\n").replace("\r", "\n")
-        .replace("\n", "\\n").replace(";", "\\;").replace(",", "\\,")
-    private fun fold(line: String): String {
-        val result = StringBuilder()
-        var bytes = 0
-        line.codePoints().forEach { cp ->
-            val part = String(Character.toChars(cp))
-            val size = part.toByteArray(Charsets.UTF_8).size
-            if (bytes + size > 75) { result.append("\r\n "); bytes = 1 }
-            result.append(part); bytes += size
-        }
-        return result.toString()
     }
 }

@@ -54,7 +54,7 @@ class DeviceCalendarLinksStore(context: Context) {
 object DeviceCalendarSources {
     fun allowed(context: Context) = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
     fun read(context: Context, from: LocalDate, until: LocalDate): DeviceSourceSnapshot {
-        require(until > from && until <= from.plusYears(2))
+        require(until > from && until <= from.plusYears(2).plusMonths(1))
         val links = DeviceCalendarLinksStore(context).read()
         fun unavailable(status: SourceStatus) = DeviceSourceSnapshot(links.map { DeviceCalendarSource(it, status) }, from = from, until = until)
         if (links.isEmpty()) return DeviceSourceSnapshot(from = from, until = until)
@@ -67,9 +67,7 @@ object DeviceCalendarSources {
             val current = available.firstOrNull { it.identity == link.identity }
             if (current == null) DeviceCalendarSource(link, SourceStatus.MISSING)
             else try {
-                val values = DeviceCalendars.connected(context.contentResolver, current, from, until)
-
-                require(events.size + values.size <= 10000) { "Maximal 10.000 verbundene Vorkommen." }
+                val values = DeviceCalendars.connected(context.contentResolver, current, from, until).take(maxOf(0, 10000 - events.size))
                 require(values.none { it.first.id in origins })
                 events += values.map { it.first }; values.forEach { origins[it.first.id] = it.second }
                 DeviceCalendarSource(current, SourceStatus.READY)

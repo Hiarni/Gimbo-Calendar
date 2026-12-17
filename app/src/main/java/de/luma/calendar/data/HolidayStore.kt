@@ -6,10 +6,8 @@ import de.luma.calendar.model.*
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.InputStream
-import java.net.URL
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import javax.net.ssl.HttpsURLConnection
 
 class HolidayStore(context: Context, private val download: (String) -> String = ::downloadHttps) {
     private val directory = java.io.File(context.filesDir, "holidays").apply { mkdirs() }
@@ -34,7 +32,6 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         require(entries.isNotEmpty() && entries.size <= 10000) { "Keine Feiertage in dieser Datei." }
         write("import.json", entries)
     }
-    fun importIcs(text: String) { write("import.json", parseIcs(text)) }
     fun removeImport() = synchronized(storageLock) { AtomicFile(java.io.File(directory, "import.json")).delete() }
     private fun write(name: String, holidays: List<Holiday>) = synchronized(storageLock) {
         val bytes = encode(holidays).toByteArray(Charsets.UTF_8)
@@ -113,54 +110,6 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
             require(holidays.isNotEmpty()) { "Ungültige Feiertagsdaten." }
             return holidays.distinctBy { it.uid }
         }
-
-        fun parseIcs(text: String): List<Holiday> {
-            val invalid = "Keine unterstützte Feiertagsdatei. Nur ganztägige ICS-Einträge ohne Wiederholungsregeln sind erlaubt."
-            require(text.toByteArray().size <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." }
-            val lines = text.removePrefix("\uFEFF").replace("\r\n", "\n").replace("\r", "\n")
-                .replace(Regex("\n[ \t]"), "").lines().filter { it.isNotEmpty() }
-            require(lines.firstOrNull() == "BEGIN:VCALENDAR" && lines.lastOrNull() == "END:VCALENDAR") { invalid }
-            val result = mutableListOf<Holiday>()
-            var properties: MutableMap<String, String>? = null
-            var ignoredDepth = 0
-            for (line in lines.drop(1).dropLast(1)) {
-                when {
-                    line == "BEGIN:VEVENT" -> { require(properties == null) { invalid }; properties = mutableMapOf() }
-                    line == "END:VEVENT" -> {
-                        val p = properties ?: error(invalid)
-                        require(ignoredDepth == 0 && p.keys.none { it in listOf("RRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "DURATION") }) { invalid }
-                        val start = LocalDate.parse(p["DTSTART;VALUE=DATE"] ?: error(invalid), DateTimeFormatter.BASIC_ISO_DATE)
-                        val end = p["DTEND;VALUE=DATE"]?.let { LocalDate.parse(it, DateTimeFormatter.BASIC_ISO_DATE) } ?: start.plusDays(1)
-                        val name = unescape(p["SUMMARY"] ?: error(invalid)).trim()
-                        require(start.year in 1900..2100 && end > start && end <= start.plusDays(366) && name.isNotEmpty() && name.length <= 200) { invalid }
-                        val uid = p["UID"] ?: "$start/$end/$name"
-                        result += Holiday("import/$uid", start, end, name, imported = true)
-                        require(result.size <= 10000) { invalid }
-                        properties = null
-                    }
-                    properties != null && line.startsWith("BEGIN:") -> ignoredDepth++
-                    properties != null && line.startsWith("END:") -> { require(ignoredDepth > 0) { invalid }; ignoredDepth-- }
-                    properties != null && ignoredDepth == 0 -> {
-                        val colon = line.indexOf(':'); require(colon > 0) { invalid }
-                        val raw = line.substring(0, colon)
-                        val key = if (raw.substringBefore(';') in listOf("DTSTART", "DTEND")) raw else raw.substringBefore(';')
-                        require(properties.put(key, line.substring(colon + 1)) == null) { invalid }
-                    }
-                }
-            }
-            require(properties == null && result.isNotEmpty()) { if (result.isEmpty()) "Keine Feiertage in dieser Datei." else invalid }
-
-            return result.distinctBy { "${it.uid}/${it.date}" }.map { it.copy(uid = "${it.uid}/${it.date}") }
-        }
-        private fun unescape(value: String): String {
-            val result = StringBuilder(); var escaped = false
-            value.forEach { c ->
-                if (escaped) { result.append(if (c == 'n' || c == 'N') '\n' else c); escaped = false }
-                else if (c == '\\') escaped = true else result.append(c)
-            }
-            if (escaped) result.append('\\')
-            return result.toString()
-        }
         fun encode(holidays: List<Holiday>): String = JSONArray().also { array -> holidays.forEach { h ->
             array.put(JSONObject().put("uid", h.uid).put("date", h.date.toString()).put("end", h.end.toString())
                 .put("name", h.name).put("localName", h.localName).put("country", h.country)
@@ -175,16 +124,6 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
                     (0 until regions.length()).map { regions.getString(it) }.toSet(), h.getBoolean("national"), h.getBoolean("imported"))
             }
         }
-        private fun downloadHttps(url: String): String {
-            val connection = URL(url).openConnection() as HttpsURLConnection
-            connection.connectTimeout = 15000; connection.readTimeout = 15000
-            connection.instanceFollowRedirects = false
-            connection.setRequestProperty("Accept", "application/json")
-            try {
-                check(connection.responseCode != 400 && connection.responseCode != 404) { NO_YEAR }
-                check(connection.responseCode == 200) { "Feiertage konnten nicht geladen werden. Bereits geladene Daten bleiben erhalten." }
-                return connection.inputStream.use { boundedText(it) }
-            } finally { connection.disconnect() }
-        }
+        private fun downloadHttps(url: String): String = de.luma.calendar.integrations.IntegrationHttp.download(url, "Feiertage konnten nicht geladen werden. Bereits geladene Daten bleiben erhalten.", NO_YEAR)
     }
 }

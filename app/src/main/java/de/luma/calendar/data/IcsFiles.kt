@@ -22,10 +22,15 @@ object IcsFiles {
             if (newline > 0 && (at(i + newline, ' ') || at(i + newline, '\t'))) { i += newline + 1; continue }
             out.write(bytes[i].toInt()); i++
         }
-        return Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(out.toByteArray())).toString()
+        val unfolded = out.toByteArray()
+        return try { Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(unfolded)).toString() }
+        catch (error: java.nio.charset.CharacterCodingException) {
+            if (Regex("[\u00C2\u00C3][\u0080-\u00BF]|[\u00E2-\u00EF][\u0080-\u00BF]{2}").containsMatchIn(String(unfolded, Charsets.ISO_8859_1))) throw error
+            String(unfolded, charset("windows-1252"))
+        }
     }
     fun read(text: String, floatingZone: ZoneId = ZoneId.systemDefault(), untitled: String = "Ohne Titel"): CalendarBackup {
-        require(text.toByteArray(Charsets.UTF_8).size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 10 MB)." }
+        require(text.toByteArray(Charsets.UTF_8).size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 32 MB)." }
         val lines = mutableListOf<String>()
         var dropping = false
         text.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').split('\n').forEach { line ->
@@ -263,8 +268,8 @@ object IcsFiles {
         while (i < s.length) { val c = s[i++]; if (c == '\\' && i < s.length) { val next = s[i++]; out.append(if (next in "nN") '\n' else next) } else out.append(c) }
         return out.toString()
     }
-    private fun escape(s: String) = s.replace("\\", "\\\\").replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n").replace(";", "\\;").replace(",", "\\,")
-    private fun fold(line: String): String {
+    internal fun escape(s: String) = s.replace("\\", "\\\\").replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n").replace(";", "\\;").replace(",", "\\,")
+    internal fun fold(line: String): String {
         val out = StringBuilder(); var bytes = 0
         line.codePoints().forEach { cp -> val s = String(Character.toChars(cp)); val length = s.toByteArray(Charsets.UTF_8).size
             if (bytes + length > 75) { out.append("\r\n "); bytes = 1 }; out.append(s); bytes += length }
@@ -286,6 +291,7 @@ object IcsFiles {
             listOf("BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:${if (offset < 0) "-" else ""}PT${kotlin.math.abs(offset)}M", "DESCRIPTION:${escape(e.title)}", "END:VALARM")
         }
         val stamp = "DTSTAMP:${utc.format(Instant.now())}Z"
+        val byEvent = exceptions.groupBy { it.eventId }
         events.forEach { e ->
             val uid = "UID:$namespace-event-${e.id}@luma.calendar"
             lines += listOf("BEGIN:VEVENT", uid, stamp) + dates(e) + fields(e)
@@ -295,12 +301,9 @@ object IcsFiles {
                 lines += "RRULE:FREQ=${e.repeat.name};INTERVAL=${e.interval}" + (until?.let { ";UNTIL=$it" } ?: "")
             }
             lines += alarm(e); lines += "END:VEVENT"
-            exceptions.filter { it.eventId == e.id }.forEach { change ->
+            byEvent[e.id].orEmpty().forEach { change ->
                 val replacement = change.replacement ?: e.futureDraft(change.originalStart).copy(repeat = Repeat.NONE, interval = 1, until = null, reminderMinutes = -1)
-                lines += listOf("BEGIN:VEVENT", uid, stamp) + dates(replacement, change.originalStart.let { original ->
-
-                    original
-                }).drop(1)
+                lines += listOf("BEGIN:VEVENT", uid, stamp) + dates(replacement)
                 lines += if (e.allDay) "RECURRENCE-ID;VALUE=DATE:${LocalDateTime.parse(change.originalStart).toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)}"
                     else "RECURRENCE-ID;TZID=${tzid(e.zone)}:${LocalDateTime.parse(change.originalStart).format(basic)}"
                 if (change.replacement == null) lines += "STATUS:CANCELLED" else { lines += fields(replacement); lines += alarm(replacement) }

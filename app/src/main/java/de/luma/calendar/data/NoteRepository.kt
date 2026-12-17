@@ -8,7 +8,7 @@ class NoteRepository(private val db: CalendarDatabase) {
         val value = note.copy(updatedAt = maxOf(System.currentTimeMillis(), note.createdAt)).checked()
         require(db.calendars().find(value.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
         if (value.id == 0L) {
-            require(db.notes().all().size < CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
+            require(db.notes().count() < CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
             db.notes().insert(value)
         } else {
             check(db.notes().update(value) == 1) { "Diese Notiz wurde bereits entfernt." }

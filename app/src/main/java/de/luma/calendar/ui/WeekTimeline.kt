@@ -73,7 +73,7 @@ import java.time.*
                         (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale)), onClick = { onAdd(day, hour) })) { HorizontalDivider(color = line); VerticalDivider(Modifier.align(Alignment.TopStart), color = line) } }
                         blocks.forEach { block -> key(block.occurrence.key) {
                             var dragged by remember(block.occurrence.key) { mutableFloatStateOf(0f) }
-                            val currentBlock by rememberUpdatedState(block); val currentDay by rememberUpdatedState(day); val currentMove by rememberUpdatedState(onMove)
+                            val currentBlock by rememberUpdatedState(block); val currentDay by rememberUpdatedState(day); val currentMove by rememberUpdatedState(onMove); val currentScale by rememberUpdatedState(pixelsPerMinute)
                             val width = dayWidth / block.lanes
                             val color = Color(categories.firstOrNull { it.id == block.occurrence.event.categoryId }?.color ?: block.occurrence.event.calendarColor(calendars))
                             val fill = color.copy(alpha = .28f).compositeOver(MaterialTheme.colorScheme.surface)
@@ -85,7 +85,7 @@ import java.time.*
                                     .then(if (block.occurrence.event.id > 0) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, onDrag = { change, amount -> change.consume(); dragged += amount.y },
                                         onDragCancel = { dragged = 0f }, onDragEnd = {
                                             val moved = currentBlock
-                                            if (moved.occurrence.event.id > 0 && kotlin.math.abs(dragged) > pixelsPerMinute * 7.5f) currentMove(moved.occurrence, weekMoveStart(moved, currentDay, dragged / pixelsPerMinute))
+                                            if (moved.occurrence.event.id > 0 && kotlin.math.abs(dragged) > currentScale * 7.5f) currentMove(moved.occurrence, weekMoveStart(moved, currentDay, dragged / currentScale))
                                             dragged = 0f
                                         }) } else Modifier)) {
                                 Row {

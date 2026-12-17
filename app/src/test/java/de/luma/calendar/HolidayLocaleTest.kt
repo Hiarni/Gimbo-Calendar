@@ -20,6 +20,9 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "de-rAT")
 class HolidayLocaleTest {
+    private fun nextReminder(event: Event, now: java.time.Instant, viewZone: java.time.ZoneId = java.time.ZoneId.systemDefault(), exceptions: List<EventException> = emptyList()) =
+        EventEngine.nextReminders(event, now, viewZone, exceptions).minByOrNull { it.trigger }?.let { it.occurrence to it.trigger }
+    private fun readBackup(text: String) = CalendarFiles.readCalendarBackup(text).events.map { it.copy(id = 0) }
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val api = """[
         {"date":"2026-01-01","localName":"Neujahr","name":"New Year's Day","countryCode":"DE","global":true,"counties":null,"types":["Public"]},
@@ -97,7 +100,7 @@ END:VCALENDAR
         assertTrue(event.id < -1)
         assertTrue(event.allDay)
         assertEquals(-1, event.reminderMinutes)
-        assertNull(EventEngine.nextReminder(event, java.time.Instant.now()))
+        assertNull(nextReminder(event, java.time.Instant.now()))
         assertThrows(IllegalArgumentException::class.java) { event.checked() }
         assertEquals("Neujahr", bavaria.first().event(Locale.GERMAN).title)
     }
@@ -121,7 +124,7 @@ END:VCALENDAR
     }
     @Test fun icsImportIsSeparateReplaceableAndCanBeHiddenOrRemoved() {
         val store = HolidayStore(context)
-        store.importIcs(ics); store.importIcs(ics)
+        store.importCalendarIcs(ics); store.importCalendarIcs(ics)
         assertEquals(1, store.read().holidays.size)
         assertEquals("Feiertag, lokal", store.read().holidays.single().name)
         assertEquals(LocalDate.of(2026, 10, 11), store.read().holidays.single().end)
@@ -132,14 +135,15 @@ END:VCALENDAR
     }
     @Test fun badImportNeverReplacesExistingHolidayData() {
         val store = HolidayStore(context)
-        store.importIcs(ics)
-        assertThrows(IllegalArgumentException::class.java) { store.importIcs(ics.replace("SUMMARY:", "RRULE:FREQ=YEARLY\nSUMMARY:")) }
-        assertThrows(IllegalStateException::class.java) { store.importIcs(ics.replace("DTSTART;VALUE=DATE:20261010", "DTSTART:20261010T100000Z")) }
+        store.importCalendarIcs(ics)
+        assertThrows(IllegalArgumentException::class.java) { store.importCalendarIcs("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n") }
+        assertThrows(IllegalArgumentException::class.java) { store.importCalendarIcs(ics.replace("DTSTART;VALUE=DATE:20261010", "DTSTART:20261010T100000Z")) }
         assertEquals(1, store.read().holidays.size)
     }
     @Test fun foldedUnicodeEscapesAndMultiDayDatesImportWithoutShiftingTimeZones() {
         val text = ics.replace("20261011", "20261013").replace("Feiertag\\, lokal", "Örtlicher Feiertag\\nZei\n le\\; eins")
-        val holiday = HolidayStore.parseIcs(text).single()
+        val store = HolidayStore(context); store.importCalendarIcs(text, LocalDate.of(2026, 1, 1))
+        val holiday = store.read().holidays.single()
         assertEquals("Örtlicher Feiertag\nZeile; eins", holiday.name)
         val occurrence = EventEngine.occurrences(listOf(holiday.event(Locale.ENGLISH)), holiday.date, holiday.end, java.time.ZoneId.of("America/Los_Angeles")).single()
         assertEquals(LocalDate.of(2026, 10, 10), occurrence.start.toLocalDate())
@@ -150,9 +154,9 @@ END:VCALENDAR
         try {
             val event = Event(title = "Personal", start = "2026-10-10T09:00", end = "2026-10-10T10:00")
             db.events().insert(event)
-            HolidayStore(context).importIcs(ics)
+            HolidayStore(context).importCalendarIcs(ics)
             assertEquals(1, db.events().all().size)
-            assertEquals("Personal", CalendarFiles.readBackup(CalendarFiles.backup(db.events().all())).single().title)
+            assertEquals("Personal", readBackup(CalendarFiles.backup(db.events().all())).single().title)
             HolidayStore(context).removeImport()
             assertEquals(1, db.events().all().size)
         } finally { db.close() }

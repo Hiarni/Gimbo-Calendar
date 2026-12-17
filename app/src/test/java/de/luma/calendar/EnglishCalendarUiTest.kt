@@ -37,13 +37,13 @@ class EnglishCalendarUiTest {
     }
     @Test fun importedHolidayHasReadOnlyEnglishDetailsAndLanguageOptionsExist() {
         val model = ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
-        compose.waitUntil(30000) { !model.state.value.loading && model.state.value.holidaysLoaded }
+        compose.waitUntil(30000) { compose.waitForIdle(); !model.state.value.loading && model.state.value.holidaysLoaded }
         val day = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
         val text = "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:test-holiday\nDTSTART;VALUE=DATE:$day\nSUMMARY:Imported holiday\nEND:VEVENT\nEND:VCALENDAR\n"
         val uri = Uri.parse("content://luma-test/holidays.ics")
         Shadows.shadowOf(compose.activity.contentResolver).registerInputStream(uri, text.byteInputStream())
         compose.runOnUiThread { model.importHolidays(uri) }
-        compose.waitUntil(10000) { !model.state.value.busy && model.state.value.holidays.holidays.any { it.name == "Imported holiday" } }
+        compose.waitUntil(10000) { compose.waitForIdle(); !model.state.value.busy && model.state.value.holidays.holidays.any { it.name == "Imported holiday" } }
         compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.waitUntil(10000) { compose.onAllNodesWithText("Imported holiday").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Imported holiday").performSemanticsAction(SemanticsActions.OnClick) { it() }

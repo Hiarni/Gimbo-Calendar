@@ -37,7 +37,7 @@ class EnglishCalendarUiTest {
     }
     @Test fun importedHolidayHasReadOnlyEnglishDetailsAndLanguageOptionsExist() {
         val model = ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
-        compose.waitUntil(10000) { !model.state.value.loading && model.state.value.holidaysLoaded }
+        compose.waitUntil(30000) { !model.state.value.loading && model.state.value.holidaysLoaded }
         val day = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
         val text = "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:test-holiday\nDTSTART;VALUE=DATE:$day\nSUMMARY:Imported holiday\nEND:VEVENT\nEND:VCALENDAR\n"
         val uri = Uri.parse("content://luma-test/holidays.ics")

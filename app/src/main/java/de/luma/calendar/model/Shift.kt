@@ -159,9 +159,11 @@ object ShiftCodec {
     private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
     private fun JSONObject.text(key: String): String? = if (isNull(key)) null else getString(key)
 
+    private fun ShiftType.unifiedLate() = if (id == "M" && short == "M" && name in setOf("Mittag", "Afternoon")) copy(name = if (name == "Mittag") "Spät" else "Late", short = "S") else this
+
     fun read(o: JSONObject): ShiftPlan {
         val types = o.getJSONArray("types").let { a -> require(a.length() <= 20); (0 until a.length()).map { i -> val t = a.getJSONObject(i)
-            ShiftType(t.getString("id"), t.getString("name"), t.getString("short"), t.getLong("color"), t.text("start"), t.text("end"), t.optBoolean("off"), t.optBoolean("shown", true)) } }
+            ShiftType(t.getString("id"), t.getString("name"), t.getString("short"), t.getLong("color"), t.text("start"), t.text("end"), t.optBoolean("off"), t.optBoolean("shown", true)).unifiedLate() } }
         val breaks = o.optJSONArray("breaks")?.let { a -> require(a.length() <= 10); (0 until a.length()).map { i -> val b = a.getJSONObject(i)
             ShiftBreak(b.getString("name"), b.getString("first"), b.getInt("every"), ShiftEvery.valueOf(b.getString("unit")), b.getInt("days"), strings(b.getJSONArray("pattern")),
                 b.optBoolean("byWeekday"), ShiftResume.valueOf(b.optString("resume", "POSITION")), b.optInt("position"), b.text("until")) } }.orEmpty()
@@ -177,7 +179,6 @@ object ShiftPresets {
     val types: Map<String, ShiftType> = listOf(
         ShiftType("F", "Früh", "F", 0xFFF2B33D, "06:00", "14:00"),
         ShiftType("S", "Spät", "S", 0xFFE8743B, "14:00", "22:00"),
-        ShiftType("M", "Mittag", "M", 0xFFE8743B, "14:00", "22:00"),
         ShiftType("N", "Nacht", "N", 0xFF6A6FD8, "22:00", "06:00"),
         ShiftType("T", "Tag", "T", 0xFF3FA7D6, "06:00", "18:00"),
         ShiftType("TN", "Nacht 12 h", "N", 0xFF6A6FD8, "18:00", "06:00"),
@@ -191,7 +192,7 @@ object ShiftPresets {
     ).associateBy { it.id }
 
     val models = listOf(
-        Model("3 × 3 Tage: Früh, Mittag, Nacht, Frei", "12-Tage-Zyklus, auch mit Regie-Phasen", listOf("F", "M", "N", "X"), "FFFMMMNNNXXX"),
+        Model("3 × 3 Tage: Früh, Spät, Nacht, Frei", "12-Tage-Zyklus, auch mit Regie-Phasen", listOf("F", "S", "N", "X"), "FFFSSSNNNXXX"),
         Model("Vollkonti 2-2-2-4", "Je 2 Früh, Spät, Nacht, dann 4 frei (10 Tage)", listOf("F", "S", "N", "X"), "FFSSNNXXXX"),
         Model("Vollkonti 2-2-2-2", "Je 2 Früh, Spät, Nacht, dann 2 frei (8 Tage)", listOf("F", "S", "N", "X"), "FFSSNNXX"),
         Model("Vollkonti 3-3-3-3 rückwärts", "Nacht, Spät, Früh, Frei (12 Tage)", listOf("F", "S", "N", "X"), "NNNSSSFFFXXX"),

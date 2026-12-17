@@ -17,6 +17,8 @@
 - Update hint: a dot on the gear, and settings then show "Update & info" expanded at the top
 - One-time setup on first start: allow notifications and exact alarms with one tap
 - Updates install without asking again on Android 12 and later
+- Reminders also in deep sleep: lift the battery restriction with one tap (setup and settings)
+- Shifts consistently early, late, night: "afternoon" is now "late", existing plans are updated
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>

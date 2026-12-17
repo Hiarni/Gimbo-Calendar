@@ -804,7 +804,6 @@ object LocalizedText {
         "Monate" to R.string.gimbo_1c561ae3103f,
         "Früh" to R.string.gimbo_ea2cdfb21e75,
         "Spät" to R.string.gimbo_3415fb51e534,
-        "Mittag" to R.string.gimbo_67d6e59c2985,
         "Nacht" to R.string.gimbo_b9d7615009b0,
         "Nacht 12 h" to R.string.gimbo_c675fedb3ea1,
         "Dienst 24 h" to R.string.gimbo_613ea13e7dce,
@@ -815,7 +814,6 @@ object LocalizedText {
         "Krank" to R.string.gimbo_e6513224ca84,
         "Frei" to R.string.gimbo_308e7cd094c0,
         "Mein Schichtplan" to R.string.gimbo_3119a90df698,
-        "3 × 3 Tage: Früh, Mittag, Nacht, Frei" to R.string.gimbo_a5b19b807850,
         "12-Tage-Zyklus, auch mit Regie-Phasen" to R.string.gimbo_db0deba4b868,
         "Vollkonti 2-2-2-4" to R.string.gimbo_e429a749d477,
         "Je 2 Früh, Spät, Nacht, dann 4 frei (10 Tage)" to R.string.gimbo_3718bccf4fbc,
@@ -1058,6 +1056,12 @@ object LocalizedText {
         "Gerätekalender, Kontakte und Standort fragt er nur, wenn du die Funktion nutzt." to R.string.gimbo_10da2228799b,
         "Erlauben" to R.string.gimbo_8c5a51861fc6,
         "Später" to R.string.gimbo_a1ec84cf0451,
+        "3 × 3 Tage: Früh, Spät, Nacht, Frei" to R.string.gimbo_0289109f7576,
+        "Akku nicht einschränken, damit Erinnerungen auch im Tiefschlaf kommen" to R.string.gimbo_31d2c00065f9,
+        "Akku ist nicht eingeschränkt, Erinnerungen kommen auch im Tiefschlaf." to R.string.gimbo_3e609940a283,
+        "Energiesparen kann Erinnerungen im Tiefschlaf verzögern." to R.string.gimbo_adaf2797faea,
+        "Akku nicht eingeschränkt" to R.string.gimbo_5d0886985b3b,
+        "Akku nicht einschränken" to R.string.gimbo_38c467c1f90a,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

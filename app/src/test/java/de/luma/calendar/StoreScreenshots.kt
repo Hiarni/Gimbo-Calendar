@@ -155,7 +155,8 @@ abstract class StoreScreenshots(private val english: Boolean) {
         compose.waitForIdle(); capture("p12-update-hinweis", preview)
         compose.onNodeWithTag("nav-settings").performClick(); compose.waitForIdle(); capture("p13-update-einstellungen", preview)
         compose.runOnUiThread { Updater.state = UpdateState.Idle }
-        compose.runOnUiThread { compose.activity.setContent { de.luma.calendar.ui.GimboTheme(model.state.value.settings) { de.luma.calendar.ui.PermissionSetupDialog(listOf("notifications", "precise"), {}, {}) } } }
+        val look = model.state.value.settings
+        compose.runOnUiThread { compose.activity.setContent { de.luma.calendar.ui.GimboTheme(look) { de.luma.calendar.ui.PermissionSetupDialog(listOf("notifications", "precise"), {}, {}) } } }
         compose.waitForIdle()
         val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
         val shot = Bitmap.createBitmap(dialog.width, dialog.height, Bitmap.Config.ARGB_8888)

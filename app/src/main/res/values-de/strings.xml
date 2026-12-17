@@ -853,7 +853,6 @@
     <string name="gimbo_1c561ae3103f">Monate</string>
     <string name="gimbo_ea2cdfb21e75">Früh</string>
     <string name="gimbo_3415fb51e534">Spät</string>
-    <string name="gimbo_67d6e59c2985">Mittag</string>
     <string name="gimbo_b9d7615009b0">Nacht</string>
     <string name="gimbo_c675fedb3ea1">Nacht 12 h</string>
     <string name="gimbo_613ea13e7dce">Dienst 24 h</string>
@@ -864,7 +863,6 @@
     <string name="gimbo_e6513224ca84">Krank</string>
     <string name="gimbo_308e7cd094c0">Frei</string>
     <string name="gimbo_3119a90df698">Mein Schichtplan</string>
-    <string name="gimbo_a5b19b807850">3 × 3 Tage: Früh, Mittag, Nacht, Frei</string>
     <string name="gimbo_db0deba4b868">12-Tage-Zyklus, auch mit Regie-Phasen</string>
     <string name="gimbo_e429a749d477">Vollkonti 2-2-2-4</string>
     <string name="gimbo_3718bccf4fbc">Je 2 Früh, Spät, Nacht, dann 4 frei (10 Tage)</string>
@@ -1003,7 +1001,7 @@
     <string name="widget_preview_agenda">Agenda</string>
     <string name="widget_preview_today">Mittwoch, 16. Dezember</string>
     <string name="widget_preview_early">Früh</string>
-    <string name="widget_preview_late">Mittag</string>
+    <string name="widget_preview_late">Spät</string>
     <string name="widget_preview_night">Nacht</string>
     <string name="widget_preview_off">Frei</string>
     <string name="widget_preview_event">Team</string>
@@ -1134,4 +1132,10 @@
     <string name="gimbo_10da2228799b">Gerätekalender, Kontakte und Standort fragt er nur, wenn du die Funktion nutzt.</string>
     <string name="gimbo_8c5a51861fc6">Erlauben</string>
     <string name="gimbo_a1ec84cf0451">Später</string>
+    <string name="gimbo_0289109f7576">3 × 3 Tage: Früh, Spät, Nacht, Frei</string>
+    <string name="gimbo_31d2c00065f9">Akku nicht einschränken, damit Erinnerungen auch im Tiefschlaf kommen</string>
+    <string name="gimbo_3e609940a283">Akku ist nicht eingeschränkt, Erinnerungen kommen auch im Tiefschlaf.</string>
+    <string name="gimbo_adaf2797faea">Energiesparen kann Erinnerungen im Tiefschlaf verzögern.</string>
+    <string name="gimbo_5d0886985b3b">Akku nicht eingeschränkt</string>
+    <string name="gimbo_38c467c1f90a">Akku nicht einschränken</string>
 </resources>

@@ -40,6 +40,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     LifecycleResumeEffect(Unit) { permissionsRevision++; onPauseOrDispose { } }
     val notifications = remember(permissionsRevision) { ReminderScheduler.notificationsAllowed(context) }
     val precise = remember(permissionsRevision) { ReminderScheduler.precise(context) }
+    val unrestricted = remember(permissionsRevision) { ReminderScheduler.unrestricted(context) }
     if (privacy) PrivacyInformation { privacy = false }
     if (licenses) OpenSourceLicenses { licenses = false }
     val update = remember { de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) }
@@ -140,6 +141,8 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 OutlinedButton(onNotifications, enabled = !notifications) { Text(if (notifications) t("Benachrichtigungen aktiv") else t("Benachrichtigungen erlauben")) }
                                 Text(if (precise) t("Genaue Alarme sind erlaubt.") else t("Android kann Erinnerungen derzeit verzögern."), style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton(onPrecise, enabled = !precise) { Text(if (precise) t("Genaue Alarme aktiv") else t("Genaue Alarme erlauben")) }
+                                Text(if (unrestricted) t("Akku ist nicht eingeschränkt, Erinnerungen kommen auch im Tiefschlaf.") else t("Energiesparen kann Erinnerungen im Tiefschlaf verzögern."), style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton({ runCatching { context.startActivity(ReminderScheduler.batteryIntent(context)) } }, enabled = !unrestricted) { Text(if (unrestricted) t("Akku nicht eingeschränkt") else t("Akku nicht einschränken")) }
                                 Text(t("Bei Geräten mit starker Akkuoptimierung zusätzlich die Android-Einstellungen für Gimbo Kalender prüfen. Erinnerungen werden nach Neustart und Uhrzeitänderungen neu geplant."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     "widgets" -> {

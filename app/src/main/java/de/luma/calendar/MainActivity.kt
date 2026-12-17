@@ -31,9 +31,8 @@ class MainActivity : ComponentActivity() {
     private var connectCalendar = false
     private var permissionMessage by mutableStateOf<String?>(null)
     private var setupItems by mutableStateOf(emptyList<String>())
-    private var preciseAfterNotifications = false
+    private val setupQueue = ArrayDeque<String>()
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        if (preciseAfterNotifications) { preciseAfterNotifications = false; if (!ReminderScheduler.precise(this)) { openPreciseSettings(); return@registerForActivityResult } }
         permissionMessage = if (allowed) AppLocale.wrap(this).text("Terminerinnerungen sind aktiviert.") else AppLocale.wrap(this).text("Ohne Benachrichtigungsfreigabe bleiben Erinnerungen stumm; Freigabe später in den Einstellungen möglich.")
     }
     private val contactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
@@ -83,7 +82,7 @@ class MainActivity : ComponentActivity() {
                         else requestPermission(Manifest.permission.READ_CONTACTS, contactsPermission, "Ohne Kontaktfreigabe ist kein Geburtstagsimport möglich.")
                     }, onDeviceCalendars = { requestDeviceCalendars(false) }, onConnectDeviceCalendars = { requestDeviceCalendars(true) }, onEventImport = { eventImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) }, onHolidayImport = { holidayImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) },
                     onAllowNotifications = { requestNotifications(true) }, onAutoBackup = { autoBackupFolder.launch(null) })
-                if (setupItems.isNotEmpty()) PermissionSetupDialog(setupItems, onAllow = { finishSetup(); if ("notifications" in it) { preciseAfterNotifications = "precise" in it; requestNotifications(true) } else openPreciseSettings() }, onLater = ::finishSetup)
+                if (setupItems.isNotEmpty()) PermissionSetupDialog(setupItems, onAllow = { finishSetup(); setupQueue.addAll(it); nextSetupStep() }, onLater = ::finishSetup)
               }
             }
         }
@@ -93,6 +92,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() { (application as CalendarApplication).deviceConnections.foreground(false); super.onStop() }
     override fun onResume() {
         super.onResume()
+        if (setupQueue.isNotEmpty()) window.decorView.post { nextSetupStep() }
         model.refreshSettings()
         model.refreshDeviceSources()
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -141,6 +141,14 @@ class MainActivity : ComponentActivity() {
         catch (_: ActivityNotFoundException) { permissionMessage = silent }
         else if (!notificationHintShown) { notificationHintShown = true; permissionMessage = silent }
     }
+    private fun nextSetupStep() {
+        while (true) when (setupQueue.removeFirstOrNull()) {
+            "notifications" -> if (!ReminderScheduler.notificationsAllowed(this)) { requestNotifications(true); return }
+            "precise" -> if (!ReminderScheduler.precise(this)) { openPreciseSettings(); return }
+            "battery" -> if (!ReminderScheduler.unrestricted(this)) { try { startActivity(ReminderScheduler.batteryIntent(this)) } catch (_: ActivityNotFoundException) { continue }; return }
+            else -> return
+        }
+    }
     private fun finishSetup() { getSharedPreferences("permission-requests", MODE_PRIVATE).edit().putBoolean("setup", true).apply(); setupItems = emptyList() }
     private fun openPreciseSettings() {
         if (Build.VERSION.SDK_INT >= 31 && !getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) {
@@ -169,4 +177,5 @@ class MainActivity : ComponentActivity() {
 internal fun permissionSetupItems(context: Context): List<String> = buildList {
     if (!ReminderScheduler.notificationsAllowed(context)) add("notifications")
     if (!ReminderScheduler.precise(context)) add("precise")
+    if (!ReminderScheduler.unrestricted(context)) add("battery")
 }

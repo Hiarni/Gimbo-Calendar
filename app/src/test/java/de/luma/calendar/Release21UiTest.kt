@@ -181,12 +181,17 @@ class Release21UiTest {
     @Test fun permissionSetupListsOnlyMissingPermissions() {
         val app = org.robolectric.Shadows.shadowOf(compose.activity.application)
         org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val power = org.robolectric.Shadows.shadowOf(compose.activity.getSystemService(android.os.PowerManager::class.java))
+        power.setIgnoringBatteryOptimizations(compose.activity.packageName, false)
+        assertEquals(listOf("battery"), permissionSetupItems(compose.activity).filter { it == "battery" })
+        power.setIgnoringBatteryOptimizations(compose.activity.packageName, true)
         app.denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         assertEquals(listOf("notifications"), permissionSetupItems(compose.activity))
         app.grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         assertEquals(emptyList<String>(), permissionSetupItems(compose.activity))
-        compose.runOnUiThread { compose.activity.setContent { de.luma.calendar.ui.GimboTheme(AppSettings()) { de.luma.calendar.ui.PermissionSetupDialog(listOf("notifications", "precise"), {}, {}) } } }
+        compose.runOnUiThread { compose.activity.setContent { de.luma.calendar.ui.GimboTheme(AppSettings()) { de.luma.calendar.ui.PermissionSetupDialog(listOf("notifications", "precise", "battery"), {}, {}) } } }
         compose.onNodeWithText("Genaue Alarme für pünktliche Erinnerungen", substring = true).assertExists()
+        compose.onNodeWithText("Tiefschlaf", substring = true).assertExists()
         compose.onNodeWithTag("permission-allow").assertExists()
     }
     private fun d(value: String) = LocalDate.parse(value)

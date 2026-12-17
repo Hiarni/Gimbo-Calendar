@@ -17,6 +17,8 @@
 - Update-Hinweis: Punkt am Zahnrad, in den Einstellungen steht „Update & Info“ dann aufgeklappt ganz oben
 - Einmalige Einrichtung beim ersten Start: Benachrichtigungen und genaue Alarme mit einem Tipp erlauben
 - Updates ab Android 12 ohne erneute Rückfrage installieren
+- Erinnerungen auch im Tiefschlaf: Akku-Einschränkung mit einem Tipp aufheben (Einrichtung und Einstellungen)
+- Schichten einheitlich Früh, Spät, Nacht: „Mittag“ heißt jetzt „Spät“, bestehende Pläne werden angepasst
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>

@@ -27,6 +27,8 @@ object ReminderScheduler {
     private const val CHANNEL = "calendar-reminders"
     const val SNOOZE = "de.luma.calendar.SNOOZE"
     private fun preferences(context: Context) = context.getSharedPreferences("event-alarm-state", Context.MODE_PRIVATE)
+    fun unrestricted(context: Context): Boolean = context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+    fun batteryIntent(context: Context) = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${context.packageName}"))
     fun precise(context: Context): Boolean = Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
     fun notificationsAllowed(context: Context): Boolean =
         (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) && NotificationManagerCompat.from(context).areNotificationsEnabled()

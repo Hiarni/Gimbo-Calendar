@@ -59,7 +59,7 @@ class Release2UiTest {
         await { model.state.value.shifts.size == 1 && !model.state.value.busy }
         val plan = model.state.value.shifts.single()
         assertEquals("F", plan.day(today).type?.id)
-        assertEquals("M", plan.day(today.plusDays(3)).type?.id)
+        assertEquals("S", plan.day(today.plusDays(3)).type?.id)
         compose.onNodeWithTag("shift-plan-${plan.id}").assertExists()
         compose.onNodeWithContentDescription("Zurück").performClick()
         compose.onNodeWithContentDescription("Zurück").performClick()

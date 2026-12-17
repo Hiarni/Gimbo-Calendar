@@ -19,33 +19,40 @@ class ShiftTest {
     private fun codes(p: ShiftPlan, from: String, days: Int) = p.days(d(from), d(from).plusDays(days.toLong())).joinToString("") { it.type?.id ?: "." }
 
     @Test fun threeByThreeRotationRepeatsEveryTwelveDays() {
-        assertEquals("FFFMMMNNNXXXFFFMMMNNNXXX", codes(plan(), "2026-01-01", 24))
-        assertEquals("FFFMMM", codes(plan(), "2026-01-13", 6))
+        assertEquals("FFFSSSNNNXXXFFFSSSNNNXXX", codes(plan(), "2026-01-01", 24))
+        assertEquals("FFFSSS", codes(plan(), "2026-01-13", 6))
         assertEquals("........", codes(plan(), "2025-12-24", 8))
     }
 
-    @Test fun regiePhaseEveryThreeMonthsResumesWithMittagAndThenFrueh() {
+    @Test fun storedMittagTypeIsShownAsSpaet() {
+        val stored = ShiftCodec.json(plan()).put("types", org.json.JSONArray().put(org.json.JSONObject().put("id", "M").put("name", "Mittag").put("short", "M").put("color", 0xFFE8743B).put("start", "14:00").put("end", "22:00")))
+            .put("cycle", org.json.JSONArray(listOf("M")))
+        val type = ShiftCodec.read(stored).types.single()
+        assertEquals("Spät", type.name); assertEquals("S", type.short); assertEquals("M", type.id)
+    }
+
+    @Test fun regiePhaseEveryThreeMonthsResumesWithSpaetAndThenFrueh() {
         val regie = ShiftBreak("Regie", "2026-03-02", 3, ShiftEvery.MONTHS, 21, listOf("R", "R", "R", "R", "R", "X", "X"), byWeekday = true, position = 3)
         val p = plan(listOf(regie))
         assertEquals("RRRRRXXRRRRRXXRRRRRXX", codes(p, "2026-03-02", 21))
-        assertEquals("MMMNNNXXXFFFMMM", codes(p, "2026-03-23", 15))
+        assertEquals("SSSNNNXXXFFFSSS", codes(p, "2026-03-23", 15))
         assertEquals(d("2026-06-02"), regie.starts(d("2026-12-31")).elementAt(1))
         assertEquals("R", p.day(d("2026-06-02")).type?.id)
-        assertEquals("M", p.day(d("2026-06-23")).type?.id)
+        assertEquals("S", p.day(d("2026-06-23")).type?.id)
         assertEquals(3, p.day(d("2026-06-23")).position)
         assertNotNull(p.day(d("2026-06-10")).phase)
     }
 
     @Test fun pauseContinuesWhereInterruptedAndContinueKeepsCounting() {
         val base = ShiftBreak("Kur", "2026-01-05", 6, ShiftEvery.MONTHS, 7, listOf("X"))
-        assertEquals("FFFM", codes(plan(), "2026-01-01", 4))
-        assertEquals("XXXXXXXMMN", codes(plan(listOf(base.copy(resume = ShiftResume.PAUSE))), "2026-01-05", 10))
+        assertEquals("FFFS", codes(plan(), "2026-01-01", 4))
+        assertEquals("XXXXXXXSSN", codes(plan(listOf(base.copy(resume = ShiftResume.PAUSE))), "2026-01-05", 10))
         assertEquals(codes(plan(), "2026-01-12", 12), codes(plan(listOf(base.copy(resume = ShiftResume.CONTINUE))), "2026-01-12", 12))
     }
 
     @Test fun overridesChangeSingleDaysWithoutMovingTheRotation() {
         val p = plan(overrides = mapOf("2026-01-02" to "X", "2026-01-03" to ""))
-        assertEquals("FX.MMM", codes(p, "2026-01-01", 6))
+        assertEquals("FX.SSS", codes(p, "2026-01-01", 6))
         assertTrue(p.day(d("2026-01-02")).changed)
     }
 

@@ -17,6 +17,7 @@ fun PermissionSetupDialog(items: List<String>, onAllow: (List<String>) -> Unit, 
                 Text(t("Damit Erinnerungen pünktlich ankommen, braucht der Kalender diese Freigaben. Danach fragt er nicht mehr."))
                 if ("notifications" in items) Text("• " + t("Benachrichtigungen für Erinnerungen"))
                 if ("precise" in items) Text("• " + t("Genaue Alarme für pünktliche Erinnerungen"))
+                if ("battery" in items) Text("• " + t("Akku nicht einschränken, damit Erinnerungen auch im Tiefschlaf kommen"))
                 Text(t("Gerätekalender, Kontakte und Standort fragt er nur, wenn du die Funktion nutzt."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },

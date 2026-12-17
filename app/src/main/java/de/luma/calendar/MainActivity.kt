@@ -30,7 +30,10 @@ class MainActivity : ComponentActivity() {
     private var target by mutableStateOf(LaunchTarget())
     private var connectCalendar = false
     private var permissionMessage by mutableStateOf<String?>(null)
+    private var setupItems by mutableStateOf(emptyList<String>())
+    private var preciseAfterNotifications = false
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (preciseAfterNotifications) { preciseAfterNotifications = false; if (!ReminderScheduler.precise(this)) { openPreciseSettings(); return@registerForActivityResult } }
         permissionMessage = if (allowed) AppLocale.wrap(this).text("Terminerinnerungen sind aktiviert.") else AppLocale.wrap(this).text("Ohne Benachrichtigungsfreigabe bleiben Erinnerungen stumm; Freigabe später in den Einstellungen möglich.")
     }
     private val contactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
@@ -57,6 +60,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { Updater.checkIfDue(this@MainActivity) } }
         val fromHistory = savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         if (!fromHistory) readTarget(intent, savedInstanceState?.getLong("launchToken"))
+        if (savedInstanceState == null && Build.FINGERPRINT != "robolectric" && !getSharedPreferences("permission-requests", MODE_PRIVATE).getBoolean("setup", false)) setupItems = permissionSetupItems(this)
         if (savedInstanceState == null) { if (!fromHistory) receiveShare(intent) } else savedInstanceState.getString("sharedFile")?.let { model.receiveSharedFile(Uri.parse(it)) }
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
@@ -79,6 +83,7 @@ class MainActivity : ComponentActivity() {
                         else requestPermission(Manifest.permission.READ_CONTACTS, contactsPermission, "Ohne Kontaktfreigabe ist kein Geburtstagsimport möglich.")
                     }, onDeviceCalendars = { requestDeviceCalendars(false) }, onConnectDeviceCalendars = { requestDeviceCalendars(true) }, onEventImport = { eventImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) }, onHolidayImport = { holidayImport.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) },
                     onAllowNotifications = { requestNotifications(true) }, onAutoBackup = { autoBackupFolder.launch(null) })
+                if (setupItems.isNotEmpty()) PermissionSetupDialog(setupItems, onAllow = { finishSetup(); if ("notifications" in it) { preciseAfterNotifications = "precise" in it; requestNotifications(true) } else openPreciseSettings() }, onLater = ::finishSetup)
               }
             }
         }
@@ -136,6 +141,7 @@ class MainActivity : ComponentActivity() {
         catch (_: ActivityNotFoundException) { permissionMessage = silent }
         else if (!notificationHintShown) { notificationHintShown = true; permissionMessage = silent }
     }
+    private fun finishSetup() { getSharedPreferences("permission-requests", MODE_PRIVATE).edit().putBoolean("setup", true).apply(); setupItems = emptyList() }
     private fun openPreciseSettings() {
         if (Build.VERSION.SDK_INT >= 31 && !getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) {
             try { startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))) }
@@ -158,4 +164,9 @@ class MainActivity : ComponentActivity() {
         else permissionMessage = AppLocale.wrap(this).text("Homescreen lange berühren → Widgets → Gimbo Kalender.")
     }
     private companion object { var notificationHintShown = false }
+}
+
+internal fun permissionSetupItems(context: Context): List<String> = buildList {
+    if (!ReminderScheduler.notificationsAllowed(context)) add("notifications")
+    if (!ReminderScheduler.precise(context)) add("precise")
 }

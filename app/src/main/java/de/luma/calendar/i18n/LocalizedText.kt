@@ -1050,6 +1050,14 @@ object LocalizedText {
         "Uhrzeit vor Terminen im Monat" to R.string.gimbo_b757d13db0d9,
         "Vergangene Termine abblenden" to R.string.gimbo_205fb8f1be90,
         "Tagesansicht als Zeitraster wie die Woche" to R.string.gimbo_b1a80c1265e4,
+        "Update" to R.string.gimbo_fb91e24fa52d,
+        "Kurz einrichten" to R.string.gimbo_31db3a8f04f5,
+        "Damit Erinnerungen pünktlich ankommen, braucht der Kalender diese Freigaben. Danach fragt er nicht mehr." to R.string.gimbo_95f14a76db08,
+        "Benachrichtigungen für Erinnerungen" to R.string.gimbo_f26f10a623a3,
+        "Genaue Alarme für pünktliche Erinnerungen" to R.string.gimbo_d37ee1f4352c,
+        "Gerätekalender, Kontakte und Standort fragt er nur, wenn du die Funktion nutzt." to R.string.gimbo_10da2228799b,
+        "Erlauben" to R.string.gimbo_8c5a51861fc6,
+        "Später" to R.string.gimbo_a1ec84cf0451,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

@@ -1126,4 +1126,12 @@
     <string name="gimbo_b757d13db0d9">Uhrzeit vor Terminen im Monat</string>
     <string name="gimbo_205fb8f1be90">Vergangene Termine abblenden</string>
     <string name="gimbo_b1a80c1265e4">Tagesansicht als Zeitraster wie die Woche</string>
+    <string name="gimbo_fb91e24fa52d">Update</string>
+    <string name="gimbo_31db3a8f04f5">Kurz einrichten</string>
+    <string name="gimbo_95f14a76db08">Damit Erinnerungen pünktlich ankommen, braucht der Kalender diese Freigaben. Danach fragt er nicht mehr.</string>
+    <string name="gimbo_f26f10a623a3">Benachrichtigungen für Erinnerungen</string>
+    <string name="gimbo_d37ee1f4352c">Genaue Alarme für pünktliche Erinnerungen</string>
+    <string name="gimbo_10da2228799b">Gerätekalender, Kontakte und Standort fragt er nur, wenn du die Funktion nutzt.</string>
+    <string name="gimbo_8c5a51861fc6">Erlauben</string>
+    <string name="gimbo_a1ec84cf0451">Später</string>
 </resources>

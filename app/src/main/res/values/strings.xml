@@ -1126,4 +1126,12 @@
     <string name="gimbo_b757d13db0d9">Start time before month entries</string>
     <string name="gimbo_205fb8f1be90">Dim past events</string>
     <string name="gimbo_b1a80c1265e4">Day view as a time grid like the week</string>
+    <string name="gimbo_fb91e24fa52d">Update</string>
+    <string name="gimbo_31db3a8f04f5">Quick setup</string>
+    <string name="gimbo_95f14a76db08">For reminders to arrive on time, the calendar needs these permissions. It will not ask again.</string>
+    <string name="gimbo_f26f10a623a3">Notifications for reminders</string>
+    <string name="gimbo_d37ee1f4352c">Exact alarms for on-time reminders</string>
+    <string name="gimbo_10da2228799b">Device calendars, contacts and location are only requested when you use that feature.</string>
+    <string name="gimbo_8c5a51861fc6">Allow</string>
+    <string name="gimbo_a1ec84cf0451">Later</string>
 </resources>

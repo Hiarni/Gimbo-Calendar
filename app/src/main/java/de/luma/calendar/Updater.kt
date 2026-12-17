@@ -35,7 +35,7 @@ object Updater {
     private const val ACTION = "de.luma.calendar.UPDATE"
 
     var state by mutableStateOf<UpdateState>(UpdateState.Idle)
-        private set
+        internal set
 
     fun infoOf(s: UpdateState): UpdateInfo? = when (s) {
         is UpdateState.Available -> s.info
@@ -165,7 +165,7 @@ object Updater {
     private fun commit(ctx: Context, file: File) {
         val installer = ctx.packageManager.packageInstaller
         installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(ctx.packageName) }
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(ctx.packageName); if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED) }
         val id = installer.createSession(params)
         try {
             installer.openSession(id).use { session ->

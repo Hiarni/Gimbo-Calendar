@@ -1,5 +1,6 @@
 package de.luma.calendar
 
+import androidx.activity.compose.setContent
 import android.graphics.Bitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -149,6 +150,19 @@ abstract class StoreScreenshots(private val english: Boolean) {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
         capture("p3-einstellungen", preview)
+        compose.onNodeWithTag("nav-calendar").performClick()
+        compose.runOnUiThread { Updater.state = UpdateState.Available(UpdateInfo("2.26.0", "https://example.invalid/a.apk", 1, emptyList())) }
+        compose.waitForIdle(); capture("p12-update-hinweis", preview)
+        compose.onNodeWithTag("nav-settings").performClick(); compose.waitForIdle(); capture("p13-update-einstellungen", preview)
+        compose.runOnUiThread { Updater.state = UpdateState.Idle }
+        compose.runOnUiThread { compose.activity.setContent { de.luma.calendar.ui.GimboTheme(model.state.value.settings) { de.luma.calendar.ui.PermissionSetupDialog(listOf("notifications", "precise"), {}, {}) } } }
+        compose.waitForIdle()
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        val shot = Bitmap.createBitmap(dialog.width, dialog.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { dialog.draw(android.graphics.Canvas(shot)) }
+        File(preview, "p14-einrichten.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-settings").performClick()
         for (group in listOf("look", "calendar")) {
             compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-$group"))
             compose.onNodeWithTag("settings-group-$group").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }

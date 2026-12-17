@@ -29,7 +29,7 @@ class ReliabilityUiTest {
         val event = Event(id = 5, title = "Alt", start = day.atTime(9, 0).toString(), end = day.atTime(10, 0).toString(), zone = zone.id)
         var occurrences by mutableStateOf(listOf(occurrence(event)))
         var moved: Pair<Occurrence, LocalDateTime>? = null
-        compose.setContent { WeekTimeline(day, occurrences, day, {}, { _, _ -> }, {}) { o, local -> moved = o to local } }
+        compose.setContent { WeekTimeline(day, occurrences, day.plusYears(1), {}, { _, _ -> }, {}) { o, local -> moved = o to local } }
         compose.runOnIdle { occurrences = listOf(occurrence(event.copy(title = "Neu"))) }
         val tag = "week-event-${occurrences.single().key}"
         compose.onNodeWithText("Neu").assertExists()

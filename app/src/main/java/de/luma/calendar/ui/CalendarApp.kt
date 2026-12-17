@@ -194,7 +194,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         }) {
             Spacer(Modifier.weight(1f))
             navItems.forEach { (key, label, icon) -> NavigationRailItem(page == key || (key == "calendar" && page == "search"), { navigate(key, root = true) }, { Icon(icon, label) }, Modifier.testTag("nav-$key"), label = { Text(label) }) }
-            NavigationRailItem(page == "settings", { navigate("settings", root = true) }, { Icon(Icons.Settings, t("Einstellungen")) }, Modifier.testTag("nav-settings"), label = { Text(t("Einstellungen")) })
+            NavigationRailItem(page == "settings", { navigate("settings", root = true) }, { SettingsIcon() }, Modifier.testTag("nav-settings"), label = { Text(t("Einstellungen")) })
             Spacer(Modifier.weight(1f))
         }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
@@ -264,7 +264,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         }
                         filterButton()
                         IconButton({ navigate("search") }, Modifier.testTag("nav-search")) { Icon(Icons.Search, t("Suche")) }
-                        if (!wide) IconButton(onClick = { navigate("settings") }, modifier = Modifier.testTag("nav-settings")) { Icon(Icons.Settings, t("Einstellungen")) }
+                        if (!wide) IconButton(onClick = { navigate("settings") }, modifier = Modifier.testTag("nav-settings")) { SettingsIcon() }
                     }
                     if (!compact) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { viewSwitch(Modifier.weight(1f)); arrows() }
                 }
@@ -455,6 +455,13 @@ internal fun searchOrder(occurrences: List<Occurrence>, now: Instant, cap: Int =
     val (upcoming, past) = occurrences.distinctBy { it.key }.partition { it.end.toInstant() > now }
     return (upcoming.sortedBy { it.start.toInstant() } + past.sortedByDescending { it.start.toInstant() }).take(cap)
 }
+@Composable
+private fun SettingsIcon() {
+    val t = texts()
+    if (de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) == null) Icon(Icons.Settings, t("Einstellungen"))
+    else BadgedBox({ Badge(Modifier.size(10.dp).testTag("update-badge"), containerColor = MaterialTheme.colorScheme.primary) }) { Icon(Icons.Settings, t("Einstellungen") + " · " + t("Update")) }
+}
+
 internal fun weekendDays(locale: Locale): Set<DayOfWeek> = when {
     locale.language == "fa" -> setOf(DayOfWeek.FRIDAY)
     locale.language in setOf("he", "iw") -> setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY)

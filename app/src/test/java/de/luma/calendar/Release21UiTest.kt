@@ -1,5 +1,6 @@
 package de.luma.calendar
 
+import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -164,6 +165,29 @@ class Release21UiTest {
         await { compose.onAllNodesWithText(substring = true, text = header(LocalDate.now().plusDays(1))).fetchSemanticsNodes().isNotEmpty() }
         model.settings(model.state.value.settings.copy(dayGrid = false))
         await { !model.state.value.settings.dayGrid && !model.state.value.busy }
+    }
+    @Test fun updateBadgeOpensSettingsWithUpdateFirstAndOpen() {
+        compose.onNodeWithTag("nav-calendar").performClick()
+        compose.onNodeWithTag("nav-settings").performClick(); compose.onNodeWithTag("nav-calendar").performClick()
+        assertTrue(compose.onAllNodesWithTag("update-badge", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        compose.runOnUiThread { Updater.state = UpdateState.Available(UpdateInfo("9.9.9", "https://example.invalid/a.apk", 1, emptyList())) }
+        try {
+            await { compose.onAllNodesWithTag("update-badge", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("nav-settings").performClick()
+            await { compose.onAllNodesWithText("v9.9.9 verfügbar").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Jetzt aktualisieren").assertExists()
+        } finally { compose.runOnUiThread { Updater.state = UpdateState.Idle } }
+    }
+    @Test fun permissionSetupListsOnlyMissingPermissions() {
+        val app = org.robolectric.Shadows.shadowOf(compose.activity.application)
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        app.denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        assertEquals(listOf("notifications"), permissionSetupItems(compose.activity))
+        app.grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        assertEquals(emptyList<String>(), permissionSetupItems(compose.activity))
+        compose.runOnUiThread { compose.activity.setContent { de.luma.calendar.ui.GimboTheme(AppSettings()) { de.luma.calendar.ui.PermissionSetupDialog(listOf("notifications", "precise"), {}, {}) } } }
+        compose.onNodeWithText("Genaue Alarme für pünktliche Erinnerungen", substring = true).assertExists()
+        compose.onNodeWithTag("permission-allow").assertExists()
     }
     private fun d(value: String) = LocalDate.parse(value)
 }

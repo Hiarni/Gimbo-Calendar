@@ -42,7 +42,9 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     val precise = remember(permissionsRevision) { ReminderScheduler.precise(context) }
     if (privacy) PrivacyInformation { privacy = false }
     if (licenses) OpenSourceLicenses { licenses = false }
+    val update = remember { de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) }
     var section by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(update) { if (update != null) section = "about" }
     val groups = listOf(
         SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), Color(0xFFB9A7FF)),
         SettingsGroup("calendar", Icons.Calendar, t("Kalender & Ansicht"), t("Startansicht, Wochen, Feiertage und Ferien"), Color(0xFF40CCBE)),
@@ -52,8 +54,8 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         SettingsGroup("reminders", Icons.Bell, t("Erinnerungen"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), Color(0xFFFF7AB6)),
         SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Monat, Agenda und nächster Termin auf dem Startbildschirm"), Color(0xFF4FC3A1)),
         SettingsGroup("backup", Icons.Archive, t("Sichern & Übertragen"), t("Automatische Sicherung, Import und Export"), Color(0xFFF0BD91)),
-        SettingsGroup("about", Icons.Info, t("Update & Info"), t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), Color(0xFF9AA3B5)),
-    )
+        SettingsGroup("about", Icons.Info, t("Update & Info"), update?.let { t("v%1\$s verfügbar", it.version) } ?: t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), Color(0xFF9AA3B5)),
+    ).sortedBy { update != null && it.key != "about" }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onBack, Modifier.testTag("settings-back")) { Icon(Icons.Back, t("Zurück")) }

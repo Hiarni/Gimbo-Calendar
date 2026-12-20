@@ -338,6 +338,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     fun delete(event: Event) = operation {
         require(event.id > 0) { "Ungültige Feiertagsdaten." }
+        require(!database.subscriptions().subscribed(database.events().find(event.id)?.calendarId ?: event.calendarId)) { SubscriptionRepository.READ_ONLY }
         database.events().delete(event.id)
         logged("Cannot clean attachments") { de.luma.calendar.integrations.AttachmentStore(getApplication()).collectGarbage() }
         logged("Cannot cancel reminders") { ReminderScheduler.cancel(getApplication(), event) }
@@ -347,7 +348,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun export(uri: Uri, ics: Boolean) = operation {
         val text = database.withTransaction {
             val events = database.events().all()
-            if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), shifts = shiftStore.read(), origins = database.integrations().origins())
+            if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), shifts = shiftStore.read(), origins = database.integrations().origins(), subscriptions = database.subscriptions().all())
         }
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 64 MB)." }
         val stream = output(uri)

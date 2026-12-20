@@ -6,7 +6,7 @@
 
 # Privacy policy
 
-Last updated: November 2026 · Applies to the Gimbo Kalender app
+Last updated: December 2026 · Applies to the Gimbo Kalender app
 
 ## In short
 
@@ -46,6 +46,7 @@ These services are only contacted when you explicitly use the feature. The excep
 | OpenHolidays API (school holidays) | Country, year, region and school group |
 | OpenStreetMap Nominatim (place search) | Search term and language |
 | MET Norway (weather) | Coordinates |
+| Calendar subscriptions (link you entered) | Download of the link you entered when subscribing and then about every 6 hours; the operator of that address sees your IP address and technical request data |
 | GitHub (update check) | Only the request for the latest version; when updating, the download of the app file |
 
 Contacts, attachments and full event texts are never sent automatically.

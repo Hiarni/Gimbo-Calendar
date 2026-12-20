@@ -115,7 +115,8 @@ object IcsFiles {
             try { block() } catch (error: RuntimeException) { calendars.keys.retainAll(calendarKeys); categories.keys.retainAll(categoryKeys); failure = failure ?: error; unreadable = before + count }
         }
         val grouped = entries.withIndex().groupBy({ (index, c) -> c.props.firstOrNull { it.name == "UID" }?.value?.takeIf(String::isNotBlank) ?: "\u0000$index" }, { it.value })
-        grouped.values.forEach { group -> attempt(group.size) {
+        val uids = HashMap<Long, String>()
+        grouped.forEach { (key, group) -> attempt(group.size) {
             val roots = group.filter { it.one("RECURRENCE-ID") == null }
             require(roots.size == 1) { "ICS enthält doppelte oder fehlende Serienursprünge." }
             val root = roots.single()
@@ -139,11 +140,12 @@ object IcsFiles {
                 seen += original; own.removeAll { it.originalStart == original }; own += change
             } }
             events += event; changes += own
+            if (!key.startsWith('\u0000')) uids[event.id] = key
         } }
         if (events.isEmpty()) failure?.let { throw it }
         require(events.size <= 10000) { "Maximal 10.000 Termine pro Import." }
         require(changes.size <= 10000 && changes.map { it.eventId to it.originalStart }.distinct().size == changes.size) { "Maximal 10.000 Serienausnahmen." }
-        return CalendarBackup(calendars.values.toList(), events, changes, categories = categories.values.toList(), skipped = unreadable)
+        return CalendarBackup(calendars.values.toList(), events, changes, categories = categories.values.toList(), skipped = unreadable, uids = uids)
     }
     private fun customZone(block: TimeZoneBlock, name: String, floatingZone: ZoneId): ZoneId {
         block.props.firstOrNull { it.name == "X-LIC-LOCATION" }?.let { runCatching { ZoneId.of(it.value.trim()) }.getOrNull() }?.let { return it }

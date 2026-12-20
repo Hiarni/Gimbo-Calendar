@@ -21,6 +21,14 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
         appearance = appearance(resources.configuration)
         deviceConnections.refresh(widgets = false)
         scope.launch {
+            CalendarDatabase.get(this@CalendarApplication).subscriptions().observe().distinctUntilChanged { a, b -> a.map { it.calendarId to (it.checkedAt == 0L) } == b.map { it.calendarId to (it.checkedAt == 0L) } }
+                .catch { android.util.Log.e("GimboCalendar", "Cannot observe calendar subscriptions", it) }
+                .collect { list ->
+                    de.luma.calendar.data.SubscribedCalendars.ids.value = list.map { it.calendarId }.toSet()
+                    logged("Cannot schedule calendar subscriptions") { de.luma.calendar.integrations.SubscriptionSchedule.configure(this@CalendarApplication, list) }
+                }
+        }
+        scope.launch {
             try { de.luma.calendar.integrations.AttachmentStore(this@CalendarApplication).collectGarbage() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot clean unreferenced attachment copies", error) }

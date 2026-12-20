@@ -18,6 +18,7 @@
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="image/jpeg"/><data android:mimeType="image/png"/><data android:mimeType="image/webp"/><data android:mimeType="image/gif"/><data android:mimeType="image/heic"/><data android:mimeType="image/heif"/><data android:mimeType="application/pdf"/><data android:mimeType="text/plain"/></intent-filter>
+            <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="webcal"/><data android:scheme="webcals"/></intent-filter>
         </activity>
         <activity android:name=".widget.WidgetConfigurationActivity" android:exported="true" android:taskAffinity="" android:excludeFromRecents="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>

@@ -30,7 +30,7 @@ import de.luma.calendar.reminders.ReminderScheduler
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onBack: () -> Unit, onNotifications: () -> Unit,
-    onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onFetchHolidays: (Int) -> Unit, onRemoveHolidayImport: () -> Unit, onManageCalendars: () -> Unit, onManageSeries: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onManageTemplates: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onManageSources: () -> Unit = {}, onIntegrations: () -> Unit = {}, onAutoBackup: () -> Unit = {}, onManageCategories: () -> Unit = {}, onSharedCalendars: () -> Unit = {}, onShifts: () -> Unit = {}) {
+    onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onFetchHolidays: (Int) -> Unit, onRemoveHolidayImport: () -> Unit, onManageCalendars: () -> Unit, onManageSeries: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onManageTemplates: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onManageSources: () -> Unit = {}, onIntegrations: () -> Unit = {}, onAutoBackup: () -> Unit = {}, onManageCategories: () -> Unit = {}, onSharedCalendars: () -> Unit = {}, onShifts: () -> Unit = {}, onSubscriptions: () -> Unit = {}) {
     val t = texts()
     val locale = t.locale
     val settings = state.settings
@@ -53,7 +53,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }),
         SettingsGroup("gestures", Icons.Gesture, t("Gesten"), t("Wischen, Tippen und Zoomen im Kalender und bei Aufgaben"), listOf("Wischen", "Doppeltippen", "Lange drücken", "Zoomen", "Aufgaben").map { t(it) }),
         SettingsGroup("organize", Icons.Tag, t("Organisieren"), t("Kalender, Kategorien, Vorlagen, Serien"), listOf("Kalender verwalten", "Kategorien", "Vorlagen", "Serien & Einzeländerungen").map { t(it) }),
-        SettingsGroup("connect", Icons.People, t("Verbindungen"), t("Gerätekalender, gemeinsam planen, Erweiterungen"), listOf("Verbindungen & Erweiterungen", "Gemeinsam planen", "Verbundene Gerätekalender", "Wetter", "Abfahrt").map { t(it) }),
+        SettingsGroup("connect", Icons.People, t("Verbindungen"), t("Gerätekalender, Kalender-Abos, gemeinsam planen, Erweiterungen"), listOf("Verbindungen & Erweiterungen", "Gemeinsam planen", "Verbundene Gerätekalender", "Kalender abonnieren", "Wetter", "Abfahrt").map { t(it) }),
         SettingsGroup("reminders", Icons.Bell, t("Erinnerungen"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), listOf("Benachrichtigungen erlauben", "Genaue Alarme erlauben", "Akku nicht einschränken").map { t(it) }),
         SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Monat, Agenda und nächster Termin auf dem Startbildschirm"), listOf("Agenda-Widget hinzufügen", "Monats-Widget hinzufügen").map { t(it) }),
         SettingsGroup("backup", Icons.Archive, t("Sichern & Übertragen"), t("Automatische Sicherung, Import und Export"), listOf("Wöchentlich automatisch sichern (ZIP mit Anhängen)", "Terminsicherung speichern", "Gimbo-Sicherung importieren", "Geburtstage aus Kontakten importieren", "Gerätekalender importieren", "Termine importieren (.ics)", "Kalender exportieren (.ics)").map { t(it) }),
@@ -144,6 +144,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 SettingRow(t("Verbindungen & Erweiterungen"), onClick = onIntegrations)
                                 SettingRow(t("Gemeinsam planen"), onClick = onSharedCalendars)
                                 SettingRow(t("Verbundene Gerätekalender"), onClick = onManageSources)
+                                SettingRow(t("Kalender abonnieren"), onClick = onSubscriptions)
                                     }
                                     "gestures" -> {
                                 Text(t("Kalender"), style = MaterialTheme.typography.titleSmall)

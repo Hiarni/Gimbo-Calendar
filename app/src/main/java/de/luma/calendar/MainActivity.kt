@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
         val fromHistory = savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         if (!fromHistory) readTarget(intent, savedInstanceState?.getLong("launchToken"))
         if (savedInstanceState == null && Build.FINGERPRINT != "robolectric" && !getSharedPreferences("permission-requests", MODE_PRIVATE).getBoolean("setup", false)) setupItems = permissionSetupItems(this)
+        if (savedInstanceState == null && !fromHistory) receiveSubscription(intent)
         if (savedInstanceState == null) { if (!fromHistory) receiveShare(intent) } else savedInstanceState.getString("sharedFile")?.let { model.receiveSharedFile(Uri.parse(it)) }
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
@@ -87,7 +88,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); readTarget(intent); receiveShare(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); readTarget(intent); receiveShare(intent); receiveSubscription(intent) }
+    private fun receiveSubscription(intent: Intent) {
+        val data = intent.data ?: return
+        if (intent.action == Intent.ACTION_VIEW && data.scheme?.lowercase() in setOf("webcal", "webcals")) de.luma.calendar.data.SubscriptionLinks.pending.value = data.toString().take(2048)
+    }
     override fun onStart() { super.onStart(); (application as CalendarApplication).deviceConnections.foreground(true) }
     override fun onStop() { (application as CalendarApplication).deviceConnections.foreground(false); super.onStop() }
     override fun onResume() {

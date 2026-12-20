@@ -109,7 +109,8 @@ private fun CalendarEditor(calendar: UserCalendar, busy: Boolean, remoteError: S
 @Composable
 private fun CalendarRemoval(calendar: UserCalendar, state: CalendarState, onDismiss: () -> Unit, onRemove: (Long) -> Unit) {
     val t = texts()
-    val targets = state.calendars.filter { it.id != calendar.id }
+    val subscribed by de.luma.calendar.data.SubscribedCalendars.ids.collectAsState()
+    val targets = state.calendars.filter { it.id != calendar.id && it.id !in subscribed }
     var target by rememberSaveable(calendar.id) { mutableLongStateOf(targets.firstOrNull()?.id ?: -1) }
     AlertDialog(onDismissRequest = { if (!state.busy) onDismiss() }, title = { Text(t("Kalender entfernen?")) }, text = {
         Column {

@@ -156,6 +156,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         editorFile?.let { model.receiveSharedFile(android.net.Uri.parse(it)) } ?: model.cancelSharedFile()
     }
     BackHandler(pages.size > 1 && editor == null && selected == null) { back() }
+    val subscriptionLink by de.luma.calendar.data.SubscriptionLinks.pending.collectAsState()
+    LaunchedEffect(subscriptionLink) { if (subscriptionLink != null && page != "subscriptions") navigate("subscriptions") }
     var prevView by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(pages.size == 1 && editor == null && selected == null && (prevView != null || showFilters)) { if (showFilters) showFilters = false else { view = prevView!!; prevView = null } }
     var query by remember { mutableStateOf(search) }
@@ -226,11 +228,12 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             else if (page == "shifts") ShiftPlanner(state, model) { back() }
             else if (page == "integrations") IntegrationSettings(state, model) { back() }
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
+            else if (page == "subscriptions") SubscriptionManager(state, model) { back() }
             else if (page == "templates") TemplateManager(state, model) { back() }
             else if (page == "tasks") TaskManager(state, model, onNotifications, noteCreation, taskTabRequest)
             else if (page == "series") SeriesManager(state, model, { back() }, { event -> openEditor(event) }, { managedSeries = it.id })
             else if (page == "calendars") CalendarManager(state, model) { back() }
-            else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onAllowNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onShifts = { navigate("shifts") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onIntegrations = { navigate("integrations") }, onAutoBackup = onAutoBackup)
+            else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onAllowNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onShifts = { navigate("shifts") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onIntegrations = { navigate("integrations") }, onAutoBackup = onAutoBackup, onSubscriptions = { navigate("subscriptions") })
             else {
                 val filterActive = activeCalendar != null || activeCategory != null
                 val filterButton: @Composable () -> Unit = {
@@ -404,7 +407,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             .firstOrNull { it.key == original.key } ?: original
         EventDetails(occurrence, state.busy, { selected = null },
             onEdit = { selected = null; openEditor(parent) },
-            onDuplicate = { selected = null; openEditor(occurrence.asSingleEvent().copy(id = 0, calendarId = if (occurrence.event.calendarId < 0) draft(date).calendarId else occurrence.event.calendarId, title = t("%1\$s (Kopie)", occurrence.event.title.take(190)))) },
+            onDuplicate = { selected = null; openEditor(occurrence.asSingleEvent().copy(id = 0, calendarId = if (occurrence.event.calendarId < 0 || occurrence.event.calendarId in de.luma.calendar.data.SubscribedCalendars.ids.value) draft(date).calendarId else occurrence.event.calendarId, title = t("%1\$s (Kopie)", occurrence.event.title.take(190)))) },
             onDelete = { model.delete(parent) },
             onEditOccurrence = { selected = null; openEditor(occurrence.asSingleEvent(), occurrence, parent) },
             onSkip = { occurrence.originalStart?.let { model.skipOccurrence(parent, it) } },

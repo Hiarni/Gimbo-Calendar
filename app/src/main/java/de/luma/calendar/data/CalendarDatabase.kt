@@ -82,10 +82,11 @@ interface NoteDao {
     @Query("DELETE FROM notes WHERE id = :id") suspend fun delete(id: Long): Int
     @Query("UPDATE notes SET calendarId = :target WHERE calendarId = :source") suspend fun moveCalendar(source: Long, target: Long): Int
 }
-@Database(entities = [CalendarNote::class, EventCategory::class, Event::class, UserCalendar::class, EventException::class, CalendarTask::class, EventTemplate::class, EventAttachment::class, TravelPlan::class, TaskOrigin::class], version = 9, exportSchema = true)
+@Database(entities = [CalendarNote::class, EventCategory::class, Event::class, UserCalendar::class, EventException::class, CalendarTask::class, EventTemplate::class, EventAttachment::class, TravelPlan::class, TaskOrigin::class, CalendarSubscription::class, SubscriptionEvent::class], version = 10, exportSchema = true)
 @TypeConverters(EventPayloadConverter::class)
 abstract class CalendarDatabase : RoomDatabase() {
     abstract fun notes(): NoteDao
+    abstract fun subscriptions(): SubscriptionDao
     abstract fun categories(): CategoryDao
     abstract fun integrations(): IntegrationDao
     abstract fun templates(): TemplateDao
@@ -157,7 +158,7 @@ abstract class CalendarDatabase : RoomDatabase() {
             }
         }
         fun builder(context: Context, name: String) = Room.databaseBuilder(context.applicationContext, CalendarDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).addCallback(defaultsCallback)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, SubscriptionRepository.MIGRATION_9_10).addCallback(defaultsCallback)
         fun memoryBuilder(context: Context) = Room.inMemoryDatabaseBuilder(context.applicationContext, CalendarDatabase::class.java)
             .addCallback(defaultsCallback)
         val MIGRATION_6_7 = object : Migration(6, 7) {

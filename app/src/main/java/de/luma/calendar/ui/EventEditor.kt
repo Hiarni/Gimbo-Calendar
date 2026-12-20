@@ -46,8 +46,9 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     var endText by rememberSaveable(event.id) { mutableStateOf(event.end) }
     var allDay by rememberSaveable(event.id) { mutableStateOf(event.allDay) }
     var timedRange by rememberSaveable(event.id) { mutableStateOf<Pair<String, String>?>(null) }
-    val calendars = LocalCalendars.current.filter { it.id > 0 }
-    var calendarId by rememberSaveable(event.id) { mutableLongStateOf(event.calendarId) }
+    val subscribed by de.luma.calendar.data.SubscribedCalendars.ids.collectAsState()
+    val calendars = LocalCalendars.current.filter { it.id > 0 && it.id !in subscribed }
+    var calendarId by rememberSaveable(event.id) { mutableLongStateOf(event.calendarId.takeIf { it !in subscribed } ?: calendars.firstOrNull()?.id ?: event.calendarId) }
     var location by rememberSaveable(event.id) { mutableStateOf(event.location) }
     var notes by rememberSaveable(event.id) { mutableStateOf(event.notes) }
     var repeat by rememberSaveable(event.id) { mutableStateOf(event.repeat.name) }

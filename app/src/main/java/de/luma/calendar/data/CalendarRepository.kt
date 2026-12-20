@@ -18,6 +18,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
     }
     suspend fun removeAndMove(source: Long, target: Long): Int = database.withTransaction {
         require(source != target && database.calendars().find(source) != null && database.calendars().find(target) != null) { "Bitte einen vorhandenen Kalender wählen." }
+        require(!database.subscriptions().subscribed(target)) { SubscriptionRepository.READ_ONLY }
         require(database.calendars().all().size > 1) { "Mindestens ein Kalender muss erhalten bleiben." }
         database.templates().all().filter { it.calendarId == source }.forEach { template -> database.templates().update(template.copy(calendarId = target, event = template.event.copy(calendarId = target))) }
         database.tasks().moveCalendar(source, target)
@@ -32,6 +33,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
     suspend fun import(backup: CalendarBackup, onEvents: suspend (Map<Long, Long>) -> Unit = {}, translate: (String) -> String = { it }): Int = database.withTransaction {
         val existing = database.calendars().all().toMutableList()
         val ids = mutableMapOf<Long, Long>()
+        val created = mutableSetOf<Long>()
         backup.calendars.forEach { original ->
             val source = original.checked()
             val match = existing.firstOrNull {
@@ -52,9 +54,13 @@ class CalendarRepository(private val database: CalendarDatabase) {
                 if (reused != null) ids[source.id] = reused.id else {
                     require(existing.size < UserCalendar.MAX_COUNT) { "Maximal 100 Kalender." }
                     val id = database.calendars().insert(candidate.checked())
-                    existing += candidate.copy(id = id); ids[source.id] = id
+                    existing += candidate.copy(id = id); ids[source.id] = id; created += id
                 }
             }
+        }
+        val subscribed = database.subscriptions().all().map { it.url }.toMutableSet()
+        backup.subscriptions.forEach { (source, url) -> val id = ids[source]
+            if (id != null && id in created && subscribed.add(url)) database.subscriptions().insert(CalendarSubscription(id, url))
         }
         val categoryIds = mutableMapOf<Long, Long>()
         val categories = database.categories().all().toMutableList()

@@ -91,7 +91,7 @@ class NotebookPersistenceTest {
             assertEquals("08:30", migrated.tasks().find(42)!!.reminderTime)
             assertTrue(migrated.notes().all().isEmpty())
             assertTrue(NoteRepository(migrated).save(CalendarNote(title = "After migration")) > 0)
-            assertEquals(9, migrated.openHelper.readableDatabase.version)
+            assertEquals(10, migrated.openHelper.readableDatabase.version)
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun schemaEightMigrationAddsTaskPriorityAndNotesWithDefaults(): Unit = runBlocking {
@@ -115,7 +115,7 @@ class NotebookPersistenceTest {
             assertEquals("08:30", task.reminderTime); assertFalse(task.important); assertEquals("", task.notes)
             migrated.tasks().update(task.copy(important = true, notes = "Belege"))
             assertEquals(task.copy(important = true, notes = "Belege"), migrated.tasks().find(42))
-            assertEquals(9, migrated.openHelper.readableDatabase.version)
+            assertEquals(10, migrated.openHelper.readableDatabase.version)
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun everyLanguageHasNativeNavigationAndUnsupportedTextFallsBackToEnglish() {

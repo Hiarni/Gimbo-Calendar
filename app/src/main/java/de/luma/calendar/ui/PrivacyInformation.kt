@@ -23,6 +23,7 @@ import de.luma.calendar.i18n.texts
             item { Text(t("JSON, ZIP und ICS sind unverschlüsselt. Nur ZIP enthält Anhangdateien. Wähle den Speicherort bewusst; Android-Appbackup ist deaktiviert.")) }
             item { Text(t("Kalender, Kontakte und ungefährer Standort benötigen freiwillige Freigaben. Kontokalender und ihre Änderungen synchronisiert der Android-Anbieter. Anhänge werden nur aus gewählten Dateien kopiert.")) }
             item { Text(t("Auf bewussten Abruf: Nager erhält Land und Jahr, OpenHolidays zusätzlich Region und Schulgruppe, Nominatim den Suchort und die Sprache, MET Norway Wetterkoordinaten. Anbieter sehen auch IP-Adresse und technische Anfragedaten. Keine automatische Übertragung deiner Kontakte, Anhänge oder gesamten Termintexte.")) }
+            item { Text(t("Kalender-Abos: Die App ruft den von dir eingegebenen Link beim Abonnieren und danach etwa alle 6 Stunden ab. Der Betreiber der Adresse sieht IP-Adresse und technische Anfragedaten.")) }
             item { Text(t("Update-Prüfung: Beim Öffnen fragt die App bei GitHub nach der neuesten Version (abschaltbar unter Update & Info). GitHub sieht dabei IP-Adresse und technische Anfragedaten.")) }
             item { Text(t("Wetter- und Ortssuchcache kannst du in Verbindungen & Erweiterungen entfernen. Karten, Besprechungslinks und Teilen öffnen externe Apps mit dem gewählten Inhalt; dort gelten deren Datenschutzregeln.")) }
             item { Text(t("Datenquellen: OpenHolidays und OpenStreetMap · ODbL 1.0; MET Norway · CC BY 4.0. Gimbo fasst Wetterwerte zusammen.")) }

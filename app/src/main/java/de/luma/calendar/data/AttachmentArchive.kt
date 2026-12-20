@@ -25,7 +25,7 @@ object AttachmentArchive {
         val (json, metadata) = db.withTransaction {
             val events = db.events().all(); val ids = events.mapIndexed { i, e -> e.id to i + 1L }.toMap()
             val attachments = db.integrations().attachments().map { it.copy(eventId = ids[it.eventId] ?: error("Ungültiger Anhang.")) }
-            CalendarFiles.backup(events, db.calendars().all(), db.exceptions().all(), db.tasks().all(), db.templates().all(), db.integrations().travel(), db.categories().all(), db.notes().all(), db.integrations().origins(), shifts) to attachments
+            CalendarFiles.backup(events, db.calendars().all(), db.exceptions().all(), db.tasks().all(), db.templates().all(), db.integrations().travel(), db.categories().all(), db.notes().all(), db.integrations().origins(), shifts, db.subscriptions().all()) to attachments
         }
         require(json.toByteArray().size <= CalendarFiles.MAX_BYTES)
         val attachments = metadata

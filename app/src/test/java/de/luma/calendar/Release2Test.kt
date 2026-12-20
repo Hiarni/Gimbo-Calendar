@@ -69,7 +69,7 @@ class Release2Test {
             assertEquals(1990, anna.birthYear); assertEquals("", anna.notes)
             assertNull(ben.birthYear); assertEquals("Gift idea: book", ben.notes)
             assertNull(room.birthYear); assertEquals("1990", room.notes)
-            assertEquals(9, db.openHelper.readableDatabase.version)
+            assertEquals(10, db.openHelper.readableDatabase.version)
         } finally { db.close(); context.deleteDatabase(name) }
     }
     @Test fun shiftStoreKeepsDayChangesAcrossRewrites() {

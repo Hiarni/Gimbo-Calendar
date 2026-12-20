@@ -6,7 +6,7 @@
 
 # Datenschutzerklärung
 
-Stand: November 2026 · Gilt für die App Gimbo Kalender
+Stand: Dezember 2026 · Gilt für die App Gimbo Kalender
 
 ## Kurz gesagt
 
@@ -46,6 +46,7 @@ Diese Dienste werden nur aufgerufen, wenn du die Funktion ausdrücklich nutzt. A
 | OpenHolidays API (Schulferien) | Land, Jahr, Region und Schulgruppe |
 | OpenStreetMap Nominatim (Ortssuche) | Suchbegriff und Sprache |
 | MET Norway (Wetter) | Koordinaten |
+| Kalender-Abos (von dir eingegebener Link) | Abruf des eingegebenen Links beim Abonnieren und danach etwa alle 6 Stunden; der Betreiber dieser Adresse sieht IP-Adresse und technische Anfragedaten |
 | GitHub (Update-Prüfung) | Nur die Abfrage der neuesten Version; beim Aktualisieren der Download der App-Datei |
 
 Kontakte, Anhänge und vollständige Termintexte werden nie automatisch übertragen.

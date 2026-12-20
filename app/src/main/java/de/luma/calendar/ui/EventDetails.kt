@@ -32,6 +32,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
     var action by rememberSaveable(occurrence.key) { mutableStateOf<String?>(null) }
     val event = occurrence.event
     val linked = event.calendarId < 0
+    val subscribed = event.calendarId in de.luma.calendar.data.SubscribedCalendars.ids.collectAsState().value
     val recurring = occurrence.originalStart != null
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -67,6 +68,9 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
                         OutlinedButton(onEditSource, Modifier.fillMaxWidth(), enabled = !busy) { Text(t("Im Gerätekalender bearbeiten")) }
                         TextButton(onDeleteSource, enabled = !busy) { Text(t("Im Gerätekalender entfernen")) }
                     }
+                } else if (subscribed) {
+                    Text(t("Dieser Termin stammt aus einem Kalender-Abo und wird beim Aktualisieren überschrieben."), style = MaterialTheme.typography.bodySmall)
+                    Button(onDuplicate, Modifier.fillMaxWidth(), enabled = !busy) { Text(t("Als eigenen Termin kopieren")) }
                 } else if (recurring) {
                     Button(onEditOccurrence, Modifier.fillMaxWidth(), enabled = !busy) { Text(t("Dieses Vorkommen bearbeiten")) }
                     OutlinedButton(onEditFuture, Modifier.fillMaxWidth(), enabled = !busy) { Text(t("Ab diesem Termin bearbeiten")) }
@@ -85,7 +89,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
                 if (event.location.isNotBlank()) TextButton({ open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(event.location)))) }, Modifier.fillMaxWidth()) { Text(t("Ort in Karten öffnen")) }
                 extras()
                 if (integrationError) Text(t("Keine passende App gefunden."), color = MaterialTheme.colorScheme.error)
-                if (!linked) {
+                if (!linked && !subscribed) {
                     TextButton({ templateDialog = true }, Modifier.fillMaxWidth()) { Text(t("Als Vorlage speichern")) }
                     OutlinedButton(onDuplicate, Modifier.fillMaxWidth(), enabled = !busy) { Text(t("Duplizieren")) }
                     TextButton({ action = "delete" }, Modifier.fillMaxWidth(), enabled = !busy) { Icon(Icons.Delete, null); Spacer(Modifier.width(8.dp)); Text(if (recurring) t("Gesamte Serie entfernen") else t("Termin entfernen")) }

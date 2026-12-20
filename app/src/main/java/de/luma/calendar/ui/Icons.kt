@@ -8,6 +8,13 @@ object Icons {
     private fun icon(name: String, path: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = name in listOf("Zurück", "Vorheriger Zeitraum", "Nächster Zeitraum"))
         .addPath(PathParser().parsePathString(path).toNodes(), fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
             strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round).build()
+    private fun filled(name: String, path: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+        .addPath(PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black), stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
+            strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round).build()
+    private const val STAR = "M12,3L14.8,8.7L21,9.6L16.5,14L17.6,20.2L12,17.3L6.4,20.2L7.5,14L3,9.6L9.2,8.7Z"
+    val Star by lazy { icon("Wichtig", STAR) }
+    val StarFilled by lazy { filled("Wichtig", STAR) }
+    val Later by lazy { icon("Auf morgen verschieben", "M4,12H16M11,7L16,12L11,17M20,5V19") }
     val People by lazy { icon("Gemeinsam", "M14,7A3,3 0,1 1,8,7A3,3 0,1 1,14,7M4,21V18Q4,13 11,13Q18,13 18,18V21M17,4Q21,4 21,8Q21,11 18,11M20,14Q23,15 23,19V21") }
     val Sync by lazy { icon("Synchronisieren", "M4,10A8,8 0,0 1,18,6L21,9M21,4V9H16M20,14A8,8 0,0 1,6,18L3,15M3,20V15H8") }
     val Overview by lazy { icon("Übersicht", "M4,3H10V10H3V4Q3,3 4,3M15,3H20Q21,3 21,4V10H14V3ZM3,14H10V21H4Q3,21 3,20ZM14,14H21V20Q21,21 20,21H14Z") }

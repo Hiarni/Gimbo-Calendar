@@ -205,9 +205,9 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else PlanningOverview(state, remember(calendarEvents, state.exceptions, today) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
                     onQuickAdd = { text -> QuickAdd.parse(text, today, locale)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.time == null) event.copy(title = parsed.title) else event.copy(title = parsed.title, start = parsed.date.atTime(parsed.time).toString(), end = parsed.date.atTime(parsed.time).plusHours(1).toString()) }) } },
-                    onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { model.finishTask(it) }, onShifts = { navigate("shifts") }, onPlanTask = { task, time ->
-                    val start = today.atTime(time); val calendar = state.settings.defaultCalendarId
-                    model.save(Event(title = task.title, start = start.toString(), end = start.plusHours(1).toString(), calendarId = calendar, category = state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL))
+                    onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { model.finishTask(it) }, onShifts = { navigate("shifts") }, onQuickTask = model::quickTask, onPlanTask = { task, start, minutes ->
+                    val calendar = state.settings.defaultCalendarId
+                    model.save(Event(title = task.title, start = start.toString(), end = start.plusMinutes(minutes).toString(), calendarId = calendar, category = state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL))
                 })
             }
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars)

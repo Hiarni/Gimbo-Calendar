@@ -1,97 +1,189 @@
 package de.luma.calendar.ui
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.scale
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
 import de.luma.calendar.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 
-@OptIn(ExperimentalLayoutApi::class)
+internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = when (val day = value?.let(LocalDate::parse)) {
+    null -> t("Ohne Datum")
+    today -> t("Heute")
+    today.plusDays(1) -> t("Morgen")
+    today.minusDays(1) -> t("Gestern")
+    else -> mediumDate(day.toString(), t.locale)
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable internal fun TaskList(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0) {
     val t = texts()
     var edit by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
     var remove by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
-    var completed by rememberSaveable { mutableStateOf(false) }
+    var showDone by rememberSaveable { mutableStateOf(false) }
+    var onlyImportant by rememberSaveable { mutableStateOf(false) }
     var calendar by rememberSaveable { mutableStateOf<Long?>(null) }
     var savedReminder by rememberSaveable { mutableStateOf(false) }
+    var quick by rememberSaveable { mutableStateOf("") }
     val today = rememberToday()
+    val defaultCalendar = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id ?: 1
     CompletionEffect(state.taskCompletion) { if (edit != null) { edit = null; if (savedReminder) onNotifications() } }
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     val undo = remember { SnackbarHostState() }
     var consumed by rememberSaveable { mutableLongStateOf(createRequest) }
-    LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; model.clearFormError(); edit = CalendarTask(title = "", calendarId = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id ?: 1) } }
+    LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; model.clearFormError(); edit = CalendarTask(title = "", calendarId = defaultCalendar) } }
     val scope = rememberCoroutineScope()
-    fun removeWithUndo(task: CalendarTask) {
-        model.deleteTask(task)
-        scope.launch { if (undo.showSnackbar(t("Aufgabe entfernt"), t("Rückgängig"), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) model.restoreTask(task) }
+    fun offerUndo(message: String, action: () -> Unit) {
+        undo.currentSnackbarData?.dismiss()
+        scope.launch { if (undo.showSnackbar(message, t("Rückgängig"), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) action() }
+    }
+    fun removeWithUndo(task: CalendarTask) { model.deleteTask(task); offerUndo(t("Aufgabe entfernt")) { model.restoreTask(task) } }
+    fun toggle(task: CalendarTask) {
+        if (state.busy) return
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        val after = runCatching { task.finish(today) }.getOrElse { model.finishTask(task); return }
+        model.updateTask(task, after)
+        if (!task.completed) offerUndo(t(if (task.repeat == Repeat.NONE) "Aufgabe erledigt" else "Erledigt. Die nächste Wiederholung ist eingeplant.")) { model.updateTask(after, task) }
+    }
+    fun postpone(task: CalendarTask) {
+        if (state.busy || task.repeat != Repeat.NONE || task.completed) return
+        val target = maxOf(today, task.due?.let(LocalDate::parse) ?: today).plusDays(1)
+        val after = task.postponed(target)
+        model.updateTask(task, after)
+        offerUndo(t("Verschoben auf %1\$s", taskDayLabel(t, after.due, today))) { model.updateTask(after, task) }
+    }
+    fun addQuick() {
+        val task = TaskQuickAdd.parse(quick, today, t.locale, calendar ?: defaultCalendar) ?: return
+        if (state.busy || state.tasks.size >= 10000) return
+        model.quickTask(task.copy(important = task.important || onlyImportant)); quick = ""
     }
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).toggleable(completed, role = Role.Switch) { completed = it }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Switch(completed, null, Modifier.scale(.8f)); Text(t("Erledigte anzeigen"), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        val preview = remember(quick, today, t.locale) { if (quick.isBlank()) null else TaskQuickAdd.parse(quick, today, t.locale, 1) }
+        OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag("task-quick"), singleLine = true, shape = RoundedCornerShape(18.dp),
+            placeholder = { Text(t("Aufgabe hinzufügen …"), maxLines = 1) }, leadingIcon = { Icon(Icons.Add, null) },
+            trailingIcon = { if (preview != null) IconButton({ addQuick() }, Modifier.testTag("task-quick-add"), enabled = !state.busy) { Icon(Icons.Check, t("Eintragen")) } },
+            supportingText = if (quick.isBlank()) null else ({
+                Text(preview?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime, t("Wichtig").takeIf { p.important || onlyImportant }).joinToString(" · ") } ?: t("z. B. „Steuer morgen 9 Uhr !“"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addQuick() }))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(onlyImportant, { onlyImportant = !onlyImportant }, { Text(t("Wichtig")) }, Modifier.testTag("tasks-important"), leadingIcon = { Icon(if (onlyImportant) Icons.StarFilled else Icons.Star, null, Modifier.size(18.dp)) })
+            if (state.calendars.size > 1) {
+                FilterChip(calendar == null, { calendar = null }, { Text(t("Alle")) })
+                state.calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = if (calendar == c.id) null else c.id }, { Text(c.displayName { t(it) }) }) }
+            }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(calendar == null, { calendar = null }, { Text(t("Alle")) })
-            state.calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = if (calendar == c.id) null else c.id }, { Text(c.displayName { t(it) }) }) }
+        val visible = state.tasks.filter { (!onlyImportant || it.important) && (calendar == null || it.calendarId == calendar) }
+        val groups = remember(visible, today) { TaskGroups.group(visible, today) }
+        val done = groups[TaskSection.DONE].orEmpty()
+        LazyColumn(Modifier.weight(1f).testTag("task-list"), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (groups.keys.none { it != TaskSection.DONE }) item(key = "empty") {
+                Text(t(if (state.tasks.isEmpty()) "Noch keine Aufgaben." else if (onlyImportant || calendar != null) "Keine passenden Aufgaben." else "Alles erledigt."), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            groups.filterKeys { it != TaskSection.DONE }.forEach { (section, tasks) ->
+                item(key = "section-$section") { TaskSectionHeader(t(section.label), tasks.size, section == TaskSection.OVERDUE) }
+                items(tasks, key = { it.id }) { task -> TaskRow(task, section, today, state, { toggle(task) }, { postpone(task) }, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }) }
+            }
+            if (done.isNotEmpty()) {
+                item(key = "section-done") {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp).toggleable(showDone, role = Role.Switch) { showDone = it }.testTag("tasks-show-done").padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t("Erledigt") + " · " + done.size, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(if (showDone) Icons.Up else Icons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (showDone) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }) }
+            }
         }
-        val tasks = state.tasks.filter { (completed || !it.completed) && (calendar == null || it.calendarId == calendar) }
-        LazyColumn(contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (tasks.isEmpty()) item { Text(t("Noch keine Aufgaben."), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(tasks, key = { it.id }) { task ->
-                val current by rememberUpdatedState(task); val busyNow by rememberUpdatedState(state.busy)
-                val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
-                    when (value) {
-                        SwipeToDismissBoxValue.StartToEnd -> { if (!current.completed && !busyNow) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); model.finishTask(current) }; false }
-                        SwipeToDismissBoxValue.EndToStart -> { if (!busyNow) removeWithUndo(current); false }
-                        else -> false
-                    }
-                })
-                val overdue = task.due != null && !task.completed && LocalDate.parse(task.due) < today
-                SwipeToDismissBox(swipe, modifier = Modifier.animateItem(), backgroundContent = {
-                    val end = swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart
-                    Box(Modifier.fillMaxSize().background(if (end) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(16.dp)).padding(horizontal = 20.dp),
-                        contentAlignment = if (end) androidx.compose.ui.Alignment.CenterEnd else androidx.compose.ui.Alignment.CenterStart) { Icon(if (end) Icons.Delete else Icons.Check, null) }
-                }) {
-                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Row(Modifier.fillMaxWidth().testTag("task-${task.id}").semantics { customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction(t("Entfernen")) { if (!state.busy) remove = task; !state.busy }) }.combinedClickable(onLongClick = { if (!state.busy) remove = task }) { model.clearFormError(); edit = task }.padding(end = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Checkbox(task.completed, { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); model.finishTask(task) }, Modifier.semantics { contentDescription = task.title }, enabled = !state.busy)
-                            Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                                Text(task.title, style = MaterialTheme.typography.bodyLarge, textDecoration = if (task.completed) androidx.compose.ui.text.style.TextDecoration.LineThrough else null, color = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
-                                Text((task.due?.let { mediumDate(it, t.locale) } ?: t("Ohne Datum")) + if (task.repeat == Repeat.NONE) "" else " · ${t(task.repeat.label)}", style = MaterialTheme.typography.bodySmall, color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
+    }
+    SnackbarHost(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
+    }
+    edit?.let { task -> TaskEditor(task, state.calendars, state.busy, today, { edit = null }, state.formError, onDelete = { edit = null; removeWithUndo(task) }) { savedReminder = it.reminderTime != null; model.saveTask(it) } }
+    remove?.let { task -> AlertDialog(onDismissRequest = { remove = null }, title = { Text(t("Aufgabe entfernen?")) }, text = { Text(task.title) }, confirmButton = { TextButton({ removeWithUndo(task); remove = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ remove = null }) { Text(t("Abbrechen")) } }) }
+}
+
+private val TaskSection.label get() = when (this) {
+    TaskSection.OVERDUE -> "Überfällig"; TaskSection.TODAY -> "Heute"; TaskSection.TOMORROW -> "Morgen"
+    TaskSection.LATER -> "Später"; TaskSection.UNDATED -> "Ohne Datum"; TaskSection.DONE -> "Erledigt"
+}
+
+@Composable private fun TaskSectionHeader(label: String, count: Int, alert: Boolean) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp, start = 4.dp).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (alert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+        Text(" · $count", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable private fun LazyItemScope.TaskRow(task: CalendarTask, section: TaskSection, today: LocalDate, state: CalendarState, onToggle: () -> Unit, onPostpone: () -> Unit, onStar: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit) {
+    val t = texts()
+    val current by rememberUpdatedState(onToggle); val later by rememberUpdatedState(onPostpone)
+    val canPostpone = task.repeat == Repeat.NONE && !task.completed
+    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+        when (value) {
+            SwipeToDismissBoxValue.StartToEnd -> { current(); false }
+            SwipeToDismissBoxValue.EndToStart -> { later(); false }
+            else -> false
+        }
+    })
+    val meta = listOfNotNull(
+        task.due?.takeIf { section == TaskSection.OVERDUE || section == TaskSection.LATER || section == TaskSection.DONE }?.let { taskDayLabel(t, it, today) },
+        task.reminderTime, t(task.repeat.label).takeIf { task.repeat != Repeat.NONE }, task.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
+    ).joinToString(" · ")
+    SwipeToDismissBox(swipe, modifier = Modifier.animateItem(), enableDismissFromStartToEnd = !task.completed, enableDismissFromEndToStart = canPostpone, backgroundContent = {
+        val end = swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart
+        Row(Modifier.fillMaxSize().background(if (end) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp),
+            horizontalArrangement = if (end) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
+            if (end) { Text(t("Morgen"), style = MaterialTheme.typography.labelLarge); Spacer(Modifier.width(8.dp)); Icon(Icons.Later, null) } else Icon(Icons.Check, null)
+        }
+    }) {
+        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Row(Modifier.fillMaxWidth().testTag("task-${task.id}").semantics {
+                customActions = listOfNotNull(CustomAccessibilityAction(t("Entfernen")) { if (!state.busy) onRemove(); !state.busy },
+                    if (canPostpone) CustomAccessibilityAction(t("Auf morgen verschieben")) { if (!state.busy) onPostpone(); !state.busy } else null)
+            }.combinedClickable(onLongClick = { if (!state.busy) onRemove() }, onClick = onOpen), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(task.completed, { onToggle() }, Modifier.semantics { contentDescription = task.title }, enabled = !state.busy)
+                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textDecoration = if (task.completed) TextDecoration.LineThrough else null,
+                        color = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                    if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (section == TaskSection.OVERDUE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconToggleButton(task.important, { onStar() }, Modifier.testTag("task-star-${task.id}"), enabled = !state.busy) {
+                    Icon(if (task.important) Icons.StarFilled else Icons.Star, t("Wichtig"), Modifier.size(20.dp), tint = if (task.important) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
     }
-    SnackbarHost(undo, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 80.dp))
-    }
-    edit?.let { task -> TaskEditor(task, state.calendars, state.busy, { edit = null }, state.formError) { savedReminder = it.reminderTime != null; model.saveTask(it) } }
-    remove?.let { task -> AlertDialog(onDismissRequest = { remove = null }, title = { Text(t("Aufgabe entfernen?")) }, text = { Text(task.title) }, confirmButton = { TextButton({ model.deleteTask(task); remove = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ remove = null }) { Text(t("Abbrechen")) } }) }
 }
+
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun TaskEditor(task: CalendarTask, calendars: List<UserCalendar>, busy: Boolean, onDismiss: () -> Unit, saveError: String? = null, onSave: (CalendarTask) -> Unit) {
+@Composable private fun TaskEditor(task: CalendarTask, calendars: List<UserCalendar>, busy: Boolean, today: LocalDate, onDismiss: () -> Unit, saveError: String? = null, onDelete: () -> Unit = {}, onSave: (CalendarTask) -> Unit) {
     val t = texts()
     var title by rememberSaveable { mutableStateOf(task.title) }
     var due by rememberSaveable { mutableStateOf(task.due) }
@@ -100,26 +192,47 @@ import java.time.LocalDate
     var calendar by rememberSaveable { mutableLongStateOf(task.calendarId) }
     var reminder by rememberSaveable { mutableStateOf(task.reminderTime != null) }
     var reminderTime by rememberSaveable { mutableStateOf(task.reminderTime ?: "09:00") }
+    var important by rememberSaveable { mutableStateOf(task.important) }
+    var notes by rememberSaveable { mutableStateOf(task.notes) }
     var datePicker by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var discard by rememberSaveable { mutableStateOf(false) }
-    val changed = title != task.title || due != task.due || repeat != task.repeat.name || interval != task.interval.toString() || calendar != task.calendarId || reminder != (task.reminderTime != null) || reminderTime != (task.reminderTime ?: "09:00")
-    AlertDialog(onDismissRequest = { if (!busy) { if (changed) discard = true else onDismiss() } }, title = { Text(t(if (task.id == 0L) "Neue Aufgabe" else "Aufgaben")) }, text = {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { OutlinedTextField(title, { title = it.take(200) }, label = { Text(t("Titel")) }) }
-            (error ?: saveError)?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
-            item { OutlinedButton({ datePicker = true }) { Text(due?.let { mediumDate(it, t.locale) } ?: t("Datum wählen")) }; if (due != null && repeat == Repeat.NONE.name) TextButton({ due = null }) { Text(t("Ohne Datum")) } }
-            item { Row(Modifier.testTag("task-reminder-enabled").toggleable(reminder, role = Role.Checkbox) { reminder = it; if (it && due == null) due = LocalDate.now().toString() }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Checkbox(reminder, null); Text(t("Aufgabenerinnerung")) }; if (reminder) OutlinedTextField(reminderTime, { reminderTime = it.take(5) }, label = { Text(t("Uhrzeit (HH:mm)")) }) }
-            item { FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Repeat.entries.forEach { r -> FilterChip(repeat == r.name, { repeat = r.name; if (r != Repeat.NONE && due == null) due = LocalDate.now().toString() }, { Text(t(r.label)) }) } } }
-            if (repeat != Repeat.NONE.name) item { OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, label = { Text(t("Intervall (1–99)")) }) }
-            item { FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = c.id }, { Text(c.displayName { t(it) }) }) } } }
+    val changed = title != task.title || due != task.due || repeat != task.repeat.name || interval != task.interval.toString() || calendar != task.calendarId || reminder != (task.reminderTime != null) ||
+        reminderTime != (task.reminderTime ?: "09:00") || important != task.important || notes != task.notes
+    val nextWeek = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+    AlertDialog(onDismissRequest = { if (!busy) { if (changed) discard = true else onDismiss() } }, title = { Text(t(if (task.id == 0L) "Neue Aufgabe" else "Aufgabe bearbeiten")) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(title, { title = it.take(200) }, Modifier.fillMaxWidth(), label = { Text(t("Titel")) })
+            (error ?: saveError)?.let { message -> Text(message, color = MaterialTheme.colorScheme.error) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(due == today.toString(), { due = today.toString() }, { Text(t("Heute")) })
+                FilterChip(due == today.plusDays(1).toString(), { due = today.plusDays(1).toString() }, { Text(t("Morgen")) })
+                FilterChip(due == nextWeek.toString(), { due = nextWeek.toString() }, { Text(t("Nächste Woche")) })
+                val other = due != null && due !in listOf(today.toString(), today.plusDays(1).toString(), nextWeek.toString())
+                FilterChip(other, { datePicker = true }, { Text(if (other) mediumDate(due!!, t.locale) else t("Datum wählen")) }, leadingIcon = { Icon(Icons.Calendar, null, Modifier.size(18.dp)) })
+                if (repeat == Repeat.NONE.name) FilterChip(due == null, { due = null; reminder = false }, { Text(t("Ohne Datum")) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(important, { important = !important }, { Text(t("Wichtig")) }, Modifier.testTag("task-important"), leadingIcon = { Icon(if (important) Icons.StarFilled else Icons.Star, null, Modifier.size(18.dp)) })
+                Spacer(Modifier.width(8.dp))
+                Row(Modifier.weight(1f).testTag("task-reminder-enabled").toggleable(reminder, role = Role.Checkbox) { reminder = it; if (it && due == null) due = today.toString() }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(reminder, null); Text(t("Aufgabenerinnerung"), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (reminder) OutlinedTextField(reminderTime, { reminderTime = it.take(5) }, label = { Text(t("Uhrzeit (HH:mm)")) })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Repeat.entries.forEach { r -> FilterChip(repeat == r.name, { repeat = r.name; if (r != Repeat.NONE && due == null) due = today.toString() }, { Text(t(r.label)) }) } }
+            if (repeat != Repeat.NONE.name) OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, label = { Text(t("Intervall (1–99)")) })
+            OutlinedTextField(notes, { notes = it.take(CalendarTask.MAX_NOTES) }, Modifier.fillMaxWidth().testTag("task-notes"), label = { Text(t("Notiz")) }, minLines = 2, maxLines = 6)
+            if (calendars.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = c.id }, { Text(c.displayName { t(it) }) }) } }
+            if (task.id != 0L) TextButton(onDelete, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Icon(Icons.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Aufgabe entfernen")) }
         }
     }, confirmButton = { TextButton({ try {
         val r = Repeat.valueOf(repeat); val i = if (r == Repeat.NONE) 1 else interval.toIntOrNull() ?: 0
-        val changed = due != task.due || r != task.repeat || i != task.interval
-        onSave(task.copy(title = title, due = due, repeat = r, interval = i, anchor = if (changed) due else task.anchor, completed = if (r != Repeat.NONE) false else task.completed, calendarId = calendar, reminderTime = if (reminder && due != null) reminderTime else null).checked())
+        val moved = due != task.due || r != task.repeat || i != task.interval
+        onSave(task.copy(title = title, due = due, repeat = r, interval = i, anchor = if (moved) due else task.anchor, completed = if (r != Repeat.NONE) false else task.completed, calendarId = calendar,
+            reminderTime = if (reminder && due != null) reminderTime else null, important = important, notes = notes).checked())
     } catch (e: Exception) { error = t.error(e.message) } }, enabled = !busy) { Text(t("Speichern")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
     if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
         confirmButton = { TextButton({ discard = false; onDismiss() }) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ discard = false }) { Text(t("Weiter bearbeiten")) } })
-    if (datePicker) DatePickerDialog(due?.let(LocalDate::parse) ?: LocalDate.now(), { datePicker = false }) { due = it.toString(); datePicker = false }
+    if (datePicker) DatePickerDialog(due?.let(LocalDate::parse) ?: today, { datePicker = false }) { due = it.toString(); datePicker = false }
 }

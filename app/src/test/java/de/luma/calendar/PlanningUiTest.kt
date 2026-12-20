@@ -39,10 +39,25 @@ class PlanningUiTest {
         compose.onNodeWithTag("task-${task.id}").onChildren().filter(isToggleable()).onFirst().assertIsEnabled().performClick()
         await { compose.onAllNodesWithText("Aufgabe UI").fetchSemanticsNodes().isEmpty() }
         assertTrue(runBlocking { db.tasks().find(task.id)!!.completed })
-        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        compose.onNodeWithTag("tasks-show-done").performSemanticsAction(SemanticsActions.OnClick) { it() }
         await { !model.state.value.busy && compose.onAllNodesWithText("Aufgabe UI").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("task-${task.id}").onChildren().filter(isToggleable()).onFirst().assertIsEnabled().performClick()
         await { !runBlocking { db.tasks().find(task.id)!!.completed } }
+    }
+    @Test fun quickTaskStarAndPostponeThroughTheTaskList() {
+        compose.waitForIdle(); compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("notebook-tasks-tab").performClick()
+        compose.onNodeWithTag("task-quick").performTextInput("Steuer heute !")
+        compose.onNodeWithTag("task-quick-add").performClick()
+        await { !model.state.value.busy && model.state.value.tasks.size == 1 }
+        val task = model.state.value.tasks.single()
+        assertEquals("Steuer", task.title); assertEquals(LocalDate.now().toString(), task.due); assertTrue(task.important)
+        compose.onNodeWithTag("task-star-${task.id}").performClick()
+        await { !model.state.value.busy && !model.state.value.tasks.single().important }
+        val later = compose.onNodeWithTag("task-${task.id}").fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Auf morgen verschieben" }
+        compose.runOnUiThread { later.action() }
+        await { !model.state.value.busy && model.state.value.tasks.single().due == LocalDate.now().plusDays(1).toString() }
+        compose.onNodeWithText("Rückgängig").performClick()
+        await { !model.state.value.busy && model.state.value.tasks.single().due == LocalDate.now().toString() }
     }
     @Test fun weekShowsConflictsAndDraggingOpensAnEditorBeforePersistence() {
         val db = CalendarDatabase.get(compose.activity)

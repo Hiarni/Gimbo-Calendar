@@ -271,6 +271,21 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         require(current == task) { "Bitte Eingaben prüfen." }
         database.tasks().update(current.finish())
     }; mutableMessages.emit(t(if (task.repeat == Repeat.NONE) "Aufgabe aktualisiert" else "Erledigt. Die nächste Wiederholung ist eingeplant.")) }
+    fun updateTask(before: CalendarTask, after: CalendarTask) = operation {
+        database.withTransaction {
+            val current = database.tasks().find(before.id) ?: error("Bitte Eingaben prüfen.")
+            require(current == before) { "Bitte Eingaben prüfen." }
+            require(database.calendars().find(after.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
+            check(database.tasks().update(after.copy(id = before.id).checked()) == 1)
+        }
+    }
+    fun quickTask(task: CalendarTask) = operation {
+        val value = task.checked()
+        require(database.calendars().find(value.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
+        require(database.tasks().count() < 10000) { "Maximal 10.000 Aufgaben." }
+        database.tasks().insert(value)
+        mutableMessages.emit(t("Aufgabe gespeichert"))
+    }
     private val removedOrigins = java.util.concurrent.ConcurrentHashMap<Long, de.luma.calendar.model.TaskOrigin>()
     fun restoreTask(task: CalendarTask) = operation {
         database.withTransaction {

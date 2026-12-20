@@ -43,7 +43,7 @@ data class ShiftDay(val date: LocalDate, val type: ShiftType?, val position: Int
 
 data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>, val cycle: List<String>, val anchor: String, val from: String = anchor,
     val end: String? = null, val breaks: List<ShiftBreak> = emptyList(), val overrides: Map<String, String> = emptyMap(), val enabled: Boolean = true,
-    val remind: Boolean = false, val remindAt: String = "20:00", val target: Int = 0, val weekly: Boolean = false) : java.io.Serializable {
+    val remind: Boolean = false, val remindAt: String = "20:00", val target: Int = 0, val weekly: Boolean = false, val partner: Boolean = false) : java.io.Serializable {
 
     fun checked(): ShiftPlan {
         require(id in 1..999 && name.trim().length in 1..40) { "Name des Schichtplans: 1 bis 40 Zeichen." }
@@ -180,12 +180,14 @@ object ShiftEngine {
     fun planOf(event: Event) = (CALENDAR_BASE - event.calendarId) / 100
     fun dateOf(event: Event): LocalDate = LocalDate.parse(event.start.take(10))
 
-    fun calendars(plans: List<ShiftPlan>): List<UserCalendar> = plans.filter { it.enabled }.flatMap { plan ->
-        plan.types.mapIndexed { index, type -> UserCalendar(CALENDAR_BASE - plan.id * 100 - index, if (plans.count { it.enabled } > 1) "${type.name} · ${plan.name}" else type.name, type.color) }
-    }
+    fun own(plans: List<ShiftPlan>): List<ShiftPlan> = plans.filter { it.enabled && !it.partner }
+
+    fun calendars(plans: List<ShiftPlan>): List<UserCalendar> = own(plans).let { visible -> visible.flatMap { plan ->
+        plan.types.mapIndexed { index, type -> UserCalendar(CALENDAR_BASE - plan.id * 100 - index, if (visible.size > 1) "${type.name} · ${plan.name}" else type.name, type.color) }
+    } }
 
     fun events(plans: List<ShiftPlan>, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Event> {
-        val visible = plans.filter { it.enabled }
+        val visible = own(plans)
         return visible.flatMap { plan ->
             plan.days(from, until).mapNotNull { day ->
                 val type = day.type?.takeIf { it.shown } ?: return@mapNotNull null
@@ -211,7 +213,7 @@ object ShiftCodec {
         .put("breaks", JSONArray().also { a -> p.breaks.forEach { b -> a.put(JSONObject().put("name", b.name).put("first", b.first).put("every", b.every).put("unit", b.unit.name)
             .put("days", b.days).put("pattern", JSONArray(b.pattern)).put("byWeekday", b.byWeekday).put("resume", b.resume.name).put("position", b.position).put("until", b.until ?: JSONObject.NULL)) } })
         .put("overrides", JSONObject().also { o -> p.overrides.toSortedMap().forEach { (k, v) -> o.put(k, v) } })
-        .put("remind", p.remind).put("remindAt", p.remindAt).put("target", p.target).put("weekly", p.weekly)
+        .put("remind", p.remind).put("remindAt", p.remindAt).put("target", p.target).put("weekly", p.weekly).put("partner", p.partner)
 
     fun read(array: JSONArray): List<ShiftPlan> {
         require(array.length() <= 20) { "Höchstens 20 Schichtpläne." }
@@ -237,7 +239,7 @@ object ShiftCodec {
                 b.optBoolean("byWeekday"), ShiftResume.valueOf(b.optString("resume", "POSITION")), b.optInt("position"), b.text("until")) } }.orEmpty()
         val overrides = o.optJSONObject("overrides")?.let { m -> require(m.length() <= 5000); m.keys().asSequence().associateWith { m.getString(it) } }.orEmpty()
         return ShiftPlan(o.getLong("id"), o.getString("name"), types, strings(o.getJSONArray("cycle")), o.getString("anchor"), o.optString("from", o.getString("anchor")),
-            o.text("end"), breaks, overrides, o.optBoolean("enabled", true), o.optBoolean("remind"), o.optString("remindAt", "20:00"), o.optInt("target"), o.optBoolean("weekly")).repaired().checked()
+            o.text("end"), breaks, overrides, o.optBoolean("enabled", true), o.optBoolean("remind"), o.optString("remindAt", "20:00"), o.optInt("target"), o.optBoolean("weekly"), o.optBoolean("partner")).repaired().checked()
     }
 }
 
@@ -282,6 +284,23 @@ object ShiftPresets {
     }
 }
 
+data class ShiftMinutes(val worked: Int = 0, val night: Int = 0, val sunday: Int = 0, val holiday: Int = 0)
+
+data class ShiftDayHours(val day: ShiftDay, val start: ZonedDateTime?, val end: ZonedDateTime?, val minutes: ShiftMinutes, val credited: Int, val holiday: Boolean) {
+    val total: Int get() = minutes.worked + credited
+}
+
+data class ShiftPeriod(val first: LocalDate, val last: LocalDate, val days: List<ShiftDayHours>, val target: Int?) {
+    val worked: Int get() = days.sumOf { it.minutes.worked }
+    val credited: Int get() = days.sumOf { it.credited }
+    val total: Int get() = worked + credited
+    val night: Int get() = days.sumOf { it.minutes.night }
+    val sunday: Int get() = days.sumOf { it.minutes.sunday }
+    val holiday: Int get() = days.sumOf { it.minutes.holiday }
+    val holidayShifts: Int get() = days.count { it.holiday && ShiftWork.works(it.day) }
+    val difference: Int? get() = target?.let { total - it }
+}
+
 data class ShiftHours(val month: YearMonth, val planned: Int, val target: Int?, val balance: Int?, val night: Int, val sunday: Int, val holiday: Int, val holidayShifts: Int,
     val credited: Int = 0, val counts: Map<ShiftType, Int> = emptyMap()) {
     val total: Int get() = planned + credited
@@ -303,38 +322,71 @@ object ShiftWork {
 
     private fun whole(date: LocalDate, zone: ZoneId) = date.atStartOfDay(zone) to date.plusDays(1).atStartOfDay(zone)
 
-    fun target(plan: ShiftPlan, month: YearMonth): Int? {
-        if (plan.target <= 0) return null
-        val first = maxOf(month.atDay(1), LocalDate.parse(plan.from)); val last = minOf(month.atEndOfMonth(), plan.end?.let(LocalDate::parse) ?: month.atEndOfMonth())
-        val active = if (last < first) 0L else ChronoUnit.DAYS.between(first, last) + 1
+    fun minutes(day: ShiftDay, holidays: Set<LocalDate>, zone: ZoneId): ShiftMinutes {
+        val span = span(day, zone) ?: return ShiftMinutes()
+        var night = 0; var sunday = 0; var holiday = 0
+        dates(span).forEach { d ->
+            night += overlap(span, d.minusDays(1).atTime(22, 0).atZone(zone), d.atTime(6, 0).atZone(zone))
+            if (d.dayOfWeek == java.time.DayOfWeek.SUNDAY) whole(d, zone).let { sunday += overlap(span, it.first, it.second) }
+            if (d in holidays) whole(d, zone).let { holiday += overlap(span, it.first, it.second) }
+        }
+        night += overlap(span, span.second.toLocalDate().atTime(22, 0).atZone(zone), span.second.toLocalDate().plusDays(1).atTime(6, 0).atZone(zone))
+        return ShiftMinutes(Duration.between(span.first, span.second).toMinutes().toInt(), night, sunday, holiday)
+    }
+
+    fun credit(day: ShiftDay, planned: ShiftDay?, zone: ZoneId): Int =
+        if (!day.changed || day.type?.credit != true || planned == null) 0 else span(planned, zone)?.let { Duration.between(it.first, it.second).toMinutes().toInt() } ?: 0
+
+    fun period(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Set<LocalDate>, zone: ZoneId = ZoneId.systemDefault()): ShiftPeriod {
+        require(last >= first)
+        val all = plan.days(first, last.plusDays(1))
+        val base = if (all.none { it.changed && it.type?.credit == true }) null else plan.copy(overrides = emptyMap()).days(first, last.plusDays(1))
+        val rows = all.mapIndexed { i, day ->
+            val span = span(day, zone)
+            ShiftDayHours(day, span?.first, span?.second, minutes(day, holidays, zone), credit(day, base?.get(i), zone), day.date in holidays)
+        }
+        return ShiftPeriod(first, last, rows, target(plan, first, last))
+    }
+
+    private fun share(plan: ShiftPlan, month: YearMonth, first: LocalDate, last: LocalDate): Int {
+        val from = maxOf(first, LocalDate.parse(plan.from)); val to = minOf(last, plan.end?.let(LocalDate::parse) ?: last)
+        val active = if (to < from) 0L else ChronoUnit.DAYS.between(from, to) + 1
         return Math.round(plan.target * active / if (plan.weekly) 7.0 else month.lengthOfMonth().toDouble()).toInt()
     }
 
+    fun target(plan: ShiftPlan, month: YearMonth): Int? = if (plan.target <= 0) null else share(plan, month, month.atDay(1), month.atEndOfMonth())
+
+    fun target(plan: ShiftPlan, first: LocalDate, last: LocalDate): Int? {
+        if (plan.target <= 0) return null
+        return generateSequence(YearMonth.from(first)) { it.plusMonths(1) }.takeWhile { it <= YearMonth.from(last) }
+            .sumOf { m -> share(plan, m, maxOf(first, m.atDay(1)), minOf(last, m.atEndOfMonth())) }
+    }
+
     fun month(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>, zone: ZoneId = ZoneId.systemDefault()): ShiftHours {
-        val all = plan.days(month.atDay(1), month.plusMonths(1).atDay(1))
-        val days = all.filter(::works)
-        val credited = if (all.none { it.changed && it.type?.credit == true }) 0 else all.zip(plan.copy(overrides = emptyMap()).days(month.atDay(1), month.plusMonths(1).atDay(1)))
-            .filter { (day, _) -> day.changed && day.type?.credit == true }.sumOf { (_, planned) -> span(planned, zone)?.let { Duration.between(it.first, it.second).toMinutes().toInt() } ?: 0 }
-        var planned = 0; var night = 0; var sunday = 0; var holiday = 0
-        days.mapNotNull { span(it, zone) }.forEach { span ->
-            planned += Duration.between(span.first, span.second).toMinutes().toInt()
-            dates(span).forEach { d ->
-                night += overlap(span, d.minusDays(1).atTime(22, 0).atZone(zone), d.atTime(6, 0).atZone(zone))
-                if (d.dayOfWeek == java.time.DayOfWeek.SUNDAY) whole(d, zone).let { sunday += overlap(span, it.first, it.second) }
-                if (d in holidays) whole(d, zone).let { holiday += overlap(span, it.first, it.second) }
-            }
-            night += overlap(span, span.second.toLocalDate().atTime(22, 0).atZone(zone), span.second.toLocalDate().plusDays(1).atTime(6, 0).atZone(zone))
-        }
-        return ShiftHours(month, planned, target(plan, month), null, night, sunday, holiday, days.count { it.date in holidays }, credited, all.mapNotNull { it.type }.groupingBy { it }.eachCount())
+        val period = period(plan, month.atDay(1), month.atEndOfMonth(), holidays, zone)
+        return ShiftHours(month, period.worked, target(plan, month), null, period.night, period.sunday, period.holiday, period.holidayShifts, period.credited,
+            period.days.mapNotNull { it.day.type }.groupingBy { it }.eachCount())
+    }
+
+    private fun balanceBefore(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>, zone: ZoneId): Int? {
+        val start = maxOf(YearMonth.from(LocalDate.parse(plan.from)), month.minusMonths(119))
+        if (start > month) return null
+        return generateSequence(start) { it.plusMonths(1) }.takeWhile { it < month }.sumOf { m -> month(plan, m, holidays, zone).let { it.total - (it.target ?: 0) } }
     }
 
     fun account(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>, zone: ZoneId = ZoneId.systemDefault()): ShiftHours {
         val current = month(plan, month, holidays, zone)
         if (current.target == null) return current
-        val start = maxOf(YearMonth.from(LocalDate.parse(plan.from)), month.minusMonths(119))
-        val balance = if (start > month) 0 else generateSequence(start) { it.plusMonths(1) }.takeWhile { it < month }
-            .sumOf { m -> month(plan, m, holidays, zone).let { it.total - (it.target ?: 0) } } + current.total - current.target
-        return current.copy(balance = balance)
+        val before = balanceBefore(plan, month, holidays, zone) ?: return current.copy(balance = 0)
+        return current.copy(balance = before + current.total - current.target)
+    }
+
+    fun balance(plan: ShiftPlan, last: LocalDate, holidays: Set<LocalDate>, zone: ZoneId = ZoneId.systemDefault()): Int? {
+        if (plan.target <= 0) return null
+        val month = YearMonth.from(last)
+        val before = balanceBefore(plan, month, holidays, zone) ?: return 0
+        val current = period(plan, month.atDay(1), last, holidays, zone)
+        return before + current.total - (current.target ?: 0)
     }
 
     fun freeTogether(plans: List<ShiftPlan>, from: LocalDate, until: LocalDate): List<Pair<LocalDate, LocalDate>> {

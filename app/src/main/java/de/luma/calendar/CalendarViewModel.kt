@@ -130,7 +130,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun saveShiftPlan(plan: ShiftPlan, initial: ShiftPlan? = null) = formOperation {
         val current = shiftStore.read()
         val value = if (plan.id == 0L) plan.copy(id = (current.maxOfOrNull { it.id } ?: 0) + 1) else plan.mergedDays(initial, current.firstOrNull { it.id == plan.id })
-        shiftStore.write(if (current.any { it.id == value.id }) current.map { if (it.id == value.id) value else it } else current + value)
+        shiftStore.write(ShiftPartner.saved(current, value))
         shiftsChanged()
         mutableState.update { it.copy(categoryCompletion = it.categoryCompletion + 1) }
     }

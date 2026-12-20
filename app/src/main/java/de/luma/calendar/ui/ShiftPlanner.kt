@@ -168,7 +168,12 @@ private val extraTypes = listOf("U", "K")
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(plan.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(plan.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (plan.partner) Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.testTag("shift-partner-badge-${plan.id}")) {
+                                        Text(t("Zweite Person"), Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                                    }
+                                }
                                 Text(t("Heute: %1\$s", day.type?.let { listOf(it.name, it.time()).filter(String::isNotEmpty).joinToString(" · ") } ?: t("keine Schicht")) + (day.phase?.let { " · " + it.name } ?: ""),
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -193,7 +198,7 @@ private val extraTypes = listOf("U", "K")
             val active = state.shifts.filter { it.enabled }
             if (active.size >= 2) item {
                 val runs = remember(active, today) { ShiftWork.freeTogether(active, today, today.plusMonths(3)).take(8) }
-                SectionCard(t("Gemeinsam frei"), t("Tage ohne Arbeitsschicht in allen aktiven Plänen, nächste 3 Monate.")) {
+                SectionCard(t("Gemeinsam frei"), t("Tage ohne Arbeitsschicht in allen aktiven Plänen, nächste 3 Monate.") + if (active.any { it.partner }) " " + t("Im Kalender sind sie umrandet.") else "") {
                     if (runs.isEmpty()) Text(t("Keine gemeinsamen freien Tage in den nächsten 3 Monaten."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     runs.forEach { (from, until) ->
                         val weekend = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= until }.map { it.dayOfWeek }.toSet().containsAll(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
@@ -228,7 +233,7 @@ private val extraTypes = listOf("U", "K")
             }
         }
     }, confirmButton = {}, dismissButton = { TextButton({ choosing = false }) { Text(t("Abbrechen")) } })
-    state.shifts.firstOrNull { it.id == hoursOf }?.let { plan -> ShiftHoursDialog(plan, holidays.keys) { hoursOf = null } }
+    state.shifts.firstOrNull { it.id == hoursOf }?.let { plan -> ShiftHoursDialog(plan, holidays) { hoursOf = null } }
     dayOf?.let { (id, text) -> state.shifts.firstOrNull { it.id == id }?.let { plan ->
         val date = LocalDate.parse(text)
         ShiftDayDialog(plan, date, { dayOf = null }, onRange = { until, type -> model.setShiftDays(plan.id, date, until, type); dayOf = null }) { type -> model.setShiftDay(plan.id, date, type); dayOf = null }
@@ -248,11 +253,13 @@ private val extraTypes = listOf("U", "K")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun ShiftHoursDialog(plan: ShiftPlan, holidays: Set<LocalDate>, onDismiss: () -> Unit) {
+@Composable private fun ShiftHoursDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, onDismiss: () -> Unit) {
     val t = texts(); val locale = t.locale
     var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
+    var exporting by rememberSaveable { mutableStateOf(false) }
     val shown = YearMonth.parse(month)
-    val account = remember(plan, shown, holidays) { ShiftWork.account(plan, shown, holidays) }
+    val account = remember(plan, shown, holidays) { ShiftWork.account(plan, shown, holidays.keys) }
+    if (exporting) { ShiftExportDialog(plan, holidays, shown) { exporting = false }; return }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Stundenkonto")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()).testTag("shift-hours"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -284,7 +291,7 @@ private val extraTypes = listOf("U", "K")
                 }
             }
         }
-    }, confirmButton = {}, dismissButton = { TextButton(onDismiss) { Text(t("Schließen")) } })
+    }, confirmButton = { TextButton({ exporting = true }, Modifier.testTag("shift-export")) { Text(t("Exportieren")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Schließen")) } })
 }
 
 @Composable private fun SectionCard(title: String, hint: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -390,6 +397,18 @@ private val extraTypes = listOf("U", "K")
     val sections: LazyListScope.(Boolean) -> Unit = { withPreview ->
         item {
             OutlinedTextField(plan.name, { plan = plan.copy(name = it.take(40)) }, Modifier.fillMaxWidth().testTag("shift-name"), label = { Text(t("Name")) }, singleLine = true)
+        }
+        if (plan.partner || state.shifts.any { it.id != initial.id }) item {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                Row(Modifier.fillMaxWidth().toggleable(plan.partner, role = Role.Switch) { plan = plan.copy(partner = it) }.testTag("shift-partner").padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(t("Plan einer zweiten Person"), style = MaterialTheme.typography.titleSmall)
+                        Text(t("Etwa für Partner oder Partnerin: erscheint im Kalender als schmaler Streifen unter deinen Schichten, gemeinsame freie Tage werden umrandet."),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(plan.partner, null)
+                }
+            }
         }
         item {
             SectionCard(t("Start"), t("Tippe auf den Tag im Rhythmus, an dem du dann bist.")) {

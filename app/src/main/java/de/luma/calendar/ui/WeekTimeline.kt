@@ -33,7 +33,7 @@ import kotlin.math.roundToInt
 import java.time.*
 
 @Composable fun WeekTimeline(start: LocalDate, occurrences: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: (LocalDate, Int) -> Unit,
-    onDay: (LocalDate) -> Unit, count: Int = 7, startHour: Int = 7, settings: de.luma.calendar.model.AppSettings = de.luma.calendar.model.AppSettings(), onZoom: (Float) -> Unit = {}, onMove: (Occurrence, LocalDateTime) -> Unit) {
+    onDay: (LocalDate) -> Unit, count: Int = 7, startHour: Int = 7, settings: de.luma.calendar.model.AppSettings = de.luma.calendar.model.AppSettings(), onZoom: (Float) -> Unit = {}, plans: List<ShiftPlan> = emptyList(), onMove: (Occurrence, LocalDateTime) -> Unit) {
     val t = texts(); val calendars = LocalCalendars.current; val categories = LocalCategories.current
     val haptic = LocalHapticFeedback.current
     var zoom by remember { mutableFloatStateOf(settings.timelineZoom) }
@@ -44,6 +44,7 @@ import java.time.*
     val shiftDays = remember(shifts, days) { days.associateWith { day -> shifts.filter { onDay(it, day) } } }
     val timed = remember(occurrences) { occurrences.filterNot { de.luma.calendar.model.ShiftEngine.isShift(it.event) } }
     val allDay = remember(timed, days) { val whole = timed.filter { it.event.allDay }; days.associateWith { day -> whole.filter { overlapsDay(it, day) } } }
+    val partner = remember(plans, start, count) { ShiftPartner.view(plans, start, start.plusDays(count.toLong())) }
     val now by produceState(LocalDateTime.now()) { while (true) { kotlinx.coroutines.delay(60000); value = LocalDateTime.now() } }
     val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f)
     val dim = LocalDimPast.current
@@ -78,6 +79,7 @@ import java.time.*
                         Text(o.title, Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 1.dp).clip(RoundedCornerShape(4.dp)).background(Color(color)).clickable(onClickLabel = o.title) { onOpen(o) }.padding(horizontal = 2.dp).testTag("week-shift-$day"),
                             maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color(textOnAccent(color.toInt())))
                     }
+                    PartnerStrip(partner, day)
                     allDay[day].orEmpty().firstOrNull()?.let { o ->
                         Text(o.title + if (allDay[day]!!.size > 1) " +${allDay[day]!!.size - 1}" else "", Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
                             .background(Color(o.event.presentationColor()).copy(alpha = .85f), RoundedCornerShape(4.dp)).clickable(onClickLabel = o.title) { onOpen(o) }.padding(horizontal = 2.dp),

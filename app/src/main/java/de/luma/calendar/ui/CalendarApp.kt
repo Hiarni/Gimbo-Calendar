@@ -287,7 +287,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             displayCalendars.filterNot { ShiftEngine.isShiftCalendar(it.id) }.forEach { calendar -> FilterChip(activeCalendar == calendar.id, { activeCalendar = if (activeCalendar == calendar.id) null else calendar.id },
                                 modifier = Modifier.testTag("filter-calendar-${calendar.id}"), label = { Text(calendar.displayName { t(it) } + if (calendar.id < 0) " · " + t("Gerätekalender") else "") },
                                 leadingIcon = { Box(Modifier.size(7.dp).background(Color(calendar.color), CircleShape)) }) }
-                            if (state.shifts.any { it.enabled }) FilterChip(activeCalendar == ShiftEngine.CALENDAR_BASE, { activeCalendar = if (activeCalendar == ShiftEngine.CALENDAR_BASE) null else ShiftEngine.CALENDAR_BASE },
+                            if (ShiftEngine.own(state.shifts).isNotEmpty()) FilterChip(activeCalendar == ShiftEngine.CALENDAR_BASE, { activeCalendar = if (activeCalendar == ShiftEngine.CALENDAR_BASE) null else ShiftEngine.CALENDAR_BASE },
                                 modifier = Modifier.testTag("filter-shifts"), label = { Text(t("Schichten")) }, leadingIcon = { Icon(Icons.Shift, null, Modifier.size(16.dp)) })
                             if (calendarEvents.any { it.category == Category.HOLIDAY }) FilterChip(activeCalendar == 0L, { activeCalendar = if (activeCalendar == 0L) null else 0L },
                                 label = { Text(t("Feiertag")) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(Category.HOLIDAY.color), CircleShape)) })
@@ -368,13 +368,13 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             }
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, start, count, locale) { displayed(start, start.plusDays(count.toLong())) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            Box(swipe.testTag("week-swipe")) { WeekTimeline(start, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = { prevView = view; dateText = it.toString(); view = CalendarView.DAY.name }, count = count, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, onMove = ::moveOccurrence) }
+                            Box(swipe.testTag("week-swipe")) { WeekTimeline(start, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = { prevView = view; dateText = it.toString(); view = CalendarView.DAY.name }, count = count, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, plans = state.shifts, onMove = ::moveOccurrence) }
                         }
                         CalendarView.DAY -> {
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, date, locale) { displayed(date, date.plusDays(1)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            if (state.settings.dayGrid) Box(swipe.testTag("day-grid")) { WeekTimeline(date, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = {}, count = 1, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, onMove = ::moveOccurrence) }
-                            else Box(swipe) { DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) }, state.settings.dayStart) }
+                            if (state.settings.dayGrid) Box(swipe.testTag("day-grid")) { WeekTimeline(date, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = {}, count = 1, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, plans = state.shifts, onMove = ::moveOccurrence) }
+                            else Box(swipe) { DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) }, state.settings.dayStart, state.shifts) }
                         }
                         CalendarView.YEAR -> {
                             val first = LocalDate.of(date.year, 1, 1)
@@ -568,6 +568,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
     fun act(gesture: DayGesture, day: LocalDate) = when (gesture) { DayGesture.SELECT -> onSelect(day); DayGesture.OPEN -> onOpen(day); DayGesture.CREATE -> onCreate(day); DayGesture.NONE -> Unit }
     fun gestureLabel(gesture: DayGesture) = when (gesture) { DayGesture.OPEN -> t("Tagesansicht öffnen"); DayGesture.CREATE -> t("Termin hinzufügen"); else -> null }
     val spans = remember(events) { events.associate { it.key to daySpan(it, zone) } }
+    val partner = rememberPartnerDraw(remember(plans, start) { ShiftPartner.view(plans, start, start.plusDays(42)) })
     val byDay = remember(events, start) {
         val last = start.plusDays(41)
         val found = HashMap<LocalDate, MutableList<Occurrence>>()
@@ -607,8 +608,8 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                     else -> Color.Transparent
                 }
                 Column(Modifier.weight(1f).heightIn(min = if (detailed) 76.dp + 15.dp * (settings.monthEntries - 2) else 56.dp).padding(1.5.dp)
-                    .background(tileColor, RoundedCornerShape(12.dp))
-                    .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + (shift?.let { " · " + it.event.title }.orEmpty()) + " · " + t.plural("%1\$s Termine", values.size) + " · " + t.plural("%1\$s Feiertage", holidayCount); this.selected = active }
+                    .background(tileColor, RoundedCornerShape(12.dp)).partnerMark(partner, day, outside)
+                    .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + (shift?.let { " · " + it.event.title }.orEmpty()) + (partner?.view?.get(day)?.let { " · " + partnerText(t, partner.view, it) }.orEmpty()) + " · " + t.plural("%1\$s Termine", values.size) + " · " + t.plural("%1\$s Feiertage", holidayCount); this.selected = active }
                     .combinedClickable(onClickLabel = gestureLabel(settings.dayTap) ?: day.pretty(locale), onLongClickLabel = gestureLabel(settings.dayLongPress),
                         onLongClick = if (settings.dayLongPress == DayGesture.NONE) null else ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); act(settings.dayLongPress, day) }),
                         onDoubleClick = if (settings.dayDoubleTap == DayGesture.NONE) null else ({ act(settings.dayDoubleTap, day) })) { act(settings.dayTap, day) }.padding(horizontal = 2.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -710,14 +711,17 @@ private fun EmptyAgenda(onAdd: () -> Unit) {
 }
 
 @Composable
-internal fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: (Int) -> Unit, startHour: Int = 8) {
+internal fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: (Int) -> Unit, startHour: Int = 8, plans: List<ShiftPlan> = emptyList()) {
     val t = texts()
     val locale = t.locale
     val initialHour = if (date == currentDay) maxOf(0, LocalTime.now().hour - 1) else startHour
     val firstItem = initialHour + if (events.any { it.event.allDay || ShiftEngine.isShift(it.event) && onDay(it, date) }) 1 else 0
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = firstItem)
     LaunchedEffect(date, currentDay) { listState.scrollToItem(firstItem) }
-    LazyColumn(state = listState, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp)) {
+    val partner = remember(plans, date) { ShiftPartner.view(plans, date, date.plusDays(1)) }
+    Column {
+    PartnerDayLine(partner, date, Modifier.padding(horizontal = 20.dp))
+    LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp)) {
         val allDay = events.filter { it.event.allDay || ShiftEngine.isShift(it.event) && onDay(it, date) }
         if (allDay.isNotEmpty()) item { Text(t("GANZTÄGIG"), style = MaterialTheme.typography.labelSmall); allDay.forEach { EventCard(it) { onOpen(it) } } }
         items((0..23).toList(), key = { it }) { hour ->
@@ -731,5 +735,6 @@ internal fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: 
                 }
             }
         }
+    }
     }
 }

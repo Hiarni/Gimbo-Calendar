@@ -47,7 +47,7 @@ class ShiftStore(context: Context) {
     }
     companion object {
         fun ics(plan: ShiftPlan, from: java.time.LocalDate, until: java.time.LocalDate, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
-            val shown = listOf(plan.copy(enabled = true))
+            val shown = listOf(plan.copy(enabled = true, partner = false))
             return IcsFiles.write(ShiftEngine.events(shown, from, until, zone), ShiftEngine.calendars(shown), emptyList())
         }
     }

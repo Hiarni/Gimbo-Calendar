@@ -1,0 +1,135 @@
+package de.luma.calendar.ui
+
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import de.luma.calendar.data.ShiftExportPdf
+import de.luma.calendar.i18n.Formats
+import de.luma.calendar.i18n.Texts
+import de.luma.calendar.i18n.texts
+import de.luma.calendar.model.ShiftExportLabels
+import de.luma.calendar.model.ShiftExports
+import de.luma.calendar.model.ShiftPlan
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+fun shiftExportLabels(t: Texts) = ShiftExportLabels(
+    title = t("Stundennachweis"), plan = t("Schichtplan"), period = t("Zeitraum"), created = t("Erstellt am %1\$s", "%1\$s"),
+    date = t("Datum"), weekday = t("Tag"), shift = t("Schicht"), start = t("Beginn"), end = t("Ende"), hours = t("Stunden"), night = t("Nacht"),
+    sunday = t("Sonntag"), holiday = t("Feiertag"), absence = t("Urlaub/Krank"), credited = t("Angerechnet"), note = t("Hinweis"), changed = t("geändert"),
+    sum = t("Summe"), total = t("Ist gesamt"), target = t("Soll"), difference = t("Differenz"), balance = t("Saldo seit Planbeginn"),
+    holidayShifts = t("Schichten an Feiertagen"), page = t("Seite %1\$s von %2\$s", "%1\$s", "%2\$s"),
+)
+
+object ShiftExportFiles {
+    fun bytes(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Map<LocalDate, String>, labels: ShiftExportLabels, locale: Locale, pdf: Boolean): ByteArray {
+        val export = ShiftExports.build(plan, first, last, holidays)
+        return if (pdf) ByteArrayOutputStream().also { ShiftExportPdf.write(export, labels, locale, it) }.toByteArray() else ShiftExports.csv(export, labels, locale).toByteArray(Charsets.UTF_8)
+    }
+
+    fun save(context: Context, uri: Uri, data: ByteArray) {
+        val stream = runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull() ?: context.contentResolver.openOutputStream(uri, "w")
+        requireNotNull(stream).use { it.write(data) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun ShiftExportDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, initial: YearMonth, onDismiss: () -> Unit) {
+    val t = texts(); val locale = t.locale
+    val context = LocalContext.current; val scope = rememberCoroutineScope()
+    var monthly by rememberSaveable { mutableStateOf(true) }
+    var month by rememberSaveable { mutableStateOf(initial.toString()) }
+    var fromText by rememberSaveable { mutableStateOf(initial.atDay(1).toString()) }
+    var untilText by rememberSaveable { mutableStateOf(initial.atEndOfMonth().toString()) }
+    var pdf by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var failed by rememberSaveable { mutableStateOf(false) }
+    var working by remember { mutableStateOf(false) }
+    val shown = YearMonth.parse(month)
+    val first = if (monthly) shown.atDay(1) else LocalDate.parse(fromText)
+    val last = if (monthly) shown.atEndOfMonth() else LocalDate.parse(untilText)
+    val valid = last >= first && ChronoUnit.DAYS.between(first, last) < ShiftExports.MAX_DAYS
+    val labels = shiftExportLabels(t)
+    val name = ShiftExports.fileName(plan, first, last, if (pdf) "pdf" else "csv")
+    fun produce(block: suspend (ByteArray) -> Unit) {
+        working = true; status = null; failed = false
+        val target = Triple(first, last, pdf)
+        scope.launch {
+            try {
+                val data = withContext(Dispatchers.Default) { ShiftExportFiles.bytes(plan, target.first, target.second, holidays, labels, locale, target.third) }
+                block(data)
+            } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
+                android.util.Log.e("GimboCalendar", "Cannot export shift hours", error); failed = true; status = t("Export fehlgeschlagen.")
+            } finally { working = false }
+        }
+    }
+    fun saved(uri: Uri?) { if (uri != null) produce { data -> withContext(Dispatchers.IO) { ShiftExportFiles.save(context, uri, data) }; status = t("Gespeichert.") } }
+    val csvSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { saved(it) }
+    val pdfSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { saved(it) }
+    fun share() = produce { data ->
+        val file = withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }.resolve(name).apply { writeBytes(data) } }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file)
+        val send = Intent(Intent.ACTION_SEND).setType(if (pdf) "application/pdf" else "text/csv").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "${labels.title} · ${plan.name}").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(name, uri)
+        context.startActivity(Intent.createChooser(send, t("Stunden teilen")))
+    }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Stunden exportieren")) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()).testTag("shift-export-dialog"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(t("Je Tag Beginn, Ende, Stunden, Nacht-, Sonntags- und Feiertagsstunden sowie Urlaub und Krank, dazu Summen, Soll und Saldo wie im Stundenkonto."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(monthly, { monthly = true }, { Text(t("Monat")) }, Modifier.testTag("shift-export-month"))
+                FilterChip(!monthly, { monthly = false }, { Text(t("Von – bis")) }, Modifier.testTag("shift-export-range"))
+            }
+            if (monthly) Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ month = shown.minusMonths(1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
+                Text(shown.atDay(1).format(Formats.monthTitle(locale)), Modifier.weight(1f).testTag("shift-export-title"), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+                IconButton({ month = shown.plusMonths(1).toString() }) { Icon(Icons.Right, t("Nächster Zeitraum")) }
+            } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip({ picking = "from" }, { Text(t("Von %1\$s", first.format(Formats.mediumDate(locale)))) }, Modifier.testTag("shift-export-from"))
+                AssistChip({ picking = "until" }, { Text(t("Bis %1\$s", last.format(Formats.mediumDate(locale)))) }, Modifier.testTag("shift-export-until"))
+            }
+            if (!valid) Text(t("Bitte einen Zeitraum von höchstens einem Jahr wählen."), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!pdf, { pdf = false }, { Text(t("CSV für Excel")) }, Modifier.testTag("shift-export-csv"))
+                FilterChip(pdf, { pdf = true }, { Text("PDF") }, Modifier.testTag("shift-export-pdf"))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ status = null; if (pdf) pdfSaver.launch(name) else csvSaver.launch(name) }, Modifier.weight(1f).testTag("shift-export-save"), enabled = valid && !working) { Text(t("Speichern")) }
+                OutlinedButton({ share() }, Modifier.weight(1f).testTag("shift-export-share"), enabled = valid && !working) { Text(t("Teilen")) }
+            }
+            if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+            status?.let { Text(it, Modifier.testTag("shift-export-status"), color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+        }
+    }, confirmButton = {}, dismissButton = { TextButton(onDismiss) { Text(t("Schließen")) } })
+    picking?.let { field ->
+        DatePickerDialog(if (field == "from") first else last, { picking = null }) { d ->
+            if (field == "from") { fromText = d.toString(); if (d > LocalDate.parse(untilText)) untilText = d.toString() } else untilText = d.toString()
+            picking = null
+        }
+    }
+}

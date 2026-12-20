@@ -38,7 +38,7 @@ Alle Berechtigungen sind freiwillig und nur für die jeweilige Funktion nötig:
 
 ## Optionale Online-Dienste
 
-Diese Dienste werden nur aufgerufen, wenn du die Funktion ausdrücklich nutzt. Ausnahme ist die Update-Prüfung bei GitHub: Sie läuft ab Werk beim Öffnen der App und lässt sich in den Einstellungen unter „Update & Info“ abschalten. Dabei sehen die Anbieter deine IP-Adresse und technische Anfragedaten.
+Diese Dienste werden nur aufgerufen, wenn du die Funktion ausdrücklich nutzt. Ausnahme ist die Update-Prüfung bei GitHub: Sie läuft ab Werk beim Öffnen der App und einmal am Tag im Hintergrund und lässt sich in den Einstellungen unter „Update & Info“ abschalten. Dabei sehen die Anbieter deine IP-Adresse und technische Anfragedaten.
 
 | Dienst | Übertragene Daten |
 |---|---|

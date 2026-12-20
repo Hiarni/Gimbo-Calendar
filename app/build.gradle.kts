@@ -23,8 +23,8 @@ android {
         applicationId = "dev.hiarni.gimbo.calendar"
         minSdk = 29
         targetSdk = 36
-        versionCode = 23
-        versionName = "2.29.0"
+        versionCode = 24
+        versionName = "2.30.0"
         buildConfigField("String", "PRIVACY_POLICY_URL", buildString(providers.gradleProperty("gimbo.calendar.privacyPolicyUrl").orElse("").get()))
         buildConfigField("String", "PUBLISHER_CONTACT", buildString(providers.gradleProperty("gimbo.calendar.publisherContact").orElse("").get()))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

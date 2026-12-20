@@ -38,7 +38,7 @@ All permissions are optional and only needed for the respective feature:
 
 ## Optional online services
 
-These services are only contacted when you explicitly use the feature. The exception is the update check on GitHub: it runs by default when you open the app and can be turned off in settings under "Update & info". The providers see your IP address and technical request data.
+These services are only contacted when you explicitly use the feature. The exception is the update check on GitHub: it runs by default when you open the app and once a day in the background, and can be turned off in settings under "Update & info". The providers see your IP address and technical request data.
 
 | Service | Data sent |
 |---|---|

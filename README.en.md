@@ -66,6 +66,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 ## What you can rely on
 
 - Reminders arrive even in deep sleep, after a restart, a clock change or a time zone change.
+- When something needs attention (an update, a failed backup, a broken subscription, exact alarms switched off), a dot on the gear and on the setting shows where, and a quiet notification if you like.
 - Unreadable or foreign data is rejected on import or kept as a copy, never silently dropped.
 - Updates are signed with the Gimbo key, and Android checks the signature before installing. More than 400 automated tests run on every change.
 - No account, no ads, no telemetry. The app only talks to GitHub (updates) and, when turned on, Nager.Date (public holidays), OpenHolidays (school holidays), OpenStreetMap Nominatim (place search), MET Norway (weather) and the addresses of subscribed calendars.

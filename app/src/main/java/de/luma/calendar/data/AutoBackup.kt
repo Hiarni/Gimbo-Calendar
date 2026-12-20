@@ -32,6 +32,7 @@ object AutoBackup {
     fun disable(context: Context) {
         folder(context)?.let { runCatching { context.contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } }
         prefs(context).edit().remove("folder").remove("failed").apply()
+        de.luma.calendar.reminders.Notices.backup(context, false)
         AutoBackupKey.clear(context)
         try { WorkManager.getInstance(context).cancelUniqueWork(WORK) } catch (_: IllegalStateException) { }
     }
@@ -58,6 +59,7 @@ object AutoBackup {
         val all = children(context, tree)
         stale(all.map { it.second }).forEach { old -> all.filter { it.second == old }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
         prefs(context).edit().putLong("last", System.currentTimeMillis()).putBoolean("failed", false).apply()
+        de.luma.calendar.reminders.Notices.backup(context, false)
     }
 
     internal fun stale(names: List<String>) = names.filter { it.startsWith(PREFIX) && (it.endsWith(".zip") || it.endsWith(BackupCrypto.EXTENSION)) }.distinct().sortedWith(compareByDescending<String> { it.removePrefix(PREFIX).take(10) }.thenByDescending { it }).drop(KEEP)
@@ -77,5 +79,9 @@ class AutoBackupWorker(context: Context, parameters: WorkerParameters) : Corouti
         AutoBackup.run(applicationContext)
         Result.success()
     } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-    catch (_: Exception) { AutoBackup.markFailed(applicationContext); if (runAttemptCount < 3) Result.retry() else Result.failure() }
+    catch (_: Exception) {
+        AutoBackup.markFailed(applicationContext)
+        if (runAttemptCount >= 3) de.luma.calendar.reminders.Notices.backup(applicationContext, true) else de.luma.calendar.reminders.Notices.refresh(applicationContext)
+        if (runAttemptCount < 3) Result.retry() else Result.failure()
+    }
 }

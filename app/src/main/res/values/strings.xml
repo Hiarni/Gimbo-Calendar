@@ -805,7 +805,6 @@
     <string name="gimbo_91786a825222">v%1$s available</string>
     <string name="gimbo_2e46b5f94ac9">Last checked: %1$s</string>
     <string name="gimbo_beedd27a251e">Check now</string>
-    <string name="gimbo_dd0e35ea3cf5">Check for updates when opening</string>
     <string name="gimbo_5b9e79b2bceb">What\'s new</string>
     <string name="gimbo_1bb9b85dfbbb">Bug fixes: %1$s</string>
     <string name="gimbo_fbf7f10c7c08">Add</string>
@@ -1310,4 +1309,19 @@
     <string name="gimbo_e06a850f11f0">From – to</string>
     <string name="gimbo_fe359159c8ad">Period</string>
     <string name="gimbo_c8db9841b950">Second person</string>
+    <string name="gimbo_55b80ce9abb9">New version available</string>
+    <string name="gimbo_4b4ad537f446">Automatic backup failed</string>
+    <string name="gimbo_041090102263">Calendar subscription unreachable</string>
+    <string name="gimbo_9061a8c8c00d">Reminders may be late</string>
+    <string name="gimbo_5a3fdb4f3578">Notices</string>
+    <string name="gimbo_df68eee036cf">NOTICES</string>
+    <string name="gimbo_58aa3f6d98c0">Exact alarms are turned off for Gimbo Calendar. Tap to allow them again.</string>
+    <string name="gimbo_df161a9d2986">%1$s: not updated for more than a day.</string>
+    <string name="gimbo_90aff637972c">Gimbo Calendar %1$s is here</string>
+    <string name="gimbo_c1b07782ef7c">Tap to update in the settings.</string>
+    <string name="gimbo_22eeab9cc30f">A subscription or calendar access needs attention</string>
+    <string name="gimbo_deff17af5fa2">Last automatic backup failed</string>
+    <string name="gimbo_cb43fef5c387">Please check</string>
+    <string name="gimbo_1d3f37277d1d">Check for updates automatically</string>
+    <string name="gimbo_f02e4d7aac72">A dot on the gear and a quiet notification when something needs your attention. One tap takes you straight to the right setting.</string>
 </resources>

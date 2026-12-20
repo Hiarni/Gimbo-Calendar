@@ -16,6 +16,8 @@ import kotlinx.coroutines.sync.withLock
 import java.time.*
 
 object ExtraReminderScheduler {
+    const val TASKS = "calendar-tasks"
+    const val DEPARTURES = "calendar-departures"
     private val mutex = Mutex()
     internal const val SNOOZED = "snoozed"
     fun identity(kind: String, id: Long): String { require(kind in setOf("task", "travel") && id > 0); return "luma://extras/$kind/$id" }
@@ -64,7 +66,7 @@ object ExtraReminderScheduler {
     suspend fun notify(base: Context, kind: String, id: Long, start: Instant, key: String?): Unit = mutex.withLock {
         if (kind !in setOf("task", "travel") || id <= 0) return
         val context = AppLocale.wrap(base)
-        val db = CalendarDatabase.get(context); val now = Instant.now(); var date: LocalDate; val title: String; val body: String; val open: Intent; var actions = emptyList<Pair<String, PendingIntent>>()
+        val db = CalendarDatabase.get(context); val now = Instant.now(); var date: LocalDate; val title: String; val body: String; val open: Intent; var actions = emptyList<Pair<String, PendingIntent>>(); var details = ""
         if (kind == "task") {
             val task = db.tasks().find(id) ?: return; val expected = taskTime(task) ?: return
             if (expected != start) return
@@ -78,7 +80,7 @@ object ExtraReminderScheduler {
                 val delivery = ReminderLedger.key("task", id, expected); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
             }
             actions = listOf(context.text("Erledigt") to TaskActions.intent(context, TaskActions.DONE, task, expected), context.text("Später") to TaskActions.intent(context, TaskActions.LATER, task, expected))
-            title = task.title; body = context.text("Aufgabe für heute"); date = LocalDate.parse(task.due)
+            title = task.title; body = context.text("Aufgabe für heute"); date = LocalDate.parse(task.due); details = task.notes.trim()
             open = Intent(context, MainActivity::class.java).putExtra("page", "tasks").putExtra("date", date.toString())
         } else {
             val (event, plan, changes) = db.withTransaction { Triple(db.events().find(id), db.integrations().travel().firstOrNull { it.eventId == id }, db.exceptions().forEvent(id)) }
@@ -92,10 +94,10 @@ object ExtraReminderScheduler {
             open = Intent(context, MainActivity::class.java).putExtra("date", date.toString()).putExtra("eventId", id).putExtra("occurrenceKey", o.key)
         }
         if (!ReminderScheduler.notificationsAllowed(context)) return
-        val channel = if (kind == "task") "calendar-tasks" else "calendar-departures"
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(channel, context.text(if (kind == "task") "Aufgabenerinnerungen" else "Abfahrtserinnerungen"), NotificationManager.IMPORTANCE_DEFAULT))
+        val channel = if (kind == "task") TASKS else DEPARTURES
         val target = PendingIntent.getActivity(context, 0, open.setData(Uri.parse(identity(kind, id) + "/open/${start.toEpochMilli()}")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val builder = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_notification).setContentTitle(title).setContentText(body).setContentIntent(target).setAutoCancel(true)
+        val builder = Notices.builder(context, channel, NotificationCompat.CATEGORY_REMINDER).setContentTitle(title).setContentText(body).setContentIntent(target)
+        details.takeIf { it.isNotEmpty() }?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(body + "\n" + it.take(400))) }
         actions.forEach { (label, action) -> builder.addAction(R.drawable.ic_notification, label, action) }
         try { NotificationManagerCompat.from(context).notify(identity(kind, id), 1, builder.build()) } catch (_: SecurityException) { }
     }

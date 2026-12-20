@@ -22,6 +22,11 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
         appearance = appearance(resources.configuration)
         deviceConnections.refresh(widgets = false)
         scope.launch {
+            CalendarDatabase.get(this@CalendarApplication).subscriptions().observe().distinctUntilChanged { a, b -> a.map { Triple(it.calendarId, it.error, it.updatedAt) } == b.map { Triple(it.calendarId, it.error, it.updatedAt) } }
+                .catch { android.util.Log.e("GimboCalendar", "Cannot observe subscription problems", it) }
+                .collect { list -> logged("Cannot check subscription problems") { de.luma.calendar.reminders.Notices.subscriptions(this@CalendarApplication, list) } }
+        }
+        scope.launch {
             CalendarDatabase.get(this@CalendarApplication).subscriptions().observe().distinctUntilChanged { a, b -> a.map { it.calendarId to (it.checkedAt == 0L) } == b.map { it.calendarId to (it.checkedAt == 0L) } }
                 .catch { android.util.Log.e("GimboCalendar", "Cannot observe calendar subscriptions", it) }
                 .collect { list ->

@@ -27,6 +27,8 @@ import de.luma.calendar.model.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.reminders.ReminderScheduler
 
+internal val settingsRequest = mutableStateOf<String?>(null)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onBack: () -> Unit, onNotifications: () -> Unit,
@@ -47,18 +49,22 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     val update = remember { de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) }
     var section by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(permissionsRevision) { de.luma.calendar.reminders.Notices.refresh(context) }
+    val problems = de.luma.calendar.reminders.Notices.problems
+    val requested by settingsRequest
+    LaunchedEffect(requested) { requested?.let { section = it; query = ""; settingsRequest.value = null } }
     val groups = listOf(
         SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), listOf("Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Anzeigegröße", "Tiefschwarz für OLED-Displays", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Vergangene Termine abblenden", "Schichten im Monat", "Schichten auch in Agenda und Suche", "Sprache").map { t(it) }),
         SettingsGroup("calendar", Icons.Calendar, t("Kalender & Ansicht"), t("Startansicht, Wochen, Feiertage und Ferien"), listOf("Startansicht", "Woche beginnt am Montag", "ISO-Kalenderwochen anzeigen", "Wochenansicht zeigt", "Woche und Tag beginnen um", "Tagesansicht als Zeitraster wie die Woche", "Feiertage", "Schulferien").map { t(it) }),
         SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }),
         SettingsGroup("gestures", Icons.Gesture, t("Gesten"), t("Wischen, Tippen und Zoomen im Kalender und bei Aufgaben"), listOf("Wischen", "Doppeltippen", "Lange drücken", "Zoomen", "Aufgaben").map { t(it) }),
         SettingsGroup("organize", Icons.Tag, t("Organisieren"), t("Kalender, Kategorien, Vorlagen, Serien"), listOf("Kalender verwalten", "Kategorien", "Vorlagen", "Serien & Einzeländerungen").map { t(it) }),
-        SettingsGroup("connect", Icons.People, t("Verbindungen"), t("Gerätekalender, Kalender-Abos, gemeinsam planen, Erweiterungen"), listOf("Verbindungen & Erweiterungen", "Gemeinsam planen", "Verbundene Gerätekalender", "Kalender abonnieren", "Wetter", "Abfahrt").map { t(it) }),
+        SettingsGroup("connect", Icons.People, t("Verbindungen"), if ("connect" in problems) t("Ein Abo oder eine Kalenderfreigabe braucht Aufmerksamkeit") else t("Gerätekalender, Kalender-Abos, gemeinsam planen, Erweiterungen"), listOf("Verbindungen & Erweiterungen", "Gemeinsam planen", "Verbundene Gerätekalender", "Kalender abonnieren", "Wetter", "Abfahrt").map { t(it) }),
         SettingsGroup("reminders", Icons.Bell, t("Erinnerungen"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), listOf("Benachrichtigungen erlauben", "Genaue Alarme erlauben", "Akku nicht einschränken").map { t(it) }),
         SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Monat, Agenda und nächster Termin auf dem Startbildschirm"), listOf("Agenda-Widget hinzufügen", "Monats-Widget hinzufügen").map { t(it) }),
-        SettingsGroup("backup", Icons.Archive, t("Sichern & Übertragen"), t("Automatische Sicherung, Import und Export"), listOf("Wöchentlich automatisch sichern (ZIP mit Anhängen)", "Terminsicherung speichern", "Verschlüsselte Sicherung speichern", "Gimbo-Sicherung importieren", "Geburtstage aus Kontakten importieren", "Gerätekalender importieren", "Termine importieren (.ics)", "Kalender exportieren (.ics)").map { t(it) }),
-        SettingsGroup("about", Icons.Info, t("Update & Info"), update?.let { t("v%1\$s verfügbar", it.version) } ?: t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), listOf("Datenschutz & Datenquellen", "Open-Source-Lizenzen", "Jetzt prüfen", "Beim Öffnen nach Updates suchen", "Was ist neu").map { t(it) }),
-    ).sortedBy { update != null && it.key != "about" }
+        SettingsGroup("backup", Icons.Archive, t("Sichern & Übertragen"), if ("backup" in problems) t("Letzte automatische Sicherung fehlgeschlagen") else t("Automatische Sicherung, Import und Export"), listOf("Wöchentlich automatisch sichern (ZIP mit Anhängen)", "Terminsicherung speichern", "Verschlüsselte Sicherung speichern", "Gimbo-Sicherung importieren", "Geburtstage aus Kontakten importieren", "Gerätekalender importieren", "Termine importieren (.ics)", "Kalender exportieren (.ics)").map { t(it) }),
+        SettingsGroup("about", Icons.Info, t("Update & Info"), update?.let { t("v%1\$s verfügbar", it.version) } ?: t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), listOf("Datenschutz & Datenquellen", "Open-Source-Lizenzen", "Jetzt prüfen", "Automatisch nach Updates suchen", "Was ist neu").map { t(it) }),
+    ).sortedBy { !(it.key in problems || it.key == "about" && update != null) }
     val needle = query.trim().lowercase(locale)
     val shown = if (needle.isEmpty()) groups else groups.filter { group -> (listOf(group.title, group.subtitle) + group.keys).any { it.lowercase(locale).contains(needle) } }
     Column(Modifier.fillMaxSize()) {
@@ -77,10 +83,15 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                         Column {
                             Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { if (group.key == "shifts") onShifts() else section = if (open) null else group.key }.semantics { if (group.key != "shifts") { if (open) collapse { section = null; true } else expand { section = group.key; true } } }.testTag("settings-group-${group.key}").padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(group.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                val problem = group.key in problems
+                                val attention = problem || group.key == "about" && update != null
+                                Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                                    Icon(group.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (attention) AttentionDot(problem, Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).testTag("attention-${group.key}"), MaterialTheme.colorScheme.surfaceContainer)
+                                }
                                 Column(Modifier.weight(1f)) {
                                     Text(group.title, style = MaterialTheme.typography.titleMedium)
-                                    Text(group.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    Text(group.subtitle, style = MaterialTheme.typography.bodySmall, color = if (problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 }
                                 Icon(if (group.key == "shifts") Icons.Right else if (open) Icons.Up else Icons.Down, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -166,6 +177,12 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 Text(if (unrestricted) t("Akku ist nicht eingeschränkt, Erinnerungen kommen auch im Tiefschlaf.") else t("Energiesparen kann Erinnerungen im Tiefschlaf verzögern."), style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton({ runCatching { context.startActivity(ReminderScheduler.batteryIntent(context)) } }, enabled = !unrestricted) { Text(if (unrestricted) t("Akku nicht eingeschränkt") else t("Akku nicht einschränken")) }
                                 Text(t("Bei Geräten mit starker Akkuoptimierung zusätzlich die Android-Einstellungen für Gimbo Kalender prüfen. Erinnerungen werden nach Neustart und Uhrzeitänderungen neu geplant."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                SectionLabel(t("HINWEISE"))
+                                Text(t("Punkt am Zahnrad und leise Benachrichtigung, wenn etwas deine Aufmerksamkeit braucht. Ein Tipp führt direkt zur richtigen Einstellung."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                de.luma.calendar.reminders.Notices.Kind.entries.forEach { kind ->
+                                    var on by remember { mutableStateOf(de.luma.calendar.reminders.Notices.enabled(context, kind)) }
+                                    SettingSwitch(t(kind.label), on, Modifier.testTag("notice-${kind.key}")) { on = it; de.luma.calendar.reminders.Notices.enabled(context, kind, it) }
+                                }
                                     }
                                     "widgets" -> {
                                 Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -262,7 +279,7 @@ private fun UpdateSection() {
             else OutlinedButton({ run(de.luma.calendar.Updater::check) }, enabled = state !is de.luma.calendar.UpdateState.Checking) { Text(t("Jetzt prüfen")) }
             val prefs = remember { context.getSharedPreferences("updates", 0) }
             var auto by remember { mutableStateOf(prefs.getBoolean("auto", true)) }
-            SettingSwitch(t("Beim Öffnen nach Updates suchen"), auto) { auto = it; prefs.edit().putBoolean("auto", it).apply() }
+            SettingSwitch(t("Automatisch nach Updates suchen"), auto) { auto = it; prefs.edit().putBoolean("auto", it).apply(); de.luma.calendar.reminders.Notices.schedule(context) }
             var keep by remember { mutableStateOf(de.luma.calendar.Updater.keepFile(context)) }
             Row(Modifier.fillMaxWidth().toggleable(keep, role = Role.Switch) { keep = it; de.luma.calendar.Updater.keepFile(context, it) }.testTag("update-keep-file"), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -326,8 +343,12 @@ private fun <T : Enum<T>> GestureChoice(title: String, options: List<T>, selecte
     }
 }
 @Composable
+internal fun AttentionDot(problem: Boolean, modifier: Modifier, ring: Color, size: Dp = 12.dp) {
+    Box(modifier.size(size).background(ring, CircleShape).padding(2.dp).background(if (problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, CircleShape))
+}
+@Composable
 internal fun SectionLabel(text: String) { Text(text, Modifier.padding(bottom = 10.dp), fontSize = 11.sp, letterSpacing = 2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 @Composable
-internal fun SettingSwitch(label: String, value: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().toggleable(value, role = Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); Switch(value, null) }
+internal fun SettingSwitch(label: String, value: Boolean, modifier: Modifier = Modifier, change: (Boolean) -> Unit) {
+    Row(modifier.fillMaxWidth().toggleable(value, role = Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); Switch(value, null) }
 }

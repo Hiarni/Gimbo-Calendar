@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
         connectCalendar = savedInstanceState?.getBoolean("connectCalendar") ?: false
         enableEdgeToEdge()
         shortcuts()
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { Updater.checkIfDue(this@MainActivity) } }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { de.luma.calendar.reminders.Notices.channels(applicationContext) }; runCatching { Updater.checkIfDue(this@MainActivity) } }
         val fromHistory = savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         if (!fromHistory) readTarget(intent, savedInstanceState?.getLong("launchToken"))
         if (savedInstanceState == null && Build.FINGERPRINT != "robolectric" && !getSharedPreferences("permission-requests", MODE_PRIVATE).getBoolean("setup", false)) setupItems = permissionSetupItems(this)
@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
                     onLanguage = { language ->
                         model.settings(state.settings.copy(language = language))
                         AppLocale.set(this, language)
+                        runCatching { de.luma.calendar.reminders.Notices.channels(applicationContext) }
                         (application as CalendarApplication).scope.launch { logged("Cannot update widgets") { CalendarWidgets.update(applicationContext) } }
                         if (Build.VERSION.SDK_INT < 33) recreate()
                     }, onContactBirthdays = {
@@ -100,6 +101,7 @@ class MainActivity : ComponentActivity() {
         if (setupQueue.isNotEmpty()) window.decorView.post { nextSetupStep() }
         model.refreshSettings()
         model.refreshDeviceSources()
+        runCatching { de.luma.calendar.reminders.Notices.refresh(this) }
         val now = android.os.SystemClock.elapsedRealtime()
         val app = application as? CalendarApplication ?: return
         if (app.safetyNet != 0L && now - app.safetyNet < 15 * 60_000L) return
@@ -113,9 +115,10 @@ class MainActivity : ComponentActivity() {
     }
     override fun onSaveInstanceState(outState: Bundle) { model.state.value.sharedFile?.let { outState.putString("sharedFile", it.toString()) }; outState.putBoolean("connectCalendar", connectCalendar); outState.putLong("launchToken", target.token); super.onSaveInstanceState(outState) }
     private fun readTarget(intent: Intent, token: Long? = null) {
+        if (token == null && intent.getStringExtra("page") == "settings") de.luma.calendar.ui.settingsRequest.value = intent.getStringExtra("section")?.takeIf { section -> de.luma.calendar.reminders.Notices.Kind.entries.any { it.section == section } }
         target = runCatching { LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")) }.getOrDefault(LocalDate.now()),
             intent.getLongExtra("eventId", -1), intent.getBooleanExtra("add", false), token ?: System.nanoTime(),
-            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page") || intent.hasExtra("note"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" || it == "overview" }, note = intent.getBooleanExtra("note", false)) }
+            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page") || intent.hasExtra("note"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" || it == "overview" || it == "settings" }, note = intent.getBooleanExtra("note", false)) }
             .getOrElse { LaunchTarget(token = token ?: System.nanoTime()) }
     }
     private fun receiveShare(intent: Intent) { runCatching {

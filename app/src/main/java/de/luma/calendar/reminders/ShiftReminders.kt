@@ -16,7 +16,7 @@ import java.time.*
 
 object ShiftReminders {
     private val mutex = Mutex()
-    private const val CHANNEL = "shift-reminders"
+    const val CHANNEL = "shift-reminders"
     private fun pending(context: Context, at: Instant = Instant.EPOCH): PendingIntent = PendingIntent.getBroadcast(context, 0,
         Intent(context, ShiftReminderReceiver::class.java).setData(Uri.parse("luma://shift-evening")).putExtra("at", at.toEpochMilli()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     private fun sent(delivered: Collection<String>, plan: Long, day: String) = delivered.any { it.substringAfter('|') == "shift|$plan|$day" }
@@ -35,14 +35,13 @@ object ShiftReminders {
         if (due.isEmpty()) return@withLock
         ReminderLedger.mark(context, due.map { it.third }, now = now)
         if (!ReminderScheduler.notificationsAllowed(context)) return@withLock
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, context.text("Schichterinnerungen"), NotificationManager.IMPORTANCE_DEFAULT))
         val locale = context.resources.configuration.locales[0]
         due.forEach { (plan, day) ->
             val tag = "luma://shift/${plan.id}"
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setData(Uri.parse("$tag/open/${day.date}")).putExtra("date", day.date.toString()),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val body = listOfNotNull(plan.name, day.phase?.name).joinToString(" · ")
-            try { NotificationManagerCompat.from(context).notify(tag, 1, NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
+            try { NotificationManagerCompat.from(context).notify(tag, 1, Notices.builder(context, CHANNEL, NotificationCompat.CATEGORY_REMINDER)
                 .setContentTitle(context.text("Morgen: %1\$s", ShiftWork.line(day) { it.format(Formats.time(context, locale)) })).setContentText(body).setContentIntent(open).setAutoCancel(true).build()) } catch (_: SecurityException) { }
         }
     }

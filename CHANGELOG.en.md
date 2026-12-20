@@ -12,6 +12,25 @@
 
 </div>
 
+## 2.30.0
+
+- Notices for problems: a dot on the gear and on the affected setting
+- Quiet notification for a new version, a failed backup, a broken subscription or late reminders, each one switchable
+- Notifications in the accent colour, with notes to expand
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | All notification channels are ready in the Android settings right after installing |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Channel names follow the app language |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Exact alarms that were switched off no longer go unnoticed until a reminder comes late |
+
+</details>
+
 ## 2.29.0
 
 - Subscribe to calendars by link (school, club, waste collection)

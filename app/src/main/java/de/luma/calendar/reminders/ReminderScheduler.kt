@@ -24,7 +24,7 @@ import java.time.format.DateTimeFormatter
 
 object ReminderScheduler {
     private val mutex = Mutex()
-    private const val CHANNEL = "calendar-reminders"
+    const val CHANNEL = "calendar-reminders"
     const val SNOOZE = "de.luma.calendar.SNOOZE"
     private fun preferences(context: Context) = context.getSharedPreferences("event-alarm-state", Context.MODE_PRIVATE)
     fun unrestricted(context: Context): Boolean = context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
@@ -106,6 +106,7 @@ object ReminderScheduler {
         (previous - identities).forEach { key -> val parts = key.split('/'); if (parts.size == 2) alarm.cancel(pending(context, parts[0].toLong(), parts[1].toInt())) }
         if (identities != previous) check(preferences(context).edit().putStringSet("scheduled", identities).commit())
         chosen.forEach { it.set() }
+        Notices.reminders(context, identities.isNotEmpty() || retained.isNotEmpty())
     }
     val SNOOZE_DELAYS = listOf(10, 60)
     suspend fun snooze(context: Context, intent: Intent) = mutex.withLock {
@@ -150,7 +151,6 @@ object ReminderScheduler {
         else { val key = ReminderLedger.key("event", id, expected, "$minutes|${occurrence.key}"); if (key in ReminderLedger.delivered(context)) return@withLock; ReminderLedger.mark(context, listOf(key), now = now) }
         if (!notificationsAllowed(context)) return@withLock
         val due = occurrences.filter { it.end.toInstant() >= now && it.event.reminderOffsets.any { offset -> it.event.reminderAt(it, offset) == expected } }
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, context.text("Terminerinnerungen"), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setData(Uri.parse("luma://event/$id/${Uri.encode(occurrence.key)}"))
             .putExtra("date", date.toString()).putExtra("eventId", id).putExtra("occurrenceKey", occurrence.key), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         fun snooze(delay: Int) = PendingIntent.getBroadcast(context, 0, Intent(context, ReminderReceiver::class.java).setAction(SNOOZE).setData(Uri.parse("luma://snooze/$id/$minutes/${Uri.encode(occurrence.key)}/$delay"))
@@ -161,11 +161,12 @@ object ReminderScheduler {
             val day = if (local.toLocalDate() == LocalDate.now()) "" else local.toLocalDate().format(Formats.shortDay(locale))
             return listOf(day, if (item.event.allDay) context.text("Ganztägig") else local.format(Formats.time(context, locale)), item.title, item.event.location).filter { it.isNotBlank() }.joinToString(" · ")
         }
-        val builder = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
+        val builder = Notices.builder(context, CHANNEL, NotificationCompat.CATEGORY_EVENT)
             .setContentTitle(if (due.size > 1) context.plural("%1\$s Terminerinnerungen", due.size) else occurrence.title)
-            .setContentText(if (due.size > 1) due.joinToString(" · ") { it.title } else line(occurrence)).setContentIntent(open).setAutoCancel(true)
+            .setContentText(if (due.size > 1) due.joinToString(" · ") { it.title } else line(occurrence)).setContentIntent(open)
         SNOOZE_DELAYS.filter { occurrence.end.toInstant() > now.plusSeconds(it * 60L) }.forEach { delay -> builder.addAction(R.drawable.ic_notification, context.text(if (delay == 10) "10 Min. später" else "1 Std. später"), snooze(delay)) }
         if (due.size > 1) builder.setStyle(NotificationCompat.InboxStyle().also { inbox -> due.forEach { inbox.addLine(line(it)) } })
+        else occurrence.event.notes.trim().takeIf { it.isNotEmpty() }?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(line(occurrence) + "\n" + it.take(400))) }
         try { NotificationManagerCompat.from(context).notify(id.toString(), 1, builder.build()) } catch (_: SecurityException) { }
     }
 }

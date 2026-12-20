@@ -473,11 +473,11 @@ internal fun searchOrder(occurrences: List<Occurrence>, now: Instant, cap: Int =
 private fun SettingsIcon() {
     val t = texts()
     val update = de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) != null
-    if (!update) Icon(Icons.Settings, t("Einstellungen"))
+    val problem = de.luma.calendar.reminders.Notices.problems.isNotEmpty()
+    if (!update && !problem) Icon(Icons.Settings, t("Einstellungen"))
     else Box(Modifier.size(24.dp)) {
-        Icon(Icons.Settings, t("Einstellungen") + " · " + t("Update"))
-        Box(Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp).size(10.dp).background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp)
-            .background(MaterialTheme.colorScheme.primary, CircleShape).testTag("update-badge"))
+        Icon(Icons.Settings, t("Einstellungen") + " · " + if (problem) t("Bitte prüfen") else t("Update"))
+        AttentionDot(problem, Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp).testTag(if (problem) "problem-badge" else "update-badge"), MaterialTheme.colorScheme.surface, 10.dp)
     }
 }
 

@@ -51,6 +51,8 @@ object Updater {
     fun checkIfDue(ctx: Context) {
         if (state !is UpdateState.Downloading && state !is UpdateState.Installing) File(ctx.cacheDir, "update").deleteRecursively()
         if (Build.FINGERPRINT == "robolectric") return
+        de.luma.calendar.reminders.Notices.schedule(ctx)
+        de.luma.calendar.reminders.Notices.settle(ctx)
         val p = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE)
         if (!p.getBoolean("auto", true)) return
         val age = System.currentTimeMillis() - p.getLong("checked", 0)

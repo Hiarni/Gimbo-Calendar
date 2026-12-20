@@ -805,7 +805,6 @@
     <string name="gimbo_91786a825222">v%1$s verfügbar</string>
     <string name="gimbo_2e46b5f94ac9">Zuletzt geprüft: %1$s</string>
     <string name="gimbo_beedd27a251e">Jetzt prüfen</string>
-    <string name="gimbo_dd0e35ea3cf5">Beim Öffnen nach Updates suchen</string>
     <string name="gimbo_5b9e79b2bceb">Was ist neu</string>
     <string name="gimbo_1bb9b85dfbbb">Fehlerbehebungen: %1$s</string>
     <string name="gimbo_fbf7f10c7c08">Eintragen</string>
@@ -1310,4 +1309,19 @@
     <string name="gimbo_e06a850f11f0">Von – bis</string>
     <string name="gimbo_fe359159c8ad">Zeitraum</string>
     <string name="gimbo_c8db9841b950">Zweite Person</string>
+    <string name="gimbo_55b80ce9abb9">Neue Version verfügbar</string>
+    <string name="gimbo_4b4ad537f446">Automatische Sicherung fehlgeschlagen</string>
+    <string name="gimbo_041090102263">Kalender-Abo nicht erreichbar</string>
+    <string name="gimbo_9061a8c8c00d">Erinnerungen können sich verspäten</string>
+    <string name="gimbo_5a3fdb4f3578">Hinweise</string>
+    <string name="gimbo_df68eee036cf">HINWEISE</string>
+    <string name="gimbo_58aa3f6d98c0">Genaue Alarme sind für Gimbo Kalender ausgeschaltet. Tippen, um sie wieder zu erlauben.</string>
+    <string name="gimbo_df161a9d2986">%1$s: seit über einem Tag keine Aktualisierung.</string>
+    <string name="gimbo_90aff637972c">Gimbo Kalender %1$s ist da</string>
+    <string name="gimbo_c1b07782ef7c">Tippen, um in den Einstellungen zu aktualisieren.</string>
+    <string name="gimbo_22eeab9cc30f">Ein Abo oder eine Kalenderfreigabe braucht Aufmerksamkeit</string>
+    <string name="gimbo_deff17af5fa2">Letzte automatische Sicherung fehlgeschlagen</string>
+    <string name="gimbo_cb43fef5c387">Bitte prüfen</string>
+    <string name="gimbo_1d3f37277d1d">Automatisch nach Updates suchen</string>
+    <string name="gimbo_f02e4d7aac72">Punkt am Zahnrad und leise Benachrichtigung, wenn etwas deine Aufmerksamkeit braucht. Ein Tipp führt direkt zur richtigen Einstellung.</string>
 </resources>

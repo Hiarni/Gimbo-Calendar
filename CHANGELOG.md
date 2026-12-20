@@ -12,6 +12,25 @@
 
 </div>
 
+## 2.30.0
+
+- Hinweise bei Problemen: Punkt am Zahnrad und an der betroffenen Einstellung
+- Leise Benachrichtigung bei neuer Version, fehlgeschlagener Sicherung, gestörtem Abo oder verspäteten Erinnerungen, einzeln abschaltbar
+- Benachrichtigungen in der Akzentfarbe, Notizen zum Aufklappen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Alle Benachrichtigungskanäle stehen gleich nach der Installation in den Android-Einstellungen bereit |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Die Kanalnamen wechseln mit der App-Sprache |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Abgeschaltete genaue Alarme fallen nicht mehr erst auf, wenn eine Erinnerung zu spät kommt |
+
+</details>
+
 ## 2.29.0
 
 - Kalender per Link abonnieren (Schule, Verein, Müllabfuhr)

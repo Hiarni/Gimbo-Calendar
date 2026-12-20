@@ -25,6 +25,7 @@ class GimboWidgetReminderTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val db get() = CalendarDatabase.get(context)
     @Before fun clear() = runBlocking {
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
         (context.applicationContext as CalendarApplication).scope.cancel()
         (context.applicationContext as CalendarApplication).deviceConnections.close()
         db.events().all().forEach { db.events().delete(it.id) }; db.tasks().all().forEach { db.tasks().delete(it.id) }

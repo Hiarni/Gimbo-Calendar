@@ -71,6 +71,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
 
     @Before fun seed() {
         Shadows.shadowOf(compose.activity.application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
         await { !model.state.value.loading }
         runBlocking {
             val db = CalendarDatabase.get(compose.activity)
@@ -159,6 +160,48 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         await { model.state.value.settings.theme == ThemeMode.SYSTEM }
     }
 
+    private fun noticePreviews(preview: File) {
+        val app = compose.activity
+        val backup = app.getSharedPreferences("auto-backup", 0)
+        backup.edit().putString("folder", "content://com.android.externalstorage.documents/tree/primary%3ABackup").putBoolean("failed", true).commit()
+        compose.runOnUiThread { de.luma.calendar.reminders.Notices.refresh(app) }
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.waitForIdle(); capture("p40-hinweis-zahnrad", preview)
+        compose.onNodeWithTag("nav-settings").performClick(); compose.waitForIdle(); capture("p41-hinweis-einstellungen", preview)
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-reminders"))
+        compose.onNodeWithTag("settings-group-reminders").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("notice-reminders")); compose.waitForIdle(); capture("p42-hinweise-schalter", preview)
+        compose.onNodeWithTag("settings-group-reminders").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        app.getSharedPreferences("notices", 0).edit().clear().commit()
+        de.luma.calendar.reminders.Notices.backup(app, true)
+        compose.runOnUiThread { Updater.state = UpdateState.Available(UpdateInfo("2.30.0", "https://example.invalid/a.apk", 1, listOf("Hinweise bei Problemen" to "Notices for problems", "Benachrichtigungen im Gimbo-Stil" to "Notifications in Gimbo style"))) }
+        de.luma.calendar.reminders.Notices.update(app)
+        compose.runOnUiThread { Updater.state = UpdateState.Idle }
+        val now = java.time.LocalDateTime.now().withSecond(0).withNano(0)
+        val task = runBlocking { CalendarDatabase.get(app).tasks().insert(CalendarTask(title = s("Müll rausbringen", "Take out the bins"), due = now.toLocalDate().toString(), reminderTime = "%02d:%02d".format(now.hour, now.minute), notes = s("Gelbe Tonne und Papier an die Straße stellen", "Put the recycling and paper bins out"))) }
+        runBlocking { de.luma.calendar.reminders.ExtraReminderScheduler.notify(app, "task", task, de.luma.calendar.reminders.ExtraReminderScheduler.taskTime(CalendarDatabase.get(app).tasks().find(task)!!)!!, null) }
+        manager.activeNotifications.forEachIndexed { index, status ->
+            runCatching {
+                val builder = android.app.Notification.Builder.recoverBuilder(app, status.notification)
+                val views = builder.createBigContentView() ?: builder.createContentView()
+                val frame = android.widget.FrameLayout(app)
+                var shot: Bitmap? = null
+                compose.runOnUiThread {
+                    val view = views.apply(app, frame)
+                    view.setBackgroundColor(android.graphics.Color.parseColor("#2B2C31"))
+                    view.measure(android.view.View.MeasureSpec.makeMeasureSpec(1000, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED))
+                    view.layout(0, 0, 1000, view.measuredHeight)
+                    shot = Bitmap.createBitmap(1000, maxOf(1, view.measuredHeight), Bitmap.Config.ARGB_8888).also { view.draw(android.graphics.Canvas(it)) }
+                }
+                File(preview, "p5$index-benachrichtigung-${status.tag.substringAfterLast('/')}.png").outputStream().use { shot!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }.onFailure { println("notification preview failed: $it") }
+        }
+        manager.cancelAll()
+        runBlocking { CalendarDatabase.get(app).tasks().delete(task) }
+        backup.edit().clear().commit()
+        compose.runOnUiThread { de.luma.calendar.reminders.Notices.refresh(app) }
+    }
+
     @Test fun capture() {
         compose.activity.getSharedPreferences("ui", 0).edit().putBoolean("setup-hidden", true).commit()
         if (landscape) {
@@ -215,6 +258,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.onNodeWithTag("settings-group-gestures").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("gesture-task-left")); compose.waitForIdle(); capture("p33-gesten", preview)
         compose.runOnUiThread { Updater.state = UpdateState.Idle }
+        noticePreviews(preview)
         notebookPreviews()
         val look = model.state.value.settings
         compose.runOnUiThread { compose.activity.setContent { de.luma.calendar.ui.GimboTheme(look) { de.luma.calendar.ui.PermissionSetupDialog(listOf("notifications", "precise"), {}, {}) } } }

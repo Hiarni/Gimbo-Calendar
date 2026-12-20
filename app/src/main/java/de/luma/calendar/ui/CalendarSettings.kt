@@ -65,7 +65,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
             Text(t("Einstellungen"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
         OutlinedTextField(query, { query = it }, Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 4.dp).testTag("settings-search"),
-            placeholder = { Text(t("Suchen: Farbe, Woche, Sicherung …")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true, shape = RoundedCornerShape(18.dp),
+            placeholder = { Text(t("Einstellung suchen"), maxLines = 1) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true, shape = RoundedCornerShape(18.dp),
             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Close, t("Suche leeren")) } })
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(modifier = Modifier.widthIn(max = 720.dp).fillMaxSize().testTag("settings-list"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

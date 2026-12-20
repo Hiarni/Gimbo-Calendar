@@ -1068,7 +1068,7 @@ object LocalizedText {
         "Keine Einstellung gefunden" to R.string.gimbo_a346579be979,
         "Normal" to R.string.gimbo_45e118d0563e,
         "Schulferien" to R.string.gimbo_0b508028a8e6,
-        "Suchen: Farbe, Woche, Sicherung …" to R.string.gimbo_9787ae461962,
+        "Einstellung suchen" to R.string.gimbo_9787ae461962,
         "Tiefschwarz im dunklen Design" to R.string.gimbo_f7d5c1b03d8a,
         "Wetter" to R.string.gimbo_72a9fa326d00,
         "Als erledigt markieren" to R.string.gimbo_245b06fe4ef8,

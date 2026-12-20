@@ -31,8 +31,8 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 ## Highlights
 
-- **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto
-- **Gemeinsame Kalender:** Google-, Microsoft- und CalDAV-Kalender vom Gerät einbinden und zusammen planen
+- **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto mit Export als CSV oder PDF, Plan der Partnerin oder des Partners daneben
+- **Gemeinsame Kalender:** Google-, Microsoft- und CalDAV-Kalender vom Gerät einbinden und zusammen planen, Kalender von Schule, Verein oder Müllabfuhr per Link abonnieren
 - **Mein Tag:** Schicht, Termine und fällige Aufgaben auf einen Blick, Aufgaben in die nächste freie Zeit einplanen
 - **Widgets mit Funktion:** Aufgaben direkt abhaken, Schichten als Kürzel oder Tagesfarbe
 
@@ -49,12 +49,12 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | Bereich | Was es tut |
 | :--- | :--- |
 | **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche, Blättern per Wischen, Zoom mit zwei Fingern |
-| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), Vorlagen, Serien, Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen |
+| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), Vorlagen, Serien, Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
 | **Notizen & Aufgaben** | Text und Checklisten, Etiketten, Archiv; Aufgaben mit Fälligkeit, Stern und Notiz, Wischen zum Erledigen |
 | **Widgets** | Monat, Woche, Tag, Agenda, Nächster Termin und Countdown, jedes Element ein- und ausblendbar |
 | **Extras** | Feiertage für 43 Länder, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
-| **Daten** | Sicherung als JSON oder ZIP, auf Wunsch wöchentlich automatisch, Austausch per ICS und VTODO |
-| **Bedienung** | Gesten frei einstellbar, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat, Einstellungen mit Suche; Deutsch und Englisch |
+| **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Austausch per ICS und VTODO, Abos per Link |
+| **Bedienung** | Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat, Einstellungen mit Suche; Deutsch und Englisch |
 
 ## Was geht, was nicht
 
@@ -67,8 +67,8 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 - Erinnerungen kommen auch im Tiefschlaf, nach Neustart, Zeitumstellung und Zeitzonenwechsel.
 - Unlesbare oder fremde Daten werden beim Import abgelehnt oder als Kopie aufbewahrt, nie still verworfen.
-- Updates sind mit dem Gimbo-Schlüssel signiert, Android prüft die Signatur vor der Installation. Über 350 automatische Tests laufen bei jeder Änderung.
-- Kein Konto, keine Werbung, keine Telemetrie. Die App spricht nur mit GitHub (Updates) und, wenn eingeschaltet, mit Nager.Date (Feiertage), OpenHolidays (Schulferien), OpenStreetMap Nominatim (Ortssuche) und MET Norway (Wetter).
+- Updates sind mit dem Gimbo-Schlüssel signiert, Android prüft die Signatur vor der Installation. Über 400 automatische Tests laufen bei jeder Änderung.
+- Kein Konto, keine Werbung, keine Telemetrie. Die App spricht nur mit GitHub (Updates) und, wenn eingeschaltet, mit Nager.Date (Feiertage), OpenHolidays (Schulferien), OpenStreetMap Nominatim (Ortssuche), MET Norway (Wetter) und den Adressen abonnierter Kalender.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Kalender"></p>
 

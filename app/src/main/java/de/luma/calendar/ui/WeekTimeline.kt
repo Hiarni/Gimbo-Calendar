@@ -121,7 +121,7 @@ import java.time.*
                                 }
                             }
                         } }
-                        if (day == today) Box(Modifier.offset(y = hourHeight * ((now.hour * 60 + now.minute) / 60f) - 1.dp).fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.error).semantics { contentDescription = t("Jetzt") })
+                        if (day == today) Box(Modifier.offset { IntOffset(0, (hourHeight * ((now.hour * 60 + now.minute) / 60f) - 1.dp).roundToPx()) }.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.error).semantics { contentDescription = t("Jetzt") })
                     }
                 }
             }

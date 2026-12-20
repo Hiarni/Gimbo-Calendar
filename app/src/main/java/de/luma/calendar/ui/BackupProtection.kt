@@ -71,7 +71,11 @@ fun BackupProtection(state: CalendarState, model: CalendarViewModel, autoBackup:
     var pending by remember { mutableStateOf<CharArray?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val password = pending; pending = null
-        if (uri != null && password != null) model.exportEncrypted(uri, password) else password?.fill(' ')
+        if (uri != null && password != null) model.exportEncrypted(uri, password)
+        else {
+            password?.fill(' ')
+            if (uri != null) { runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }; android.widget.Toast.makeText(context, t("Bitte erneut versuchen."), android.widget.Toast.LENGTH_LONG).show() }
+        }
     }
     SettingRow(t("Verschlüsselte Sicherung speichern"), enabled = !state.busy && !state.loading && state.error == null) { exportDialog = true }
     if (exportDialog) PasswordDialog(t("Verschlüsselte Sicherung"), t("Ohne dieses Passwort lässt sich die Sicherung nicht wiederherstellen. Es wird nirgends gespeichert."), t("Weiter"), repeat = true, busy = false, error = null,

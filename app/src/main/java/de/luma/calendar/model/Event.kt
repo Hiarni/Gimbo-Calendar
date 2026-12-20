@@ -87,7 +87,8 @@ object EventEngine {
         events.forEach { event ->
             val own = byEvent[event.id]
             val changes = own?.associateBy { it.originalStart } ?: emptyMap()
-            val outside = event.start.take(10) > latest || if (event.repeat == Repeat.NONE) event.end.take(10) < earliest else event.until != null && event.until < earliest
+            val outside = event.start.take(10) > latest || if (event.repeat == Repeat.NONE) event.end.take(10) < earliest else event.until != null && event.until < earliest &&
+                LocalDate.parse(event.until).plusDays(ChronoUnit.DAYS.between(LocalDate.parse(event.start.take(10)), LocalDate.parse(event.end.take(10)))).toString() < earliest
             if (!outside && filterEvent(event)) enqueue(sequence {
                 val last = event.until?.let(LocalDate::parse)
                 val original = LocalDateTime.parse(event.start)

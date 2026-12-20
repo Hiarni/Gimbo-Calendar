@@ -25,6 +25,7 @@ fun CalendarManager(state: CalendarState, model: CalendarViewModel, onBack: () -
     var editing by rememberSaveable { mutableStateOf<UserCalendar?>(null) }
     var removing by rememberSaveable { mutableStateOf<Long?>(null) }
     val defaultId = state.defaultCalendarId()
+    val subscribed by de.luma.calendar.data.SubscribedCalendars.ids.collectAsState()
     CompletionEffect(state.calendarCompletion) { editing = null; removing = null }
     fun open(calendar: UserCalendar) { model.clearCalendarError(); editing = calendar }
     Column(Modifier.fillMaxSize()) {
@@ -49,7 +50,7 @@ fun CalendarManager(state: CalendarState, model: CalendarViewModel, onBack: () -
                             Text(t.plural("%1\$s Einträge", state.events.count { it.calendarId == calendar.id } + state.tasks.count { it.calendarId == calendar.id } + state.notes.count { it.calendarId == calendar.id } + state.templates.count { it.calendarId == calendar.id } + state.exceptions.count { it.calendarId == calendar.id }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (defaultId == calendar.id) Text(t("Standard für neue Termine"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
-                        RadioButton(defaultId == calendar.id, { model.defaultCalendar(calendar.id) }, enabled = !state.busy,
+                        if (calendar.id !in subscribed) RadioButton(defaultId == calendar.id, { model.defaultCalendar(calendar.id) }, enabled = !state.busy,
                             modifier = Modifier.testTag("default-calendar-${calendar.id}").semantics { contentDescription = t("Standardkalender: %1\$s", name) })
                     }
                 }

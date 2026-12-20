@@ -34,11 +34,17 @@ class CalendarRepository(private val database: CalendarDatabase) {
         val existing = database.calendars().all().toMutableList()
         val ids = mutableMapOf<Long, Long>()
         val created = mutableSetOf<Long>()
+        val local = database.subscriptions().all()
+        val localCalendars = local.map { it.calendarId }.toSet()
+        val feeds = local.associate { it.url to it.calendarId }
+        val skip = backup.subscriptions.mapNotNull { (source, url) -> feeds[url]?.let { source to it } }.toMap()
+        ids += skip
         backup.calendars.forEach { original ->
+            if (original.id in skip) return@forEach
             val source = original.checked()
-            val match = existing.firstOrNull {
-                if (source.defaultCategory != null) it.defaultCategory == source.defaultCategory
-                else it.defaultCategory == null && it.color == source.color && it.name.equals(source.name, true)
+            val match = existing.firstOrNull { it.id !in localCalendars &&
+                (if (source.defaultCategory != null) it.defaultCategory == source.defaultCategory
+                else it.defaultCategory == null && it.color == source.color && it.name.equals(source.name, true))
             }
             if (match != null) ids[source.id] = match.id else {
                 var candidate = source.copy(id = 0)
@@ -46,7 +52,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
                 var reused: UserCalendar? = null
                 while (true) {
                     val conflict = existing.firstOrNull { it.displayName(translate).equals(candidate.displayName(translate), true) } ?: break
-                    if (conflict.color == candidate.color && conflict.defaultCategory == candidate.defaultCategory) {
+                    if (conflict.id !in localCalendars && conflict.color == candidate.color && conflict.defaultCategory == candidate.defaultCategory) {
                         reused = conflict; break
                     }
                     candidate = source.copy(id = 0, name = source.displayName(translate).take(45) + " (Import ${suffix++})", defaultCategory = null)
@@ -78,7 +84,9 @@ class CalendarRepository(private val database: CalendarDatabase) {
         }
         fun category(event: Event) = event.copy(categoryId = event.categoryId?.let { categoryIds[it] ?: error("Ungültige Kategoriezuordnung.") })
         val eventIds = mutableMapOf<Long, Long>()
+        val skipped = backup.events.filter { it.calendarId in skip }.map { it.id }.toSet()
         backup.events.forEach { event ->
+            if (event.id in skipped) return@forEach
             val target = ids[event.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")
             val id = database.events().insert(category(event).copy(id = 0, calendarId = target).checked())
             eventIds[event.id] = id
@@ -86,6 +94,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
         require(database.exceptions().count() + backup.exceptions.size <= 10000) { "Maximal 10.000 Serienausnahmen." }
         val parents = HashMap<Long, Event>()
         backup.exceptions.forEach { change ->
+            if (change.eventId in skipped) return@forEach
             val id = eventIds[change.eventId] ?: error("Ungültige Serienausnahme.")
             val replacement = change.replacement?.let { category(it).copy(id = id, calendarId = ids[it.calendarId] ?: error("Ungültige Serienausnahme.")) }
             val parent = parents.getOrPut(id) { database.events().find(id) ?: error("Ungültige Serienausnahme.") }
@@ -97,7 +106,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
         require(database.templates().count() + backup.templates.size <= 1000) { "Maximal 1.000 Vorlagen." }
         backup.templates.forEach { template -> val id = ids[template.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")
             database.templates().insert(template.copy(id = 0, calendarId = id, event = category(template.event).copy(id = 0, calendarId = id)).checked()) }
-        backup.travel.forEach { plan -> database.integrations().travel(plan.copy(eventId = eventIds[plan.eventId] ?: error("Ungültige Abfahrtserinnerung.")).checked()) }
+        backup.travel.forEach { plan -> if (plan.eventId !in skipped) database.integrations().travel(plan.copy(eventId = eventIds[plan.eventId] ?: error("Ungültige Abfahrtserinnerung.")).checked()) }
         require(database.notes().count() + backup.notes.size <= CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
         backup.notes.forEach { note -> database.notes().insert(note.copy(id = 0, calendarId = ids[note.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }
         onEvents(eventIds)

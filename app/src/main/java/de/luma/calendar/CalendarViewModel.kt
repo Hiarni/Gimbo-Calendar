@@ -90,8 +90,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 val previous = loaded
                 if (previous != null && revision == loadedRevision && date >= previous.minusMonths(5) && date <= previous.plusMonths(5)) return@collectLatest
                 if (date != loaded) mutableState.update { it.copy(sourcesLoading = true) }
-                val from = date.minusYears(1).coerceAtLeast(LocalDate.of(1900, 1, 1))
-                val until = date.plusMonths(1).plusYears(1).coerceAtMost(LocalDate.of(2101, 1, 1))
+                val from = date.minusYears(1).minusMonths(5).coerceAtLeast(LocalDate.of(1900, 1, 1))
+                val until = date.plusMonths(6).plusYears(1).coerceAtMost(LocalDate.of(2101, 1, 1))
                 val snapshot = try { withContext(Dispatchers.IO) { DeviceCalendarSources.read(getApplication(), from, until) } }
                     catch (cancelled: CancellationException) { throw cancelled }
                     catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot read device calendars", error); mutableState.value.deviceSources }
@@ -463,6 +463,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     fun defaultCalendar(id: Long) = calendarOperation {
         require(database.calendars().find(id) != null) { "Bitte einen vorhandenen Kalender wählen." }
+        require(!database.subscriptions().subscribed(id)) { de.luma.calendar.data.SubscriptionRepository.READ_ONLY }
         settings(mutableState.value.settings.copy(defaultCalendarId = id))
     }
     private fun calendarOperation(block: suspend () -> Unit) {

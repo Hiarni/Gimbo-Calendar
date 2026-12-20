@@ -13,6 +13,11 @@ class EventEngineTest {
         Event(id = 1, title = "Test", start = start, end = end, zone = vienna.id, repeat = repeat).checked()
     private fun range(e: Event, from: String, to: String, zone: ZoneId = vienna) = EventEngine.occurrences(listOf(e), LocalDate.parse(from), LocalDate.parse(to), zone)
 
+    @Test fun longOccurrencesOfAFinishedSeriesStillShowAfterTheirLastStart() {
+        val e = event("2026-07-20T00:00", "2026-08-03T00:00", Repeat.YEARLY).copy(until = "2027-07-20")
+        assertEquals(listOf(2027), range(e, "2027-07-26", "2027-08-02").map { it.start.year })
+        assertTrue(range(e, "2027-08-04", "2027-08-11").isEmpty())
+    }
     @Test fun monthly31SkipsMissingDaysWithoutDrifting() {
         val e = event("2026-01-31T09:00", "2026-01-31T10:00", Repeat.MONTHLY)
         assertEquals(listOf(1, 3, 5, 7), range(e, "2026-01-01", "2026-08-01").map { it.start.monthValue })

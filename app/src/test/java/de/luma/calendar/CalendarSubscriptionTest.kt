@@ -207,10 +207,15 @@ class CalendarSubscriptionTest {
             assertEquals(3, restored.subscriptions().events(subscription.calendarId).size)
             CalendarRepository(restored).import(backup)
             assertEquals(1, restored.subscriptions().all().size)
+            assertEquals(3, restored.subscriptions().events(subscription.calendarId).size)
+            assertEquals(3, restored.events().all().size)
         } finally { restored.close() }
 
+        val calendars = db.calendars().all().size
         CalendarRepository(db).import(backup)
         assertEquals(1, db.subscriptions().all().size)
+        assertEquals(3, db.subscriptions().events(id).size)
+        assertEquals(calendars, db.calendars().all().size)
     }
 
     @Test fun schemaNineMigratesToSubscriptionTables(): Unit = runBlocking {

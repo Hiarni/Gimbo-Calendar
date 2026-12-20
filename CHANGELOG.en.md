@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.32.0
+
+- Now under the GPL-3.0: modified versions must publish their source code
+
 ## 2.31.0
 
 - Year view fills the screen with much larger numbers, pinch to zoom into large months

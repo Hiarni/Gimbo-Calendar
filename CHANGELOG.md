@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.32.0
+
+- Jetzt unter der GPL-3.0: veränderte Fassungen müssen ihren Quellcode offenlegen
+
 ## 2.31.0
 
 - Jahresansicht füllt den Bildschirm mit deutlich größeren Zahlen, mit zwei Fingern auf große Monate zoomen

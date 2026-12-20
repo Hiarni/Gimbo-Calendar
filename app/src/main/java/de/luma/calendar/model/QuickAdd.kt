@@ -14,7 +14,9 @@ object QuickAdd {
     private fun time(german: Boolean) = Regex("""(?:\b(?:um|at)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
     private val date = Regex("""(?<!(?:um|at)\s)\b(?:am\s+|on\s+)?(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?(?!\d)(?!\s*(?:uhr|h)(?!\p{L}))""", RegexOption.IGNORE_CASE)
 
-    fun parse(text: String, today: LocalDate, locale: Locale = Locale.getDefault()): Parsed? {
+    fun parse(text: String, today: LocalDate, locale: Locale = Locale.getDefault()): Parsed? = scan(text, today, locale)?.first
+
+    fun scan(text: String, today: LocalDate, locale: Locale = Locale.getDefault()): Pair<Parsed, Boolean>? {
         var rest = " ${text.trim()} "
         var day: LocalDate? = null
         var at: LocalTime? = null
@@ -39,7 +41,7 @@ object QuickAdd {
         }
         val title = rest.replace(Regex("""\s+"""), " ").trim().trim(',', '-', '·').trim()
         if (title.isEmpty()) return null
-        return Parsed(title, day ?: today, at)
+        return Parsed(title, day ?: today, at) to (day != null)
     }
 
     private fun weekdays(locale: Locale): Map<String, DayOfWeek> = buildMap {

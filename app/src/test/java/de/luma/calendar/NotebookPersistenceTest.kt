@@ -91,7 +91,31 @@ class NotebookPersistenceTest {
             assertEquals("08:30", migrated.tasks().find(42)!!.reminderTime)
             assertTrue(migrated.notes().all().isEmpty())
             assertTrue(NoteRepository(migrated).save(CalendarNote(title = "After migration")) > 0)
-            assertEquals(8, migrated.openHelper.readableDatabase.version)
+            assertEquals(9, migrated.openHelper.readableDatabase.version)
+        } finally { migrated.close(); context.deleteDatabase(name) }
+    }
+    @Test fun schemaEightMigrationAddsTaskPriorityAndNotesWithDefaults(): Unit = runBlocking {
+        val name = "tasks-schema-eight"
+        context.deleteDatabase(name)
+        val schema = javaClass.classLoader!!.getResourceAsStream("de.luma.calendar.data.CalendarDatabase/8.json")!!.use { JSONObject(it.bufferedReader().readText()).getJSONObject("database") }
+        val old = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name), null)
+        val entities = schema.getJSONArray("entities")
+        for (i in 0 until entities.length()) {
+            val entity = entities.getJSONObject(i); val table = entity.getString("tableName")
+            old.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+            val indices = entity.optJSONArray("indices")
+            for (j in 0 until (indices?.length() ?: 0)) old.execSQL(indices!!.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
+        }
+        old.execSQL("INSERT INTO calendars (id,name,color,defaultCategory) VALUES(1,'Keep',4288539626,NULL)")
+        old.execSQL("INSERT INTO tasks (id,title,due,completed,repeat,interval,anchor,calendarId,reminderTime) VALUES(42,'Keep task','2030-10-05',0,'NONE',1,'2030-10-05',1,'08:30')")
+        old.version = 8; old.close()
+        val migrated = CalendarDatabase.builder(context, name).build()
+        try {
+            val task = migrated.tasks().find(42)!!
+            assertEquals("08:30", task.reminderTime); assertFalse(task.important); assertEquals("", task.notes)
+            migrated.tasks().update(task.copy(important = true, notes = "Belege"))
+            assertEquals(task.copy(important = true, notes = "Belege"), migrated.tasks().find(42))
+            assertEquals(9, migrated.openHelper.readableDatabase.version)
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun everyLanguageHasNativeNavigationAndUnsupportedTextFallsBackToEnglish() {

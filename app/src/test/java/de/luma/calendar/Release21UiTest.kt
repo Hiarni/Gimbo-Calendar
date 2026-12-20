@@ -58,7 +58,7 @@ class Release21UiTest {
         compose.onNodeWithTag("nav-overview").performClick()
         val task = model.state.value.tasks.single()
         compose.onNodeWithTag("planning-overview").performScrollToNode(hasTestTag("day-plan-${task.id}"))
-        compose.onNodeWithTag("day-plan-${task.id}").performClick()
+        compose.onNodeWithTag("day-plan-${task.id}").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("day-plan-confirm").performClick()
         await { !model.state.value.busy && model.state.value.events.any { it.title == "Steuer machen" } }
         val event = model.state.value.events.single { it.title == "Steuer machen" }

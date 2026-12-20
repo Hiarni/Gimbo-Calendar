@@ -82,7 +82,7 @@ interface NoteDao {
     @Query("DELETE FROM notes WHERE id = :id") suspend fun delete(id: Long): Int
     @Query("UPDATE notes SET calendarId = :target WHERE calendarId = :source") suspend fun moveCalendar(source: Long, target: Long): Int
 }
-@Database(entities = [CalendarNote::class, EventCategory::class, Event::class, UserCalendar::class, EventException::class, CalendarTask::class, EventTemplate::class, EventAttachment::class, TravelPlan::class, TaskOrigin::class], version = 8, exportSchema = true)
+@Database(entities = [CalendarNote::class, EventCategory::class, Event::class, UserCalendar::class, EventException::class, CalendarTask::class, EventTemplate::class, EventAttachment::class, TravelPlan::class, TaskOrigin::class], version = 9, exportSchema = true)
 @TypeConverters(EventPayloadConverter::class)
 abstract class CalendarDatabase : RoomDatabase() {
     abstract fun notes(): NoteDao
@@ -156,7 +156,7 @@ abstract class CalendarDatabase : RoomDatabase() {
             }
         }
         fun builder(context: Context, name: String) = Room.databaseBuilder(context.applicationContext, CalendarDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).addCallback(defaultsCallback)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).addCallback(defaultsCallback)
         fun memoryBuilder(context: Context) = Room.inMemoryDatabaseBuilder(context.applicationContext, CalendarDatabase::class.java)
             .addCallback(defaultsCallback)
         val MIGRATION_6_7 = object : Migration(6, 7) {
@@ -169,6 +169,12 @@ abstract class CalendarDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE events ADD COLUMN birthYear INTEGER DEFAULT NULL")
                 db.execSQL("UPDATE events SET birthYear = CAST(notes AS INTEGER), notes = '' WHERE category = 'BIRTHDAY' AND repeat = 'YEARLY' AND length(notes) = 4 AND notes GLOB '[12][0-9][0-9][0-9]' AND CAST(notes AS INTEGER) BETWEEN 1900 AND 2100")
+            }
+        }
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN important INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
             }
         }
         fun get(context: Context): CalendarDatabase = instance ?: synchronized(this) {

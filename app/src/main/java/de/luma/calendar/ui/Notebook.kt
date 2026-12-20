@@ -3,6 +3,9 @@ package de.luma.calendar.ui
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
@@ -50,42 +53,56 @@ import de.luma.calendar.model.*
     var taskCreate by rememberSaveable { mutableLongStateOf(0) }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().testTag("notebook")) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Notes, null, tint = MaterialTheme.colorScheme.primary)
-            Text(t("Notizblock"), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.headlineSmall)
-        }
+        val openTasks = state.tasks.count { !it.completed }
+        val activeNotes = state.notes.count { !it.archived }
         TabRow(if (tasks) 1 else 0) {
-            Tab(!tasks, { tasks = false }, text = { Text(t("Notizen")) }, modifier = Modifier.testTag("notebook-notes-tab"))
-            Tab(tasks, { tasks = true }, text = { Text(t("Aufgaben")) }, modifier = Modifier.testTag("notebook-tasks-tab"))
+            Tab(!tasks, { tasks = false }, text = { Text(t("Notizen") + if (activeNotes > 0) " · $activeNotes" else "") }, modifier = Modifier.testTag("notebook-notes-tab"))
+            Tab(tasks, { tasks = true }, text = { Text(t("Aufgaben") + if (openTasks > 0) " · $openTasks" else "") }, modifier = Modifier.testTag("notebook-tasks-tab"))
         }
         tabStates.SaveableStateProvider(tasks) {
         if (tasks) Box(Modifier.weight(1f)) { TaskList(state, model, onNotifications, taskCreate) }
         else {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(query, { query = it.take(200) }, Modifier.weight(1f), label = { Text(t("Notizen suchen")) }, singleLine = true, leadingIcon = { Icon(Icons.Search, null) },
-                    trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Close, t("Suche leeren")) } })
-                IconButton({ grid = !grid }) { Icon(if (grid) Icons.Agenda else Icons.Overview, t(if (grid) "Liste" else "Raster")) }
-            }
-            Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(archive, { archive = !archive }, { Text(t("Archiv")) }, leadingIcon = { Icon(Icons.Archive, null, Modifier.size(18.dp)) })
-                Spacer(Modifier.width(12.dp))
-                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(label == null, { label = null }, { Text(t("Alle")) })
-                    state.notes.flatMap { it.labels }.distinct().sorted().forEach { value -> FilterChip(label == value, { label = if (label == value) null else value }, { Text(value) }) }
+            val allLabels = remember(state.notes) { state.notes.flatMap { it.labels }.distinct().sorted() }
+            val search: @Composable (Modifier) -> Unit = { modifier ->
+                Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(query, { query = it.take(200) }, Modifier.weight(1f), label = { Text(t("Notizen suchen")) }, singleLine = true, shape = RoundedCornerShape(18.dp), leadingIcon = { Icon(Icons.Search, null) },
+                        trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Close, t("Suche leeren")) } })
+                    IconButton({ grid = !grid }) { Icon(if (grid) Icons.Agenda else Icons.Overview, t(if (grid) "Liste" else "Raster")) }
                 }
+            }
+            val showChips = archive || allLabels.isNotEmpty() || state.notes.any { it.archived }
+            val chips: @Composable (Modifier) -> Unit = { modifier ->
+                Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(archive, { archive = !archive }, { Text(t("Archiv")) }, leadingIcon = { Icon(Icons.Archive, null, Modifier.size(18.dp)) })
+                    if (allLabels.isNotEmpty()) {
+                        FilterChip(label == null, { label = null }, { Text(t("Alle")) })
+                        allLabels.forEach { value -> FilterChip(label == value, { label = if (label == value) null else value }, { Text(value) }) }
+                    }
+                }
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
+                if (maxWidth >= 600.dp && showChips) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { search(Modifier.weight(.45f)); chips(Modifier.weight(.55f).padding(end = 8.dp)) }
+                else Column { search(Modifier.fillMaxWidth()); if (showChips) chips(Modifier.fillMaxWidth().padding(end = 8.dp)) }
             }
             val haystacks = remember(state.notes, t.locale, query.isNotBlank()) { if (query.isBlank()) emptyMap() else state.notes.associate { note -> note.id to (note.title + " " + note.body + " " + note.items.joinToString(" ") { it.text } + " " + note.labels.joinToString(" ")).lowercase(t.locale) } }
             val notes = remember(state.notes, haystacks, archive, label, query, t.locale) {
                 val words = query.trim().lowercase(t.locale).split(Regex("\\s+")).filter(String::isNotBlank)
                 state.notes.filter { note -> note.archived == archive && (label == null || label in note.labels) && (words.isEmpty() || haystacks[note.id].orEmpty().let { text -> words.all { text.contains(it) } }) }
             }
-            if (notes.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(t(if (query.isBlank() && label == null) "Noch keine Notizen." else "Keine passenden Notizen.")) }
+            val pinned = notes.filter { it.pinned }; val others = notes.filterNot { it.pinned }
+            val split = pinned.isNotEmpty() && others.isNotEmpty()
+            val card: @Composable (CalendarNote) -> Unit = { note -> NoteCard(note, state.busy, { model.clearNoteError(); editing = note }, { model.toggleNoteItem(note.id, it) }, { model.pinNote(note.id) }, { model.archiveNote(note.id) }, { shareNote(context, t, note) }, { removing = note }) }
+            if (notes.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(t(if (query.isBlank() && label == null) (if (archive) "Das Archiv ist leer." else "Noch keine Notizen.") else "Keine passenden Notizen."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else {
                 viewStates.SaveableStateProvider(grid) {
-                    if (grid) LazyVerticalGrid(columns = GridCells.Adaptive(140.dp), modifier = Modifier.weight(1f).testTag("notes-grid"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(notes, key = { it.id }) { note -> NoteCard(note, state.busy, { model.clearNoteError(); editing = note }, { model.toggleNoteItem(note.id, it) }, { model.pinNote(note.id) }, { model.archiveNote(note.id) }, { shareNote(context, t, note) }, { removing = note }) }
-                    } else LazyColumn(Modifier.weight(1f).testTag("notes-list"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(notes, key = { it.id }) { note -> NoteCard(note, state.busy, { model.clearNoteError(); editing = note }, { model.toggleNoteItem(note.id, it) }, { model.pinNote(note.id) }, { model.archiveNote(note.id) }, { shareNote(context, t, note) }, { removing = note }) }
+                    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp)
+                    if (grid) LazyVerticalGrid(columns = GridCells.Adaptive(150.dp), modifier = Modifier.weight(1f).testTag("notes-grid"), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(notes, key = { it.id }) { card(it) }
+                    } else LazyColumn(Modifier.weight(1f).testTag("notes-list"), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (split) item(key = "pinned-label") { NoteGroupLabel(t("Angeheftet")) }
+                        items(pinned, key = { it.id }) { card(it) }
+                        if (split) item(key = "other-label") { NoteGroupLabel(t("Weitere")) }
+                        items(others, key = { it.id }) { card(it) }
                     }
                 }
             }
@@ -111,16 +128,20 @@ private fun shareNote(context: android.content.Context, t: Texts, note: Calendar
     catch (_: android.content.ActivityNotFoundException) { Toast.makeText(context, t("Keine passende App verfügbar."), Toast.LENGTH_SHORT).show() }
 }
 
+@Composable private fun NoteGroupLabel(text: String) {
+    Text(text, Modifier.padding(start = 4.dp, top = 2.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+}
+
 @Composable private fun NoteCard(note: CalendarNote, busy: Boolean, open: () -> Unit, toggle: (String) -> Unit, pin: () -> Unit, archive: () -> Unit, share: () -> Unit, remove: () -> Unit) {
     val t = texts()
     var menu by remember { mutableStateOf(false) }
-    Surface(onClick = open, shape = RoundedCornerShape(22.dp), color = Color(note.color).copy(alpha = .16f), border = BorderStroke(1.dp, Color(note.color).copy(alpha = .45f)), modifier = Modifier.fillMaxWidth().testTag("note-${note.id}")) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Surface(onClick = open, shape = RoundedCornerShape(20.dp), color = Color(note.color).copy(alpha = .16f), border = BorderStroke(1.dp, Color(note.color).copy(alpha = .45f)), modifier = Modifier.fillMaxWidth().testTag("note-${note.id}")) {
+        Column(Modifier.padding(start = 14.dp, top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(note.title.ifBlank { t(if (note.kind == NoteKind.CHECKLIST) "Checkliste" else "Textnotiz") }, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(note.title.ifBlank { t(if (note.kind == NoteKind.CHECKLIST) "Checkliste" else "Textnotiz") }, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (note.pinned) Icon(Icons.Pin, t("Angeheftet"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                 Box {
-                    IconButton({ menu = true }, Modifier.size(48.dp)) { Icon(Icons.More, t("Notizaktionen"), Modifier.size(20.dp)) }
+                    IconButton({ menu = true }, Modifier.size(40.dp)) { Icon(Icons.More, t("Notizaktionen"), Modifier.size(20.dp)) }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem({ Text(t(if (note.pinned) "Loslösen" else "Anheften")) }, { menu = false; pin() }, enabled = !busy, leadingIcon = { Icon(Icons.Pin, null) })
                         DropdownMenuItem({ Text(t(if (note.archived) "Wiederherstellen" else "Archivieren")) }, { menu = false; archive() }, enabled = !busy, leadingIcon = { Icon(Icons.Archive, null) })
@@ -129,15 +150,27 @@ private fun shareNote(context: android.content.Context, t: Texts, note: Calendar
                     }
                 }
             }
-            if (note.body.isNotBlank()) Text(note.body, maxLines = 7, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            note.items.take(4).forEach { item ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(item.checked, { toggle(item.id) }, enabled = !busy, modifier = Modifier.size(48.dp).testTag("note-item-${note.id}-${item.id}").semantics { contentDescription = item.text })
-                    Text(item.text, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (note.body.isNotBlank()) Text(note.body, maxLines = if (note.kind == NoteKind.TEXT) 8 else 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                val shown = (note.items.filterNot { it.checked } + note.items.filter { it.checked }).take(5)
+                shown.forEach { item ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(RoundedCornerShape(8.dp)).toggleable(item.checked, enabled = !busy, role = androidx.compose.ui.semantics.Role.Checkbox) { toggle(item.id) }
+                        .testTag("note-item-${note.id}-${item.id}").semantics { contentDescription = item.text }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(item.checked, null, enabled = !busy)
+                        Text(item.text, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            textDecoration = if (item.checked) androidx.compose.ui.text.style.TextDecoration.LineThrough else null, color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                    }
                 }
+                if (note.kind == NoteKind.CHECKLIST && note.items.isNotEmpty()) {
+                    val done = note.items.count { it.checked }
+                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LinearProgressIndicator({ done / note.items.size.toFloat() }, Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)), color = Color(note.color), trackColor = Color(note.color).copy(alpha = .25f), drawStopIndicator = {})
+                        Text(if (note.items.size > shown.size) t("%1\$s von %2\$s erledigt", done, note.items.size) + " · +" + (note.items.size - shown.size) else t("%1\$s von %2\$s erledigt", done, note.items.size),
+                            Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (note.labels.isNotEmpty()) Text(note.labels.joinToString(" · ") { "#$it" }, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (note.kind == NoteKind.CHECKLIST) Text(t("%1\$s von %2\$s erledigt", note.items.count { it.checked }, note.items.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (note.labels.isNotEmpty()) Text(note.labels.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -149,45 +182,55 @@ private fun shareNote(context: android.content.Context, t: Texts, note: Calendar
     var body by rememberSaveable { mutableStateOf(note.body) }
     var labels by rememberSaveable { mutableStateOf(note.labels.joinToString(", ")) }
     var items by rememberSaveable { mutableStateOf(note.items) }
+    var kind by rememberSaveable { mutableStateOf(note.kind) }
     var color by rememberSaveable { mutableLongStateOf(note.color) }
     var calendar by rememberSaveable { mutableLongStateOf(note.calendarId) }
     var entry by rememberSaveable { mutableStateOf("") }
     var discard by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val changed = title != note.title || body != note.body || items != note.items || labels != note.labels.joinToString(", ") || color != note.color || calendar != note.calendarId || entry.isNotBlank()
+    val changed = title != note.title || body != note.body || items != note.items || kind != note.kind || labels != note.labels.joinToString(", ") || color != note.color || calendar != note.calendarId || entry.isNotBlank()
     fun close() { if (!busy) { if (changed) discard = true else onDismiss() } }
+    fun addEntry() { if (entry.isNotBlank() && items.size < 200) { items = items + NoteItem(text = entry.trim()); entry = "" } }
     Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.safeDrawingPadding().imePadding()) {
-                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ close() }, enabled = !busy) { Icon(Icons.Back, t("Zurück")) }
-                    Text(t(if (note.id == 0L) "Neue Notiz" else "Notiz bearbeiten"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Text(t(if (note.id == 0L) "Neue Notiz" else "Notiz bearbeiten"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    IconButton({
+                        if (kind == NoteKind.TEXT) { items = NoteConvert.toChecklist(body, items); body = ""; kind = NoteKind.CHECKLIST }
+                        else { body = NoteConvert.toText(body, items + listOfNotNull(entry.takeIf { it.isNotBlank() }?.let { NoteItem(text = it.trim()) })); items = emptyList(); entry = ""; kind = NoteKind.TEXT }
+                    }, Modifier.testTag("note-convert"), enabled = !busy) { Icon(if (kind == NoteKind.TEXT) Icons.Check else Icons.Notes, t(if (kind == NoteKind.TEXT) "In Checkliste umwandeln" else "In Text umwandeln")) }
                     Button({ try {
-                        val pending = if (entry.isNotBlank() && note.kind == NoteKind.CHECKLIST) items.filter { it.text.isNotBlank() } + NoteItem(text = entry) else items.filter { it.text.isNotBlank() }
-                        onSave(note.copy(title = title, body = body, items = pending, labels = labels.split(',', '،').map(String::trim).filter(String::isNotBlank), color = color, calendarId = calendar).checked())
+                        val pending = if (entry.isNotBlank() && kind == NoteKind.CHECKLIST) items.filter { it.text.isNotBlank() } + NoteItem(text = entry) else items.filter { it.text.isNotBlank() }
+                        onSave(note.copy(title = title, body = body, kind = kind, items = pending, labels = labels.split(',', '،').map(String::trim).filter(String::isNotBlank), color = color, calendarId = calendar).checked())
                     } catch (e: Exception) { error = t.error(e.message) } }, enabled = !busy) { Text(t("Speichern")) }
                 }
                 if (error != null || remoteError != null) Text(error ?: remoteError!!, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
-                LazyColumn(Modifier.weight(1f).testTag("note-editor"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                LazyColumn(Modifier.weight(1f).testTag("note-editor"), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item { OutlinedTextField(title, { title = it.take(200) }, Modifier.fillMaxWidth(), label = { Text(t("Titel")) }, singleLine = true, enabled = !busy) }
-                    item { OutlinedTextField(body, { body = it.take(20000) }, Modifier.fillMaxWidth(), label = { Text(t("Inhalt")) }, minLines = if (note.kind == NoteKind.TEXT) 6 else 2, enabled = !busy) }
-                    if (note.kind == NoteKind.CHECKLIST) {
+                    item { OutlinedTextField(body, { body = it.take(20000) }, Modifier.fillMaxWidth(), label = { Text(t("Inhalt")) }, minLines = if (kind == NoteKind.TEXT) 6 else 1, enabled = !busy) }
+                    if (kind == NoteKind.CHECKLIST) {
                         itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
-                            Column {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(item.checked, { checked -> items = items.map { if (it.id == item.id) it.copy(checked = checked) else it } }, Modifier.semantics { contentDescription = item.text }, enabled = !busy)
-                                    OutlinedTextField(item.text, { value -> items = items.map { if (it.id == item.id) it.copy(text = value.take(500)) else it } }, Modifier.weight(1f), label = { Text(t("Inhalt")) }, enabled = !busy)
-                                    IconButton({ items = items.filterNot { it.id == item.id } }, enabled = !busy) { Icon(Icons.Delete, t("Eintrag entfernen")) }
-                                }
-                                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                                    IconButton({ items = items.toMutableList().also { java.util.Collections.swap(it, index, index - 1) } }, enabled = !busy && index > 0) { Icon(Icons.Up, t("Nach oben")) }
-                                    IconButton({ items = items.toMutableList().also { java.util.Collections.swap(it, index, index + 1) } }, enabled = !busy && index < items.lastIndex) { Icon(Icons.Down, t("Nach unten")) }
-                                }
+                            Row(Modifier.animateItem(), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(item.checked, { checked -> items = items.map { if (it.id == item.id) it.copy(checked = checked) else it } }, Modifier.semantics { contentDescription = item.text }, enabled = !busy)
+                                TextField(item.text, { value -> items = items.map { if (it.id == item.id) it.copy(text = value.take(500)) else it } }, Modifier.weight(1f), enabled = !busy,
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDecoration = if (item.checked) androidx.compose.ui.text.style.TextDecoration.LineThrough else null),
+                                    colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, disabledContainerColor = Color.Transparent))
+                                IconButton({ items = items.toMutableList().also { java.util.Collections.swap(it, index, index - 1) } }, Modifier.size(36.dp), enabled = !busy && index > 0) { Icon(Icons.Up, t("Nach oben"), Modifier.size(20.dp)) }
+                                IconButton({ items = items.toMutableList().also { java.util.Collections.swap(it, index, index + 1) } }, Modifier.size(36.dp), enabled = !busy && index < items.lastIndex) { Icon(Icons.Down, t("Nach unten"), Modifier.size(20.dp)) }
+                                IconButton({ items = items.filterNot { it.id == item.id } }, Modifier.size(36.dp), enabled = !busy) { Icon(Icons.Close, t("Eintrag entfernen"), Modifier.size(20.dp)) }
                             }
                         }
                         item { Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(entry, { entry = it.take(500) }, Modifier.weight(1f).testTag("note-new-item"), label = { Text(t("Eintrag hinzufügen")) }, enabled = !busy)
-                            IconButton({ items = items + NoteItem(text = entry.trim()); entry = "" }, enabled = !busy && entry.isNotBlank() && items.size < 200, modifier = Modifier.testTag("note-add-item")) { Icon(Icons.Add, t("Eintrag hinzufügen")) }
+                            OutlinedTextField(entry, { entry = it.take(500) }, Modifier.weight(1f).testTag("note-new-item"), label = { Text(t("Eintrag hinzufügen")) }, singleLine = true, enabled = !busy,
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+                                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onNext = { addEntry() }))
+                            IconButton({ addEntry() }, enabled = !busy && entry.isNotBlank() && items.size < 200, modifier = Modifier.testTag("note-add-item")) { Icon(Icons.Add, t("Eintrag hinzufügen")) }
+                        } }
+                        if (items.any { it.checked }) item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton({ items = NoteConvert.checkedLast(items) }, enabled = !busy) { Text(t("Erledigte nach unten")) }
+                            TextButton({ items = NoteConvert.withoutChecked(items) }, Modifier.testTag("note-clear-checked"), enabled = !busy) { Text(t("Erledigte entfernen")) }
                         } }
                     }
                     item { OutlinedTextField(labels, { labels = it.take(420) }, Modifier.fillMaxWidth(), label = { Text(t("Etiketten (mit Komma trennen)")) }, enabled = !busy) }

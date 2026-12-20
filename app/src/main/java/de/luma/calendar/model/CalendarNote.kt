@@ -40,3 +40,16 @@ object NoteCodec {
         NotePayloadConverter().readItems(note.getJSONArray("items").toString()), NotePayloadConverter().readLabels(note.getJSONArray("labels").toString()), note.getLong("color"),
         note.getBoolean("pinned"), note.getBoolean("archived"), note.getLong("calendarId"), note.getLong("createdAt"), note.getLong("updatedAt")).checked()
 }
+
+object NoteConvert {
+    private val marker = Regex("""^\s*(☑|☐|\[[xX ]\]|[-•*])\s*""")
+    fun toChecklist(body: String, items: List<NoteItem>): List<NoteItem> = (items + body.lines().mapNotNull { line ->
+        val match = marker.find(line)
+        val text = (if (match != null) line.substring(match.range.last + 1) else line).trim().take(500)
+        if (text.isEmpty()) null else NoteItem(text = text, checked = match?.groupValues?.get(1)?.let { it == "☑" || it.equals("[x]", true) } == true)
+    }).take(200)
+    fun toText(body: String, items: List<NoteItem>): String =
+        (listOf(body.trimEnd()) + items.map { (if (it.checked) "☑ " else "☐ ") + it.text }).filter(String::isNotBlank).joinToString("\n").take(20000)
+    fun withoutChecked(items: List<NoteItem>): List<NoteItem> = items.filterNot { it.checked }
+    fun checkedLast(items: List<NoteItem>): List<NoteItem> = items.filterNot { it.checked } + items.filter { it.checked }
+}

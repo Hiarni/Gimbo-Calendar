@@ -10,10 +10,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.saveable.rememberSaveable
 import de.luma.calendar.*
@@ -21,20 +25,46 @@ import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 import java.time.*
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun PlanTaskDialog(task: de.luma.calendar.model.CalendarTask, onDismiss: () -> Unit, onPlan: (java.time.LocalTime) -> Unit) {
+internal fun durationLabel(t: Texts, minutes: Long): String = when {
+    minutes < 60 -> t("%1\$s Min.", minutes)
+    minutes % 60 == 0L -> t("%1\$s Std.", minutes / 60)
+    else -> t("%1\$s Std. %2\$s Min.", minutes / 60, minutes % 60)
+}
+
+private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDefault()) =
+    events.filter { !it.event.allDay }.map { it.start.withZoneSameInstant(zone).toLocalDateTime() to it.end.withZoneSameInstant(zone).toLocalDateTime() }
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable private fun PlanTaskDialog(task: CalendarTask, events: List<Occurrence>, today: LocalDate, onDismiss: () -> Unit, onPlan: (LocalDateTime, Long) -> Unit) {
     val t = texts()
-    val next = java.time.LocalTime.now().plusHours(1).withMinute(0)
-    val picker = rememberTimePickerState(next.hour, 0, true)
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(t("„%1\$s“ einplanen", task.title)) }, text = { Column { Text(t("Legt heute einen Termin von einer Stunde an."), style = MaterialTheme.typography.bodySmall); TimeInput(picker) } },
-        confirmButton = { TextButton({ onPlan(java.time.LocalTime.of(picker.hour, picker.minute)) }, Modifier.testTag("day-plan-confirm")) { Text(t("Einplanen")) } },
-        dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
+    var tomorrow by rememberSaveable { mutableStateOf(false) }
+    var minutes by rememberSaveable { mutableLongStateOf(60L) }
+    val day = if (tomorrow) today.plusDays(1) else today
+    val suggestion = remember(day, events) { DayPlan.freeSlot(busyBlocks(events), day, LocalDateTime.now(), 60) }
+    key(day) {
+        val picker = rememberTimePickerState(suggestion.hour, suggestion.minute, true)
+        AlertDialog(onDismissRequest = onDismiss, title = { Text(t("„%1\$s“ einplanen", task.title), maxLines = 2, overflow = TextOverflow.Ellipsis) }, text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("Legt einen Termin im Kalender an. Vorgeschlagen wird die nächste freie Zeit."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!tomorrow, { tomorrow = false }, { Text(t("Heute")) })
+                    FilterChip(tomorrow, { tomorrow = true }, { Text(t("Morgen")) }, Modifier.testTag("day-plan-tomorrow"))
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DayPlan.DURATIONS.forEach { value -> FilterChip(minutes == value, { minutes = value }, { Text(durationLabel(t, value)) }, Modifier.testTag("day-plan-duration-$value")) }
+                }
+                TimeInput(picker)
+            }
+        }, confirmButton = { TextButton({ onPlan(day.atTime(picker.hour, picker.minute), minutes) }, Modifier.testTag("day-plan-confirm")) { Text(t("Einplanen")) } },
+            dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
+    }
 }
 
 @Composable fun PlanningOverview(state: CalendarState, events: List<Occurrence>, open: (Occurrence) -> Unit, onDate: (LocalDate) -> Unit, onTasks: () -> Unit, onCategories: () -> Unit,
-    onQuickAdd: (String) -> Unit = {}, onAllowNotifications: () -> Unit = {}, onPrecise: () -> Unit = {}, onSettings: () -> Unit = {}, onFinishTask: (de.luma.calendar.model.CalendarTask) -> Unit = {}, onShifts: () -> Unit = {}, onPlanTask: (de.luma.calendar.model.CalendarTask, java.time.LocalTime) -> Unit = { _, _ -> }) {
+    onQuickAdd: (String) -> Unit = {}, onAllowNotifications: () -> Unit = {}, onPrecise: () -> Unit = {}, onSettings: () -> Unit = {}, onFinishTask: (CalendarTask) -> Unit = {}, onShifts: () -> Unit = {},
+    onPlanTask: (CalendarTask, LocalDateTime, Long) -> Unit = { _, _, _ -> }, onQuickTask: (CalendarTask) -> Unit = {}) {
     val t = texts()
-    var planning by remember { mutableStateOf<de.luma.calendar.model.CalendarTask?>(null) }
+    var planning by remember { mutableStateOf<CalendarTask?>(null) }
     val today = rememberToday()
     val context = androidx.compose.ui.platform.LocalContext.current
     var permissionsRevision by remember { mutableIntStateOf(0) }
@@ -44,42 +74,75 @@ import java.time.*
     val setupPrefs = remember { context.getSharedPreferences("ui", 0) }
     var setupHidden by remember { mutableStateOf(setupPrefs.getBoolean("setup-hidden", false)) }
     var quick by rememberSaveable { mutableStateOf("") }
-    val todayEvents = events.filter { overlapsDay(it, today) && !ShiftEngine.isShift(it.event) }
+    var taskMode by rememberSaveable { mutableStateOf(false) }
+    val zone = ZoneId.systemDefault()
+    val todayEvents = remember(events, today) { events.filter { overlapsDay(it, today) && !ShiftEngine.isShift(it.event) }.sortedWith(compareBy<Occurrence> { !it.event.allDay }.thenBy { it.start.toInstant() }) }
     val shiftDays = remember(state.shifts, today) { state.shifts.filter { it.enabled }.map { plan -> Triple(plan, plan.day(today), plan.day(today.plusDays(1))) } }
-    val dueToday = state.tasks.filter { !it.completed && it.due?.let(LocalDate::parse)?.let { d -> !d.isAfter(today) } == true }.take(6)
     val tasks = state.tasks.filter { !it.completed }
+    val dueToday = remember(tasks, today) { tasks.filter { it.due?.let(LocalDate::parse)?.let { d -> !d.isAfter(today) } == true }.sortedWith(compareBy<CalendarTask> { !it.important }.thenBy { it.due }.thenBy { it.id }) }
     val overdue = tasks.count { it.due?.let(LocalDate::parse)?.isBefore(today) == true }
-    planning?.let { task -> PlanTaskDialog(task, { planning = null }) { time -> onPlanTask(task, time); planning = null } }
-    LazyColumn(Modifier.fillMaxSize().testTag("planning-overview"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val calendarId = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id ?: 1
+    fun submit() {
+        if (quick.isBlank()) return
+        if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, calendarId)?.let { onQuickTask(it); quick = "" } else { onQuickAdd(quick); quick = "" }
+    }
+    planning?.let { task -> PlanTaskDialog(task, events, today, { planning = null }) { start, minutes -> onPlanTask(task, start, minutes); planning = null } }
+    LazyColumn(Modifier.fillMaxSize().testTag("planning-overview"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(today.pretty(t.locale), style = MaterialTheme.typography.labelLarge)
-                    Text(t("Deine Woche im Blick"), style = MaterialTheme.typography.headlineSmall)
-                    Text(t.plural("%1\$s Termine heute", todayEvents.size) + " · " + t.plural("%1\$s offene Aufgaben", tasks.size), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    if (overdue > 0) TextButton(onTasks) { Text(t.plural("%1\$s Aufgaben überfällig", overdue)) }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        (0L..6L).forEach { day ->
-                            val date = today.plusDays(day)
-                            val count = events.count { overlapsDay(it, date) && !ShiftEngine.isShift(it.event) }
-                            Surface(onClick = { onDate(date) }, color = if (day == 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, contentColor = if (day == 0L) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, shape = RoundedCornerShape(18.dp)) {
-                                Column(Modifier.widthIn(min = 48.dp).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, t.locale), style = MaterialTheme.typography.labelSmall)
-                                    Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium)
-                                    Text(if (count == 0) "·" else count.toString(), style = MaterialTheme.typography.labelSmall)
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    val wide = maxWidth >= 600.dp
+                    val heading: @Composable (Modifier) -> Unit = { modifier ->
+                        Column(modifier.padding(start = 4.dp)) {
+                            Text(today.pretty(t.locale), style = MaterialTheme.typography.labelMedium)
+                            Text(t("Deine Woche im Blick"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(t.plural("%1\$s Termine heute", todayEvents.size) + " · " + t.plural("%1\$s offene Aufgaben", tasks.size), style = MaterialTheme.typography.bodySmall)
+                            if (overdue > 0) Text(t.plural("%1\$s Aufgaben überfällig", overdue), Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onTasks).padding(vertical = 2.dp),
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    val strip: @Composable (Modifier) -> Unit = { modifier ->
+                        Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            (0L..6L).forEach { offset ->
+                                val date = today.plusDays(offset)
+                                val count = events.count { overlapsDay(it, date) && !ShiftEngine.isShift(it.event) }
+                                val label = date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, t.locale)
+                                Surface(onClick = { onDate(date) }, modifier = Modifier.weight(1f).semantics { contentDescription = date.pretty(t.locale) + " · " + t.plural("%1\$s Termine", count) },
+                                    color = if (offset == 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, contentColor = if (offset == 0L) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, shape = RoundedCornerShape(14.dp)) {
+                                    Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                        Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall)
+                                        Row(Modifier.height(6.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            repeat(count.coerceAtMost(3)) { Box(Modifier.size(4.dp).background(LocalContentColor.current.copy(alpha = .8f), CircleShape)) }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
+                    if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { heading(Modifier.weight(.42f)); strip(Modifier.weight(.58f)) }
+                    else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { heading(Modifier.fillMaxWidth()); strip(Modifier.fillMaxWidth()) }
                 }
             }
         }
         item {
-            OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().testTag("quick-add"), singleLine = true, shape = RoundedCornerShape(18.dp),
-                placeholder = { Text(t("Schnell eintragen …"), maxLines = 1) }, supportingText = { Text(t("z. B. „Zahnarzt morgen 10 Uhr“")) }, leadingIcon = { Icon(Icons.Add, null) },
-                trailingIcon = { if (quick.isNotBlank()) IconButton({ onQuickAdd(quick); quick = "" }) { Icon(Icons.Check, t("Eintragen")) } },
+            val preview = remember(quick, taskMode, today, t.locale) {
+                if (quick.isBlank()) null
+                else if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, 1)?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime, t("Wichtig").takeIf { p.important }).joinToString(" · ") }
+                else QuickAdd.parse(quick, today, t.locale)?.let { p -> listOfNotNull(taskDayLabel(t, p.date.toString(), today), p.time?.toString()).joinToString(" · ") }
+            }
+            var focused by remember { mutableStateOf(false) }
+            OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().testTag("quick-add").onFocusChanged { focused = it.isFocused }, singleLine = true, shape = RoundedCornerShape(18.dp),
+                placeholder = { Text(t(if (taskMode) "Aufgabe eintragen …" else "Schnell eintragen …"), maxLines = 1) },
+                supportingText = if (!focused && quick.isBlank()) null else ({ Text(preview?.let { (if (taskMode) t("Aufgabe") else t("Termin")) + " · " + it } ?: t(if (taskMode) "z. B. „Steuer morgen 9 Uhr !“" else "z. B. „Zahnarzt morgen 10 Uhr“"), maxLines = 1, overflow = TextOverflow.Ellipsis) }),
+                leadingIcon = {
+                    IconToggleButton(taskMode, { taskMode = it }, Modifier.testTag("quick-mode")) {
+                        Icon(if (taskMode) Icons.Check else Icons.Calendar, t(if (taskMode) "Als Aufgabe eintragen" else "Als Termin eintragen"), tint = MaterialTheme.colorScheme.primary)
+                    }
+                },
+                trailingIcon = { if (quick.isNotBlank()) IconButton({ submit() }) { Icon(Icons.Add, t("Eintragen")) } },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (quick.isNotBlank()) { onQuickAdd(quick); quick = "" } }))
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }))
         }
         if (!setupHidden && (!notifications || !precise || !state.settings.holidays)) item {
             Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.testTag("setup-card")) {
@@ -93,13 +156,16 @@ import java.time.*
                 }
             }
         }
-        if (shiftDays.isNotEmpty() || dueToday.isNotEmpty()) item {
+        item {
             Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.testTag("day-planner")) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(t("Mein Tag"), style = MaterialTheme.typography.titleMedium)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(t("Mein Tag"), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                        TextButton({ onDate(today) }) { Text(t("Kalender")) }
+                    }
                     shiftDays.forEach { (plan, now, next) ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onShifts).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(38.dp).background(now.type?.let { Color(it.color) } ?: MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onShifts).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.size(36.dp).background(now.type?.let { Color(it.color) } ?: MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                                 Text(now.type?.short ?: "·", fontWeight = FontWeight.Bold, color = now.type?.let { Color(textOnAccent(it.color.toInt())) } ?: MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Column(Modifier.weight(1f)) {
@@ -109,39 +175,43 @@ import java.time.*
                             }
                         }
                     }
-                    if (shiftDays.isNotEmpty() && dueToday.isNotEmpty()) HorizontalDivider()
-                    dueToday.forEach { task ->
-                        Row(Modifier.toggleable(false, enabled = !state.busy, role = androidx.compose.ui.semantics.Role.Checkbox) { onFinishTask(task) }.testTag("day-task-${task.id}"), verticalAlignment = Alignment.CenterVertically) {
+                    val now = java.time.Instant.now()
+                    todayEvents.take(6).forEach { occurrence -> DayEventRow(occurrence, past = occurrence.end.toInstant() <= now, t = t) { open(occurrence) } }
+                    if (todayEvents.size > 6) TextButton({ onDate(today) }) { Text(t("%1\$s weitere", todayEvents.size - 6)) }
+                    if (todayEvents.isEmpty() && shiftDays.isEmpty() && dueToday.isEmpty()) Text(t("Heute ist nichts geplant."), Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (dueToday.isNotEmpty()) {
+                        if (todayEvents.isNotEmpty() || shiftDays.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(t("Aufgaben"), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            TextButton(onTasks) { Text(t("Alle")) }
+                        }
+                    }
+                    dueToday.take(6).forEach { task ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(false, enabled = !state.busy, role = Role.Checkbox) { onFinishTask(task) }.testTag("day-task-${task.id}"), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(false, null, enabled = !state.busy)
-                            Text(task.title, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            if (task.due != null && LocalDate.parse(task.due).isBefore(today)) Text(t("überfällig"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                                Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                val due = task.due?.let(LocalDate::parse)
+                                if (due != null && due.isBefore(today)) Text(t("überfällig") + " · " + taskDayLabel(t, task.due, today), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                else if (task.reminderTime != null) Text(task.reminderTime, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (task.important) Icon(Icons.StarFilled, t("Wichtig"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                             IconButton({ planning = task }, Modifier.testTag("day-plan-${task.id}"), enabled = !state.busy) { Icon(Icons.Clock, t("Zeit einplanen"), Modifier.size(20.dp)) }
                         }
                     }
+                    if (dueToday.size > 6) TextButton(onTasks) { Text(t("%1\$s weitere", dueToday.size - 6)) }
                 }
             }
         }
-        item { Row(verticalAlignment = Alignment.CenterVertically) { Text(t("Als Nächstes"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f)); TextButton({ onDate(today) }) { Text(t("Kalender")) } } }
-        val upcoming = events.filter { it.end.toInstant() > Instant.now() && !ShiftEngine.isShift(it.event) }.take(5)
+        item { Row(verticalAlignment = Alignment.CenterVertically) { Text(t("Als Nächstes"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() }); TextButton({ onDate(today.plusDays(1)) }) { Text(t("Kalender")) } } }
+        val upcoming = events.filter { it.start.withZoneSameInstant(zone).toLocalDate().isAfter(today) && !ShiftEngine.isShift(it.event) }.take(5)
         if (upcoming.isEmpty()) item { Text(t("Platz für deine Pläne."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(upcoming, key = { it.key }) { value -> EventCard(value) { open(value) } }
-        item {
-            Surface(onClick = onTasks, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-                Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Check, null, tint = MaterialTheme.colorScheme.primary)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(t("Aufgaben"), style = MaterialTheme.typography.titleMedium)
-                        Text(t("%1\$s offen · %2\$s überfällig", tasks.size, overdue), style = MaterialTheme.typography.bodySmall)
-                    }
-                    Icon(Icons.Right, null)
-                }
-            }
-        }
-        item { Row(verticalAlignment = Alignment.CenterVertically) { Text(t("Kategorien"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f)); TextButton(onCategories) { Text(t("Verwalten")) } } }
+        item { Row(verticalAlignment = Alignment.CenterVertically) { Text(t("Kategorien"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() }); TextButton(onCategories) { Text(t("Verwalten")) } } }
         items(state.categories, key = { "category-${it.id}" }) { category ->
             val count = events.count { it.event.categoryId == category.id }
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).background(Color(category.color), CircleShape))
                     Text(category.name, Modifier.weight(1f).padding(start = 12.dp))
                     Text(t("%1\$s diese Woche", count), style = MaterialTheme.typography.bodySmall)
@@ -149,6 +219,26 @@ import java.time.*
             }
         }
         if (state.categories.isEmpty()) item { TextButton(onCategories) { Icon(Icons.Tag, null); Spacer(Modifier.width(8.dp)); Text(t("Kategorien einrichten")) } }
+    }
+}
+
+@Composable private fun DayEventRow(occurrence: Occurrence, past: Boolean, t: Texts, onClick: () -> Unit) {
+    val zone = ZoneId.systemDefault()
+    val tint = Color(occurrence.event.presentationColor())
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).alpha(if (past) .5f else 1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = occurrence.title + ", " + occurrence.timeLabel(t) }.padding(vertical = 6.dp).testTag("day-event-${occurrence.key}"), verticalAlignment = Alignment.CenterVertically) {
+        val format = de.luma.calendar.i18n.Formats.time(t.context, t.locale)
+        Column(Modifier.width(60.dp)) {
+            if (occurrence.event.allDay) Text(t("Ganztägig"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else {
+                Text(occurrence.start.withZoneSameInstant(zone).format(format), style = MaterialTheme.typography.labelLarge)
+                Text(occurrence.end.withZoneSameInstant(zone).format(format), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Box(Modifier.width(3.dp).fillMaxHeight().background(tint, CircleShape))
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(occurrence.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (occurrence.event.location.isNotBlank()) Text(occurrence.event.location, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

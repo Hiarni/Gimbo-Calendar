@@ -38,7 +38,13 @@ class StoreScreenshotsGerman : StoreScreenshots(false)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StoreScreenshotsEnglish : StoreScreenshots(true)
 
-abstract class StoreScreenshots(private val english: Boolean) {
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = CalendarApplication::class, qualifiers = "de-rDE-w891dp-h411dp-land-night-420dpi")
+@LooperMode(LooperMode.Mode.PAUSED)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class StoreScreenshotsLandscape : StoreScreenshots(false, landscape = true)
+
+abstract class StoreScreenshots(private val english: Boolean, private val landscape: Boolean = false) {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val model get() = ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
     private val output = File(System.getProperty("screenshots.dir") ?: "build/screenshots", if (english) "en" else "de")
@@ -95,7 +101,9 @@ abstract class StoreScreenshots(private val english: Boolean) {
                 event(s("Abendessen mit Freunden", "Dinner with friends"), month.plusDays(18), "19:00", "21:30", Category.FAMILY, location = s("Trattoria", "Trattoria")),
             ).forEach { db.events().insert(it) }
             listOf(
-                CalendarTask(title = s("Rechnungen prüfen", "Check bills"), due = today.toString()),
+                CalendarTask(title = s("Rechnungen prüfen", "Check bills"), due = today.toString(), important = true, notes = s("Strom und Internet", "Power and internet")),
+                CalendarTask(title = s("Paket abholen", "Pick up parcel"), due = today.minusDays(1).toString(), reminderTime = "17:00"),
+                CalendarTask(title = s("Ideen für den Urlaub sammeln", "Collect holiday ideas")),
                 CalendarTask(title = s("Geschenk besorgen", "Buy a present"), due = monday.plusDays(8).toString()),
                 CalendarTask(title = s("Pflanzen gießen", "Water the plants"), due = today.plusDays(1).toString(), repeat = Repeat.WEEKLY),
                 CalendarTask(title = s("Fahrrad zur Inspektion", "Bike service"), due = monday.plusDays(12).toString()),
@@ -114,8 +122,52 @@ abstract class StoreScreenshots(private val english: Boolean) {
 
     @After fun finish() { (compose.activity.application as CalendarApplication).scope.cancel() }
 
+    private fun captureDialog(name: String) {
+        settle()
+        val window = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        val shot = Bitmap.createBitmap(window.width, window.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { window.draw(android.graphics.Canvas(shot)) }
+        File("build/preview").apply { mkdirs() }.let { File(it, "$name.png") }.outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun notebookPreviews() {
+        val preview = File("build/preview")
+        compose.activity.getSharedPreferences("ui", 0).edit().putBoolean("setup-hidden", true).commit()
+        compose.onNodeWithTag("nav-calendar").performClick()
+        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("notebook-tasks-tab").performClick()
+        compose.onNodeWithTag("tasks-show-done").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        capture("p22-aufgaben", preview)
+        compose.onNodeWithTag("notebook-notes-tab").performClick()
+        compose.onNodeWithTag("nav-overview").performClick()
+        capture("p20-heute-mein-tag", preview)
+        val bills = model.state.value.tasks.first { it.important }
+        compose.onNodeWithTag("planning-overview").performScrollToNode(hasTestTag("day-plan-${bills.id}"))
+        compose.onNodeWithTag("day-plan-${bills.id}").performClick()
+        captureDialog("p21-einplanen")
+        compose.onNodeWithText("Abbrechen").performClick()
+        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("notebook-notes-tab").performClick()
+        model.settings(model.state.value.settings.copy(theme = ThemeMode.LIGHT))
+        await { model.state.value.settings.theme == ThemeMode.LIGHT }
+        capture("p25-hell-notizen", preview)
+        compose.onNodeWithTag("notebook-tasks-tab").performClick()
+        capture("p26-hell-aufgaben", preview)
+        compose.onNodeWithTag("nav-overview").performClick()
+        capture("p27-hell-heute", preview)
+        model.settings(model.state.value.settings.copy(theme = ThemeMode.SYSTEM))
+        await { model.state.value.settings.theme == ThemeMode.SYSTEM }
+    }
+
     @Test fun capture() {
         compose.activity.getSharedPreferences("ui", 0).edit().putBoolean("setup-hidden", true).commit()
+        if (landscape) {
+            val preview = File("build/preview")
+            compose.onNodeWithTag("nav-overview").performClick(); capture("p28-quer-heute", preview)
+            compose.onNodeWithTag("nav-tasks").performClick(); capture("p29-quer-notizen", preview)
+            compose.onNodeWithTag("notebook-tasks-tab").performClick(); capture("p30-quer-aufgaben", preview)
+            return
+        }
         capture("01-month")
         compose.onAllNodesWithText(s("Woche", "Week")).onFirst().performClick()
         capture("02-week")
@@ -155,6 +207,7 @@ abstract class StoreScreenshots(private val english: Boolean) {
         compose.waitForIdle(); capture("p12-update-hinweis", preview)
         compose.onNodeWithTag("nav-settings").performClick(); compose.waitForIdle(); capture("p13-update-einstellungen", preview)
         compose.runOnUiThread { Updater.state = UpdateState.Idle }
+        notebookPreviews()
         val look = model.state.value.settings
         compose.runOnUiThread { compose.activity.setContent { de.luma.calendar.ui.GimboTheme(look) { de.luma.calendar.ui.PermissionSetupDialog(listOf("notifications", "precise"), {}, {}) } } }
         compose.waitForIdle()

@@ -20,7 +20,7 @@ object CalendarFiles {
             } })
             .put("templates", JSONArray().also { array -> templates.forEach { template -> array.put(JSONObject().put("name", template.name).put("event", EventCodec.json(template.event))) } })
             .put("tasks", JSONArray().also { array -> tasks.forEachIndexed { index, task -> array.put(JSONObject().put("id", index + 1L).put("title", task.title).put("due", task.due ?: JSONObject.NULL)
-                .put("reminderTime", task.reminderTime ?: JSONObject.NULL).put("completed", task.completed).put("repeat", task.repeat.name).put("interval", task.interval).put("anchor", task.anchor ?: JSONObject.NULL).put("calendarId", task.calendarId)) } })
+                .put("reminderTime", task.reminderTime ?: JSONObject.NULL).put("completed", task.completed).put("repeat", task.repeat.name).put("interval", task.interval).put("anchor", task.anchor ?: JSONObject.NULL).put("calendarId", task.calendarId).put("important", task.important).put("notes", task.notes)) } })
             .put("taskOrigins", JSONArray().also { a -> origins.forEach { o -> taskIds[o.taskId]?.let { id -> a.put(JSONObject().put("uid", o.uid).put("task", id).put("baseline", o.baseline)) } } })
             .put("travel", JSONArray().also { a -> travel.forEach { p -> a.put(JSONObject().put("eventId", eventIds[p.eventId] ?: error("Ungültige Abfahrtserinnerung.")).put("minutes", p.minutes).put("buffer", p.buffer)) } })
             .put("events", JSONArray().also { array -> events.forEachIndexed { index, event -> array.put(EventCodec.json(event.copy(id = index + 1L))) } })
@@ -75,7 +75,8 @@ object CalendarFiles {
             require(values.length() <= 10000) { "Maximal 10.000 Aufgaben." }
             (0 until values.length()).map { i -> val task = values.getJSONObject(i)
                 CalendarTask(title = task.getString("title"), due = if (task.isNull("due")) null else task.getString("due"), completed = task.getBoolean("completed"), reminderTime = if (version < 5 || task.isNull("reminderTime")) null else task.getString("reminderTime"),
-                    repeat = Repeat.valueOf(task.getString("repeat")), interval = task.getInt("interval"), anchor = if (task.isNull("anchor")) null else task.getString("anchor"), calendarId = task.getLong("calendarId")).checked().also {
+                    repeat = Repeat.valueOf(task.getString("repeat")), interval = task.getInt("interval"), anchor = if (task.isNull("anchor")) null else task.getString("anchor"), calendarId = task.getLong("calendarId"),
+                    important = task.optBoolean("important", false), notes = task.optString("notes", "")).checked().also {
                     require(it.calendarId in calendarIds) { "Ungültige Kalenderzuordnung in der Sicherung." }
                 }
             }

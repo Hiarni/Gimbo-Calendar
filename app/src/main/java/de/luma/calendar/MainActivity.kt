@@ -162,6 +162,10 @@ class MainActivity : ComponentActivity() {
     }
     private fun shortcuts() = runCatching {
         val text = AppLocale.wrap(this)
+        val stamp = "${BuildConfig.VERSION_CODE}|${text.text("Neuer Termin")}"
+        val prefs = getSharedPreferences("shortcuts", MODE_PRIVATE)
+        if (prefs.getString("stamp", null) == stamp && androidx.core.content.pm.ShortcutManagerCompat.getDynamicShortcuts(this).isNotEmpty()) return@runCatching
+        prefs.edit().putString("stamp", stamp).apply()
         fun shortcut(id: String, label: String, icon: Int, extras: Intent.() -> Unit) = androidx.core.content.pm.ShortcutInfoCompat.Builder(this, id).setShortLabel(text.text(label))
             .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(this, icon))
             .setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP).apply(extras)).build()

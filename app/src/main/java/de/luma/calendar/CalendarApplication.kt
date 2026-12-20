@@ -3,20 +3,19 @@ package de.luma.calendar
 import android.app.Application
 import android.content.res.Configuration
 import de.luma.calendar.data.CalendarDatabase
-import de.luma.calendar.data.observeSnapshot
 import de.luma.calendar.reminders.ReminderScheduler
 import de.luma.calendar.widget.CalendarWidgets
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.onEach
 
 class CalendarApplication : Application(), androidx.work.Configuration.Provider {
     override val workManagerConfiguration: androidx.work.Configuration get() = androidx.work.Configuration.Builder().build()
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, error -> android.util.Log.e("GimboCalendar", "Background task failed", error) })
     var safetyNet = 0L
     val deviceConnections by lazy { de.luma.calendar.integrations.DeviceCalendarConnections(this, scope) }
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
         appearance = appearance(resources.configuration)
@@ -25,12 +24,17 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
             try { de.luma.calendar.integrations.AttachmentStore(this@CalendarApplication).collectGarbage() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot clean unreferenced attachment copies", error) }
-            CalendarDatabase.get(this@CalendarApplication).observeSnapshot(background = true).distinctUntilChanged()
+            val pending = mutableSetOf<String>()
+            CalendarDatabase.get(this@CalendarApplication).invalidationTracker.createFlow("events", "calendars", "event_exceptions", "tasks", "attachments", "travel_plans", "event_categories", emitInitialState = false)
+                .onEach { tables -> synchronized(pending) { pending += tables } }
+                .debounce(800)
                 .catch { android.util.Log.e("GimboCalendar", "Cannot observe local events", it) }
-                .collectLatest {
+                .collect {
+                    val changed = synchronized(pending) { pending.toSet().also { pending.clear() } }
+                    if (changed.isEmpty()) return@collect
                     try {
-                        ReminderScheduler.rebuild(this@CalendarApplication)
-                        de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(this@CalendarApplication)
+                        if (changed.any { it in setOf("events", "event_exceptions", "calendars") }) ReminderScheduler.rebuild(this@CalendarApplication)
+                        if (changed.any { it in setOf("events", "event_exceptions", "calendars", "tasks", "travel_plans") }) de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(this@CalendarApplication)
                         CalendarWidgets.update(this@CalendarApplication)
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot refresh reminders/widgets", error) }

@@ -80,11 +80,16 @@ object EventEngine {
         val rangeEnd = untilExclusive.atStartOfDay(viewZone).toInstant()
         val byEvent = exceptions.groupBy { it.eventId }
         data class Cursor(val value: Occurrence, val iterator: Iterator<Occurrence>)
-        val queue = java.util.PriorityQueue<Cursor>(compareBy<Cursor> { it.value.start.toInstant() }.thenBy { it.value.event.id }.thenBy { it.value.key })
+        val queue = java.util.PriorityQueue<Cursor>(compareBy<Cursor> { it.value.start.toEpochSecond() }.thenBy { it.value.start.nano }.thenBy { it.value.event.id }.thenBy { it.value.key })
+        val earliest = from.minusDays(2).toString()
+        val latest = untilExclusive.plusDays(2).toString()
         fun enqueue(iterator: Iterator<Occurrence>) { if (iterator.hasNext()) queue.add(Cursor(iterator.next(), iterator)) }
         events.forEach { event ->
-            val changes = byEvent[event.id].orEmpty().associateBy { it.originalStart }
-            if (filterEvent(event)) enqueue(sequence {
+            val own = byEvent[event.id]
+            val changes = own?.associateBy { it.originalStart } ?: emptyMap()
+            val outside = event.start.take(10) > latest || if (event.repeat == Repeat.NONE) event.end.take(10) < earliest else event.until != null && event.until < earliest
+            if (!outside && filterEvent(event)) enqueue(sequence {
+                val last = event.until?.let(LocalDate::parse)
                 val original = LocalDateTime.parse(event.start)
                 val duration = Duration.between(original, LocalDateTime.parse(event.end))
                 val zone = if (event.allDay) viewZone else ZoneId.of(event.zone)
@@ -94,7 +99,7 @@ object EventEngine {
                 while (true) {
                     val date = candidate(original, event.repeat, index * event.interval)
                     if (date == null) { if (index > distance(original, upper, event.repeat) / event.interval + 2) break; index++; continue }
-                    if (date > upper || (event.until != null && date.toLocalDate() > LocalDate.parse(event.until))) break
+                    if (date > upper || (last != null && date.toLocalDate() > last)) break
                     val start = date.atZone(zone)
                     val end = (if (event.allDay) date.plus(duration) else start.toLocalDateTime().plus(duration)).atZone(zone)
                     if (date.toString() !in changes && end.toInstant() > rangeStart && start.toInstant() < rangeEnd && end.toInstant() > start.toInstant())
@@ -103,6 +108,7 @@ object EventEngine {
                     index++
                 }
             }.iterator())
+            if (own == null) return@forEach
             val replacements = changes.values.mapNotNull { change ->
                 val replacement = change.replacement
                 if (replacement == null || !filterEvent(replacement) || !isOccurrence(event, LocalDateTime.parse(change.originalStart))) null else {

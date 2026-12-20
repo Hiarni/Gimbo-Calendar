@@ -83,14 +83,17 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     init {
         viewModelScope.launch {
             var loaded: LocalDate? = null
-            combine(connections.revision, sourceDate) { revision, date -> revision to date }.collectLatest { (_, date) ->
+            var loadedRevision: Any? = null
+            combine(connections.revision, sourceDate) { revision, date -> revision to date }.collectLatest { (revision, date) ->
+                val previous = loaded
+                if (previous != null && revision == loadedRevision && date >= previous.minusMonths(5) && date <= previous.plusMonths(5)) return@collectLatest
                 if (date != loaded) mutableState.update { it.copy(sourcesLoading = true) }
                 val from = date.minusYears(1).coerceAtLeast(LocalDate.of(1900, 1, 1))
                 val until = date.plusMonths(1).plusYears(1).coerceAtMost(LocalDate.of(2101, 1, 1))
                 val snapshot = try { withContext(Dispatchers.IO) { DeviceCalendarSources.read(getApplication(), from, until) } }
                     catch (cancelled: CancellationException) { throw cancelled }
                     catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot read device calendars", error); mutableState.value.deviceSources }
-                loaded = date
+                loaded = date; loadedRevision = revision
                 mutableState.update { it.copy(deviceSources = snapshot, sourcesLoading = false) }
             }
         }
@@ -379,7 +382,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableState.update { it.copy(deviceCalendars = calendars, connectDeviceCalendar = connect) }
     }
     fun sourceDate(date: LocalDate) { sourceDate.value = date.coerceIn(LocalDate.of(1900, 1, 1), LocalDate.of(2100, 12, 31)) }
-    fun refreshDeviceSources() { connections.refresh() }
+    fun refreshDeviceSources() { connections.refresh(widgets = false) }
     fun connectDeviceCalendar(calendar: DeviceCalendar) = operation {
         connections.connect(calendar)
         mutableState.update { it.copy(deviceCalendars = null) }

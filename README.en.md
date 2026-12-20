@@ -8,9 +8,12 @@
 
 **Events, shifts, tasks and notes in one place.**
 
-`2.28.0` · Android 10+ · Kotlin & Jetpack Compose · MIT License
+![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Calendar?label=Version&color=5b6cff)
+![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?logo=kotlin&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-f5a623)
 
-[**Download APK**](../../releases/latest) · [Changes](CHANGELOG.en.md)
+[**Download APK**](../../releases/latest) · [**All versions**](../../releases) · [**Changelog**](CHANGELOG.en.md)
 
 <sub>If Play Protect warns during installation: <i>Install anyway</i></sub>
 

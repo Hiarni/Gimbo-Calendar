@@ -8,9 +8,12 @@
 
 **Termine, Schichten, Aufgaben und Notizen an einem Ort.**
 
-`2.28.0` · Android 10+ · Kotlin & Jetpack Compose · MIT-Lizenz
+![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Calendar?label=Version&color=5b6cff)
+![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?logo=kotlin&logoColor=white)
+![Lizenz](https://img.shields.io/badge/Lizenz-MIT-f5a623)
 
-[**APK herunterladen**](../../releases/latest) · [Änderungen](CHANGELOG.md)
+[**APK herunterladen**](../../releases/latest) · [**Alle Versionen**](../../releases) · [**Änderungen**](CHANGELOG.md)
 
 <sub>Warnt Play Protect beim Installieren: <i>Trotzdem installieren</i></sub>
 

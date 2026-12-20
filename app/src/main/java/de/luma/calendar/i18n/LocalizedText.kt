@@ -1062,6 +1062,9 @@ object LocalizedText {
         "Energiesparen kann Erinnerungen im Tiefschlaf verzögern." to R.string.gimbo_adaf2797faea,
         "Akku nicht eingeschränkt" to R.string.gimbo_5d0886985b3b,
         "Akku nicht einschränken" to R.string.gimbo_38c467c1f90a,
+        "Als erledigt markieren" to R.string.gimbo_245b06fe4ef8,
+        "Schichten im Kalender" to R.string.gimbo_92244983a171,
+        "Ein Tipp auf den Kreis hakt die Aufgabe direkt im Widget ab." to R.string.gimbo_d4cd27c80546,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

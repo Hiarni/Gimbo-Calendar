@@ -102,6 +102,50 @@ class ReminderWidgetTest {
         assertEquals("🎉 Anna (30)", view.findViewById<android.widget.TextView>(R.id.countdown_title).text.toString())
     }
 
+    @Test fun tickingATaskInTheWidgetCompletesOnlyTheShownTask() = runBlocking {
+        val db = CalendarDatabase.get(context)
+        val today = LocalDate.now()
+        val single = db.tasks().insert(CalendarTask(title = "Einmal", due = today.toString(), calendarId = 1))
+        val weekly = db.tasks().insert(CalendarTask(title = "Woche", due = today.toString(), anchor = today.toString(), repeat = Repeat.WEEKLY, calendarId = 1))
+        assertFalse(CalendarWidgets.completeTask(context, single, today.minusDays(1).toString()))
+        assertFalse(db.tasks().find(single)!!.completed)
+        assertTrue(CalendarWidgets.completeTask(context, single, today.toString()))
+        assertTrue(db.tasks().find(single)!!.completed)
+        assertFalse(CalendarWidgets.completeTask(context, single, today.toString()))
+        assertTrue(db.tasks().find(single)!!.completed)
+        assertTrue(CalendarWidgets.completeTask(context, weekly, today.toString()))
+        assertEquals(today.plusWeeks(1).toString(), db.tasks().find(weekly)!!.due)
+        assertFalse(db.tasks().find(weekly)!!.completed)
+        assertFalse(CalendarWidgets.completeTask(context, 999_999, null))
+    }
+
+    @Test fun unchangedWidgetsAreNotRedrawnAndLinkedCalendarsAreWatchedWithoutPolling() = runBlocking {
+        val widgets = Shadows.shadowOf(AppWidgetManager.getInstance(context))
+        widgets.setAlwaysRecreateViewsDuringUpdate(true)
+        val id = widgets.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)
+        CalendarWidgets.update(context)
+        val first = widgets.getViewFor(id)
+        CalendarWidgets.update(context)
+        assertSame(first, widgets.getViewFor(id))
+        CalendarDatabase.get(context).events().insert(futureEvent())
+        CalendarWidgets.update(context)
+        assertNotSame(first, widgets.getViewFor(id))
+        val second = widgets.getViewFor(id)
+        CalendarWidgets.forget(intArrayOf(id)); CalendarWidgets.update(context)
+        assertNotSame(second, widgets.getViewFor(id))
+        val scheduler = context.getSystemService(android.app.job.JobScheduler::class.java)
+        fun watcher() = scheduler.allPendingJobs.filter { it.service.className == WidgetSourceJob::class.java.name }
+        assertTrue(watcher().isEmpty())
+        CalendarWidgets.watchSources(context, true)
+        CalendarWidgets.watchSources(context, true)
+        assertEquals(1, watcher().size)
+        assertTrue(watcher().single().triggerContentUris!!.isNotEmpty()); assertFalse(watcher().single().isPeriodic)
+        CalendarWidgets.watchSources(context, false)
+        assertTrue(watcher().isEmpty())
+        val alarm = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single { Shadows.shadowOf(it.operation).savedIntent.data?.host == "widget-clock" }
+        assertEquals(AlarmManager.RTC, alarm.type)
+    }
+
     @Test fun widgetsRenderDatabaseEventsAndUpdateAfterDeletion() = runBlocking {
         val manager = AppWidgetManager.getInstance(context)
         val widgets = Shadows.shadowOf(manager)

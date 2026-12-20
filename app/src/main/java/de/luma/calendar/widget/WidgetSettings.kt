@@ -13,6 +13,7 @@ enum class WidgetPalette(val label: String) { SYSTEM("Wie die App"), LIGHT("Hell
 enum class WidgetInk(val label: String) { AUTO("Automatisch"), LIGHT("Helle Schrift"), DARK("Dunkle Schrift") }
 enum class WidgetDensity(val label: String) { COMFORTABLE("Komfortabel"), COMPACT("Kompakt") }
 enum class WidgetChips(val label: String) { FILLED("Farbige Kästchen"), TEXT("Farbige Schrift"), DOTS("Nur Punkte") }
+enum class WidgetShiftStyle(val label: String) { APP("Wie in der App"), CHIP("Als Eintrag"), TINT("Als Tagesfarbe"), CODE("Als Kürzel") }
 
 data class WidgetSettings(
     val calendars: Set<Long>? = null, val holidays: Boolean = true, val opacity: Int = 100, val entries: Int = 5,
@@ -23,6 +24,7 @@ data class WidgetSettings(
     val add: Boolean = true, val configure: Boolean = true, val arrows: Boolean = true, val title: Boolean = true,
     val weekNumbers: Boolean = true, val weekdays: Boolean = true, val weekend: Boolean = true,
     val chips: WidgetChips = WidgetChips.FILLED, val chipTimes: Boolean = false, val shifts: Boolean = true,
+    val shiftStyle: WidgetShiftStyle = WidgetShiftStyle.APP,
     val countdownEvent: Long? = null, val countdownCalendar: Long = 0, val countdownTitle: String = "", val countdownDate: String? = null,
 ) : java.io.Serializable {
     fun includesEvent(event: Event) = if (ShiftEngine.isShift(event)) shifts else if (event.category == Category.HOLIDAY) holidays else calendars == null || event.calendarId in calendars
@@ -34,6 +36,7 @@ data class WidgetSettings(
         return this
     }
 }
+private inline fun <reified T : Enum<T>> JSONObject.choice(key: String, default: T): T = enumValues<T>().firstOrNull { it.name == optString(key) } ?: default
 class WidgetSettingsStore(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences("widget-settings", Context.MODE_PRIVATE)
     fun read(id: Int): WidgetSettings = runCatching {
@@ -43,15 +46,16 @@ class WidgetSettingsStore(context: Context) {
         WidgetSettings(
             calendars = array?.let { (0 until it.length()).map(it::getLong).toSet() },
             holidays = r.optBoolean("holidays", true), opacity = r.optInt("opacity", 100), entries = r.optInt("entries", 5),
-            layout = WidgetLayout.valueOf(r.optString("layout", "DEFAULT")), palette = WidgetPalette.valueOf(r.optString("palette", "SYSTEM")),
-            ink = WidgetInk.valueOf(r.optString("ink", "AUTO")), density = WidgetDensity.valueOf(r.optString("density", "COMFORTABLE")),
+            layout = r.choice("layout", WidgetLayout.DEFAULT), palette = r.choice("palette", WidgetPalette.SYSTEM),
+            ink = r.choice("ink", WidgetInk.AUTO), density = r.choice("density", WidgetDensity.COMFORTABLE),
             textScale = r.optInt("textScale", 100), corners = r.optInt("corners", 24), horizon = r.optInt("horizon", 90),
             tasks = r.optBoolean("tasks", false), calendarNames = r.optBoolean("calendarNames", true), locations = r.optBoolean("locations", false),
             header = r.optBoolean("header", true), add = r.optBoolean("add", actions), configure = r.optBoolean("configure", actions),
             arrows = r.optBoolean("arrows", true), title = r.optBoolean("title", true), weekNumbers = r.optBoolean("weekNumbers", true),
             weekdays = r.optBoolean("weekdays", true), weekend = r.optBoolean("weekend", true),
-            chips = runCatching { WidgetChips.valueOf(r.optString("chips", "FILLED")) }.getOrDefault(WidgetChips.FILLED),
+            chips = r.choice("chips", WidgetChips.FILLED),
             chipTimes = r.optBoolean("chipTimes", false), shifts = r.optBoolean("shifts", true),
+            shiftStyle = r.choice("shiftStyle", WidgetShiftStyle.APP),
             countdownEvent = if (r.isNull("countdownEvent")) null else r.getLong("countdownEvent"), countdownCalendar = r.optLong("countdownCalendar", 0),
             countdownTitle = r.optString("countdownTitle", ""), countdownDate = if (r.isNull("countdownDate")) null else r.getString("countdownDate"),
         ).checked()
@@ -70,7 +74,7 @@ class WidgetSettingsStore(context: Context) {
             .put("calendarNames", value.calendarNames).put("locations", value.locations).put("header", value.header)
             .put("add", value.add).put("configure", value.configure).put("arrows", value.arrows).put("title", value.title)
             .put("weekNumbers", value.weekNumbers).put("weekdays", value.weekdays).put("weekend", value.weekend)
-            .put("chips", value.chips.name).put("chipTimes", value.chipTimes).put("shifts", value.shifts)
+            .put("chips", value.chips.name).put("chipTimes", value.chipTimes).put("shifts", value.shifts).put("shiftStyle", value.shiftStyle.name)
             .put("countdownEvent", value.countdownEvent ?: JSONObject.NULL).put("countdownCalendar", value.countdownCalendar)
             .put("countdownTitle", value.countdownTitle).put("countdownDate", value.countdownDate ?: JSONObject.NULL)
         check(preferences.edit().putString(id.toString(), json.toString()).commit())

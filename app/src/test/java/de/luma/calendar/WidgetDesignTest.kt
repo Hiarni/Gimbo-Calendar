@@ -47,9 +47,14 @@ class WidgetDesignTest {
         assertFalse(old.add); assertFalse(old.configure); assertTrue(old.header && old.arrows && old.title && old.weekNumbers && old.shifts)
         assertEquals(WidgetLayout.MONTH, old.layout); assertEquals(WidgetChips.FILLED, old.chips)
         assertEquals(50, store.read(8).opacity); assertEquals(WidgetChips.FILLED, store.read(8).chips)
-        val value = WidgetSettings(add = false, arrows = false, title = false, weekNumbers = false, weekdays = false, weekend = false, chips = WidgetChips.TEXT, chipTimes = true, shifts = false)
+        val value = WidgetSettings(add = false, arrows = false, title = false, weekNumbers = false, weekdays = false, weekend = false, chips = WidgetChips.TEXT, chipTimes = true, shifts = false, shiftStyle = WidgetShiftStyle.CODE)
         store.write(9, value)
         assertEquals(value, store.read(9))
+        assertEquals(WidgetShiftStyle.APP, old.shiftStyle)
+        preferences.edit().putString("10", "{\"layout\":\"FUTURE\",\"palette\":\"NEON\",\"opacity\":30,\"tasks\":true,\"shiftStyle\":\"STRIPES\"}").commit()
+        val future = store.read(10)
+        assertEquals(WidgetLayout.DEFAULT, future.layout); assertEquals(WidgetPalette.SYSTEM, future.palette); assertEquals(WidgetShiftStyle.APP, future.shiftStyle)
+        assertEquals(30, future.opacity); assertTrue(future.tasks)
     }
 
     @Test fun monthNavigationIsPerWidgetAndReturnsToTheCurrentMonthNextDay() {
@@ -104,6 +109,67 @@ class WidgetDesignTest {
         assertTrue(texts(dots, R.id.widget_chip_text).isEmpty()); assertTrue(texts(dots, R.id.widget_day_dots).any { it.isNotEmpty() })
     }
 
+    private fun visible(view: View, id: Int): Int = when {
+        view.id == id -> if (view.visibility == View.VISIBLE) 1 else 0
+        view is ViewGroup -> (0 until view.childCount).sumOf { visible(view.getChildAt(it), id) }
+        else -> 0
+    }
+    private fun cell(view: View, number: String): View? = (view.findViewById<LinearLayout>(R.id.widget_days)).let { grid ->
+        (1 until grid.childCount).flatMap { row -> (grid.getChildAt(row) as LinearLayout).let { week -> (0 until week.childCount).map { week.getChildAt(it) } } }
+            .firstOrNull { it.findViewById<TextView>(R.id.widget_day_number)?.text?.toString() == number }
+    }
+
+    @Test fun shiftsFollowTheChosenStyleAndHolidaysAreHighlighted() {
+        val first = LocalDate.now().withDayOfMonth(1)
+        val plan = ShiftPresets.plan(1, ShiftPresets.models.first(), first, { it })
+        val events = ShiftEngine.events(listOf(plan), first.minusDays(7), first.plusMonths(1).plusDays(14))
+        val calendars = UserCalendar.defaults() + ShiftEngine.calendars(listOf(plan))
+        fun grid(style: WidgetShiftStyle, app: ShiftStyle = ShiftStyle.CHIP, extra: List<Event> = emptyList()) = CalendarWidgets.render(context, 30, true, AppSettings(theme = ThemeMode.DARK, shiftStyle = app),
+            events + extra, calendars, emptyList(), emptyList(), false, emptyList(), WidgetSettings(layout = WidgetLayout.MONTH, shiftStyle = style), 360 to 700, YearMonth.now(), plans = listOf(plan)).apply(context, FrameLayout(context))
+        val code = grid(WidgetShiftStyle.CODE)
+        assertTrue(texts(code, R.id.widget_chip_text).none { it == "Früh" || it == "Nacht" })
+        assertTrue(texts(code, R.id.widget_day_code_text).containsAll(listOf("F", "S", "N", "–")))
+        assertTrue(visible(code, R.id.widget_day_code) >= 28)
+        val tint = grid(WidgetShiftStyle.TINT)
+        assertTrue(texts(tint, R.id.widget_chip_text).isEmpty())
+        assertTrue(visible(tint, R.id.widget_day_tint) >= 28)
+        assertEquals(0, visible(tint, R.id.widget_day_code))
+        assertTrue(texts(grid(WidgetShiftStyle.APP, ShiftStyle.CODE), R.id.widget_day_code_text).contains("F"))
+        assertTrue(texts(grid(WidgetShiftStyle.APP, ShiftStyle.CHIP), R.id.widget_chip_text).contains("Früh"))
+        val weekday = (10..16).map { first.withDayOfMonth(it) }.first { it.dayOfWeek.value in 1..4 && it != LocalDate.now() }
+        val plain = (10..20).map { first.withDayOfMonth(it) }.first { it.dayOfWeek.value in 1..4 && it != LocalDate.now() && it != weekday }
+        val holiday = Event(id = -9, title = "Feiertag", start = weekday.atStartOfDay().toString(), end = weekday.plusDays(1).atStartOfDay().toString(), allDay = true, category = Category.HOLIDAY)
+        val marked = grid(WidgetShiftStyle.CODE, extra = listOf(holiday))
+        assertEquals(android.graphics.Color.rgb(255, 154, 92), cell(marked, weekday.dayOfMonth.toString())!!.findViewById<TextView>(R.id.widget_day_number).currentTextColor)
+        assertEquals(android.graphics.Color.rgb(244, 244, 250), cell(marked, plain.dayOfMonth.toString())!!.findViewById<TextView>(R.id.widget_day_number).currentTextColor)
+        val description = cell(marked, weekday.dayOfMonth.toString())!!.contentDescription.toString()
+        assertTrue(description, listOf("Früh", "Spät", "Nacht", "Frei").any { description.contains(", $it, ") })
+    }
+
+    @Test fun crowdedDaysShowHowManyEntriesAreHidden() {
+        val day = LocalDate.now().withDayOfMonth(12)
+        val events = (1..3).map { Event(id = it.toLong(), title = "T$it", start = day.atTime(8 + it, 0).toString(), end = day.atTime(9 + it, 0).toString(), calendarId = 1) }
+        val wide = render(31, WidgetSettings(layout = WidgetLayout.MONTH_AGENDA), events, size = 640 to 300)
+        val crowded = cell(wide, "12")!!
+        assertEquals(View.VISIBLE, crowded.findViewById<View>(R.id.widget_day_more).visibility)
+        assertTrue(crowded.findViewById<TextView>(R.id.widget_day_more).text.toString().startsWith("+"))
+        assertEquals(View.GONE, cell(wide, "13")!!.findViewById<View>(R.id.widget_day_more).visibility)
+    }
+
+    @Test fun agendaShowsTheDateAsTitleAndRelativeDays() {
+        val today = LocalDate.now()
+        val locale = context.resources.configuration.locales[0]
+        val events = listOf(Event(id = 1, title = "Seit gestern", start = today.minusDays(1).atStartOfDay().toString(), end = today.plusDays(1).atStartOfDay().toString(), allDay = true, calendarId = 1),
+            Event(id = 2, title = "Arzt", start = today.plusDays(1).atTime(15, 0).toString(), end = today.plusDays(1).atTime(16, 0).toString(), calendarId = 1),
+            Event(id = 3, title = "Später", start = today.plusDays(4).atTime(9, 0).toString(), end = today.plusDays(4).atTime(10, 0).toString(), calendarId = 1))
+        val view = CalendarWidgets.render(context, 32, false, AppSettings(theme = ThemeMode.DARK), events, UserCalendar.defaults(), emptyList(), emptyList(), false,
+            options = WidgetSettings(layout = WidgetLayout.AGENDA, calendarNames = false), size = 340 to 420).apply(context, FrameLayout(context))
+        assertEquals(today.format(Formats.pattern(locale, "MMMMEEEd")), view.findViewById<TextView>(R.id.widget_title).text.toString())
+        assertEquals(View.GONE, view.findViewById<View>(R.id.widget_subtitle).visibility)
+        assertEquals(listOf("Heute · ganztägig", "Morgen · 15:00", today.plusDays(4).format(Formats.pattern(locale, "EEEddMM")) + " · 09:00"), texts(view, R.id.widget_event_time))
+        assertEquals(View.GONE, view.findViewById<View>(R.id.widget_event_check).visibility)
+    }
+
     @Test fun wideWidgetsPlaceListBesideTheMonthAndSmallSizesStillRender() {
         val wide = render(9, WidgetSettings(layout = WidgetLayout.MONTH_AGENDA), size = 640 to 300)
         val days = wide.findViewById<View>(R.id.widget_days)
@@ -111,7 +177,7 @@ class WidgetDesignTest {
         assertEquals(LinearLayout.HORIZONTAL, (days.parent as LinearLayout).orientation)
         val tall = render(10, WidgetSettings(layout = WidgetLayout.MONTH_AGENDA), size = 340 to 520)
         assertEquals(LinearLayout.VERTICAL, (tall.findViewById<View>(R.id.widget_days).parent as LinearLayout).orientation)
-        listOf(160 to 220, 120 to 100, 900 to 900).forEach { size -> WidgetLayout.entries.forEach { layout -> render(11, WidgetSettings(layout = layout), size = size) } }
+        listOf(160 to 220, 120 to 100, 900 to 900).forEach { size -> WidgetLayout.entries.forEach { layout -> WidgetShiftStyle.entries.forEach { style -> render(11, WidgetSettings(layout = layout, shiftStyle = style, tasks = true), size = size) } } }
     }
 
     @Test fun pickerPreviewsInflateAndAreSavedAsImages() = previews("de")
@@ -125,6 +191,15 @@ class WidgetDesignTest {
         listOf("live_month" to (WidgetSettings(layout = WidgetLayout.MONTH, opacity = 80) to (320 to 360)), "live_both" to (WidgetSettings(opacity = 80) to (320 to 520)), "live_wide" to (WidgetSettings(opacity = 80) to (640 to 300))).forEach { (name, setup) ->
             val view = render(20, setup.first, events, calendars, setup.second)
             save(view, setup.second, language, name)
+        }
+        val tasks = listOf(CalendarTask(id = 1, title = "Müll rausbringen", due = LocalDate.now().toString(), calendarId = 1), CalendarTask(id = 2, title = "Geschenk besorgen", due = LocalDate.now().plusDays(2).toString(), calendarId = 2))
+        listOf(Triple("live_code", WidgetSettings(opacity = 80, shiftStyle = WidgetShiftStyle.CODE), AppSettings(theme = ThemeMode.DARK)) to (320 to 520),
+            Triple("live_tint_light", WidgetSettings(layout = WidgetLayout.MONTH, shiftStyle = WidgetShiftStyle.TINT), AppSettings(theme = ThemeMode.LIGHT)) to (320 to 360),
+            Triple("live_agenda", WidgetSettings(layout = WidgetLayout.AGENDA, tasks = true, opacity = 90), AppSettings(theme = ThemeMode.DARK)) to (320 to 300),
+            Triple("live_week_light", WidgetSettings(layout = WidgetLayout.WEEK, tasks = true, shiftStyle = WidgetShiftStyle.CODE), AppSettings(theme = ThemeMode.LIGHT)) to (360 to 300),
+            Triple("live_glass", WidgetSettings(opacity = 25, palette = WidgetPalette.DARK, ink = WidgetInk.LIGHT, corners = 28, shiftStyle = WidgetShiftStyle.TINT), AppSettings(theme = ThemeMode.DARK)) to (640 to 300)).forEach { (setup, size) ->
+            val view = CalendarWidgets.render(context, 21, true, setup.third, events, calendars, emptyList(), tasks, false, emptyList(), setup.second, size, YearMonth.now(), plans = listOf(plan)).apply(context, FrameLayout(context))
+            save(view, size, language, setup.first)
         }
         listOf(Triple("month", R.layout.widget_preview_month, 300 to 320), Triple("agenda", R.layout.widget_preview_agenda, 300 to 250), Triple("next", R.layout.widget_preview_next, 250 to 64), Triple("countdown", R.layout.widget_preview_countdown, 200 to 120)).forEach { (name, layout, size) ->
             assertTrue(save(RemoteViews(context.packageName, layout).apply(context, FrameLayout(context)), size, language, "widget_preview_$name"))

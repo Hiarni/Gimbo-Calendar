@@ -1,8 +1,16 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_day_root" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingStart="1dp" android:paddingEnd="1dp">
-    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
-        <ImageView android:id="@+id/widget_day_mark" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_chip" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no"/>
-        <TextView android:id="@+id/widget_day_number" android:layout_width="wrap_content" android:layout_height="match_parent" android:minWidth="22dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:gravity="center" android:textSize="14sp" android:maxLines="1" android:includeFontPadding="false" android:importantForAccessibility="no"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_day_root" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="1dp" android:paddingEnd="1dp">
+    <ImageView android:id="@+id/widget_day_tint" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="1dp" android:layout_marginBottom="1dp" android:src="@drawable/widget_chip" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no"/>
+    <LinearLayout android:id="@+id/widget_day_column" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+        <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <ImageView android:id="@+id/widget_day_mark" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_chip" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no"/>
+            <TextView android:id="@+id/widget_day_number" android:layout_width="wrap_content" android:layout_height="match_parent" android:minWidth="22dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:gravity="center" android:textSize="14sp" android:maxLines="1" android:includeFontPadding="false" android:importantForAccessibility="no"/>
+        </FrameLayout>
+        <TextView android:id="@+id/widget_day_dots" android:layout_width="match_parent" android:layout_height="12dp" android:gravity="center" android:textSize="11sp" android:includeFontPadding="false" android:importantForAccessibility="no"/>
+        <LinearLayout android:id="@+id/widget_day_chips" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
+    </LinearLayout>
+    <FrameLayout android:id="@+id/widget_day_code" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="1dp" android:visibility="gone">
+        <ImageView android:id="@+id/widget_day_code_background" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_chip" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+        <TextView android:id="@+id/widget_day_code_text" android:layout_width="wrap_content" android:layout_height="match_parent" android:minWidth="9dp" android:gravity="center" android:paddingStart="2dp" android:paddingEnd="2dp" android:textSize="8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" android:importantForAccessibility="no"/>
     </FrameLayout>
-    <TextView android:id="@+id/widget_day_dots" android:layout_width="match_parent" android:layout_height="12dp" android:gravity="center" android:textSize="11sp" android:includeFontPadding="false" android:importantForAccessibility="no"/>
-    <LinearLayout android:id="@+id/widget_day_chips" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
-</LinearLayout>
+    <TextView android:id="@+id/widget_day_more" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|start" android:layout_marginTop="1dp" android:textSize="8sp" android:maxLines="1" android:includeFontPadding="false" android:visibility="gone" android:importantForAccessibility="no"/>
+</FrameLayout>

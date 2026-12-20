@@ -181,7 +181,9 @@ class ReliabilityRemindersTest {
         val widgets = Shadows.shadowOf(AppWidgetManager.getInstance(context))
         widgets.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)
         CalendarWidgets.update(context)
-        assertEquals(CalendarWidgets.nextMidnight(ZonedDateTime.now()).toEpochMilli(), alarms.scheduledAlarms.single { host(it) == "widget-clock" }.triggerAtTime)
+        val clock = alarms.scheduledAlarms.single { host(it) == "widget-clock" }.triggerAtTime
+        val hourly = System.currentTimeMillis() + 3_600_000
+        assertTrue(clock <= CalendarWidgets.nextMidnight(ZonedDateTime.now()).toEpochMilli() && clock in hourly - 120_000..hourly + 1_000 || clock == CalendarWidgets.nextMidnight(ZonedDateTime.now()).toEpochMilli())
         clear()
     }
 }

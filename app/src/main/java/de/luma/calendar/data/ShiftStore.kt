@@ -13,7 +13,7 @@ class ShiftStore(context: Context) {
     @Synchronized fun read(): List<ShiftPlan> = runCatching {
         if (!file.baseFile.exists()) emptyList() else ShiftCodec.readTolerant(JSONArray(String(file.readFully(), Charsets.UTF_8))).let { (plans, skipped) -> if (skipped > 0) keepUnreadable(); plans }
     }.onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it); keepUnreadable() }.getOrDefault(emptyList())
-    private fun keepUnreadable() { runCatching { file.baseFile.copyTo(File(file.baseFile.parentFile, "shifts-unreadable.json"), overwrite = true) } }
+    private fun keepUnreadable() { runCatching { File(file.baseFile.parentFile, "shifts-unreadable.json").takeIf { !it.exists() }?.let { file.baseFile.copyTo(it) } } }
     @Synchronized fun write(plans: List<ShiftPlan>) {
         val checked = plans.map { it.checked() }
         require(checked.size <= 20 && checked.map { it.id }.distinct().size == checked.size) { "Höchstens 20 Schichtpläne." }

@@ -8,7 +8,7 @@
 
 **Termine, Schichten, Aufgaben und Notizen an einem Ort.**
 
-`2.26.0` · Android 10+ · Kotlin & Jetpack Compose · MIT-Lizenz
+`2.27.0` · Android 10+ · Kotlin & Jetpack Compose · MIT-Lizenz
 
 [**APK herunterladen**](../../releases/latest) · [Änderungen](CHANGELOG.md)
 
@@ -24,20 +24,29 @@
   <img src="docs/screenshots/de/05-notes.png" width="19%" alt="Notizen">
 </p>
 
+## Highlights
+
+- **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto, getrennt vom normalen Termin-Editor
+- **Gemeinsame Kalender:** Google-, Microsoft- und CalDAV-Kalender vom Gerät einbinden und zusammen planen
+- **Mein Tag:** Schicht, Termine und fällige Aufgaben auf einen Blick, Aufgaben mit Dauer in die nächste freie Zeit einplanen
+- **Widgets mit Funktion:** Aufgaben direkt abhaken, Schichten als Kürzel oder Tagesfarbe, ohne Akku-Weckrufe
+- **Privat und frei:** alles lokal, kein Konto, keine Werbung, MIT-Lizenz
+
 ## Funktionen
 
 | | |
 |---|---|
 | **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche (auch nur kommende oder vergangene Termine), alle per Wischen blättern, Zurück-Taste führt in die vorige Ansicht, mehrtägige Termine als Balken |
-| **Darstellung** | Woche mit 7 Tagen, Arbeitswoche oder 3 Tagen, mit zwei Fingern zoomen (bleibt gespeichert), Tagesbeginn wählbar, Tag als Liste oder Zeitraster, im Monat 2 bis 4 Termine pro Tag mit Uhrzeit, Kalenderwochen, Wochenenden und Feiertage hervorheben, vergangene Termine abblenden, Schichten als Eintrag, Tagesfarbe oder Kürzel |
+| **Darstellung** | Anzeigegröße Kompakt, Normal oder Groß, Woche mit 7 Tagen, Arbeitswoche oder 3 Tagen, mit zwei Fingern zoomen (bleibt gespeichert), Tagesbeginn wählbar, Tag als Liste oder Zeitraster, im Monat 2 bis 4 Termine pro Tag mit Uhrzeit, Kalenderwochen, Wochenenden und Feiertage hervorheben, vergangene Termine abblenden, Schichten als Eintrag, Tagesfarbe oder Kürzel |
 | **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), 14 fertige Vorlagen, Serien, Einzeländerungen, Kategorien mit Vorschlägen, Geburtstage mit Alter 🎈 (runde mit 🎉), Lieblingsvorlagen und bis zu fünf Erinnerungen; Tagesplaner: fällige Aufgaben per Uhr direkt als Termin einplanen |
 | **Schichtplan** | Alle gängigen Schichtsysteme als Vorlage (3×3, Vollkonti, Wechselschicht, 4 auf 4 ab, 24/48 …) oder eigener Rhythmus, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“ mit frei wählbarem Wiedereinstieg, Tausch, Urlaub und Krankheit pro Tag, Erinnerung am Vorabend, Stundenkonto mit Nacht-, Sonntags- und Feiertagsstunden, Teilen als ICS, gemeinsame freie Tage |
-| **Notizen & Aufgaben** | Textnotizen, Checklisten, Etiketten, Archiv und wiederkehrende Aufgaben, Aufgaben per Wischen erledigen oder entfernen |
-| **Widgets** | Monat mit farbigen Einträgen, Kalenderwochen und Blättern, Woche mit Blättern, Tag, Agenda, Nächster Termin und Countdown; jedes Element ein- und ausblendbar, Live-Vorschau beim Anpassen, Vorschau in der Widget-Auswahl |
+| **Notizen & Aufgaben** | Textnotizen und Checklisten (abhaken direkt auf der Karte, Punkte umsortieren, Text ↔ Checkliste), Etiketten, Archiv; Aufgaben per Schnelleingabe („Steuer Freitag !“), wichtig markieren, Notiz je Aufgabe, gegliedert nach Überfällig, Heute, Morgen und Später, Wischen erledigt oder verschiebt auf morgen, alles mit Rückgängig |
+| **Widgets** | Monat mit farbigen Einträgen, Kalenderwochen und Blättern, Woche mit Blättern, Tag, Agenda, Nächster Termin und Countdown; Aufgaben im Widget abhaken, Schichten und Feiertage wie in der App, jedes Element ein- und ausblendbar, Live-Vorschau beim Anpassen, Vorschau in der Widget-Auswahl |
 | **Gemeinsam planen** | Kontokalender über Google, Microsoft oder CalDAV, die schon auf dem Gerät eingerichtet sind |
 | **Extras** | Feiertage für 43 Länder (auf Wunsch automatisch), Schulferien, Geburtstage, Anhänge, Wetter und Reiseplanung, jeweils optional |
 | **Daten** | Lokal und ohne Konto, Sicherung als JSON/ZIP, auf Wunsch jede Woche automatisch, Austausch per ICS und VTODO |
-| **Aussehen** | Türkis oder eigene Akzentfarbe mit abgestimmten Farben, Systemfarben (Material You), hell und dunkel, Querformat und Tablets mit Seitenleiste |
+| **Akku** | Keine Dauerweckrufe: Widgets und Abgleich nur bei Änderungen, Tageswechsel oder Terminende, Erinnerungen trotzdem pünktlich auch im Tiefschlaf |
+| **Aussehen** | Türkis oder eigene Akzentfarbe mit abgestimmten Farben, Systemfarben (Material You), hell, dunkel und Tiefschwarz, Querformat und Tablets mit Seitenleiste, Einstellungen mit Suche |
 | **Updates** | Direkt in der App mit Hinweis am Zahnrad und den Neuerungen der neuen Version, ab Android 12 ohne Rückfrage; alternativ über [Obtainium](https://obtainium.imranr.dev) mit der Adresse dieses Repos |
 | **Sprachen** | Deutsch und Englisch, vollständig übersetzt |
 

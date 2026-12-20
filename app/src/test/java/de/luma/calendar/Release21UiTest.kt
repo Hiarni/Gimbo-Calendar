@@ -184,15 +184,21 @@ class Release21UiTest {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
         await { compose.onAllNodesWithTag("settings-search").fetchSemanticsNodes().isNotEmpty() }
-        assertTrue(compose.onAllNodesWithText("Tiefschwarz im dunklen Design").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Tiefschwarz für OLED-Displays").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("settings-search").performTextInput("tiefschwarz")
-        await { compose.onAllNodesWithText("Tiefschwarz im dunklen Design").fetchSemanticsNodes().isNotEmpty() }
+        await { compose.onAllNodesWithText("Tiefschwarz für OLED-Displays").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(compose.onAllNodesWithText("Sichern & Übertragen").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("settings-search").performTextClearance(); compose.onNodeWithTag("settings-search").performTextInput("xyzxyz")
         await { compose.onAllNodesWithText("Keine Einstellung gefunden").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("settings-search").performTextClearance()
         await { compose.onAllNodesWithText("Kalender & Ansicht").fetchSemanticsNodes().isNotEmpty() }
-        assertTrue(compose.onAllNodesWithText("Tiefschwarz im dunklen Design").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Tiefschwarz für OLED-Displays").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("settings-group-look").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        await { compose.onAllNodesWithText("Tiefschwarz für OLED-Displays").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("nav-calendar").performClick()
+        compose.onNodeWithTag("nav-settings").performClick()
+        await { compose.onAllNodesWithTag("settings-search").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodesWithText("Tiefschwarz für OLED-Displays").fetchSemanticsNodes().isEmpty())
     }
     @Test fun leftoverUpdateFilesAreRemovedOnStart() {
         val dir = java.io.File(compose.activity.cacheDir, "update").apply { mkdirs() }

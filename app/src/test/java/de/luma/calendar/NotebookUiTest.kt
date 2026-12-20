@@ -73,7 +73,7 @@ class NotebookUiTest {
         await { model.state.value.settings.accent == 0xFF123456 }
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-organize"))
         compose.onNodeWithTag("settings-group-organize").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
-        compose.onNodeWithText("Categories").performClick()
+        compose.onNodeWithText("Categories").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Categories").assertIsDisplayed()
         compose.activityRule.scenario.recreate()

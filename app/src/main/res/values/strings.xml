@@ -1145,7 +1145,6 @@
     <string name="gimbo_45e118d0563e">Normal</string>
     <string name="gimbo_0b508028a8e6">School holidays</string>
     <string name="gimbo_9787ae461962">Search settings</string>
-    <string name="gimbo_f7d5c1b03d8a">Pure black in dark theme</string>
     <string name="gimbo_72a9fa326d00">Weather</string>
     <string name="gimbo_245b06fe4ef8">Mark as done</string>
     <string name="gimbo_92244983a171">Shifts in the calendar</string>
@@ -1197,4 +1196,9 @@
     <string name="gimbo_28a0938400b0">No matching tasks.</string>
     <string name="gimbo_94b102f05b04">All done.</string>
     <string name="gimbo_be02f3392dd8">Edit task</string>
+    <string name="gimbo_dc1ad452305d">Too long for a checklist: at most 200 items of 500 characters each.</string>
+    <string name="gimbo_f729ed0032cd">Too long for a text note: at most 20,000 characters.</string>
+    <string name="gimbo_59b035367211">Theme</string>
+    <string name="gimbo_3d9f5cb4ee69">Language</string>
+    <string name="gimbo_8aaba249a1c5">Pure black for OLED displays</string>
 </resources>

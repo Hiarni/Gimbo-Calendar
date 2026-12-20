@@ -198,8 +198,10 @@ private fun shareNote(context: android.content.Context, t: Texts, note: Calendar
                     IconButton({ close() }, enabled = !busy) { Icon(Icons.Back, t("Zurück")) }
                     Text(t(if (note.id == 0L) "Neue Notiz" else "Notiz bearbeiten"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     IconButton({
-                        if (kind == NoteKind.TEXT) { items = NoteConvert.toChecklist(body, items); body = ""; kind = NoteKind.CHECKLIST }
-                        else { body = NoteConvert.toText(body, items + listOfNotNull(entry.takeIf { it.isNotBlank() }?.let { NoteItem(text = it.trim()) })); items = emptyList(); entry = ""; kind = NoteKind.TEXT }
+                        val all = items + listOfNotNull(entry.takeIf { it.isNotBlank() }?.let { NoteItem(text = it.trim()) })
+                        if (kind == NoteKind.TEXT) { if (!NoteConvert.fitsChecklist(body, items)) error = t("Zu lang für eine Checkliste: höchstens 200 Punkte mit je 500 Zeichen.") else { items = NoteConvert.toChecklist(body, items); body = ""; kind = NoteKind.CHECKLIST } }
+                        else if (!NoteConvert.fitsText(body, all)) error = t("Zu lang für eine Textnotiz: höchstens 20.000 Zeichen.")
+                        else { body = NoteConvert.toText(body, all); items = emptyList(); entry = ""; kind = NoteKind.TEXT }
                     }, Modifier.testTag("note-convert"), enabled = !busy) { Icon(if (kind == NoteKind.TEXT) Icons.Check else Icons.Notes, t(if (kind == NoteKind.TEXT) "In Checkliste umwandeln" else "In Text umwandeln")) }
                     Button({ try {
                         val pending = if (entry.isNotBlank() && kind == NoteKind.CHECKLIST) items.filter { it.text.isNotBlank() } + NoteItem(text = entry) else items.filter { it.text.isNotBlank() }

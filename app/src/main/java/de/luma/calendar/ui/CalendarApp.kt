@@ -79,6 +79,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     val page = pages.last()
     val pageStates = rememberSaveableStateHolder()
     val viewStates = rememberSaveableStateHolder()
+    LaunchedEffect(pages) { if ("settings" !in pages) pageStates.removeState("settings") }
     var taskTabRequest by rememberSaveable { mutableLongStateOf(0) }
     var searchScope by rememberSaveable { mutableIntStateOf(0) }
     fun navigate(destination: String, root: Boolean = false) {
@@ -108,8 +109,9 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var replaceDraft by rememberSaveable { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val compact = configuration.screenHeightDp < 480 && configuration.screenWidthDp > configuration.screenHeightDp
-    val wide = configuration.screenWidthDp >= 840 || configuration.screenWidthDp >= 600 && configuration.screenWidthDp > configuration.screenHeightDp
+    val screenWidth = configuration.screenWidthDp / state.settings.uiScale; val screenHeight = configuration.screenHeightDp / state.settings.uiScale
+    val compact = screenHeight < 480 && screenWidth > screenHeight
+    val wide = screenWidth >= 840 || screenWidth >= 600 && screenWidth > screenHeight
     val navItems = listOf(Triple("overview", t("Heute"), Icons.Today), Triple("calendar", t("Kalender"), Icons.Calendar), Triple("tasks", t("Notizen"), Icons.Notes))
     val today = rememberToday()
     var shownToday by rememberSaveable { mutableStateOf(today.toString()) }
@@ -251,7 +253,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     }
                 } else {
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton({ jump = true }, if (compact) Modifier else Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        TextButton({ jump = true }, (if (compact) Modifier else Modifier.weight(1f)).semantics { customActions = listOf(-1L to t("Vorheriger Zeitraum"), 1L to t("Nächster Zeitraum")).map { (step, label) -> CustomAccessibilityAction(label) { dateText = move(date, CalendarView.valueOf(view), step, state.settings.weekDays, today).toString(); true } } }, contentPadding = PaddingValues(horizontal = 8.dp)) {
                             Text(if (view == CalendarView.YEAR.name) date.year.toString() else if (view == CalendarView.MONTH.name || view == CalendarView.AGENDA.name) date.format(Formats.monthTitle(locale)) else if (view == CalendarView.WEEK.name && state.settings.weekNumbers) t("KW") + " " + date.get(WeekFields.ISO.weekOfWeekBasedYear()) + " · " + date.format(Formats.pattern(locale, "yMMM")) else date.format(Formats.mediumDate(locale)),
                                 Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Icon(Icons.Down, null, Modifier.padding(start = 2.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

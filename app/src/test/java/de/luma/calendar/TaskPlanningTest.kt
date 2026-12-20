@@ -82,4 +82,20 @@ class TaskPlanningTest {
         assertTrue(ics.contains("PRIORITY:1"))
         assertEquals(task, TaskExchange.read(ics, 1).single().task)
     }
+
+    @Test fun conversionThatWouldCutTextIsRefused() {
+        assertTrue(NoteConvert.fitsChecklist("Brot\nMilch", emptyList()))
+        assertFalse(NoteConvert.fitsChecklist("x".repeat(501), emptyList()))
+        assertFalse(NoteConvert.fitsChecklist((1..201).joinToString("\n") { "P$it" }, emptyList()))
+        assertFalse(NoteConvert.fitsText("", List(60) { NoteItem(text = "y".repeat(400)) }))
+        assertTrue(NoteConvert.fitsText("", List(10) { NoteItem(text = "y".repeat(400)) }))
+    }
+
+    @Test fun onlyNoteOrImportanceChangesAreSeenByTheTaskFingerprint() {
+        val plain = CalendarTask(id = 1, title = "Steuer", calendarId = 1)
+        assertEquals(TaskExchange.fingerprint(plain), TaskExchange.fingerprint(plain.copy()))
+        assertFalse(JSONObject(TaskExchange.fingerprint(plain)).has("notes"))
+        assertNotEquals(TaskExchange.fingerprint(plain), TaskExchange.fingerprint(plain.copy(notes = "Belege")))
+        assertNotEquals(TaskExchange.fingerprint(plain), TaskExchange.fingerprint(plain.copy(important = true)))
+    }
 }

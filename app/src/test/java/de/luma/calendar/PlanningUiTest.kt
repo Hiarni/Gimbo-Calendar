@@ -53,7 +53,7 @@ class PlanningUiTest {
         assertEquals("Steuer", task.title); assertEquals(LocalDate.now().toString(), task.due); assertTrue(task.important)
         compose.onNodeWithTag("task-star-${task.id}").performClick()
         await { !model.state.value.busy && !model.state.value.tasks.single().important }
-        val later = compose.onNodeWithTag("task-${task.id}").fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Auf morgen verschieben" }
+        val later = compose.onNodeWithTag("task-${task.id}").fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Einen Tag später" }
         compose.runOnUiThread { later.action() }
         await { !model.state.value.busy && model.state.value.tasks.single().due == LocalDate.now().plusDays(1).toString() }
         compose.onNodeWithText("Rückgängig").performClick()

@@ -1069,7 +1069,6 @@ object LocalizedText {
         "Normal" to R.string.gimbo_45e118d0563e,
         "Schulferien" to R.string.gimbo_0b508028a8e6,
         "Einstellung suchen" to R.string.gimbo_9787ae461962,
-        "Tiefschwarz im dunklen Design" to R.string.gimbo_f7d5c1b03d8a,
         "Wetter" to R.string.gimbo_72a9fa326d00,
         "Als erledigt markieren" to R.string.gimbo_245b06fe4ef8,
         "Schichten im Kalender" to R.string.gimbo_92244983a171,
@@ -1121,6 +1120,11 @@ object LocalizedText {
         "Keine passenden Aufgaben." to R.string.gimbo_28a0938400b0,
         "Alles erledigt." to R.string.gimbo_94b102f05b04,
         "Aufgabe bearbeiten" to R.string.gimbo_be02f3392dd8,
+        "Zu lang für eine Checkliste: höchstens 200 Punkte mit je 500 Zeichen." to R.string.gimbo_dc1ad452305d,
+        "Zu lang für eine Textnotiz: höchstens 20.000 Zeichen." to R.string.gimbo_f729ed0032cd,
+        "Design" to R.string.gimbo_59b035367211,
+        "Sprache" to R.string.gimbo_3d9f5cb4ee69,
+        "Tiefschwarz für OLED-Displays" to R.string.gimbo_8aaba249a1c5,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

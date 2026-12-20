@@ -1145,7 +1145,6 @@
     <string name="gimbo_45e118d0563e">Normal</string>
     <string name="gimbo_0b508028a8e6">Schulferien</string>
     <string name="gimbo_9787ae461962">Einstellung suchen</string>
-    <string name="gimbo_f7d5c1b03d8a">Tiefschwarz im dunklen Design</string>
     <string name="gimbo_72a9fa326d00">Wetter</string>
     <string name="gimbo_245b06fe4ef8">Als erledigt markieren</string>
     <string name="gimbo_92244983a171">Schichten im Kalender</string>
@@ -1197,4 +1196,9 @@
     <string name="gimbo_28a0938400b0">Keine passenden Aufgaben.</string>
     <string name="gimbo_94b102f05b04">Alles erledigt.</string>
     <string name="gimbo_be02f3392dd8">Aufgabe bearbeiten</string>
+    <string name="gimbo_dc1ad452305d">Zu lang für eine Checkliste: höchstens 200 Punkte mit je 500 Zeichen.</string>
+    <string name="gimbo_f729ed0032cd">Zu lang für eine Textnotiz: höchstens 20.000 Zeichen.</string>
+    <string name="gimbo_59b035367211">Design</string>
+    <string name="gimbo_3d9f5cb4ee69">Sprache</string>
+    <string name="gimbo_8aaba249a1c5">Tiefschwarz für OLED-Displays</string>
 </resources>

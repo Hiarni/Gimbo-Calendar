@@ -12,6 +12,48 @@
 
 </div>
 
+## 2.27.0
+
+- Schichtplan überarbeitet: Startpunkt per Tipp, Live-Vorschau, Urlaub und Krank über mehrere Tage, angerechnete Stunden, Zwei-Wochen-Übersicht
+- „Mein Tag“ auf Heute: Schicht, Termine und fällige Aufgaben, Aufgaben mit Dauer in die nächste freie Zeit einplanen
+- Aufgaben: Schnelleingabe mit Datum und „!“ für wichtig, Gruppen Überfällig, Heute, Morgen, Später, Notiz je Aufgabe, Wischen zum Erledigen oder Verschieben
+- Notizen: Checklisten direkt auf der Karte abhaken, Punkte umsortieren, Text und Checkliste umwandeln
+- Widgets: Aufgaben abhaken, Schichten als Kürzel oder Tagesfarbe, Feiertage farbig, deutlich sparsamer beim Akku
+- Einstellungen mit Suche, alle Gruppen beim Öffnen zugeklappt, Anzeigegröße Kompakt, Normal oder Groß, Tiefschwarz für OLED
+- Aufgeräumte Kopfzeile: Filter neben der Ansichtsauswahl, Blättern per Wischen
+- Weniger Akku: kein Dauerabgleich mehr im Vordergrund, gemeinsamer Abgleich nur mit Netz und genug Akku
+- Jetzt Freie Software unter der MIT-Lizenz
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-20.svg" alt="20 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Wochenansicht-3B82F6?style=flat-square" alt="Wochenansicht"></picture> | Die oberste Stunde der Woche ist nicht mehr halb abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Wochenansicht-3B82F6?style=flat-square" alt="Wochenansicht"></picture> | Schmale Termine in der Woche zeigen wieder ihren Titel |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-F59E0B?style=flat-square" alt="Schichtplan"></picture> | Sonderphasen, die vor Planbeginn starten, werden richtig berechnet |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-F59E0B?style=flat-square" alt="Schichtplan"></picture> | Startpunkt nach einer Sonderphase sitzt am richtigen Tag |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-F59E0B?style=flat-square" alt="Schichtplan"></picture> | Plan mit Startdatum in der Zukunft rechnet ab dem richtigen Tag |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-F59E0B?style=flat-square" alt="Schichtplan"></picture> | Ein beschädigter Plan löscht nicht mehr alle anderen Pläne |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-F59E0B?style=flat-square" alt="Schichtplan"></picture> | Lange Schichtkürzel werden nicht mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-F59E0B?style=flat-square" alt="Schichtplan"></picture> | „Pro Woche“ beim Stundenkonto passt auch auf schmale Handys |
+| <picture><img src="https://img.shields.io/badge/Widgets-8B5CF6?style=flat-square" alt="Widgets"></picture> | Ein fehlerhaftes Widget hält die anderen nicht mehr an |
+| <picture><img src="https://img.shields.io/badge/Widgets-8B5CF6?style=flat-square" alt="Widgets"></picture> | Widgets folgen dem hellen und dunklen Design des Systems |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Umwandeln zwischen Text und Checkliste kürzt keinen Text mehr |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Wichtig und Notiz einer Aufgabe kommen beim ICS-Import an |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Einplanen schlägt eine freie Zeit passend zur gewählten Dauer vor |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Schnelleingabe behält den Text, wenn er nicht gespeichert werden kann |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | „Nächste Woche“ ist am Sonntag nicht mehr dasselbe wie „Morgen“ |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Vorheriger und nächster Zeitraum sind mit TalkBack erreichbar |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Suche und offene Gruppe bleiben beim Drehen erhalten |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Einplanen-Dialog lässt sich im Querformat scrollen |
+| <picture><img src="https://img.shields.io/badge/Daten-64748B?style=flat-square" alt="Daten"></picture> | Schulferien laden auch, wenn gleich danach eine andere Einstellung geändert wird |
+| <picture><img src="https://img.shields.io/badge/Daten-64748B?style=flat-square" alt="Daten"></picture> | Gemeinsamer Abgleich übernimmt die neuen Akku-Regeln auch nach dem Update |
+
+</details>
+
 ## 2.26.0
 
 - Update-Hinweis: Punkt am Zahnrad, in den Einstellungen steht „Update & Info“ dann aufgeklappt ganz oben

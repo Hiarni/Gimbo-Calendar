@@ -73,14 +73,15 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     fun postpone(task: CalendarTask) {
         if (state.busy || task.repeat != Repeat.NONE || task.completed) return
         val target = maxOf(today, task.due?.let(LocalDate::parse) ?: today).plusDays(1)
-        val after = task.postponed(target)
+        val after = runCatching { task.postponed(target) }.getOrNull() ?: return
         model.updateTask(task, after)
         offerUndo(t("Verschoben auf %1\$s", taskDayLabel(t, after.due, today))) { model.updateTask(after, task) }
     }
     fun addQuick() {
         val task = TaskQuickAdd.parse(quick, today, t.locale, calendar ?: defaultCalendar) ?: return
         if (state.busy || state.tasks.size >= 10000) return
-        model.quickTask(task.copy(important = task.important || onlyImportant)); quick = ""
+        val valid = runCatching { task.checked() }.isSuccess
+        model.quickTask(task.copy(important = task.important || onlyImportant)); if (valid) quick = ""
     }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -159,13 +160,13 @@ private val TaskSection.label get() = when (this) {
         val end = swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart
         Row(Modifier.fillMaxSize().background(if (end) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp),
             horizontalArrangement = if (end) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
-            if (end) { Text(t("Morgen"), style = MaterialTheme.typography.labelLarge); Spacer(Modifier.width(8.dp)); Icon(Icons.Later, null) } else Icon(Icons.Check, null)
+            if (end) { Text(t("Später"), style = MaterialTheme.typography.labelLarge); Spacer(Modifier.width(8.dp)); Icon(Icons.Later, null) } else Icon(Icons.Check, null)
         }
     }) {
         Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Row(Modifier.fillMaxWidth().testTag("task-${task.id}").semantics {
                 customActions = listOfNotNull(CustomAccessibilityAction(t("Entfernen")) { if (!state.busy) onRemove(); !state.busy },
-                    if (canPostpone) CustomAccessibilityAction(t("Auf morgen verschieben")) { if (!state.busy) onPostpone(); !state.busy } else null)
+                    if (canPostpone) CustomAccessibilityAction(t("Einen Tag später")) { if (!state.busy) onPostpone(); !state.busy } else null)
             }.combinedClickable(onLongClick = { if (!state.busy) onRemove() }, onClick = onOpen), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(task.completed, { onToggle() }, Modifier.semantics { contentDescription = task.title }, enabled = !state.busy)
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
@@ -199,7 +200,7 @@ private val TaskSection.label get() = when (this) {
     var discard by rememberSaveable { mutableStateOf(false) }
     val changed = title != task.title || due != task.due || repeat != task.repeat.name || interval != task.interval.toString() || calendar != task.calendarId || reminder != (task.reminderTime != null) ||
         reminderTime != (task.reminderTime ?: "09:00") || important != task.important || notes != task.notes
-    val nextWeek = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+    val nextWeek = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)).let { if (it == today.plusDays(1)) it.plusWeeks(1) else it }
     AlertDialog(onDismissRequest = { if (!busy) { if (changed) discard = true else onDismiss() } }, title = { Text(t(if (task.id == 0L) "Neue Aufgabe" else "Aufgabe bearbeiten")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(title, { title = it.take(200) }, Modifier.fillMaxWidth(), label = { Text(t("Titel")) })

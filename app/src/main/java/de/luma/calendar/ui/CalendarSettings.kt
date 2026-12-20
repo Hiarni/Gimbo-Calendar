@@ -44,10 +44,10 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     if (privacy) PrivacyInformation { privacy = false }
     if (licenses) OpenSourceLicenses { licenses = false }
     val update = remember { de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) }
-    var section by remember { mutableStateOf<String?>(null) }
-    var query by remember { mutableStateOf("") }
+    var section by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
     val groups = listOf(
-        SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), listOf("Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Anzeigegröße", "Tiefschwarz im dunklen Design", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Vergangene Termine abblenden", "Schichten im Monat", "Schichten auch in Agenda und Suche", "Sprache").map { t(it) }),
+        SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), listOf("Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Anzeigegröße", "Tiefschwarz für OLED-Displays", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Vergangene Termine abblenden", "Schichten im Monat", "Schichten auch in Agenda und Suche", "Sprache").map { t(it) }),
         SettingsGroup("calendar", Icons.Calendar, t("Kalender & Ansicht"), t("Startansicht, Wochen, Feiertage und Ferien"), listOf("Startansicht", "Woche beginnt am Montag", "ISO-Kalenderwochen anzeigen", "Wochenansicht zeigt", "Woche und Tag beginnen um", "Tagesansicht als Zeitraster wie die Woche", "Feiertage", "Schulferien").map { t(it) }),
         SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }),
         SettingsGroup("organize", Icons.Tag, t("Organisieren"), t("Kalender, Kategorien, Vorlagen, Serien"), listOf("Kalender verwalten", "Kategorien", "Vorlagen", "Serien & Einzeländerungen").map { t(it) }),
@@ -64,7 +64,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
             IconButton(onBack, Modifier.testTag("settings-back")) { Icon(Icons.Back, t("Zurück")) }
             Text(t("Einstellungen"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
-        CompactSearch(query, { query = it }, t("Einstellung suchen"), Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 4.dp).testTag("settings-search"))
+        CompactSearch(query, { query = it; if (it.isEmpty()) section = null }, t("Einstellung suchen"), Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 4.dp), "settings-search")
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(modifier = Modifier.widthIn(max = 720.dp).fillMaxSize().testTag("settings-list"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (shown.isEmpty()) item { Text(t("Keine Einstellung gefunden"), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -91,7 +91,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         Text(t("Akzentfarbe"), style = MaterialTheme.typography.titleSmall)
                                         if (android.os.Build.VERSION.SDK_INT >= 31) SettingSwitch(t("Systemfarben verwenden (Material You)"), settings.dynamicColor) { onSettings(settings.copy(dynamicColor = it)) }
                                         if (!settings.dynamicColor || android.os.Build.VERSION.SDK_INT < 31) ColorPicker(settings.accent, !state.busy) { onSettings(settings.copy(accent = it)) }
-                                        SettingSwitch(t("Tiefschwarz im dunklen Design"), settings.pureBlack) { onSettings(settings.copy(pureBlack = it)) }
+                                        SettingSwitch(t("Tiefschwarz für OLED-Displays"), settings.pureBlack) { onSettings(settings.copy(pureBlack = it)) }
                                         Text(t("Anzeigegröße"), style = MaterialTheme.typography.titleSmall)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(.9f to "Kompakt", 1f to "Normal", 1.1f to "Groß").forEach { (scale, label) -> FilterChip(settings.uiScale == scale, { onSettings(settings.copy(uiScale = scale)) }, { Text(t(label)) }, modifier = Modifier.testTag("ui-scale-$label")) } }
                                         Text(t("Monatsdarstellung"), style = MaterialTheme.typography.titleSmall)
@@ -261,14 +261,14 @@ private fun UpdateSection() {
     Text(t("Alle Funktionen sind frei nutzbar. Kein Gimbo Kalender-Konto nötig. Gerätekalender verwenden vorhandene Android-Konten."), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 @Composable
-internal fun CompactSearch(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+internal fun CompactSearch(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier, tag: String = "search") {
     val t = texts()
-    Surface(modifier.height(44.dp), shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(Modifier.weight(1f).padding(start = 10.dp), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                androidx.compose.foundation.text.BasicTextField(value, onValue, Modifier.fillMaxWidth().semantics { contentDescription = hint }, singleLine = true,
+                androidx.compose.foundation.text.BasicTextField(value, onValue, Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = hint }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary))
             }
             if (value.isNotEmpty()) IconButton({ onValue("") }, Modifier.size(36.dp)) { Icon(Icons.Close, t("Suche leeren"), Modifier.size(18.dp)) }

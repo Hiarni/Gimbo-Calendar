@@ -16,7 +16,7 @@ data class TaskPreview(val incoming: ExchangedTask, val local: CalendarTask?, va
 
 object TaskExchange {
     private val date = DateTimeFormatter.BASIC_ISO_DATE
-    fun fingerprint(task: CalendarTask) = JSONObject().put("title", task.title).put("due", task.due ?: JSONObject.NULL).put("completed", task.completed).put("repeat", task.repeat.name).put("interval", task.interval).put("anchor", task.anchor ?: JSONObject.NULL).put("reminderTime", task.reminderTime ?: JSONObject.NULL).toString()
+    fun fingerprint(task: CalendarTask) = JSONObject().put("title", task.title).put("due", task.due ?: JSONObject.NULL).put("completed", task.completed).put("repeat", task.repeat.name).put("interval", task.interval).put("anchor", task.anchor ?: JSONObject.NULL).put("reminderTime", task.reminderTime ?: JSONObject.NULL).apply { if (task.important) put("important", true); if (task.notes.isNotEmpty()) put("notes", task.notes) }.toString()
     fun write(tasks: List<CalendarTask>, origins: List<TaskOrigin>, namespace: String): String {
         UUID.fromString(namespace); require(tasks.size <= 10000)
         val uids = origins.associate { it.taskId to it.uid }

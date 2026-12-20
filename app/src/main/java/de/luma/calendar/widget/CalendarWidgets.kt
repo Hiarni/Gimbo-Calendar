@@ -193,15 +193,17 @@ object CalendarWidgets {
         val appearance = java.util.Objects.hash(configuration.uiMode, configuration.locales.toLanguageTags(), configuration.fontScale, configuration.densityDpi, landscape, Formats.is24Hour(local), now.zone, System.identityHashCode(manager))
         var refresh: Instant? = if (calendar.isNotEmpty() || countdown.isNotEmpty()) nextMidnight(now) else null
         val store = WidgetSettingsStore(context)
+        var followsSystem = false
         fun draw(id: Int, key: Int, views: () -> RemoteViews) {
             if (drawn[id] == key) return
-            manager.updateAppWidget(id, views())
-            drawn[id] = key
+            runCatching { manager.updateAppWidget(id, views()); drawn[id] = key }.onFailure { android.util.Log.e("GimboCalendar", "Cannot draw widget $id", it) }
         }
+        try {
         if (calendar.isNotEmpty()) {
             val data = load(context, calendar.flatMap { listOf(store.month(it), YearMonth.from(store.week(it))) })
             val lists = agenda.any { effectiveLayout(store.read(it), false) != WidgetLayout.MONTH } || next.isNotEmpty() || month.any { effectiveLayout(store.read(it), true) != WidgetLayout.MONTH }
             if (lists) refresh = nextRefresh(now, EventEngine.occurrences(data.events, today, today.plusDays(1), exceptions = data.exceptions, filterEvent = { !it.allDay && !ShiftEngine.isShift(it) }).map { it.end.toInstant() })
+            if (data.settings.theme == ThemeMode.SYSTEM) followsSystem = true
             val base = java.util.Objects.hash(data.fingerprint, today, refresh, appearance)
             fun show(id: Int, monthProvider: Boolean) {
                 val options = store.read(id)
@@ -217,13 +219,16 @@ object CalendarWidgets {
         }
         if (countdown.isNotEmpty()) {
             val data = load(context, countdownWindow())
+            if (data.settings.theme == ThemeMode.SYSTEM) followsSystem = true
             countdown.forEach { id ->
                 val options = store.read(id)
                 val size = size(manager.getAppWidgetOptions(id) ?: Bundle(), landscape, false)
                 draw(id, java.util.Objects.hash(data.settings, data.events, data.exceptions, today, appearance, options, size)) { renderCountdown(local, id, data.settings, data.events, data.exceptions, options, size, today) }
             }
         }
-        clock(context, refresh)
+        } finally {
+            clock(context, if (followsSystem) refresh?.let { minOf(it, now.toInstant().plusSeconds(3600)) } else refresh)
+        }
         watchSources(context, (calendar.isNotEmpty() || countdown.isNotEmpty()) && de.luma.calendar.integrations.DeviceCalendarSources.allowed(context) && de.luma.calendar.integrations.DeviceCalendarLinksStore(context).read().isNotEmpty())
     }
 

@@ -33,6 +33,7 @@ class RescheduleReceiver : BroadcastReceiver() {
                 logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }
                 logged("Cannot schedule shift reminders") { ShiftReminders.rebuild(context) }
                 logged("Cannot update widgets") { CalendarWidgets.update(context) }
+                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) logged("Cannot schedule shared calendars") { de.luma.calendar.integrations.SharedCalendars.configureBackground(context) }
             } finally { result.finish() }
         }
     }

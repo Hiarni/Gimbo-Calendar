@@ -40,11 +40,11 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     var tomorrow by rememberSaveable { mutableStateOf(false) }
     var minutes by rememberSaveable { mutableLongStateOf(60L) }
     val day = if (tomorrow) today.plusDays(1) else today
-    val suggestion = remember(day, events) { DayPlan.freeSlot(busyBlocks(events), day, LocalDateTime.now(), 60) }
-    key(day) {
+    val suggestion = remember(day, events, minutes) { DayPlan.freeSlot(busyBlocks(events), day, LocalDateTime.now(), minutes) }
+    key(day, minutes) {
         val picker = rememberTimePickerState(suggestion.hour, suggestion.minute, true)
         AlertDialog(onDismissRequest = onDismiss, title = { Text(t("„%1\$s“ einplanen", task.title), maxLines = 2, overflow = TextOverflow.Ellipsis) }, text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t("Legt einen Termin im Kalender an. Vorgeschlagen wird die nächste freie Zeit."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!tomorrow, { tomorrow = false }, { Text(t("Heute")) })
@@ -84,7 +84,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     val calendarId = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id ?: 1
     fun submit() {
         if (quick.isBlank()) return
-        if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, calendarId)?.let { onQuickTask(it); quick = "" } else { onQuickAdd(quick); quick = "" }
+        if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, calendarId)?.let { val valid = runCatching { it.checked() }.isSuccess; onQuickTask(it); if (valid) quick = "" } else { onQuickAdd(quick); quick = "" }
     }
     planning?.let { task -> PlanTaskDialog(task, events, today, { planning = null }) { start, minutes -> onPlanTask(task, start, minutes); planning = null } }
     LazyColumn(Modifier.fillMaxSize().testTag("planning-overview"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -137,7 +137,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                 supportingText = if (!focused && quick.isBlank()) null else ({ Text(preview?.let { (if (taskMode) t("Aufgabe") else t("Termin")) + " · " + it } ?: t(if (taskMode) "z. B. „Steuer morgen 9 Uhr !“" else "z. B. „Zahnarzt morgen 10 Uhr“"), maxLines = 1, overflow = TextOverflow.Ellipsis) }),
                 leadingIcon = {
                     IconToggleButton(taskMode, { taskMode = it }, Modifier.testTag("quick-mode")) {
-                        Icon(if (taskMode) Icons.Check else Icons.Calendar, t(if (taskMode) "Als Aufgabe eintragen" else "Als Termin eintragen"), tint = MaterialTheme.colorScheme.primary)
+                        Icon(if (taskMode) Icons.Check else Icons.Calendar, t("Als Aufgabe eintragen"), tint = MaterialTheme.colorScheme.primary)
                     }
                 },
                 trailingIcon = { if (quick.isNotBlank()) IconButton({ submit() }) { Icon(Icons.Add, t("Eintragen")) } },
@@ -227,7 +227,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     val tint = Color(occurrence.event.presentationColor())
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).alpha(if (past) .5f else 1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = occurrence.title + ", " + occurrence.timeLabel(t) }.padding(vertical = 6.dp).testTag("day-event-${occurrence.key}"), verticalAlignment = Alignment.CenterVertically) {
         val format = de.luma.calendar.i18n.Formats.time(t.context, t.locale)
-        Column(Modifier.width(60.dp)) {
+        Column(Modifier.widthIn(min = 60.dp)) {
             if (occurrence.event.allDay) Text(t("Ganztägig"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             else {
                 Text(occurrence.start.withZoneSameInstant(zone).format(format), style = MaterialTheme.typography.labelLarge)

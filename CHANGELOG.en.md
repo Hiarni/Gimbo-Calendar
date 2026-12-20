@@ -12,6 +12,48 @@
 
 </div>
 
+## 2.27.0
+
+- Shift plan reworked: start point by tap, live preview, holiday and sick leave over several days, credited hours, two-week overview
+- "My day" on Today: shift, events and due tasks, plan tasks with a duration into the next free slot
+- Tasks: quick add with date and "!" for important, groups overdue, today, tomorrow, later, a note per task, swipe to complete or postpone
+- Notes: tick off checklists right on the card, reorder items, convert between text and checklist
+- Widgets: tick off tasks, shifts as codes or day colours, holidays in colour, much lighter on the battery
+- Searchable settings, all groups collapsed when opened, display size compact, normal or large, pure black for OLED
+- Tidier header: filter next to the view switch, page by swiping
+- Less battery: no constant sync in the foreground, shared sync only with network and enough battery
+- Now free software under the MIT License
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-20.svg" alt="20 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Week_view-3B82F6?style=flat-square" alt="Week view"></picture> | The top hour of the week is no longer cut in half |
+| <picture><img src="https://img.shields.io/badge/Week_view-3B82F6?style=flat-square" alt="Week view"></picture> | Narrow events in the week show their title again |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-F59E0B?style=flat-square" alt="Shift plan"></picture> | Special phases that start before the plan begins are calculated correctly |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-F59E0B?style=flat-square" alt="Shift plan"></picture> | The start point after a special phase lands on the right day |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-F59E0B?style=flat-square" alt="Shift plan"></picture> | A plan starting in the future counts from the right day |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-F59E0B?style=flat-square" alt="Shift plan"></picture> | One damaged plan no longer wipes all other plans |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-F59E0B?style=flat-square" alt="Shift plan"></picture> | Long shift codes are no longer cut off |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-F59E0B?style=flat-square" alt="Shift plan"></picture> | "Per week" in the hours account fits narrow phones too |
+| <picture><img src="https://img.shields.io/badge/Widgets-8B5CF6?style=flat-square" alt="Widgets"></picture> | One broken widget no longer stops the others |
+| <picture><img src="https://img.shields.io/badge/Widgets-8B5CF6?style=flat-square" alt="Widgets"></picture> | Widgets follow the system's light and dark theme |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Converting between text and checklist no longer cuts text |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Importance and notes of a task arrive on ICS import |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Planning suggests a free slot that fits the chosen duration |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Quick add keeps the text when it can't be saved |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | "Next week" is no longer the same as "tomorrow" on Sundays |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Previous and next period are reachable with TalkBack |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Search and open group survive rotation |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | The planning dialog scrolls in landscape |
+| <picture><img src="https://img.shields.io/badge/Data-64748B?style=flat-square" alt="Data"></picture> | School holidays load even when another setting changes right after |
+| <picture><img src="https://img.shields.io/badge/Data-64748B?style=flat-square" alt="Data"></picture> | Shared sync takes the new battery rules after the update too |
+
+</details>
+
 ## 2.26.0
 
 - Update hint: a dot on the gear, and settings then show "Update & info" expanded at the top

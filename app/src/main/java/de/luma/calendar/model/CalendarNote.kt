@@ -43,13 +43,16 @@ object NoteCodec {
 
 object NoteConvert {
     private val marker = Regex("""^\s*(☑|☐|\[[xX ]\]|[-•*])\s*""")
+    fun fitsChecklist(body: String, items: List<NoteItem>): Boolean = body.lines().all { it.trim().length <= 500 } && items.size + body.lines().count { it.isNotBlank() } <= 200
+    fun fitsText(body: String, items: List<NoteItem>): Boolean = toTextRaw(body, items).length <= 20000
+    private fun toTextRaw(body: String, items: List<NoteItem>) = (listOf(body.trimEnd()) + items.map { (if (it.checked) "☑ " else "☐ ") + it.text }).filter(String::isNotBlank).joinToString("\n")
     fun toChecklist(body: String, items: List<NoteItem>): List<NoteItem> = (items + body.lines().mapNotNull { line ->
         val match = marker.find(line)
         val text = (if (match != null) line.substring(match.range.last + 1) else line).trim().take(500)
         if (text.isEmpty()) null else NoteItem(text = text, checked = match?.groupValues?.get(1)?.let { it == "☑" || it.equals("[x]", true) } == true)
     }).take(200)
     fun toText(body: String, items: List<NoteItem>): String =
-        (listOf(body.trimEnd()) + items.map { (if (it.checked) "☑ " else "☐ ") + it.text }).filter(String::isNotBlank).joinToString("\n").take(20000)
+        toTextRaw(body, items).take(20000)
     fun withoutChecked(items: List<NoteItem>): List<NoteItem> = items.filterNot { it.checked }
     fun checkedLast(items: List<NoteItem>): List<NoteItem> = items.filterNot { it.checked } + items.filter { it.checked }
 }

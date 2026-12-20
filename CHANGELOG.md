@@ -21,7 +21,7 @@
 - Spürbar schneller und sparsamer
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-13.svg" alt="13 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -32,6 +32,7 @@
 | <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Mehrtägige Vorkommen einer beendeten Serie erscheinen auch nach ihrem letzten Starttag |
 | <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Gerätekalender fehlen nach weitem Blättern nicht mehr in Agenda und Suche |
 | <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Im Querformat ist die Seitenleiste nicht mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Termine mit Leerzeichen im Titel, etwa Geburtstage mit Ballon oder mit Uhrzeit davor, zeigen in Monat und Woche wieder ihren Namen |
 | <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Beim Wiederherstellen landen abonnierte Termine nicht mehr doppelt im Abo-Kalender |
 | <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Geht beim Speichern einer verschlüsselten Sicherung das Passwort verloren, bleibt keine leere Datei zurück |
 | <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Ein Abo-Kalender kann nicht mehr Standardkalender werden |

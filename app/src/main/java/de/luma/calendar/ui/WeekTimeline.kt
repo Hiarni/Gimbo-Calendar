@@ -77,13 +77,13 @@ import java.time.*
                     shiftDays[day].orEmpty().forEach { o ->
                         val color = o.event.calendarColor(calendars)
                         Text(o.title, Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 1.dp).clip(RoundedCornerShape(4.dp)).background(Color(color)).clickable(onClickLabel = o.title) { onOpen(o) }.padding(horizontal = 2.dp).testTag("week-shift-$day"),
-                            maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color(textOnAccent(color.toInt())))
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color(textOnAccent(color.toInt())))
                     }
                     PartnerStrip(partner, day)
                     allDay[day].orEmpty().firstOrNull()?.let { o ->
                         Text(o.title + if (allDay[day]!!.size > 1) " +${allDay[day]!!.size - 1}" else "", Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
                             .background(Color(o.event.presentationColor()).copy(alpha = .85f), RoundedCornerShape(4.dp)).clickable(onClickLabel = o.title) { onOpen(o) }.padding(horizontal = 2.dp),
-                            maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.sp, color = Color(textOnAccent(o.event.presentationColor().toInt())))
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.sp, color = Color(textOnAccent(o.event.presentationColor().toInt())))
                     }
                 } }
             }

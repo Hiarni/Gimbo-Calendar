@@ -627,7 +627,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                             val right = day < last && col < 6
                             val shape = RoundedCornerShape(topStart = if (left) 0.dp else 4.dp, bottomStart = if (left) 0.dp else 4.dp, topEnd = if (right) 0.dp else 4.dp, bottomEnd = if (right) 0.dp else 4.dp)
                             Text(if (left) " " else (if (settings.monthTimes && !occurrence.event.allDay && day == first) occurrence.start.withZoneSameInstant(zone).format(Formats.time(t.context, locale)) + " " else "") + occurrence.title, Modifier.fillMaxWidth().padding(top = 2.dp).bleed(if (left) 3.5.dp else 0.dp, if (right) 3.5.dp else 0.dp).background(color.copy(alpha = if (outside) .45f else .9f), shape).padding(horizontal = 3.dp).fadeEnd(),
-                                maxLines = 1, overflow = TextOverflow.Clip, fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = Color(textOnAccent(color.toArgb())))
+                                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = Color(textOnAccent(color.toArgb())))
                         }
                         if (values.size > settings.monthEntries && settings.eventCounts) Text("+${values.size - settings.monthEntries}", Modifier.padding(top = 1.dp), fontSize = 9.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {

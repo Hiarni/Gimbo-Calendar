@@ -21,7 +21,7 @@
 - Noticeably faster and lighter
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-13.svg" alt="13 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -32,6 +32,7 @@
 | <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Multi-day occurrences of a finished series also show after their last start day |
 | <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Device calendars no longer go missing from agenda and search after paging far |
 | <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | The side rail is no longer cut off in landscape |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Events with a space in the title, such as birthdays with a balloon or with the time in front, show their name again in month and week |
 | <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Restoring no longer duplicates subscribed events in their subscription calendar |
 | <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | If the password is lost while saving an encrypted backup, no empty file is left behind |
 | <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | A subscription calendar can no longer become the default calendar |

@@ -8,6 +8,7 @@ import de.luma.calendar.widget.CalendarWidgets
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
 
 class CalendarApplication : Application(), androidx.work.Configuration.Provider {

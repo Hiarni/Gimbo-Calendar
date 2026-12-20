@@ -81,11 +81,15 @@ class GestureUiTest {
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("update-keep-file"))
         compose.onNodeWithTag("update-keep-file").performClick()
         assertTrue(Updater.keepFile(compose.activity))
-        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("changelog-fixes"))
-        val fix = Changelog.load(compose.activity, true).first().fixes.first()
-        assertTrue(compose.onAllNodesWithText("•  $fix").fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithTag("changelog-fixes").performClick()
-        await { compose.onAllNodesWithText("•  $fix").fetchSemanticsNodes().isNotEmpty() }
+        val fixes = Changelog.load(compose.activity, true).first().fixes
+        if (fixes.isEmpty()) {
+            assertTrue(compose.onAllNodesWithTag("changelog-fixes").fetchSemanticsNodes().isEmpty())
+        } else {
+            compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("changelog-fixes"))
+            assertTrue(compose.onAllNodesWithText("•  ${fixes.first()}").fetchSemanticsNodes().isEmpty())
+            compose.onNodeWithTag("changelog-fixes").performClick()
+            await { compose.onAllNodesWithText("•  ${fixes.first()}").fetchSemanticsNodes().isNotEmpty() }
+        }
         Updater.keepFile(compose.activity, false)
     }
 }

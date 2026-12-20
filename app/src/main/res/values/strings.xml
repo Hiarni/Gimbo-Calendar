@@ -1138,4 +1138,25 @@
     <string name="gimbo_adaf2797faea">Battery saving can delay reminders in deep sleep.</string>
     <string name="gimbo_5d0886985b3b">Battery not restricted</string>
     <string name="gimbo_38c467c1f90a">Don\'t restrict battery</string>
+    <string name="gimbo_132b106f8dd0">changed</string>
+    <string name="gimbo_452d2ad58618">Day %1$s: %2$s</string>
+    <string name="gimbo_952f375412e8">Start</string>
+    <string name="gimbo_e0136cc9af34">Tap the day of the rotation you will be on.</string>
+    <string name="gimbo_c95c21312e7c">On %1$s it is day %2$s of the rotation</string>
+    <string name="gimbo_ca3b911ac5ce">The plan runs permanently in a special phase.</string>
+    <string name="gimbo_33def7109d5a">New shift plan</string>
+    <string name="gimbo_bc21b5c838bc">Remove shift plan</string>
+    <string name="gimbo_6a9bacc4a645">No target</string>
+    <string name="gimbo_71f6f432a511">Target %1$s h per week</string>
+    <string name="gimbo_4256ccb90777">Target %1$s h per month</string>
+    <string name="gimbo_4f65bf1ee3fa">Changed days: %1$s</string>
+    <string name="gimbo_ed1cee3b9949">This day only</string>
+    <string name="gimbo_2d2b1e3f820d">Several days</string>
+    <string name="gimbo_e37001c6ee62">Vacation and sick leave only replace working days.</string>
+    <string name="gimbo_a181ec7051b8">Credit planned hours</string>
+    <string name="gimbo_cc5f7ef40efe">For vacation and sick leave: counts the hours of the shift planned for that day.</string>
+    <string name="gimbo_43732487eefa">of which credited (vacation, sick)</string>
+    <string name="gimbo_ffe543626406">Days this month</string>
+    <string name="gimbo_30bdb1b26d33">Tap a day to change it, for example for a swap, vacation or sick leave.</string>
+    <string name="gimbo_12f84fa11da4">Shifts also appear in the calendar, the Today view and the widgets.</string>
 </resources>

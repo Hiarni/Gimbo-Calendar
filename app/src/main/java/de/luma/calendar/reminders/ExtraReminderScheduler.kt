@@ -39,11 +39,7 @@ object ExtraReminderScheduler {
         val alarm = context.getSystemService(AlarmManager::class.java)
         (previous + current).forEach { uri -> val segments = Uri.parse(uri).pathSegments; if (segments.size == 2 && segments[0] in setOf("task", "travel")) segments[1].toLongOrNull()?.takeIf { it > 0 }?.let { id -> alarm.cancel(pending(context, segments[0], id)); if (uri !in current) NotificationManagerCompat.from(context).cancel(uri, 1) } }
         class Alarm(val kind: String, val id: Long, val start: Instant, val trigger: Instant, val key: String? = null)
-        fun schedule(value: Alarm) {
-            val intent = pending(context, value.kind, value.id, value.start, value.key); val trigger = value.trigger
-            if (ReminderScheduler.precise(context)) try { alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toEpochMilli(), intent) } catch (_: SecurityException) { alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toEpochMilli(), intent) }
-            else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toEpochMilli(), intent)
-        }
+        fun schedule(value: Alarm) = ReminderScheduler.schedule(context, value.trigger, pending(context, value.kind, value.id, value.start, value.key))
         val now = Instant.now(); val since = now.minusMillis(ReminderLedger.GRACE_MILLIS)
         val byId = tasks.associateBy { it.id }
         val snoozed = TaskSnoozes.all(context).filter { TaskSnoozes.valid(it, byId[it.id]) && it.fireAt > since.toEpochMilli() }.associateBy { it.id }

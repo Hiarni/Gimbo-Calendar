@@ -149,7 +149,9 @@ class Release21UiTest {
 
     @Test fun agendaSwipesByMonthFromTheFirst() {
         compose.onNodeWithTag("nav-calendar").performClick()
-        compose.onNodeWithTag("nav-agenda").performClick()
+        await { compose.onAllNodesWithTag("nav-agenda").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("nav-agenda").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        await { compose.onAllNodesWithTag("agenda-swipe").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("agenda-swipe").performTouchInput { swipeLeft() }
         val next = LocalDate.now().plusMonths(1).withDayOfMonth(1)
         await { compose.onAllNodesWithText(next.format(Formats.monthTitle(Locale.GERMANY))).fetchSemanticsNodes().isNotEmpty() }

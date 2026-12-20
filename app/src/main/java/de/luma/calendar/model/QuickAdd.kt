@@ -14,17 +14,18 @@ object QuickAdd {
     private fun time(german: Boolean) = Regex("""(?:\b(?:um|at)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
     private val date = Regex("""(?<!(?:um|at)\s)\b(?:am\s+|on\s+)?(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?(?!\d)(?!\s*(?:uhr|h)(?!\p{L}))""", RegexOption.IGNORE_CASE)
 
-    fun parse(text: String, today: LocalDate, locale: Locale = Locale.getDefault()): Parsed? = scan(text, today, locale)?.first
+    fun parse(text: String, today: LocalDate, locale: Locale = Locale.getDefault(), allowEmpty: Boolean = false): Parsed? = scan(text, today, locale, allowEmpty)?.first
 
-    fun scan(text: String, today: LocalDate, locale: Locale = Locale.getDefault()): Pair<Parsed, Boolean>? {
+    fun scan(text: String, today: LocalDate, locale: Locale = Locale.getDefault(), allowEmpty: Boolean = false): Pair<Parsed, Boolean>? {
         var rest = " ${text.trim()} "
         var day: LocalDate? = null
         var at: LocalTime? = null
-        date.find(rest)?.let { match ->
+        date.findAll(rest).mapNotNull { match ->
             val (d, m, y) = match.destructured
             val year = y.toIntOrNull()?.let { if (it < 100) 2000 + it else it }
-            day = runCatching { if (year != null) LocalDate.of(year, m.toInt(), d.toInt()) else MonthDay.of(m.toInt(), d.toInt()).let { md -> generateSequence(today.year) { it + 1 }.take(9).filter { md.isValidYear(it) }.map { md.atYear(it) }.first { it >= today } } }.getOrNull()
-            if (day != null) rest = rest.replaceRange(match.range, " ")
+            runCatching { if (year != null) LocalDate.of(year, m.toInt(), d.toInt()) else MonthDay.of(m.toInt(), d.toInt()).let { md -> generateSequence(today.year) { it + 1 }.take(9).filter { md.isValidYear(it) }.map { md.atYear(it) }.first { it >= today } } }.getOrNull()?.let { match to it }
+        }.toList().let { found -> found.firstOrNull { (match) -> match.value.endsWith(".") || match.groupValues[3].isNotEmpty() || Regex("""^(am|on)\s""", RegexOption.IGNORE_CASE).containsMatchIn(match.value) } ?: found.firstOrNull() }?.let { (match, found) ->
+            day = found; rest = rest.replaceRange(match.range, " ")
         }
         if (day == null) relative.entries.firstOrNull { Regex("""(?<!\p{L})${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, offset) ->
             day = today.plusDays(offset); rest = rest.replace(Regex("""(?<!\p{L})$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
@@ -40,7 +41,7 @@ object QuickAdd {
             rest = rest.replaceRange(match.range, " ")
         }
         val title = rest.replace(Regex("""\s+"""), " ").trim().trim(',', '-', '·').trim()
-        if (title.isEmpty()) return null
+        if (title.isEmpty() && !(allowEmpty && (day != null || at != null))) return null
         return Parsed(title, day ?: today, at) to (day != null)
     }
 

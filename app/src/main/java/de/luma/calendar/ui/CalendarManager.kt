@@ -115,8 +115,9 @@ private fun CalendarRemoval(calendar: UserCalendar, state: CalendarState, onDism
     var target by rememberSaveable(calendar.id) { mutableLongStateOf(targets.firstOrNull()?.id ?: -1) }
     AlertDialog(onDismissRequest = { if (!state.busy) onDismiss() }, title = { Text(t("Kalender entfernen?")) }, text = {
         Column {
-            Text(t("„%1\$s“ wird entfernt. Termine, Serien, Aufgaben und Vorlagen werden in den gewählten Kalender verschoben. Erinnerungen bleiben erhalten.", calendar.displayName { t(it) }))
-            Text(t("Termine verschieben nach"), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
+            Text(if (calendar.id in subscribed) t("„%1\$s“ und alle Termine aus diesem Abo werden entfernt. Aufgaben, Notizen und Vorlagen wandern in den gewählten Kalender.", calendar.displayName { t(it) })
+                else t("„%1\$s“ wird entfernt. Termine, Serien, Aufgaben und Vorlagen werden in den gewählten Kalender verschoben. Erinnerungen bleiben erhalten.", calendar.displayName { t(it) }))
+            Text(t(if (calendar.id in subscribed) "Aufgaben verschieben nach" else "Termine verschieben nach"), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
             LazyColumn(Modifier.heightIn(max = 240.dp)) { items(targets, key = { it.id }) { destination ->
                 Row(Modifier.fillMaxWidth().selectable(target == destination.id, enabled = !state.busy, role = androidx.compose.ui.semantics.Role.RadioButton) { target = destination.id }, verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(target == destination.id, null, enabled = !state.busy)

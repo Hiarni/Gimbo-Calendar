@@ -48,7 +48,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 | Bereich | Was es tut |
 | :--- | :--- |
-| **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche, Blättern per Wischen, Zoom mit zwei Fingern |
+| **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche, Blättern per Wischen, Zoom mit zwei Fingern; Jahresübersicht mit Terminfarben und Schichtstrichen |
 | **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), Vorlagen, Serien, Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
 | **Notizen & Aufgaben** | Text und Checklisten, Etiketten, Archiv; Aufgaben mit Fälligkeit, Stern und Notiz, Wischen zum Erledigen |
 | **Widgets** | Monat, Woche, Tag, Agenda, Nächster Termin und Countdown, jedes Element ein- und ausblendbar |

@@ -47,7 +47,7 @@ class WidgetClockReceiver : BroadcastReceiver() {
             CalendarWidgets.MONTH -> WidgetSettingsStore(context).move(id, intent.getIntExtra("months", 0))
             CalendarWidgets.WEEK -> WidgetSettingsStore(context).moveWeek(id, intent.getIntExtra("weeks", 0))
             CalendarWidgets.TASK -> Unit
-            Intent.ACTION_LOCALE_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> CalendarWidgets.forgetAll()
+            Intent.ACTION_LOCALE_CHANGED -> CalendarWidgets.forgetAll()
             null -> Unit
             else -> return
         }
@@ -113,9 +113,8 @@ object CalendarWidgets {
         val alarm = context.getSystemService(AlarmManager::class.java)
         if (at != null) alarm.setWindow(AlarmManager.RTC, at.toEpochMilli(), 10 * 60_000L, midnight(context)) else alarm.cancel(midnight(context))
     }
-    internal fun sourcesNeeded(context: Context): Boolean {
-        val manager = AppWidgetManager.getInstance(context.applicationContext)
-        val widgets = listOf(AgendaWidget::class.java, MonthWidget::class.java, NextWidget::class.java, CountdownWidget::class.java).any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
+    internal fun sourcesNeeded(context: Context, widgets: Boolean = AppWidgetManager.getInstance(context.applicationContext).let { manager ->
+        listOf(AgendaWidget::class.java, MonthWidget::class.java, NextWidget::class.java, CountdownWidget::class.java).any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() } }): Boolean {
         return widgets && de.luma.calendar.integrations.DeviceCalendarSources.allowed(context) && de.luma.calendar.integrations.DeviceCalendarLinksStore(context).read().isNotEmpty()
     }
     internal fun watchSources(context: Context, active: Boolean, renew: Boolean = false) {
@@ -229,7 +228,7 @@ object CalendarWidgets {
         } finally {
             clock(context, if (followsSystem) refresh?.let { minOf(it, now.toInstant().plusSeconds(3600)) } else refresh)
         }
-        watchSources(context, (calendar.isNotEmpty() || countdown.isNotEmpty()) && de.luma.calendar.integrations.DeviceCalendarSources.allowed(context) && de.luma.calendar.integrations.DeviceCalendarLinksStore(context).read().isNotEmpty())
+        watchSources(context, sourcesNeeded(context, calendar.isNotEmpty() || countdown.isNotEmpty()))
     }
 
     internal fun countdownTarget(options: WidgetSettings, events: List<Event>, exceptions: List<EventException>, today: LocalDate = LocalDate.now()): Pair<String, LocalDate>? {

@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import de.luma.calendar.*
 import de.luma.calendar.i18n.*
@@ -19,7 +20,8 @@ import de.luma.calendar.model.*
     val context = LocalContext.current; val t = texts(); var error by remember { mutableStateOf(false) }; var remove by remember { mutableStateOf<EventAttachment?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { uri -> model.attach(event.id, uri) } }
     val attachments = state.attachments.filter { it.eventId == event.id }
-    if (event.id > 0) {
+    val subscribedIds by de.luma.calendar.data.SubscribedCalendars.ids.collectAsState(); val subscribed = event.calendarId in subscribedIds
+    if (event.id > 0 && !(subscribed && attachments.isEmpty())) {
         HorizontalDivider(); Text(t("Anhänge"), style = MaterialTheme.typography.titleMedium)
         if (event.repeat != Repeat.NONE) Text(t("Anhänge gehören zur gesamten Serie."), style = MaterialTheme.typography.bodySmall)
         attachments.forEach { a ->
@@ -35,7 +37,8 @@ import de.luma.calendar.model.*
                 TextButton({ remove = a }, enabled = !state.busy) { Text(t("Entfernen")) }
             }
         }
-        OutlinedButton({ picker.launch(AttachmentStore.TYPES.toTypedArray()) }, enabled = !state.busy && attachments.size < 20) { Text(t("Bild oder Dokument hinzufügen")) }
+        if (subscribed) Text(t(AttachmentStore.SUBSCRIBED), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("attachments-subscribed"))
+        else OutlinedButton({ picker.launch(AttachmentStore.TYPES.toTypedArray()) }, enabled = !state.busy && attachments.size < 20) { Text(t("Bild oder Dokument hinzufügen")) }
         Text(t("Private Kopien. Originale bleiben erhalten. Für Anhänge die ZIP-Sicherung verwenden."), style = MaterialTheme.typography.bodySmall)
         if (error) Text(t("Anhang nicht verfügbar oder keine passende App gefunden."), color = MaterialTheme.colorScheme.error)
     }

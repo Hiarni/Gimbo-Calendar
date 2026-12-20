@@ -99,6 +99,8 @@ class YearViewUiTest {
             compose.onNodeWithTag("nav-create").assertDoesNotExist()
             assertEquals(top("year-month-1"), top("year-month-3"), 0.5f)
             assertTrue(top("year-month-4") > top("year-month-1"))
+            val spoken = compose.onNodeWithTag("year-day-$today").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].joinToString()
+            assertTrue(spoken, spoken.contains("Heute") && spoken.contains("Schicht"))
             compose.onNodeWithTag("year-day-$today").performClick()
             await { compose.onAllNodes(hasTestTag("view-DAY") and isSelected()).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("nav-create").assertExists()

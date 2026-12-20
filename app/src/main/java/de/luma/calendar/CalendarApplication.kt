@@ -35,7 +35,13 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
                 }
         }
         scope.launch {
-            try { de.luma.calendar.integrations.AttachmentStore(this@CalendarApplication).collectGarbage() }
+            try {
+                val maintenance = getSharedPreferences("maintenance", MODE_PRIVATE); val now = System.currentTimeMillis()
+                if (now - maintenance.getLong("attachments-cleaned", 0) !in 0 until 86_400_000L) {
+                    de.luma.calendar.integrations.AttachmentStore(this@CalendarApplication).collectGarbage()
+                    maintenance.edit().putLong("attachments-cleaned", now).apply()
+                }
+            }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot clean unreferenced attachment copies", error) }
             val pending = mutableSetOf<String>()

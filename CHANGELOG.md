@@ -12,6 +12,43 @@
 
 </div>
 
+## 2.31.0
+
+- Jahresansicht füllt den Bildschirm mit deutlich größeren Zahlen, mit zwei Fingern auf große Monate zoomen
+- Volle Tage kräftiger eingefärbt, Schichten als farbiger Strich unter jedem Tag
+- Tipp auf einen Tag öffnet ihn direkt, im Querformat bis zu 6 Monate nebeneinander
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-21.svg" alt="21 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Eine geänderte Startposition verändert keine vergangenen Schichten mehr, auch bei Sonderphasen am Monatsende |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Schichtänderungen gehen auf Android 10 nicht mehr verloren, wenn das Widget gleichzeitig liest |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Der Entwurf eines Schichtplans bleibt erhalten, wenn Android die App im Hintergrund beendet |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Sonderphase und Schichtart verwerfen Eingaben nicht mehr bei einem Tipp daneben |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Tagesänderungen nach dem Planende werden nicht mehr unsichtbar gespeichert |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | „Saldo seit Planbeginn“ zählt jetzt wirklich ab Planbeginn |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Auf Reisen kommen Geburtstags- und Aufgabenerinnerungen weder doppelt noch gar nicht |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Viele Erinnerungen zur selben Zeit kosten keinen unnötigen Akku mehr |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Alarme werden nur noch neu gesetzt, wenn sich etwas geändert hat |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Ein Abo-Kalender, der in der Kalenderverwaltung entfernt wird, hinterlässt keine Kopien seiner Termine mehr |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | An Abo-Terminen lassen sich keine Anhänge mehr anlegen, die beim nächsten Abgleich verschwinden würden |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Einladungen zu einzelnen Terminen fremder Serien erscheinen jetzt auch im Google-Abo |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Ein webcal-Link wird auch bei offenem Abo-Dialog übernommen |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | „Neue Notiz“ über das App-Symbol legt keine Kopie der gerade offenen Notiz mehr an |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Schnelleingabe: „Treffen 18.30 am 24.12.“ landet am richtigen Tag |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Schnelleingabe nur mit Datum und Uhrzeit öffnet den Editor, statt das Feld zu leeren |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | „Einplanen“ schlägt spät abends keine Uhrzeit in der Vergangenheit mehr vor |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Die Kalenderwoche im Titel stimmt jetzt auch in der 5-Tage-Woche mit Wochenbeginn Sonntag |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | TalkBack liest in der Jahresansicht Datum, Heute, Feiertag, Terminanzahl und Schicht vor |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Die Einstellungssuche findet auch Jahresansicht, Hinweise und Update-Datei |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Eine laufende Sicherung blockiert das Bearbeiten nach dem Löschen eines Termins nicht mehr |
+
+</details>
+
 ## 2.30.0
 
 - Hinweise bei Problemen: Punkt am Zahnrad und an der betroffenen Einstellung

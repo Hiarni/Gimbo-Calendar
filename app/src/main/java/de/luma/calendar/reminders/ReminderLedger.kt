@@ -7,13 +7,15 @@ import java.time.Instant
 
 internal object ReminderLedger {
     const val GRACE_MILLIS = 6 * 3_600_000L
+    const val CATCH_UP_SECONDS = 60L
     private const val KEEP_MILLIS = 2 * GRACE_MILLIS
     private fun preferences(context: Context) = context.getSharedPreferences("reminder-delivery", Context.MODE_PRIVATE)
     fun key(kind: String, id: Long, trigger: Instant, detail: String = ""): String = "${trigger.toEpochMilli().toString().padStart(15, '0')}|$kind|$id|$detail"
+    fun has(keys: Set<String>, key: String): Boolean = key in keys || ("|day:" in key && key.substringAfter('|').let { stable -> keys.any { it.substringAfter('|') == stable } })
     fun due(trigger: Instant, end: Instant, now: Instant, skip: Boolean): Instant? = when {
         trigger > now -> trigger
         skip || end <= now || trigger.toEpochMilli() <= now.toEpochMilli() - GRACE_MILLIS -> null
-        else -> now
+        else -> now.plusSeconds(CATCH_UP_SECONDS)
     }
     fun prune(keys: Collection<String>, now: Instant, nearest: Boolean = false): Set<String> = keys.filter { (it.substringBefore('|').toLongOrNull() ?: 0) > now.toEpochMilli() - KEEP_MILLIS }.let { if (nearest) it.sorted() else it.sortedDescending() }.take(2000).toSet()
     @Synchronized fun ready(context: Context, scope: String): Boolean = preferences(context).getBoolean("ready-$scope", false)

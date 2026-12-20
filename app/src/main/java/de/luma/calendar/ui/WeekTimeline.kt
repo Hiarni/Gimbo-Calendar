@@ -135,8 +135,9 @@ internal fun weekMoveStart(block: TimeBlock, day: LocalDate, deltaMinutes: Float
     else day.atStartOfDay().plusMinutes(TimelineLayout.snappedMinute(block.startMinute + deltaMinutes).toLong())
 }
 
-private suspend fun PointerInputScope.pinch(onZoom: (Float) -> Unit) = awaitEachGesture {
+internal suspend fun PointerInputScope.pinch(onStart: () -> Unit = {}, onZoom: (Float) -> Unit) = awaitEachGesture {
     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    onStart()
     do {
         val event = awaitPointerEvent(PointerEventPass.Initial)
         if (event.changes.count { it.pressed } >= 2) { event.calculateZoom().takeIf { it != 1f }?.let(onZoom); event.changes.forEach { it.consume() } }

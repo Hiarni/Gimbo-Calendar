@@ -118,6 +118,15 @@ object IcsFiles {
         val uids = HashMap<Long, String>()
         grouped.forEach { (key, group) -> attempt(group.size) {
             val roots = group.filter { it.one("RECURRENCE-ID") == null }
+            if (roots.isEmpty()) {
+                group.forEach { c -> attempt(1) {
+                    if (c.one("STATUS")?.value.equals("CANCELLED", true)) return@attempt
+                    val single = readEvent(c, events.size + 1L, calendar(c), floatingZone, untitled).copy(categoryId = category(c))
+                    events += single
+                    if (!key.startsWith('\u0000')) uids[single.id] = key + "#" + c.one("RECURRENCE-ID")!!.value
+                } }
+                return@attempt
+            }
             require(roots.size == 1) { "ICS enthält doppelte oder fehlende Serienursprünge." }
             val root = roots.single()
             if (root.one("STATUS")?.value.equals("CANCELLED", true)) return@attempt

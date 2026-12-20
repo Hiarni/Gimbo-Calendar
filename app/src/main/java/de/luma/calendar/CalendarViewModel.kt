@@ -343,7 +343,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         require(event.id > 0) { "Ungültige Feiertagsdaten." }
         require(!database.subscriptions().subscribed(database.events().find(event.id)?.calendarId ?: event.calendarId)) { SubscriptionRepository.READ_ONLY }
         database.events().delete(event.id)
-        logged("Cannot clean attachments") { de.luma.calendar.integrations.AttachmentStore(getApplication()).collectGarbage() }
+        logged("Cannot clean attachments") { de.luma.calendar.integrations.AttachmentStore(getApplication()).collectGarbageIfIdle() }
         logged("Cannot cancel reminders") { ReminderScheduler.cancel(getApplication(), event) }
         mutableState.update { it.copy(editCompletion = it.editCompletion + 1, savedWithReminder = false) }
         mutableMessages.emit(t("Termin entfernt"))
@@ -380,18 +380,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun prepareImport(uri: Uri, ics: Boolean = false) = operation {
         if (!ics && EncryptedBackups.isEncrypted(getApplication(), uri)) { lockImport(uri); return@operation }
         val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
-        val bytes = input.use { stream ->
-            val output = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
-            while (true) {
-                val count = stream.read(buffer)
-                if (count < 0) break
-                require(output.size() + count <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 64 MB)." }
-                output.write(buffer, 0, count)
-            }
-            output.toByteArray()
-        }
-        require(bytes.size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 64 MB)." }
+        val bytes = input.use { de.luma.calendar.integrations.AttachmentStore.bounded(it, CalendarFiles.MAX_BYTES, "Die Sicherung ist zu groß (maximal 64 MB).") }
         val content = if (ics) IcsFiles.decode(bytes) else Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
         val backup = if (ics) IcsFiles.read(content, untitled = t("Ohne Titel")) else CalendarFiles.readCalendarBackup(content)
         require(backup.events.isNotEmpty() || backup.calendars.isNotEmpty() || backup.tasks.isNotEmpty() || backup.notes.isNotEmpty()) { "Diese Sicherung enthält keine Termine." }

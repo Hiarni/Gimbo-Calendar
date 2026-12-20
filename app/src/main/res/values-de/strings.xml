@@ -1325,4 +1325,7 @@
     <string name="gimbo_f02e4d7aac72">Punkt am Zahnrad und leise Benachrichtigung, wenn etwas deine Aufmerksamkeit braucht. Ein Tipp führt direkt zur richtigen Einstellung.</string>
     <string name="gimbo_bc73e58b0dc0">Mit zwei Fingern zoomen (Woche und Jahr)</string>
     <string name="gimbo_ee3213155450">Große Monate in der Jahresansicht</string>
+    <string name="gimbo_d0bc46886fb7">Termine aus Kalender-Abos können keine Anhänge haben, weil sie beim Abgleich ersetzt werden.</string>
+    <string name="gimbo_30cf5f2202be">„%1$s“ und alle Termine aus diesem Abo werden entfernt. Aufgaben, Notizen und Vorlagen wandern in den gewählten Kalender.</string>
+    <string name="gimbo_c9c217e2dae2">Aufgaben verschieben nach</string>
 </resources>

@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -36,11 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.togetherWith
@@ -217,7 +214,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             if (page == "overview") {
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else PlanningOverview(state, remember(calendarEvents, state.exceptions, today) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
-                    onQuickAdd = { text -> QuickAdd.parse(text, today, locale)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.time == null) event.copy(title = parsed.title) else event.copy(title = parsed.title, start = parsed.date.atTime(parsed.time).toString(), end = parsed.date.atTime(parsed.time).plusHours(1).toString()) }) } },
+                    onQuickAdd = { text -> QuickAdd.parse(text, today, locale, allowEmpty = true)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.time == null) event.copy(title = parsed.title) else event.copy(title = parsed.title, start = parsed.date.atTime(parsed.time).toString(), end = parsed.date.atTime(parsed.time).plusHours(1).toString()) }) } },
                     onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { task ->
                         val after = runCatching { task.finish(today) }.getOrNull()
                         if (after == null) model.finishTask(task) else {
@@ -272,7 +269,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 } else {
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton({ jump = true }, (if (compact) Modifier else Modifier.weight(1f)).semantics { customActions = listOf(-1L to t("Vorheriger Zeitraum"), 1L to t("Nächster Zeitraum")).map { (step, label) -> CustomAccessibilityAction(label) { dateText = move(date, CalendarView.valueOf(view), step, state.settings.weekDays, today).toString(); true } } }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Text(if (view == CalendarView.YEAR.name) date.year.toString() else if (view == CalendarView.MONTH.name || view == CalendarView.AGENDA.name) date.format(Formats.monthTitle(locale)) else if (view == CalendarView.WEEK.name && state.settings.weekNumbers) t("KW") + " " + (if (!state.settings.mondayFirst && date.dayOfWeek == DayOfWeek.SUNDAY) date.plusDays(1) else date).get(WeekFields.ISO.weekOfWeekBasedYear()) + " · " + date.format(Formats.pattern(locale, "yMMM")) else date.format(Formats.mediumDate(locale)),
+                            Text(if (view == CalendarView.YEAR.name) date.year.toString() else if (view == CalendarView.MONTH.name || view == CalendarView.AGENDA.name) date.format(Formats.monthTitle(locale)) else if (view == CalendarView.WEEK.name && state.settings.weekNumbers) t("KW") + " " + weekViewStart(date, state.settings.weekDays, state.settings.mondayFirst).let { if (it.dayOfWeek == DayOfWeek.SUNDAY) it.plusDays(1) else it }.get(WeekFields.ISO.weekOfWeekBasedYear()) + " · " + date.format(Formats.pattern(locale, "yMMM")) else date.format(Formats.mediumDate(locale)),
                                 Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Icon(Icons.Down, null, Modifier.padding(start = 2.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -338,7 +335,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         CalendarView.MONTH -> {
                             val month = YearMonth.from(date)
                             val first = month.atDay(1)
-                            val start = first.minusDays((if (state.settings.mondayFirst) first.dayOfWeek.value - 1 else first.dayOfWeek.value % 7).toLong())
+                            val start = weekStart(first, state.settings.mondayFirst)
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, start, locale) { displayed(start, start.plusDays(42)) }
                             val day = occurrences.filter { onDay(it, date) }
                             if (wide && state.settings.monthList) Row(Modifier.fillMaxSize()) {
@@ -367,11 +364,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         }
                         CalendarView.WEEK -> {
                             val count = state.settings.weekDays
-                            val start = when (count) {
-                                3 -> date
-                                5 -> date.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
-                                else -> date.minusDays((if (state.settings.mondayFirst) date.dayOfWeek.value - 1 else date.dayOfWeek.value % 7).toLong())
-                            }
+                            val start = weekViewStart(date, count, state.settings.mondayFirst)
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, start, count, locale) { displayed(start, start.plusDays(count.toLong())) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
                             Box(swipe.testTag("week-swipe")) { WeekTimeline(start, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = { prevView = view; dateText = it.toString(); view = CalendarView.DAY.name }, count = count, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, plans = state.shifts, onMove = ::moveOccurrence) }
@@ -530,7 +523,7 @@ private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings,
             items(12) { index ->
                 val month = YearMonth.of(year, index + 1)
                 val first = month.atDay(1)
-                val offset = (if (settings.mondayFirst) first.dayOfWeek.value - 1 else first.dayOfWeek.value % 7)
+                val offset = weekOffset(first, settings.mondayFirst)
                 val name = first.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
                 val count = remember(events, month) { events.count { o -> daySpan(o, zone).let { (a, b) -> a <= month.atEndOfMonth() && b >= first } } }
                 val weeks = if (layout.fill) 6 else (offset + month.lengthOfMonth() + 6) / 7
@@ -549,8 +542,9 @@ private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings,
                                         val today = date == currentDay
                                         val n = counts[date] ?: 0
                                         val fill = when { today -> MaterialTheme.colorScheme.primary; date in holidays -> Color(Category.HOLIDAY.color).copy(alpha = .35f); n >= 4 -> MaterialTheme.colorScheme.primary.copy(alpha = .5f); n >= 2 -> MaterialTheme.colorScheme.primary.copy(alpha = .32f); n == 1 -> MaterialTheme.colorScheme.primary.copy(alpha = .17f); else -> Color.Transparent }
-                                        Box(Modifier.size(cell * .94f).clip(CircleShape).background(fill).clickable(onClickLabel = date.format(Formats.dayTitle(locale))) { onDay(date) }.testTag("year-day-$date"), contentAlignment = Alignment.Center) {
-                                            Text(day.toString(), fontSize = number, lineHeight = number, letterSpacing = (-0.05).em, color = if (today) MaterialTheme.colorScheme.onPrimary else if (settings.highlightWeekends && date.dayOfWeek in weekend) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f) else MaterialTheme.colorScheme.onSurface)
+                                        Box(Modifier.size(cell * .94f).clip(CircleShape).background(fill).clickable(onClickLabel = date.format(Formats.dayTitle(locale))) { onDay(date) }.testTag("year-day-$date")
+                                            .semantics { contentDescription = listOfNotNull(date.pretty(locale), t("Heute").takeIf { today }, t("Feiertag").takeIf { date in holidays }, t.plural("%1\$s Termine", n).takeIf { n > 0 }, t("Schicht").takeIf { shifts[date] != null }).joinToString(" · ") }, contentAlignment = Alignment.Center) {
+                                            Text(day.toString(), Modifier.clearAndSetSemantics { }, fontSize = number, lineHeight = number, letterSpacing = (-0.05).em, color = if (today) MaterialTheme.colorScheme.onPrimary else if (settings.highlightWeekends && date.dayOfWeek in weekend) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f) else MaterialTheme.colorScheme.onSurface)
                                         }
                                         shifts[date]?.let { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.62f).height(if (cell >= 20.dp) 3.dp else 2.dp).background(Color(it), RoundedCornerShape(2.dp)).testTag("year-shift-$date")) }
                                     }
@@ -589,18 +583,10 @@ internal fun yearLayout(width: Dp, height: Dp, large: Boolean): YearLayout {
     else YearLayout(3, cellWidth(3), cellWidth(3), false)
 }
 
-private suspend fun PointerInputScope.pinchStep(onLarge: (Boolean) -> Unit) = awaitEachGesture {
-    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+private suspend fun PointerInputScope.pinchStep(onLarge: (Boolean) -> Unit) {
     var total = 1f
     var done = false
-    do {
-        val event = awaitPointerEvent(PointerEventPass.Initial)
-        if (event.changes.count { it.pressed } >= 2) {
-            total *= event.calculateZoom()
-            if (!done && (total > 1.25f || total < .8f)) { done = true; onLarge(total > 1f) }
-            event.changes.forEach { it.consume() }
-        }
-    } while (event.changes.any { it.pressed })
+    pinch({ total = 1f; done = false }) { zoom -> total *= zoom; if (!done && (total > 1.25f || total < .8f)) { done = true; onLarge(total > 1f) } }
 }
 
 internal fun dayCounts(events: List<Occurrence>, year: Int, zone: ZoneId): Map<LocalDate, Int> = HashMap<LocalDate, Int>().also { map ->
@@ -806,4 +792,12 @@ internal fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: 
         }
     }
     }
+}
+
+internal fun weekOffset(date: LocalDate, mondayFirst: Boolean) = Math.floorMod(date.dayOfWeek.value - (if (mondayFirst) 1 else 7), 7)
+internal fun weekStart(date: LocalDate, mondayFirst: Boolean): LocalDate = date.minusDays(weekOffset(date, mondayFirst).toLong())
+internal fun weekViewStart(date: LocalDate, count: Int, mondayFirst: Boolean): LocalDate = when (count) {
+    3 -> date
+    5 -> date.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    else -> weekStart(date, mondayFirst)
 }

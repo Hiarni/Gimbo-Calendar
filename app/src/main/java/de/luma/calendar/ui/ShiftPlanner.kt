@@ -51,7 +51,6 @@ private fun ShiftType.time(): String = if (start == null || end == null || off) 
 private fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60}" else java.text.NumberFormat.getNumberInstance(texts().locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(minutes / 60.0)
 @Composable
 private fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minutes < 0) "−" else "") + hours(kotlin.math.abs(minutes))
-private fun weekOffset(date: LocalDate, mondayFirst: Boolean) = Math.floorMod(date.dayOfWeek.value - (if (mondayFirst) 1 else 7), 7)
 private val extraTypes = listOf("U", "K")
 
 @Composable private fun ShiftCell(type: ShiftType?, label: String? = null, size: Int = 40, selected: Boolean = false, faded: Boolean = false, description: String? = null, onClick: (() -> Unit)? = null) {
@@ -121,6 +120,14 @@ private val extraTypes = listOf("U", "K")
     var shareFailed by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current; val scope = rememberCoroutineScope()
     CompletionEffect(state.categoryCompletion) { model.shiftDraft.value = null }
+    var backup by rememberSaveable { mutableStateOf<ArrayList<ShiftPlan>?>(null) }
+    var restoring by remember { mutableStateOf(true) }
+    LaunchedEffect(draft) {
+        val current = draft
+        if (current != null) { restoring = false; snapshotFlow { current.plan.value }.collect { backup = arrayListOf(current.initial, it) } }
+        else if (restoring && backup != null) { restoring = false; backup?.let { saved -> model.shiftDraft.value = ShiftDraft(saved[0]).apply { plan.value = saved[1] } } }
+        else { restoring = false; backup = null }
+    }
     val nextId = (state.shifts.maxOfOrNull { it.id } ?: 0) + 1
     val holidays = remember(state.holidays, state.settings, locale) { ShiftWork.holidays(state.holidays.visible(state.settings), locale) }
     draft?.let { current ->
@@ -486,7 +493,7 @@ private val extraTypes = listOf("U", "K")
                     Surface(onClick = { breakEdit = index to rule }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.testTag("shift-break-$index")) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(rule.name, style = MaterialTheme.typography.titleSmall)
-                            Text(t("Alle %1\$s %2\$s ab %3\$s · %4\$s", rule.every, t(rule.unit.label), LocalDate.parse(rule.first).pretty(locale), t.plural("%1\$s Tage", rule.days)) + (rule.until?.let { " · " + t("bis %1\$s", LocalDate.parse(it).pretty(locale)) } ?: ""), style = MaterialTheme.typography.bodySmall)
+                            Text(t("Alle %1\$s %2\$s ab %3\$s · %4\$s", rule.every, t(rule.unit.label), (rule.starts(LocalDate.of(2100, 12, 31)).firstOrNull() ?: LocalDate.parse(rule.first)).pretty(locale), t.plural("%1\$s Tage", rule.days)) + (rule.until?.let { " · " + t("bis %1\$s", LocalDate.parse(it).pretty(locale)) } ?: ""), style = MaterialTheme.typography.bodySmall)
                             Text(when (rule.resume) { ShiftResume.POSITION -> t("Danach weiter mit Tag %1\$s (%2\$s)", rule.position + 1, plan.type(plan.cycle.getOrElse(rule.position) { plan.cycle[0] })?.name.orEmpty()); else -> t(rule.resume.label) },
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -645,7 +652,7 @@ private val extraTypes = listOf("U", "K")
     var timeField by rememberSaveable { mutableStateOf<String?>(null) }
     val used = plan.cycle.contains(initial.id) || plan.breaks.any { initial.id in it.pattern }
     val problem = runCatching { value.checked() }.exceptionOrNull()?.message?.let { t(it) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
+    AlertDialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = value == initial), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value.name, { name -> value = value.copy(name = name.take(30), short = if (value.short.isEmpty() || value.short == value.name.take(1).uppercase()) name.take(1).uppercase() else value.short) }, Modifier.weight(1f).testTag("shift-type-name"), label = { Text(t("Name")) }, singleLine = true)
@@ -701,7 +708,7 @@ private val extraTypes = listOf("U", "K")
     val result = value.copy(every = every, days = days)
     val problem = runCatching { plan.copy(breaks = listOf(result)).checked() }.exceptionOrNull()?.message?.let { t(it) }
     val weekdays = (1..7).map { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Sonderphase")) }, text = {
+    AlertDialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = result == initial), title = { Text(t("Sonderphase")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value.name, { value = value.copy(name = it.take(30)) }, Modifier.fillMaxWidth().testTag("shift-break-name"), label = { Text(t("Name")) }, singleLine = true)
             AssistChip({ picking = "first" }, { Text(t("Erstmals ab %1\$s", LocalDate.parse(value.first).pretty(locale))) })

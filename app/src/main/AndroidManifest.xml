@@ -43,7 +43,7 @@
         </receiver>
         <service android:name=".widget.WidgetSourceJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
         <receiver android:name=".widget.WidgetClockReceiver" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.LOCALE_CHANGED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.TIME_SET"/></intent-filter>
+            <intent-filter><action android:name="android.intent.action.LOCALE_CHANGED"/></intent-filter>
         </receiver>
         <receiver android:name=".widget.AgendaWidget" android:exported="false" android:label="@string/agenda_widget">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>

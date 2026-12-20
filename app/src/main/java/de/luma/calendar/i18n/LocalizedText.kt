@@ -1251,6 +1251,9 @@ object LocalizedText {
         "Punkt am Zahnrad und leise Benachrichtigung, wenn etwas deine Aufmerksamkeit braucht. Ein Tipp führt direkt zur richtigen Einstellung." to R.string.gimbo_f02e4d7aac72,
         "Mit zwei Fingern zoomen (Woche und Jahr)" to R.string.gimbo_bc73e58b0dc0,
         "Große Monate in der Jahresansicht" to R.string.gimbo_ee3213155450,
+        "Termine aus Kalender-Abos können keine Anhänge haben, weil sie beim Abgleich ersetzt werden." to R.string.gimbo_d0bc46886fb7,
+        "„%1\$s“ und alle Termine aus diesem Abo werden entfernt. Aufgaben, Notizen und Vorlagen wandern in den gewählten Kalender." to R.string.gimbo_30cf5f2202be,
+        "Aufgaben verschieben nach" to R.string.gimbo_c9c217e2dae2,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

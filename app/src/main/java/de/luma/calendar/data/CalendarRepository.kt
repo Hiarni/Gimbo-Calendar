@@ -20,13 +20,8 @@ class CalendarRepository(private val database: CalendarDatabase) {
         require(source != target && database.calendars().find(source) != null && database.calendars().find(target) != null) { "Bitte einen vorhandenen Kalender wählen." }
         require(!database.subscriptions().subscribed(target)) { SubscriptionRepository.READ_ONLY }
         require(database.calendars().all().size > 1) { "Mindestens ein Kalender muss erhalten bleiben." }
-        database.templates().all().filter { it.calendarId == source }.forEach { template -> database.templates().update(template.copy(calendarId = target, event = template.event.copy(calendarId = target))) }
-        database.tasks().moveCalendar(source, target)
-        database.notes().moveCalendar(source, target)
-        val moved = database.events().moveCalendar(source, target)
-        database.exceptions().forCalendar(source).forEach { change ->
-            database.exceptions().save(change.copy(calendarId = target, replacement = change.replacement!!.copy(calendarId = target)))
-        }
+        val subscribed = database.subscriptions().subscribed(source)
+        val moved = database.moveContent(source, target) { if (subscribed) database.subscriptions().deleteAllEvents(source) else database.events().moveCalendar(source, target) }
         check(database.calendars().delete(source) == 1) { "Dieser Kalender wurde bereits entfernt." }
         moved
     }
@@ -112,4 +107,13 @@ class CalendarRepository(private val database: CalendarDatabase) {
         onEvents(eventIds)
         eventIds.size
     }
+}
+
+internal suspend fun CalendarDatabase.moveContent(source: Long, target: Long, events: suspend () -> Int): Int {
+    templates().all().filter { it.calendarId == source }.forEach { template -> templates().update(template.copy(calendarId = target, event = template.event.copy(calendarId = target))) }
+    tasks().moveCalendar(source, target)
+    notes().moveCalendar(source, target)
+    val count = events()
+    exceptions().forCalendar(source).forEach { change -> exceptions().save(change.copy(calendarId = target, replacement = change.replacement!!.copy(calendarId = target))) }
+    return count
 }

@@ -242,4 +242,23 @@ class CalendarSubscriptionTest {
             assertTrue(migrated.subscriptions().all().isEmpty())
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
+
+    @Test fun removingASubscriptionInCalendarManagementDeletesItsEventsAndKeepsTasks(): Unit = runBlocking {
+        responses += body(first)
+        val id = sync().add("https://example.org/school.ics", "Schule", 0xFF69A1FF)
+        val task = db.tasks().insert(CalendarTask(title = "Schulsachen", calendarId = id))
+        val before = db.events().all().count { it.calendarId != id }
+        CalendarRepository(db).removeAndMove(id, 1)
+        assertNull(db.calendars().find(id)); assertNull(db.subscriptions().find(id))
+        assertEquals(before, db.events().all().size)
+        assertEquals(1L, db.tasks().find(task)!!.calendarId)
+    }
+
+    @Test fun subscriptionEventsRejectAttachments(): Unit = runBlocking {
+        responses += body(first)
+        val id = sync().add("https://example.org/school.ics", "Schule", 0xFF69A1FF)
+        val event = db.subscriptions().events(id).first()
+        val error = runCatching { AttachmentStore(context, db).add(event.id, android.net.Uri.parse("content://test/file.pdf")) }.exceptionOrNull()
+        assertEquals(AttachmentStore.SUBSCRIBED, error?.message)
+    }
 }

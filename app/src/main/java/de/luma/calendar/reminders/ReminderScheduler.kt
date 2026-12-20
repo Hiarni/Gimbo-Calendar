@@ -33,6 +33,8 @@ object ReminderScheduler {
     fun notificationsAllowed(context: Context): Boolean =
         (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) && NotificationManagerCompat.from(context).areNotificationsEnabled()
 
+    private fun armedAlready(context: Context, identity: String): Boolean = identity.split('/').takeIf { it.size == 2 }?.let { (id, minutes) ->
+        PendingIntent.getBroadcast(context, 0, Intent(context, ReminderReceiver::class.java).setData(Uri.parse("luma://reminder/$id/$minutes")), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) != null } == true
     private fun pending(context: Context, id: Long, minutes: Int? = null, start: Instant = Instant.EPOCH, key: String? = null, snoozedAt: Long? = null): PendingIntent = PendingIntent.getBroadcast(context, 0,
         Intent(context, ReminderReceiver::class.java).setData(Uri.parse("luma://${if (snoozedAt == null) "reminder" else "snoozed"}/$id" + (minutes?.let { "/$it" } ?: "")))
             .putExtra("id", id).putExtra("start", start.toEpochMilli()).putExtra("occurrenceKey", key).putExtra("minutes", minutes ?: -1).putExtra("snoozedAt", snoozedAt ?: -1),
@@ -44,20 +46,23 @@ object ReminderScheduler {
             catch (_: SecurityException) { alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toEpochMilli(), intent) }
         } else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toEpochMilli(), intent)
     }
-    private class Alarm(val at: Instant, val identity: String?, val set: () -> Unit)
-    private data class Snooze(val id: Long, val minutes: Int, val start: Long, val key: String, val original: Long, val fireAt: Long) {
+    internal fun deliveryKey(occurrence: Occurrence, minutes: Int, trigger: Instant): String =
+        ReminderLedger.key("event", occurrence.event.id, trigger, if (occurrence.event.allDay) "$minutes|day:${occurrence.start.toLocalDate()}T${occurrence.event.allDayReminderTime}" else "$minutes|${occurrence.key}")
+    private class Alarm(val at: Instant, val identity: String?, val detail: String = "", val set: () -> Unit)
+    private data class Snooze(val id: Long, val minutes: Int, val start: Long, val key: String, val original: Long, val fireAt: Long, val day: String = "") {
         val identity get() = "$id/$minutes"
-        fun json() = JSONObject().put("id", id).put("minutes", minutes).put("start", start).put("key", key).put("original", original).put("fireAt", fireAt)
+        fun json() = JSONObject().put("id", id).put("minutes", minutes).put("start", start).put("key", key).put("original", original).put("fireAt", fireAt).put("day", day)
     }
     private fun snoozes(context: Context): List<Snooze> = runCatching {
-        JSONArray(preferences(context).getString("snoozes", "[]")).let { a -> require(a.length() <= 400); (0 until a.length()).map { i -> val r = a.getJSONObject(i); Snooze(r.getLong("id"), r.getInt("minutes"), r.getLong("start"), r.getString("key"), r.getLong("original"), r.getLong("fireAt")) } }
+        JSONArray(preferences(context).getString("snoozes", "[]")).let { a -> require(a.length() <= 400); (0 until a.length()).map { i -> val r = a.getJSONObject(i); Snooze(r.getLong("id"), r.getInt("minutes"), r.getLong("start"), r.getString("key"), r.getLong("original"), r.getLong("fireAt"), r.optString("day")) } }
     }.getOrDefault(emptyList())
     private fun writeSnoozes(context: Context, values: List<Snooze>) { check(preferences(context).edit().putString("snoozes", JSONArray(values.map { it.json() }).toString()).commit()) }
     private fun validSnooze(record: Snooze, events: List<Event>, exceptions: List<EventException>): Occurrence? {
         val event = events.firstOrNull { it.id == record.id } ?: return null
         val date = Instant.ofEpochMilli(record.start).atZone(ZoneId.systemDefault()).toLocalDate()
         return EventEngine.occurrences(listOf(event), date.minusDays(1), date.plusDays(2), exceptions = exceptions).firstOrNull {
-            it.key == record.key && it.start.toInstant().toEpochMilli() == record.start && record.minutes in it.event.reminderOffsets && it.event.reminderAt(it, record.minutes).toEpochMilli() == record.original
+            record.minutes in it.event.reminderOffsets && if (record.day.isNotEmpty()) it.event.allDay && it.start.toLocalDate().toString() == record.day
+            else it.key == record.key && it.start.toInstant().toEpochMilli() == record.start && it.event.reminderAt(it, record.minutes).toEpochMilli() == record.original
         }
     }
     suspend fun cancel(context: Context, event: Event) = mutex.withLock {
@@ -67,7 +72,8 @@ object ReminderScheduler {
         event.reminderOffsets.forEach { alarm.cancel(pending(context, event.id, it)) }
         snoozes(context).filter { it.id == event.id }.forEach { alarm.cancel(pending(context, it.id, it.minutes, snoozedAt = it.fireAt)) }
         writeSnoozes(context, snoozes(context).filterNot { it.id == event.id })
-        preferences(context).edit().putStringSet("scheduled", identities.filterNot { it.startsWith("${event.id}/") }.toSet()).apply()
+        val stamps = preferences(context).getStringSet("scheduled-at", emptySet()).orEmpty()
+        preferences(context).edit().putStringSet("scheduled", identities.filterNot { it.startsWith("${event.id}/") }.toSet()).putStringSet("scheduled-at", stamps.filterNot { it.startsWith("${event.id}/") }.toSet()).apply()
         NotificationManagerCompat.from(context).cancel(event.id.toString(), 1)
     }
     suspend fun rebuild(context: Context) = mutex.withLock {
@@ -81,31 +87,38 @@ object ReminderScheduler {
         if (!preferences(context).getBoolean("legacy-cleared", false)) { events.forEach { alarm.cancel(pending(context, it.id)) }; preferences(context).edit().putBoolean("legacy-cleared", true).apply() }
         val ready = ReminderLedger.ready(context, "events"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
         fun due(id: Long, r: EventEngine.ScheduledReminder): Instant? {
-            val key = ReminderLedger.key("event", id, r.trigger, "${r.minutes}|${r.occurrence.key}")
+            val key = deliveryKey(r.occurrence, r.minutes, r.trigger)
             if (!ready && r.trigger <= now) seen += key
             if (r.trigger > now) upcoming += key
-            return ReminderLedger.due(r.trigger, r.occurrence.end.toInstant(), now, !catching || key in delivered || key !in armed)
+            return ReminderLedger.due(r.trigger, r.occurrence.end.toInstant(), now, !catching || ReminderLedger.has(delivered, key) || !ReminderLedger.has(armed, key))
         }
         val reminders = events.filter { it.reminderOffsets.isNotEmpty() || byEvent.containsKey(it.id) }.filterNot { it.repeat == de.luma.calendar.model.Repeat.NONE && it.end.take(10) < oldest }.flatMap { e ->
             val own = byEvent[e.id].orEmpty()
             EventEngine.nextReminders(e, now.minusMillis(ReminderLedger.GRACE_MILLIS), exceptions = own).mapNotNull { first ->
             var r: EventEngine.ScheduledReminder? = first; var steps = 0
-            while (r != null) { val hit = r; val at = due(e.id, hit); if (at != null) return@mapNotNull Alarm(at, "${e.id}/${hit.minutes}") { schedule(context, at, pending(context, e.id, hit.minutes, hit.occurrence.start.toInstant(), hit.occurrence.key)) }
+            while (r != null) { val hit = r; val at = due(e.id, hit); if (at != null) return@mapNotNull Alarm(at, "${e.id}/${hit.minutes}", "${hit.occurrence.start.toInstant().toEpochMilli()}|${hit.occurrence.key}") { schedule(context, at, pending(context, e.id, hit.minutes, hit.occurrence.start.toInstant(), hit.occurrence.key)) }
                 r = EventEngine.nextReminders(e, if (steps++ < 8) hit.trigger else now, exceptions = own).firstOrNull { it.minutes == hit.minutes } }
             null
         } }
-        val retained = snoozes(context).filter { r ->
+        val retained = snoozes(context).mapNotNull { r ->
             alarm.cancel(pending(context, r.id, r.minutes, snoozedAt = r.fireAt))
-            (r.fireAt > now.toEpochMilli() || catching && r.fireAt > now.toEpochMilli() - ReminderLedger.GRACE_MILLIS) && validSnooze(r, events, exceptions)?.end?.toInstant()?.isAfter(now) == true
+            val o = validSnooze(r, events, exceptions)?.takeIf { it.end.toInstant().isAfter(now) } ?: return@mapNotNull null
+            if (r.fireAt <= now.toEpochMilli() && !(catching && r.fireAt > now.toEpochMilli() - ReminderLedger.GRACE_MILLIS)) null
+            else r.copy(start = o.start.toInstant().toEpochMilli(), key = o.key, original = o.event.reminderAt(o, r.minutes).toEpochMilli())
         }
         writeSnoozes(context, retained)
         if (!ready) ReminderLedger.mark(context, seen, "events", now)
         ReminderLedger.arm(context, upcoming, now)
         val chosen = AlarmBudget.plan(context, "events", reminders + retained.map { r -> Instant.ofEpochMilli(r.fireAt).coerceAtLeast(now).let { at -> Alarm(at, null) { schedule(context, at, pending(context, r.id, r.minutes, Instant.ofEpochMilli(r.start), r.key, r.fireAt)) } } }) { it.at }
         val identities = chosen.mapNotNull { it.identity }.toSet()
+        val exact = precise(context); val stamped = preferences(context).getStringSet("scheduled-at", emptySet()).orEmpty()
+        val kept = stamped.filterTo(HashSet()) { it.substringBefore('@') in identities }
+        if (identities != previous || kept.size != stamped.size) check(preferences(context).edit().putStringSet("scheduled", identities).putStringSet("scheduled-at", kept).commit())
         (previous - identities).forEach { key -> val parts = key.split('/'); if (parts.size == 2) alarm.cancel(pending(context, parts[0].toLong(), parts[1].toInt())) }
-        if (identities != previous) check(preferences(context).edit().putStringSet("scheduled", identities).commit())
-        chosen.forEach { it.set() }
+        fun stamp(item: Alarm) = item.identity?.let { "$it@${item.at.toEpochMilli()}@$exact@${item.detail}" }
+        val stamps = chosen.mapNotNull(::stamp).toSet()
+        chosen.forEach { item -> if (stamp(item)?.takeIf { it in kept && item.at > now.plusSeconds(60) && armedAlready(context, item.identity!!) } == null) item.set() }
+        if (stamps != kept) check(preferences(context).edit().putStringSet("scheduled-at", stamps).commit())
         Notices.reminders(context, identities.isNotEmpty() || retained.isNotEmpty())
     }
     val SNOOZE_DELAYS = listOf(10, 60)
@@ -117,7 +130,7 @@ object ReminderScheduler {
         val minutes = intent.getIntExtra("minutes", -1)
         val delay = intent.getIntExtra("delay", 10).takeIf { it in SNOOZE_DELAYS } ?: return
         val now = Instant.now()
-        val record = Snooze(id, minutes, intent.getLongExtra("start", 0), intent.getStringExtra("occurrenceKey") ?: return, intent.getLongExtra("original", 0), now.plusSeconds(delay * 60L).toEpochMilli())
+        val record = Snooze(id, minutes, intent.getLongExtra("start", 0), intent.getStringExtra("occurrenceKey") ?: return, intent.getLongExtra("original", 0), now.plusSeconds(delay * 60L).toEpochMilli(), intent.getStringExtra("day").orEmpty())
         val db = CalendarDatabase.get(context)
         val (events, exceptions) = db.withTransaction { db.events().all() to db.exceptions().all() }
         if (validSnooze(record, events, exceptions)?.end?.toInstant()?.isAfter(Instant.ofEpochMilli(record.fireAt)) != true) return
@@ -148,13 +161,13 @@ object ReminderScheduler {
             if (record.fireAt > now.plusSeconds(60).toEpochMilli() || record.original != expected.toEpochMilli()) return@withLock
             writeSnoozes(context, snoozes(context).filterNot { it.identity == record.identity })
         } else if (expected > now.plusSeconds(60)) return@withLock
-        else { val key = ReminderLedger.key("event", id, expected, "$minutes|${occurrence.key}"); if (key in ReminderLedger.delivered(context)) return@withLock; ReminderLedger.mark(context, listOf(key), now = now) }
+        else { val key = deliveryKey(occurrence, minutes, expected); if (ReminderLedger.has(ReminderLedger.delivered(context), key)) return@withLock; ReminderLedger.mark(context, listOf(key), now = now) }
         if (!notificationsAllowed(context)) return@withLock
         val due = occurrences.filter { it.end.toInstant() >= now && it.event.reminderOffsets.any { offset -> it.event.reminderAt(it, offset) == expected } }
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setData(Uri.parse("luma://event/$id/${Uri.encode(occurrence.key)}"))
             .putExtra("date", date.toString()).putExtra("eventId", id).putExtra("occurrenceKey", occurrence.key), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         fun snooze(delay: Int) = PendingIntent.getBroadcast(context, 0, Intent(context, ReminderReceiver::class.java).setAction(SNOOZE).setData(Uri.parse("luma://snooze/$id/$minutes/${Uri.encode(occurrence.key)}/$delay"))
-            .putExtra("id", id).putExtra("minutes", minutes).putExtra("start", startMillis).putExtra("occurrenceKey", occurrence.key).putExtra("original", expected.toEpochMilli()).putExtra("delay", delay), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            .putExtra("id", id).putExtra("minutes", minutes).putExtra("start", startMillis).putExtra("occurrenceKey", occurrence.key).putExtra("original", expected.toEpochMilli()).putExtra("delay", delay).putExtra("day", if (event.allDay) occurrence.start.toLocalDate().toString() else ""), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val locale = context.resources.configuration.locales[0]
         fun line(item: Occurrence): String {
             val local = if (item.event.allDay) item.start.toLocalDateTime() else item.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime()

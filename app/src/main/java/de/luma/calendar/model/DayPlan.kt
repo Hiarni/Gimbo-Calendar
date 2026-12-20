@@ -24,7 +24,7 @@ object DayPlan {
             val clash = blocks.firstOrNull { it.first < start.plusMinutes(minutes) && it.second > start } ?: return start.toLocalTime()
             start = roundUp(clash.second)
         }
-        if (earliest.toLocalDate() != day) return LocalTime.of(23, 0)
+        if (earliest.toLocalDate() != day) return null
         return earliest.toLocalTime().takeIf { blocks.none { it.first < earliest.plusMinutes(minutes) && it.second > earliest } }
     }
 }

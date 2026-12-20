@@ -48,7 +48,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 
 | Area | What it does |
 | :--- | :--- |
-| **Views** | Today, year, month, week, day, agenda and search, swipe to page, pinch to zoom |
+| **Views** | Today, year, month, week, day, agenda and search, swipe to page, pinch to zoom; year overview with event shading and shift stripes |
 | **Events** | Quick entry ("dentist tomorrow 10am"), templates, recurring events, categories, birthdays with age, up to five reminders, snooze right from the notification |
 | **Notes & tasks** | Text and checklists, labels, archive; tasks with due date, star and note, swipe to complete |
 | **Widgets** | Month, week, day, agenda, next event and countdown, every element can be shown or hidden |

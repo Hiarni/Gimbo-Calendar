@@ -30,6 +30,7 @@ object ExtraReminderScheduler {
         return EventEngine.occurrences(listOf(event), today.minusDays(2), today.plusYears(5), exceptions = exceptions, maxOccurrences = 20000)
             .asSequence().filter { !it.event.allDay }.map { it to it.start.toInstant().minusSeconds((plan.minutes + plan.buffer) * 60L) }.firstOrNull { it.second > now }
     }
+    internal fun taskKey(task: de.luma.calendar.model.CalendarTask, time: Instant) = ReminderLedger.key("task", task.id, time, "day:${task.due}T${task.reminderTime}")
     suspend fun rebuild(context: Context) = mutex.withLock {
         val db = CalendarDatabase.get(context); val snapshot = db.withTransaction { Triple(db.events().all(), db.exceptions().all(), db.tasks().all()) to db.integrations().travel() }
         val (data, travel) = snapshot; val (events, exceptions, tasks) = data
@@ -48,16 +49,17 @@ object ExtraReminderScheduler {
         val snoozed = TaskSnoozes.all(context).filter { TaskSnoozes.valid(it, byId[it.id]) && it.fireAt > since.toEpochMilli() }.associateBy { it.id }
         TaskSnoozes.retain(context, snoozed.keys)
         val ready = ReminderLedger.ready(context, "extras"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && ReminderScheduler.notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
-        fun due(key: String, trigger: Instant, end: Instant): Instant? { if (!ready && trigger <= now) seen += key; if (trigger > now) upcoming += key; return ReminderLedger.due(trigger, end, now, !catching || key in delivered || key !in armed) }
+        fun due(key: String, trigger: Instant, end: Instant): Instant? { if (!ready && trigger <= now) seen += key; if (trigger > now) upcoming += key; return ReminderLedger.due(trigger, end, now, !catching || ReminderLedger.has(delivered, key) || !ReminderLedger.has(armed, key)) }
         val planned = travel.mapNotNull { p -> events.firstOrNull { it.id == p.eventId }?.let { event ->
             var next = departure(event, p, since, exceptions); var steps = 0
             while (next != null) { val (o, time) = next; val at = due(ReminderLedger.key("travel", event.id, time, o.key), time, o.start.toInstant()); if (at != null) return@let Alarm("travel", event.id, o.start.toInstant(), at, o.key)
                 next = departure(event, p, if (steps++ < 8) time else now, exceptions) }
             null
         } } + tasks.mapNotNull { task -> snoozed[task.id]?.let { entry -> Instant.ofEpochMilli(entry.fireAt).let { fire ->
-            if (fire > now) Alarm("task", task.id, Instant.ofEpochMilli(entry.original), fire, SNOOZED)
-            else if (catching && ReminderLedger.key("task-snooze", task.id, fire) !in delivered) Alarm("task", task.id, Instant.ofEpochMilli(entry.original), now, SNOOZED) else null
-        } } ?: taskTime(task)?.let { time -> due(ReminderLedger.key("task", task.id, time), time, time.atZone(ZoneId.systemDefault()).toLocalDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant())?.let { Alarm("task", task.id, time, it) } } }
+            val start = taskTime(task) ?: Instant.ofEpochMilli(entry.original)
+            if (fire > now) Alarm("task", task.id, start, fire, SNOOZED)
+            else if (catching && ReminderLedger.key("task-snooze", task.id, fire) !in delivered) Alarm("task", task.id, start, now, SNOOZED) else null
+        } } ?: taskTime(task)?.let { time -> due(taskKey(task, time), time, time.atZone(ZoneId.systemDefault()).toLocalDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant())?.let { Alarm("task", task.id, time, it) } } }
         if (!ready) ReminderLedger.mark(context, seen, "extras", now)
         ReminderLedger.arm(context, upcoming, now)
         check(prefs.edit().putStringSet("scheduled", current.toSet()).commit())
@@ -77,7 +79,7 @@ object ExtraReminderScheduler {
                 TaskSnoozes.remove(context, id)
             } else {
                 if (expected > now.plusSeconds(60) || now >= LocalDate.parse(task.due).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant()) return
-                val delivery = ReminderLedger.key("task", id, expected); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
+                val delivery = taskKey(task, expected); if (ReminderLedger.has(ReminderLedger.delivered(context), delivery)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
             }
             actions = listOf(context.text("Erledigt") to TaskActions.intent(context, TaskActions.DONE, task, expected), context.text("Später") to TaskActions.intent(context, TaskActions.LATER, task, expected))
             title = task.title; body = context.text("Aufgabe für heute"); date = LocalDate.parse(task.due); details = task.notes.trim()
@@ -104,7 +106,7 @@ object ExtraReminderScheduler {
     suspend fun snoozeTask(context: Context, id: Long, due: String?, start: Instant, fireAt: Instant): Boolean = mutex.withLock {
         val task = CalendarDatabase.get(context).tasks().find(id) ?: return false
         if (due == null || task.due != due || taskTime(task) != start) return false
-        TaskSnoozes.put(context, TaskSnoozes.Entry(id, due, start.toEpochMilli(), fireAt.toEpochMilli()))
+        TaskSnoozes.put(context, TaskSnoozes.Entry(id, due, start.toEpochMilli(), fireAt.toEpochMilli(), task.reminderTime.orEmpty()))
         true
     }
 }

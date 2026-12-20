@@ -44,17 +44,18 @@ class ReliabilityInterchangeTest {
             "BEGIN:VALARM", "ACTION:NONE", "TRIGGER;VALUE=DATE-TIME:19760401T005545Z", "END:VALARM", "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-P1W", "END:VALARM",
             "BEGIN:VALARM", "ACTION:AUDIO", "TRIGGER:-PT10M", "END:VALARM", "END:VEVENT",
             "BEGIN:VEVENT", "UID:rdate", "DTSTART:20261006T090000Z", "DTEND:20261006T100000Z", "RDATE:20261007T090000Z", "SUMMARY:Skipped", "END:VEVENT",
-            "BEGIN:VEVENT", "UID:orphan", "RECURRENCE-ID:20261008T090000Z", "DTSTART:20261008T100000Z", "DTEND:20261008T110000Z", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:orphan", "RECURRENCE-ID:20261008T090000Z", "DTSTART:20261008T100000Z", "DTEND:20261008T110000Z", "SUMMARY:Invited", "END:VEVENT",
             "BEGIN:VEVENT", "UID:point", "DTSTART;TZID=/mozilla.org/20050126_1/Europe/Vienna:20261009T080000", "SUMMARY:", "END:VEVENT",
             "BEGIN:VEVENT", "UID:long", "DTSTART;value=date:20261010", "SUMMARY:" + "x".repeat(300), "END:VEVENT")
         for (variant in listOf(text, text.replace("\r\n", "\r"))) {
             val backup = IcsFiles.read(variant, untitled = "Untitled")
-            assertEquals(listOf("Meeting", "Untitled", "x".repeat(200)), backup.events.map { it.title })
+            assertEquals(listOf("Meeting", "Invited", "Untitled", "x".repeat(200)), backup.events.map { it.title })
+            assertEquals(Repeat.NONE, backup.events[1].repeat); assertEquals("orphan#20261008T090000Z", backup.uids[backup.events[1].id])
             val meeting = backup.events[0]
             assertEquals("Europe/Berlin", meeting.zone); assertEquals("2026-10-05T09:00", meeting.start); assertEquals("2026-10-05T10:30", meeting.end)
             assertEquals(listOf(10080), meeting.reminderOffsets); assertEquals("Work", backup.categories.single().name); assertEquals(backup.categories.single().id, meeting.categoryId)
-            assertEquals("Europe/Vienna", backup.events[1].zone); assertEquals("2026-10-09T08:01", backup.events[1].end)
-            assertTrue(backup.events[2].allDay); assertEquals("2026-10-11T00:00", backup.events[2].end)
+            assertEquals("Europe/Vienna", backup.events[2].zone); assertEquals("2026-10-09T08:01", backup.events[2].end)
+            assertTrue(backup.events[3].allDay); assertEquals("2026-10-11T00:00", backup.events[3].end)
         }
         val error = assertThrows(IllegalArgumentException::class.java) { IcsFiles.read(file("BEGIN:VEVENT", "UID:rdate", "DTSTART:20261006T090000Z", "DTEND:20261006T100000Z", "RDATE:20261007T090000Z", "SUMMARY:Only", "END:VEVENT")) }
         assertEquals("Diese ICS-Funktion wird noch nicht unterstützt.", error.message)

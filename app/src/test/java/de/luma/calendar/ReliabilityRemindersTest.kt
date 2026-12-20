@@ -47,11 +47,11 @@ class ReliabilityRemindersTest {
         val end = now.plusSeconds(3600)
         assertEquals(now.plusSeconds(60), ReminderLedger.due(now.plusSeconds(60), end, now, false))
         assertEquals(now.plusSeconds(60), ReminderLedger.due(now.plusSeconds(60), end, now, true))
-        assertEquals(now, ReminderLedger.due(now.minusSeconds(1800), end, now, false))
+        assertEquals(now.plusSeconds(ReminderLedger.CATCH_UP_SECONDS), ReminderLedger.due(now.minusSeconds(1800), end, now, false))
         assertNull(ReminderLedger.due(now.minusSeconds(1800), end, now, true))
         assertNull(ReminderLedger.due(now.minusSeconds(1800), now, now, false))
         assertNull(ReminderLedger.due(now.minusMillis(ReminderLedger.GRACE_MILLIS), end, now, false))
-        assertEquals(now, ReminderLedger.due(now.minusMillis(ReminderLedger.GRACE_MILLIS - 1000), end, now, false))
+        assertEquals(now.plusSeconds(ReminderLedger.CATCH_UP_SECONDS), ReminderLedger.due(now.minusMillis(ReminderLedger.GRACE_MILLIS - 1000), end, now, false))
     }
 
     @Test fun deliveredKeysAreOrderedByTriggerAndPrunedAfterTwiceTheGraceWindow() {
@@ -148,7 +148,7 @@ class ReliabilityRemindersTest {
         ReminderLedger.arm(context, listOf(ReminderLedger.key("event", id, armed.trigger, "60|${armed.occurrence.key}")))
         ReminderScheduler.rebuild(context)
         val alarm = alarms.scheduledAlarms.single { host(it) == "reminder" }
-        assertTrue(alarm.triggerAtTime <= Instant.now().toEpochMilli() && alarm.triggerAtTime >= before.toEpochMilli() - 1000)
+        assertTrue(alarm.triggerAtTime <= Instant.now().plusSeconds(ReminderLedger.CATCH_UP_SECONDS + 1).toEpochMilli() && alarm.triggerAtTime >= before.toEpochMilli() - 1000)
         @Suppress("DEPRECATION") val intent = Shadows.shadowOf(alarm.operation).savedIntent
         assertEquals(60, intent.getIntExtra("minutes", -1))
         ReminderScheduler.notify(context, id, intent.getLongExtra("start", 0), intent.getStringExtra("occurrenceKey"), 60)
@@ -170,7 +170,7 @@ class ReliabilityRemindersTest {
         assumeTrue(time.toLocalDate() == now.toLocalDate())
         val db = CalendarDatabase.get(context)
         val id = db.tasks().insert(CalendarTask(title = "Spät", due = time.toLocalDate().toString(), reminderTime = time.toLocalTime().toString()))
-        ReminderLedger.arm(context, listOf(ReminderLedger.key("task", id, time.toInstant())))
+        ReminderLedger.arm(context, listOf(ExtraReminderScheduler.taskKey(db.tasks().find(id)!!, time.toInstant())))
         ExtraReminderScheduler.rebuild(context)
         val alarm = alarms.scheduledAlarms.single { host(it) == "extras" }
         assertTrue(alarm.triggerAtTime >= time.toInstant().toEpochMilli())

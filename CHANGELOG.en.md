@@ -12,6 +12,43 @@
 
 </div>
 
+## 2.31.0
+
+- Year view fills the screen with much larger numbers, pinch to zoom into large months
+- Busy days in stronger colours, shifts as a coloured stripe under each day
+- Tap a day to open it directly, up to 6 months side by side in landscape
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-21.svg" alt="21 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Changing the start position no longer alters past shifts, even with special phases at the end of a month |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Shift changes are no longer lost on Android 10 when the widget reads at the same time |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A shift plan draft survives Android closing the app in the background |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Special phase and shift type no longer discard input on a tap outside |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Day changes after the plan end are no longer stored invisibly |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | “Balance since plan start” now really counts from the plan start |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | When travelling, birthday and task reminders no longer arrive twice or not at all |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Many reminders at the same time no longer waste battery |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Alarms are only set again when something has changed |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Removing a subscription calendar in calendar management no longer leaves copies of its events |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Subscription events no longer accept attachments that would vanish on the next sync |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Invitations to single events of someone else's series now appear in Google subscriptions |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | A webcal link is picked up even while the subscription dialog is open |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | “New note” from the app icon no longer copies the note that is open |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Quick add: “Meeting 18.30 on 24.12.” lands on the right day |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Quick add with only a date and time opens the editor instead of clearing the field |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | “Schedule” no longer suggests a time in the past late in the evening |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | The week number in the title is now right in the 5-day week starting on Sunday |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | TalkBack reads date, today, holiday, event count and shift in the year view |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Settings search also finds year view, notices and update file |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | A running backup no longer blocks editing after deleting an event |
+
+</details>
+
 ## 2.30.0
 
 - Notices for problems: a dot on the gear and on the affected setting

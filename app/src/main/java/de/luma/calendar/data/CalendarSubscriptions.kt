@@ -126,11 +126,7 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
     suspend fun remove(calendarId: Long, fallback: Long): Int = database.withTransaction {
         require(dao.find(calendarId) != null) { REMOVED }
         require(fallback != calendarId && database.calendars().find(fallback) != null && !dao.subscribed(fallback)) { "Bitte einen vorhandenen Kalender wählen." }
-        database.templates().all().filter { it.calendarId == calendarId }.forEach { template -> database.templates().update(template.copy(calendarId = fallback, event = template.event.copy(calendarId = fallback))) }
-        database.tasks().moveCalendar(calendarId, fallback)
-        database.notes().moveCalendar(calendarId, fallback)
-        val removed = dao.deleteAllEvents(calendarId)
-        database.exceptions().forCalendar(calendarId).forEach { change -> database.exceptions().save(change.copy(calendarId = fallback, replacement = change.replacement!!.copy(calendarId = fallback))) }
+        val removed = database.moveContent(calendarId, fallback) { dao.deleteAllEvents(calendarId) }
         check(database.calendars().delete(calendarId) == 1) { REMOVED }
         removed
     }

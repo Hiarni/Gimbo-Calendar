@@ -10,9 +10,9 @@ import java.io.File
 
 class ShiftStore(context: Context) {
     private val file = AtomicFile(File(context.applicationContext.filesDir, "shifts.json"))
-    @Synchronized fun read(): List<ShiftPlan> = runCatching {
+    fun read(): List<ShiftPlan> = synchronized(LOCK) { runCatching {
         if (!file.baseFile.exists()) emptyList() else ShiftCodec.readTolerant(JSONArray(String(file.readFully(), Charsets.UTF_8))).let { (plans, skipped) -> if (skipped > 0) keepUnreadable(unreadable()); plans }
-    }.onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it); keepUnreadable(null) }.getOrDefault(emptyList())
+    }.onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it); keepUnreadable(null) }.getOrDefault(emptyList()) }
     private fun keepUnreadable(entries: List<org.json.JSONObject>?) { runCatching {
         val content = entries?.let { JSONArray(it).toString().toByteArray(Charsets.UTF_8) } ?: file.baseFile.readBytes()
         File(file.baseFile.parentFile, "shifts-unreadable-${java.util.zip.CRC32().apply { update(content) }.value}.json").let { if (!it.exists()) it.writeBytes(content) }
@@ -22,7 +22,7 @@ class ShiftStore(context: Context) {
         val array = runCatching { JSONArray(String(file.readFully(), Charsets.UTF_8)) }.getOrNull() ?: return null
         return (0 until array.length()).mapNotNull { i -> array.optJSONObject(i)?.takeIf { runCatching { ShiftCodec.read(it) }.isFailure } }
     }
-    @Synchronized fun write(plans: List<ShiftPlan>) {
+    fun write(plans: List<ShiftPlan>) = synchronized(LOCK) {
         val checked = plans.map { it.checked() }
         require(checked.size <= 20 && checked.map { it.id }.distinct().size == checked.size) { "Höchstens 20 Schichtpläne." }
         val kept = unreadable()
@@ -36,7 +36,7 @@ class ShiftStore(context: Context) {
         return incoming.filter { plan -> current.none { it.copy(id = 0, enabled = true) == plan.copy(id = 0, enabled = true) } }.distinctBy { it.copy(id = 0, enabled = true) }
             .also { require(current.size + it.size <= 20) { "Höchstens 20 Schichtpläne." } }
     }
-    fun merge(incoming: List<ShiftPlan>): Int {
+    fun merge(incoming: List<ShiftPlan>): Int = synchronized(LOCK) {
         val current = read()
         val fresh = fresh(incoming)
         if (fresh.isEmpty()) return 0
@@ -46,6 +46,7 @@ class ShiftStore(context: Context) {
         return added.size
     }
     companion object {
+        private val LOCK = Any()
         fun ics(plan: ShiftPlan, from: java.time.LocalDate, until: java.time.LocalDate, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
             val shown = listOf(plan.copy(enabled = true, partner = false))
             return IcsFiles.write(ShiftEngine.events(shown, from, until, zone), ShiftEngine.calendars(shown), emptyList())

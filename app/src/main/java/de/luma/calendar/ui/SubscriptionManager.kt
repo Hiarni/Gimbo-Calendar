@@ -158,7 +158,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     val t = texts()
     val adding by subscriptions.adding.collectAsState()
     val remote by subscriptions.dialogError.collectAsState()
-    var link by rememberSaveable { mutableStateOf(initial) }
+    var link by rememberSaveable(initial) { mutableStateOf(initial) }
     var name by rememberSaveable { mutableStateOf("") }
     var color by rememberSaveable { mutableLongStateOf(gimboPalette[12]) }
     val local = remember(link) { if (link.isBlank()) null else runCatching { SubscriptionLinks.normalize(link) }.exceptionOrNull()?.message }

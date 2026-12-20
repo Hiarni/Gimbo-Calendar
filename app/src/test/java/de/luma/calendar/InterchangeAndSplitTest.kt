@@ -101,8 +101,10 @@ class InterchangeAndSplitTest {
     }
     @Test fun unsupportedRulesCustomZonesAndDanglingExceptionsFailBeforeImport() {
         for (value in listOf(file(event("RRULE:FREQ=WEEKLY;BYDAY=MO,WE")), file(event("RDATE:20260201T090000Z")),
-            file(event().replace("Europe/Berlin", "Custom/Planet")), file(event().replace("UID:test", "UID:test\r\nRECURRENCE-ID:20260201T090000Z")))) {
+            file(event().replace("Europe/Berlin", "Custom/Planet")))) {
             try { IcsFiles.read(value); fail(value) } catch (_: IllegalArgumentException) { } catch (_: IllegalStateException) { }
         }
+        val invited = IcsFiles.read(file(event().replace("UID:test", "UID:test\r\nRECURRENCE-ID:20260201T090000Z")))
+        assertEquals(1, invited.events.size); assertTrue(invited.exceptions.isEmpty())
     }
 }

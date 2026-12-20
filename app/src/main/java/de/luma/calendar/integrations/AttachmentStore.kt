@@ -17,6 +17,8 @@ class AttachmentStore(private val context: Context, private val database: Calend
     val directory = File(context.filesDir, "attachments").apply { mkdirs() }
     suspend fun add(eventId: Long, uri: Uri): EventAttachment = mutex.withLock {
         require(uri.scheme == "content") { "Bitte eine Datei über die Dateiauswahl öffnen." }
+        val event = database.events().find(eventId) ?: error("Dieser Termin wurde bereits entfernt.")
+        require(!database.subscriptions().subscribed(event.calendarId)) { SUBSCRIBED }
         val resolver = context.contentResolver
         val mime = resolver.getType(uri)?.lowercase(java.util.Locale.ROOT) ?: error("Nicht unterstützter Dateityp.")
         require(mime in TYPES) { "Nur Bilder, PDF und Textdateien sind erlaubt." }
@@ -65,7 +67,9 @@ class AttachmentStore(private val context: Context, private val database: Calend
         } } catch (error: Exception) { created.forEach { file(it.fileId).delete() }; throw error }
     }
     suspend fun remove(id: String) = mutex.withLock { database.integrations().removeAttachment(id); file(id).delete(); Unit }
-    suspend fun collectGarbage() = mutex.withLock {
+    suspend fun collectGarbage() = mutex.withLock { sweep() }
+    suspend fun collectGarbageIfIdle() { if (mutex.tryLock()) try { sweep() } finally { mutex.unlock() } }
+    private suspend fun sweep() {
         val active = database.integrations().attachments().map { it.fileId }.toSet()
         directory.listFiles().orEmpty().filter { it.name.matches(ID) && it.name !in active }.forEach { it.delete() }
         context.cacheDir?.listFiles().orEmpty().filter { it.name.startsWith("restore-") && !de.luma.calendar.data.AttachmentArchive.isOpen(it) }.forEach { it.deleteRecursively() }
@@ -78,10 +82,11 @@ class AttachmentStore(private val context: Context, private val database: Calend
         val TYPES = setOf("image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "application/pdf", "text/plain")
         const val MAX_FILE = 10 * 1024 * 1024
         const val MAX_TOTAL = 100L * 1024 * 1024
-        fun bounded(input: InputStream, limit: Int): ByteArray {
+        const val SUBSCRIBED = "Termine aus Kalender-Abos können keine Anhänge haben, weil sie beim Abgleich ersetzt werden."
+        fun bounded(input: InputStream, limit: Int, tooLarge: String = "Die Datei ist zu groß."): ByteArray {
             val out = java.io.ByteArrayOutputStream(); val buffer = ByteArray(8192)
             while (true) { val count = input.read(buffer); if (count < 0) break
-                require(out.size() + count <= limit) { "Die Datei ist zu groß." }; out.write(buffer, 0, count) }
+                require(out.size() + count <= limit) { tooLarge }; out.write(buffer, 0, count) }
             return out.toByteArray()
         }
         fun bounded(input: InputStream, output: java.io.OutputStream, limit: Int): Long {

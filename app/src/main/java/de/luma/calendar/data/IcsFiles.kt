@@ -30,7 +30,7 @@ object IcsFiles {
         }
     }
     fun read(text: String, floatingZone: ZoneId = ZoneId.systemDefault(), untitled: String = "Ohne Titel"): CalendarBackup {
-        require(text.toByteArray(Charsets.UTF_8).size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 32 MB)." }
+        require(text.toByteArray(Charsets.UTF_8).size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 64 MB)." }
         val lines = mutableListOf<String>()
         var dropping = false
         text.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').split('\n').forEach { line ->
@@ -39,8 +39,10 @@ object IcsFiles {
                 if (!dropping) lines[lines.lastIndex] += line.drop(1)
             } else { dropping = false; if (line.isNotEmpty()) lines += line }
             if (!dropping && lines.isNotEmpty() && lines.last().length > 20000) {
-                require(lines.last().substringBefore(':').substringBefore(';').equals("ATTACH", true)) { "Ungültige ICS-Datei." }
-                lines.removeAt(lines.lastIndex); dropping = true
+                val name = lines.last().substringBefore(':').substringBefore(';').uppercase()
+                require(name !in setOf("BEGIN", "END", "DTSTART", "DTEND", "DURATION", "RRULE", "EXDATE", "RDATE", "RECURRENCE-ID", "UID", "TZID")) { "Ungültige ICS-Datei." }
+                if (name in setOf("SUMMARY", "LOCATION", "DESCRIPTION")) lines[lines.lastIndex] = lines.last().take(20000).trimEnd('\\') else lines.removeAt(lines.lastIndex)
+                dropping = true
             }
         }
         require(lines.firstOrNull() == "BEGIN:VCALENDAR" && lines.lastOrNull() == "END:VCALENDAR") { "Ungültige ICS-Datei." }
@@ -89,7 +91,8 @@ object IcsFiles {
             val key = c.one("X-LUMA-CALENDAR-ID")?.value ?: "import"
             val name = c.text("X-LUMA-CALENDAR-NAME", "ICS").take(60)
             val color = c.one("X-LUMA-CALENDAR-COLOR")?.value?.toLongOrNull() ?: Category.PERSONAL.color
-            val value = calendars.getOrPut(key) { UserCalendar(calendars.size + 1L, name, color).checked() }
+            val kind = c.one("X-GIMBO-CALENDAR-KIND")?.value?.let { v -> Category.entries.firstOrNull { it.name == v && it != Category.HOLIDAY } }
+            val value = calendars.getOrPut(key) { UserCalendar(calendars.size + 1L, name, color, kind).checked() }
             require(calendars.size <= UserCalendar.MAX_COUNT) { "Maximal 100 Kalender." }
             return value.id
         }
@@ -176,7 +179,9 @@ object IcsFiles {
         var event = Event(id = id, title = c.text("SUMMARY").trim().ifBlank { parent?.title ?: untitled }.take(200), start = nominal.toString(), end = end.toString(), zone = zone.id,
             allDay = day, calendarId = calendarId, location = c.text("LOCATION", parent?.location ?: "").trim().take(1000), notes = c.text("DESCRIPTION", parent?.notes ?: "").trim().take(10000),
             reminderMinutes = reminders.second.firstOrNull() ?: -1, additionalReminders = reminders.second.drop(1), allDayReminderTime = reminders.first,
-            birthYear = c.one("X-GIMBO-BIRTH-YEAR")?.value?.toIntOrNull()?.takeIf { it in 1900..2100 } ?: parent?.birthYear)
+            birthYear = c.one("X-GIMBO-BIRTH-YEAR")?.value?.toIntOrNull()?.takeIf { it in 1900..2100 } ?: parent?.birthYear,
+            category = c.one("X-GIMBO-KIND")?.value?.let { v -> Category.entries.firstOrNull { it.name == v && it != Category.HOLIDAY } }
+                ?: parent?.category ?: if (c.one("X-GIMBO-BIRTH-YEAR") != null) Category.BIRTHDAY else Category.PERSONAL)
         c.one("RRULE")?.let { rule ->
             require(parent == null) { "Diese ICS-Funktion wird noch nicht unterstützt." }
             val fields = rule.value.uppercase().split(';').map { part -> part.split('=', limit = 2).also { require(it.size == 2) { "Ungültige ICS-Datei." } } }
@@ -285,7 +290,7 @@ object IcsFiles {
             return listOfNotNull(recurrence?.let { dateLine("RECURRENCE-ID", it) }, dateLine("DTSTART", event.start), dateLine("DTEND", event.end))
         }
         fun fields(e: Event) = listOf("SUMMARY:${escape(e.title)}", "LOCATION:${escape(e.location)}", "DESCRIPTION:${escape(e.notes)}",
-            "X-LUMA-REMINDER:${e.reminderMinutes}", "X-LUMA-CALENDAR-ID:${e.calendarId}", "X-LUMA-CALENDAR-NAME:${escape(calendars.firstOrNull { it.id == e.calendarId }?.name ?: "ICS")}", "X-LUMA-CALENDAR-COLOR:${e.calendarColor(calendars)}", "X-GIMBO-ALLDAY-REMINDER-TIME:${e.allDayReminderTime}") + listOfNotNull(e.birthYear?.let { "X-GIMBO-BIRTH-YEAR:$it" }) + (categories.firstOrNull { it.id == e.categoryId }?.let { listOf("CATEGORIES:${escape(it.name)}", "X-GIMBO-CATEGORY-COLOR:${it.color}") } ?: emptyList())
+            "X-LUMA-REMINDER:${e.reminderMinutes}", "X-LUMA-CALENDAR-ID:${e.calendarId}", "X-LUMA-CALENDAR-NAME:${escape(calendars.firstOrNull { it.id == e.calendarId }?.name ?: "ICS")}", "X-LUMA-CALENDAR-COLOR:${e.calendarColor(calendars)}", "X-GIMBO-ALLDAY-REMINDER-TIME:${e.allDayReminderTime}", "X-GIMBO-KIND:${e.category.name}") + listOfNotNull(calendars.firstOrNull { it.id == e.calendarId }?.defaultCategory?.let { "X-GIMBO-CALENDAR-KIND:${it.name}" }) + listOfNotNull(e.birthYear?.let { "X-GIMBO-BIRTH-YEAR:$it" }) + (categories.firstOrNull { it.id == e.categoryId }?.let { listOf("CATEGORIES:${escape(it.name)}", "X-GIMBO-CATEGORY-COLOR:${it.color}") } ?: emptyList())
         fun alarm(e: Event) = e.reminderOffsets.flatMap { minutes ->
             val offset = (if (e.allDay) LocalTime.parse(e.allDayReminderTime).toSecondOfDay() / 60 else 0) - minutes
             listOf("BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:${if (offset < 0) "-" else ""}PT${kotlin.math.abs(offset)}M", "DESCRIPTION:${escape(e.title)}", "END:VALARM")

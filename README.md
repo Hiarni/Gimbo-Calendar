@@ -8,7 +8,7 @@
 
 **Termine, Schichten, Aufgaben und Notizen an einem Ort.**
 
-`2.27.0` · Android 10+ · Kotlin & Jetpack Compose · MIT-Lizenz
+`2.28.0` · Android 10+ · Kotlin & Jetpack Compose · MIT-Lizenz
 
 [**APK herunterladen**](../../releases/latest) · [Änderungen](CHANGELOG.md)
 
@@ -47,7 +47,8 @@
 | **Daten** | Lokal und ohne Konto, Sicherung als JSON/ZIP, auf Wunsch jede Woche automatisch, Austausch per ICS und VTODO |
 | **Akku** | Keine Dauerweckrufe: Widgets und Abgleich nur bei Änderungen, Tageswechsel oder Terminende, Erinnerungen trotzdem pünktlich auch im Tiefschlaf |
 | **Aussehen** | Türkis oder eigene Akzentfarbe mit abgestimmten Farben, Systemfarben (Material You), hell, dunkel und Tiefschwarz, Querformat und Tablets mit Seitenleiste, Einstellungen mit Suche |
-| **Updates** | Direkt in der App mit Hinweis am Zahnrad und den Neuerungen der neuen Version, ab Android 12 ohne Rückfrage; alternativ über [Obtainium](https://obtainium.imranr.dev) mit der Adresse dieses Repos |
+| **Gesten** | Frei einstellbar: Tippen, Doppeltippen und langes Drücken auf einen Tag (Tag wählen, Tagesansicht, neuer Termin), Aufgaben nach links oder rechts wischen (erledigen, verschieben, wichtig, entfernen), Blättern und Zoomen abschaltbar |
+| **Updates** | Direkt in der App mit Hinweis am Zahnrad und den Neuerungen der neuen Version, ab Android 12 ohne Rückfrage, Update-Datei auf Wunsch in Downloads/Gimbo behalten; alternativ über [Obtainium](https://obtainium.imranr.dev) mit der Adresse dieses Repos |
 | **Sprachen** | Deutsch und Englisch, vollständig übersetzt |
 
 Komplett kostenlos, ohne Werbung und ohne Konto.

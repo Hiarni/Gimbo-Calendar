@@ -15,7 +15,7 @@ object DayPlan {
         return if (exact) base else base.withMinute(0).plusMinutes(((base.minute / 15) + 1) * 15L)
     }
 
-    fun freeSlot(busy: List<Pair<LocalDateTime, LocalDateTime>>, day: LocalDate, now: LocalDateTime, minutes: Long): LocalTime {
+    fun freeSlot(busy: List<Pair<LocalDateTime, LocalDateTime>>, day: LocalDate, now: LocalDateTime, minutes: Long): LocalTime? {
         val earliest = roundUp(maxOf(now, day.atTime(dayStart)))
         val latest = day.atTime(dayEnd)
         val blocks = busy.filter { it.second > it.first }.sortedBy { it.first }
@@ -24,6 +24,7 @@ object DayPlan {
             val clash = blocks.firstOrNull { it.first < start.plusMinutes(minutes) && it.second > start } ?: return start.toLocalTime()
             start = roundUp(clash.second)
         }
-        return if (earliest.toLocalDate() == day) earliest.toLocalTime() else LocalTime.of(23, 0)
+        if (earliest.toLocalDate() != day) return LocalTime.of(23, 0)
+        return earliest.toLocalTime().takeIf { blocks.none { it.first < earliest.plusMinutes(minutes) && it.second > earliest } }
     }
 }

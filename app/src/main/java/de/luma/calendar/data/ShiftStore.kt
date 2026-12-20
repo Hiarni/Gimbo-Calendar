@@ -11,14 +11,25 @@ import java.io.File
 class ShiftStore(context: Context) {
     private val file = AtomicFile(File(context.applicationContext.filesDir, "shifts.json"))
     @Synchronized fun read(): List<ShiftPlan> = runCatching {
-        if (!file.baseFile.exists()) emptyList() else ShiftCodec.readTolerant(JSONArray(String(file.readFully(), Charsets.UTF_8))).let { (plans, skipped) -> if (skipped > 0) keepUnreadable(); plans }
-    }.onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it); keepUnreadable() }.getOrDefault(emptyList())
-    private fun keepUnreadable() { runCatching { File(file.baseFile.parentFile, "shifts-unreadable.json").takeIf { !it.exists() }?.let { file.baseFile.copyTo(it) } } }
+        if (!file.baseFile.exists()) emptyList() else ShiftCodec.readTolerant(JSONArray(String(file.readFully(), Charsets.UTF_8))).let { (plans, skipped) -> if (skipped > 0) keepUnreadable(unreadable()); plans }
+    }.onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it); keepUnreadable(null) }.getOrDefault(emptyList())
+    private fun keepUnreadable(entries: List<org.json.JSONObject>?) { runCatching {
+        val content = entries?.let { JSONArray(it).toString().toByteArray(Charsets.UTF_8) } ?: file.baseFile.readBytes()
+        File(file.baseFile.parentFile, "shifts-unreadable-${java.util.zip.CRC32().apply { update(content) }.value}.json").let { if (!it.exists()) it.writeBytes(content) }
+    } }
+    private fun unreadable(): List<org.json.JSONObject>? {
+        if (!file.baseFile.exists()) return emptyList()
+        val array = runCatching { JSONArray(String(file.readFully(), Charsets.UTF_8)) }.getOrNull() ?: return null
+        return (0 until array.length()).mapNotNull { i -> array.optJSONObject(i)?.takeIf { runCatching { ShiftCodec.read(it) }.isFailure } }
+    }
     @Synchronized fun write(plans: List<ShiftPlan>) {
         val checked = plans.map { it.checked() }
         require(checked.size <= 20 && checked.map { it.id }.distinct().size == checked.size) { "Höchstens 20 Schichtpläne." }
+        val kept = unreadable()
+        if (kept == null || kept.isNotEmpty()) keepUnreadable(kept)
+        val output = ShiftCodec.json(checked).also { array -> kept.orEmpty().forEach { array.put(it) } }
         val stream = file.startWrite()
-        try { stream.write(ShiftCodec.json(checked).toString().toByteArray(Charsets.UTF_8)); file.finishWrite(stream) } catch (error: Exception) { file.failWrite(stream); throw error }
+        try { stream.write(output.toString().toByteArray(Charsets.UTF_8)); file.finishWrite(stream) } catch (error: Exception) { file.failWrite(stream); throw error }
     }
     fun fresh(incoming: List<ShiftPlan>): List<ShiftPlan> {
         val current = read()

@@ -62,7 +62,7 @@ import de.luma.calendar.model.*
                 ColorPicker(color, !state.busy) { color = it }
                 state.formError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
-        }, confirmButton = { TextButton({ model.saveCategory(initial.copy(name = name, color = color)) }, enabled = !state.busy && name.isNotBlank() && !duplicate) { Text(t("Speichern")) } }, dismissButton = { TextButton({ editing = null }, enabled = !state.busy) { Text(t("Abbrechen")) } })
+        }, confirmButton = { TextButton({ model.saveCategory(initial.copy(name = name, color = color)) }, enabled = !state.busy && name.isNotBlank() && !duplicate) { Text(t("Speichern")) } }, dismissButton = { TextButton({ if (name != initial.name || color != initial.color) discard = true else editing = null }, enabled = !state.busy) { Text(t("Abbrechen")) } })
         if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
             confirmButton = { TextButton({ discard = false; editing = null }) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ discard = false }) { Text(t("Weiter bearbeiten")) } })
     }

@@ -8,7 +8,7 @@
 
 **Events, shifts, tasks and notes in one place.**
 
-`2.27.0` · Android 10+ · Kotlin & Jetpack Compose · MIT License
+`2.28.0` · Android 10+ · Kotlin & Jetpack Compose · MIT License
 
 [**Download APK**](../../releases/latest) · [Changelog](CHANGELOG.en.md)
 
@@ -47,7 +47,8 @@
 | **Data** | Local and without an account, backup as JSON/ZIP, weekly automatic if you like, exchange via ICS and VTODO |
 | **Battery** | No constant wake-ups: widgets and sync only on changes, day change or event end, reminders still on time even in deep sleep |
 | **Look** | Turquoise or your own accent colour with matching tones, system colours (Material You), light, dark and pure black, landscape and tablets with a side rail, searchable settings |
-| **Updates** | Right in the app with a hint on the gear and what's new in the new version, without asking again on Android 12 and later; or via [Obtainium](https://obtainium.imranr.dev) using this repo's address |
+| **Gestures** | Fully configurable: tap, double tap and long press on a day (select day, day view, new event), swipe tasks left or right (complete, postpone, important, remove), paging and zooming can be turned off |
+| **Updates** | Right in the app with a hint on the gear and what's new in the new version, without asking again on Android 12 and later, keep the update file in Downloads/Gimbo if you like; or via [Obtainium](https://obtainium.imranr.dev) using this repo's address |
 | **Languages** | German and English, fully translated |
 
 Completely free, no ads and no account.

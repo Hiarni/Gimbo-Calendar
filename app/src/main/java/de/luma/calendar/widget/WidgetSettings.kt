@@ -28,7 +28,6 @@ data class WidgetSettings(
     val countdownEvent: Long? = null, val countdownCalendar: Long = 0, val countdownTitle: String = "", val countdownDate: String? = null,
 ) : java.io.Serializable {
     fun includesEvent(event: Event) = if (ShiftEngine.isShift(event)) shifts else if (event.category == Category.HOLIDAY) holidays else calendars == null || event.calendarId in calendars
-    fun includes(occurrence: Occurrence) = includesEvent(occurrence.event)
     fun checked(): WidgetSettings {
         require(opacity in 0..100 && entries in 1..15 && textScale in 80..140 && corners in 0..32 && horizon in 1..90)
         require(calendars == null || calendars.size <= 110 && calendars.all { it != 0L })

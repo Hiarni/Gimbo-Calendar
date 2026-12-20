@@ -327,11 +327,11 @@ object LocalizedText {
         "Termin angelegt" to R.string.text_termin_angelegt_53ab4,
         "Termin aktualisiert" to R.string.text_termin_aktualisiert_ec248,
         "Termin entfernt" to R.string.text_termin_entfernt_95853,
-        "Der Export ist zu groß (maximal 32 MB)." to R.string.text_der_export_ist_zu_gro_maximal_10_mb_05f0b,
+        "Der Export ist zu groß (maximal 64 MB)." to R.string.text_der_export_ist_zu_gro_maximal_10_mb_05f0b,
         "Datei kann nicht geöffnet werden." to R.string.text_datei_kann_nicht_geoffnet_werden_e1129,
         "Kalender für die nächsten 12 Monate exportiert" to R.string.text_kalender_fur_die_nachsten_12_monate_exportiert_4d2bd,
         "Terminsicherung gespeichert" to R.string.text_terminsicherung_gespeichert_314e6,
-        "Die Sicherung ist zu groß (maximal 32 MB)." to R.string.text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa,
+        "Die Sicherung ist zu groß (maximal 64 MB)." to R.string.text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa,
         "Diese Sicherung enthält keine Termine." to R.string.text_diese_sicherung_enthalt_keine_termine_c9db6,
         "Die Aktion konnte nicht abgeschlossen werden." to R.string.text_die_aktion_konnte_nicht_abgeschlossen_werden_d4ed3,
         "Bitte einen Titel mit höchstens 200 Zeichen eingeben." to R.string.text_bitte_einen_titel_mit_hochstens_200_zeichen_eingeben_e8de6,
@@ -1146,6 +1146,11 @@ object LocalizedText {
         "Update-Datei nach dem Installieren behalten" to R.string.gimbo_de2b3395c878,
         "Landet in Downloads/Gimbo, sonst wird sie automatisch gelöscht" to R.string.gimbo_1aadf84a06eb,
         "Nichts" to R.string.gimbo_74da9918ffc5,
+        "Aufgaben öffnen" to R.string.gimbo_80b61ec3bf27,
+        "„%1\$s“ erledigen" to R.string.gimbo_2f5c64be11bf,
+        "An diesem Tag ist keine passende Zeit mehr frei. Bitte selbst eine Zeit wählen." to R.string.gimbo_9b50ada1afa8,
+        "bis %1\$s" to R.string.gimbo_8e81e990d827,
+        "Update-Prüfung: Beim Öffnen fragt die App bei GitHub nach der neuesten Version (abschaltbar unter Update & Info). GitHub sieht dabei IP-Adresse und technische Anfragedaten." to R.string.gimbo_fdff8372b1b8,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

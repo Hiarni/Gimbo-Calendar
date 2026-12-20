@@ -35,8 +35,8 @@ class CalendarRepository(private val database: CalendarDatabase) {
         backup.calendars.forEach { original ->
             val source = original.checked()
             val match = existing.firstOrNull {
-                it.color == source.color && it.defaultCategory == source.defaultCategory &&
-                    (source.defaultCategory != null || it.name.equals(source.name, true))
+                if (source.defaultCategory != null) it.defaultCategory == source.defaultCategory
+                else it.defaultCategory == null && it.color == source.color && it.name.equals(source.name, true)
             }
             if (match != null) ids[source.id] = match.id else {
                 var candidate = source.copy(id = 0)

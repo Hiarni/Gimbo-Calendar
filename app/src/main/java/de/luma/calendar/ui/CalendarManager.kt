@@ -24,7 +24,7 @@ fun CalendarManager(state: CalendarState, model: CalendarViewModel, onBack: () -
     val t = texts()
     var editing by rememberSaveable { mutableStateOf<UserCalendar?>(null) }
     var removing by rememberSaveable { mutableStateOf<Long?>(null) }
-    val defaultId = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id
+    val defaultId = state.defaultCalendarId()
     CompletionEffect(state.calendarCompletion) { editing = null; removing = null }
     fun open(calendar: UserCalendar) { model.clearCalendarError(); editing = calendar }
     Column(Modifier.fillMaxSize()) {

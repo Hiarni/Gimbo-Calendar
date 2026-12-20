@@ -12,6 +12,53 @@
 
 </div>
 
+## 2.28.0
+
+- Gestures fully configurable: tap, double tap and long press on a day, swiping on tasks, paging and zooming can be turned off
+- Keep the update file in Downloads/Gimbo if you like, bug fixes in the what's new text can be expanded
+- New, clean icons for settings with an update dot and for today
+- Shift plan more robust: day changes, start point and special phases stay intact while editing
+- ICS exchange keeps birthdays, calendars and long descriptions
+- Imported holiday series are recalculated every year
+- Backups up to 64 MB
+- Privacy policy complete: GitHub update check and all permissions
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-26.svg" alt="26 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | An open shift plan editor no longer overwrites vacation or sick days entered in the calendar meanwhile |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Choosing a new start point no longer changes past months or the special phase's "continue with …" |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Unreadable shift plans are no longer lost on the next save |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | "Next special phase" no longer appears after the plan has ended |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Shift reminders no longer arrive twice after a time zone change |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Reminders are rescheduled even when the app is closed right after opening |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | No more crash when browsing years after 2100 or before 1900 with a shift plan |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Week view shows the correct week number when weeks start on Sunday |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Zoom stays the same when switching between week and day |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | "Today" changes at midnight even on the day the clocks change |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Public holidays load right after changing the country |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Zooming and changing settings no longer recalculate all events |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | "My day": tapping the title no longer completes a task; tick the box, with undo |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | "Schedule" no longer suggests a busy time and follows the 12 or 24 hour clock |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | "Cancel" in tasks and categories asks before discarding |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Quick entry "29.2." goes to the next leap year instead of 28 February |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | ICS export keeps birthdays with their birth year and the right calendar |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | A very long description no longer aborts the ICS import |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Task import no longer reports a change every time; "Replace" really takes over star and note |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Tasks without a title from other apps are imported instead of rejecting the whole file |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Recoloured default calendars are recognised on import |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Imported holiday series no longer end after 5 years and include the previous year |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Backups up to 64 MB instead of 32 MB |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | A kept update file is never incomplete |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | TalkBack announces the time of each hour slot in the week |
+| <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | Privacy policy names the GitHub update check and all permissions |
+
+</details>
+
 ## 2.27.0
 
 - Shift plan reworked: start point by tap, live preview, holiday and sick leave over several days, credited hours, two-week overview

@@ -12,6 +12,53 @@
 
 </div>
 
+## 2.28.0
+
+- Gesten frei einstellbar: Tippen, Doppeltippen und langes Drücken auf einen Tag, Wischen bei Aufgaben, Blättern und Zoomen abschaltbar
+- Update-Datei auf Wunsch in Downloads/Gimbo behalten, Fehlerbehebungen im Neuerungen-Text aufklappbar
+- Neue, saubere Symbole für Einstellungen mit Update-Punkt und für Heute
+- Schichtplan robuster: Tagesänderungen, Startpunkt und Sonderphasen bleiben beim Bearbeiten erhalten
+- ICS-Austausch behält Geburtstage, Kalender und lange Beschreibungen
+- Importierte Feiertagsserien werden jedes Jahr neu berechnet
+- Sicherungen bis 64 MB
+- Datenschutzerklärung vollständig: Update-Prüfung bei GitHub und alle Berechtigungen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-26.svg" alt="26 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Ein offener Schichtplan-Editor überschreibt beim Speichern keine Urlaubs- oder Kranktage mehr, die inzwischen im Kalender eingetragen wurden |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Ein neuer Startpunkt ändert vergangene Monate und das „Danach weiter mit …“ der Sonderphase nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Unlesbare Schichtpläne gehen beim nächsten Speichern nicht mehr verloren |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | „Nächste Sonderphase“ erscheint nicht mehr nach dem Planende |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Schicht-Erinnerung kommt nach einem Zeitzonenwechsel nicht mehr doppelt |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Erinnerungen werden auch neu geplant, wenn die App gleich nach dem Öffnen geschlossen wird |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Kein Absturz mehr beim Blättern in Jahre nach 2100 oder vor 1900 mit Schichtplan |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Wochenansicht zeigt bei Wochenbeginn Sonntag die richtige Kalenderwoche |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Zoom bleibt gleich, auch beim Wechsel zwischen Woche und Tag |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | „Heute“ wechselt auch am Tag der Zeitumstellung pünktlich um Mitternacht |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Feiertage werden nach einem Länderwechsel sofort geladen |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Zoomen und Einstellungen ändern rechnen nicht mehr alle Termine neu |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | „Mein Tag“: Antippen des Titels erledigt keine Aufgabe mehr, abgehakt wird über das Kästchen mit Rückgängig |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | „Einplanen“ schlägt keine belegte Zeit mehr vor und folgt der 12- oder 24-Stunden-Uhr |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | „Abbrechen“ bei Aufgaben und Kategorien fragt vor dem Verwerfen nach |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Schnelleingabe „29.2.“ landet im nächsten Schaltjahr statt am 28. Februar |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | ICS-Export behält Geburtstage samt Geburtsjahr und den passenden Kalender |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Eine sehr lange Beschreibung bricht den ICS-Import nicht mehr ab |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Aufgaben-Import meldet nicht bei jedem Mal eine Änderung, „Ersetzen“ übernimmt Stern und Notiz wirklich |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Aufgaben ohne Titel aus anderen Apps werden importiert, statt die ganze Datei abzulehnen |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Umgefärbte Standardkalender werden beim Import wiedererkannt |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Importierte Feiertagsserien laufen nicht mehr nach 5 Jahren aus und enthalten das Vorjahr |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Sicherungen bis 64 MB statt 32 MB |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Eine behaltene Update-Datei ist nie unvollständig |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | TalkBack nennt in der Woche die Uhrzeit jedes Stundenfelds |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Datenschutzerklärung nennt die Update-Prüfung bei GitHub und alle Berechtigungen |
+
+</details>
+
 ## 2.27.0
 
 - Schichtplan überarbeitet: Startpunkt per Tipp, Live-Vorschau, Urlaub und Krank über mehrere Tage, angerechnete Stunden, Zwei-Wochen-Übersicht

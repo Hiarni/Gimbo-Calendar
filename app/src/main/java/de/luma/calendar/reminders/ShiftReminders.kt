@@ -19,10 +19,11 @@ object ShiftReminders {
     private const val CHANNEL = "shift-reminders"
     private fun pending(context: Context, at: Instant = Instant.EPOCH): PendingIntent = PendingIntent.getBroadcast(context, 0,
         Intent(context, ShiftReminderReceiver::class.java).setData(Uri.parse("luma://shift-evening")).putExtra("at", at.toEpochMilli()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun sent(delivered: Collection<String>, plan: Long, day: String) = delivered.any { it.substringAfter('|') == "shift|$plan|$day" }
     suspend fun rebuild(context: Context) = mutex.withLock {
         val now = ZonedDateTime.now(); val delivered = ReminderLedger.delivered(context)
         val since = maxOf(now.minusNanos(ReminderLedger.GRACE_MILLIS * 1_000_000), now.toLocalDate().atStartOfDay(now.zone))
-        val next = ShiftWork.nextEvening(ShiftStore(context).read(), since) { plan, at -> ReminderLedger.key("shift", plan.id, at.toInstant(), at.toLocalDate().plusDays(1).toString()) in delivered }?.toInstant()
+        val next = ShiftWork.nextEvening(ShiftStore(context).read(), since) { plan, at -> sent(delivered, plan.id, at.toLocalDate().plusDays(1).toString()) }?.toInstant()
         if (next == null) context.getSystemService(AlarmManager::class.java).cancel(pending(context)) else ReminderScheduler.schedule(context, next, pending(context, next))
     }
     suspend fun notify(base: Context, atMillis: Long) = mutex.withLock {
@@ -30,7 +31,7 @@ object ShiftReminders {
         val now = Instant.now(); val at = Instant.ofEpochMilli(atMillis)
         if (at > now.plusSeconds(60) || at.toEpochMilli() <= now.toEpochMilli() - ReminderLedger.GRACE_MILLIS) return@withLock
         val delivered = ReminderLedger.delivered(context)
-        val due = ShiftWork.eveningDue(ShiftStore(context).read(), at.atZone(ZoneId.systemDefault())).map { (plan, day) -> Triple(plan, day, ReminderLedger.key("shift", plan.id, at, day.date.toString())) }.filter { it.third !in delivered }
+        val due = ShiftWork.eveningDue(ShiftStore(context).read(), at.atZone(ZoneId.systemDefault())).map { (plan, day) -> Triple(plan, day, ReminderLedger.key("shift", plan.id, at, day.date.toString())) }.filter { !sent(delivered, it.first.id, it.second.date.toString()) && it.third !in delivered }
         if (due.isEmpty()) return@withLock
         ReminderLedger.mark(context, due.map { it.third }, now = now)
         if (!ReminderScheduler.notificationsAllowed(context)) return@withLock

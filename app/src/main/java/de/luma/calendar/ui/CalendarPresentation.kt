@@ -21,5 +21,5 @@ val LocalDimPast = compositionLocalOf { false }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(millisUntilNextDay(LocalDateTime.now())); today = LocalDate.now() } }
     return today
 }
-internal fun millisUntilNextDay(now: LocalDateTime): Long = Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay()).toMillis() + 1000
+internal fun millisUntilNextDay(now: LocalDateTime, zone: ZoneId = ZoneId.systemDefault()): Long = Duration.between(now.atZone(zone), now.toLocalDate().plusDays(1).atStartOfDay(zone)).toMillis() + 1000
 internal fun mediumDate(value: String, locale: Locale): String = runCatching { LocalDate.parse(value).format(Formats.mediumDate(locale)) }.getOrDefault(value)

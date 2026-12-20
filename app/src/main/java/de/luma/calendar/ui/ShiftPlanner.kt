@@ -125,7 +125,7 @@ private val extraTypes = listOf("U", "K")
     val holidays = remember(state.holidays, state.settings, locale) { ShiftWork.holidays(state.holidays.visible(state.settings), locale) }
     draft?.let { current ->
         val stored = state.shifts.any { it.id == current.initial.id }
-        ShiftPlanEditor(current, state, holidays, { model.clearFormError(); model.saveShiftPlan(it) }, if (stored) ({ model.removeShiftPlan(current.initial.id); model.shiftDraft.value = null }) else null) { model.shiftDraft.value = null }
+        ShiftPlanEditor(current, state, holidays, { model.clearFormError(); model.saveShiftPlan(it, current.initial) }, if (stored) ({ model.removeShiftPlan(current.initial.id); model.shiftDraft.value = null }) else null) { model.shiftDraft.value = null }
         return
     }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "shared").listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.delete() } } }
@@ -178,7 +178,7 @@ private val extraTypes = listOf("U", "K")
                         Text(listOfNotNull(t("%1\$s: %2\$s · %3\$s Stunden", month.atDay(1).format(Formats.monthTitle(locale)), t.plural("%1\$s Schichten", worked), hours(account.total)),
                             account.balance?.let { t("Soll %1\$s Std. · Saldo %2\$s Std.", hours(account.target ?: 0), signed(it)) }).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("shift-balance-${plan.id}"))
-                        plan.breaks.mapNotNull { rule -> rule.starts(today.plusYears(2)).firstOrNull { it >= today }?.let { rule to it } }.minByOrNull { it.second }?.let { (rule, start) ->
+                        plan.breaks.mapNotNull { rule -> rule.starts(today.plusYears(2)).firstOrNull { it >= today && plan.day(it).phase == rule }?.let { rule to it } }.minByOrNull { it.second }?.let { (rule, start) ->
                             Text(t("Nächste Sonderphase: %1\$s ab %2\$s", rule.name, start.pretty(locale)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         val compact = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
@@ -461,13 +461,13 @@ private val extraTypes = listOf("U", "K")
             }
         }
         item {
-            FoldCard(t("Sonderphasen"), plan.breaks.joinToString(" · ") { it.name }.ifEmpty { t("Keine") }, isOpen("breaks"), "shift-fold-breaks", { toggle("breaks") }) {
+            FoldCard(t("Sonderphasen"), plan.breaks.map { it.name }.distinct().joinToString(" · ").ifEmpty { t("Keine") }, isOpen("breaks"), "shift-fold-breaks", { toggle("breaks") }) {
                 Text(t("Wiederkehrende Blöcke, die den Rhythmus unterbrechen, zum Beispiel alle 3 Monate 3 Wochen Regie. Danach geht es an einer wählbaren Stelle weiter."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 plan.breaks.forEachIndexed { index, rule ->
                     Surface(onClick = { breakEdit = index to rule }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.testTag("shift-break-$index")) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(rule.name, style = MaterialTheme.typography.titleSmall)
-                            Text(t("Alle %1\$s %2\$s ab %3\$s · %4\$s", rule.every, t(rule.unit.label), LocalDate.parse(rule.first).pretty(locale), t.plural("%1\$s Tage", rule.days)), style = MaterialTheme.typography.bodySmall)
+                            Text(t("Alle %1\$s %2\$s ab %3\$s · %4\$s", rule.every, t(rule.unit.label), LocalDate.parse(rule.first).pretty(locale), t.plural("%1\$s Tage", rule.days)) + (rule.until?.let { " · " + t("bis %1\$s", LocalDate.parse(it).pretty(locale)) } ?: ""), style = MaterialTheme.typography.bodySmall)
                             Text(when (rule.resume) { ShiftResume.POSITION -> t("Danach weiter mit Tag %1\$s (%2\$s)", rule.position + 1, plan.type(plan.cycle.getOrElse(rule.position) { plan.cycle[0] })?.name.orEmpty()); else -> t(rule.resume.label) },
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

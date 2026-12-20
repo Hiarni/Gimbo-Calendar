@@ -36,7 +36,8 @@ import java.time.*
     onDay: (LocalDate) -> Unit, count: Int = 7, startHour: Int = 7, settings: de.luma.calendar.model.AppSettings = de.luma.calendar.model.AppSettings(), onZoom: (Float) -> Unit = {}, onMove: (Occurrence, LocalDateTime) -> Unit) {
     val t = texts(); val calendars = LocalCalendars.current; val categories = LocalCategories.current
     val haptic = LocalHapticFeedback.current
-    var zoom by androidx.compose.runtime.saveable.rememberSaveable { mutableFloatStateOf(settings.timelineZoom) }
+    var zoom by remember { mutableFloatStateOf(settings.timelineZoom) }
+    LaunchedEffect(settings.timelineZoom) { zoom = settings.timelineZoom }
     val hourHeight = 64.dp * zoom; val density = LocalDensity.current; val pixelsPerMinute = with(density) { hourHeight.toPx() } / 60
     val days = (0L until count).map(start::plusDays)
     val shiftDays = days.associateWith { day -> occurrences.filter { de.luma.calendar.model.ShiftEngine.isShift(it.event) && onDay(it, day) } }
@@ -89,7 +90,7 @@ import java.time.*
                 days.forEach { day ->
                     val blocks = remember(timed, day) { TimelineLayout.blocks(timed, day) }
                     Box(Modifier.width(dayWidth).height(hourHeight * 24).background(dayTint(day))) {
-                        (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale)), onClick = { onAdd(day, hour) })) { HorizontalDivider(color = line); VerticalDivider(Modifier.align(Alignment.TopStart), color = line) } }
+                        (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale) + ", " + LocalTime.of(hour, 0).format(Formats.time(t.context, t.locale))), onClick = { onAdd(day, hour) })) { HorizontalDivider(color = line); VerticalDivider(Modifier.align(Alignment.TopStart), color = line) } }
                         blocks.forEach { block -> key(block.occurrence.key) {
                             var dragged by remember(block.occurrence.key) { mutableFloatStateOf(0f) }
                             val currentBlock by rememberUpdatedState(block); val currentDay by rememberUpdatedState(day); val currentMove by rememberUpdatedState(onMove); val currentScale by rememberUpdatedState(pixelsPerMinute)

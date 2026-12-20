@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 object CalendarFiles {
-    const val MAX_BYTES = 32 * 1024 * 1024
+    const val MAX_BYTES = 64 * 1024 * 1024
     fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList(), shifts: List<ShiftPlan> = emptyList()): String {
         val eventIds = events.mapIndexed { index, event -> event.id to index + 1L }.toMap()
         val taskIds = tasks.mapIndexed { index, task -> task.id to index + 1L }.filter { it.first > 0 }.toMap()
@@ -28,11 +28,11 @@ object CalendarFiles {
                 val id = eventIds[change.eventId] ?: error("Ungültige Serienausnahme.")
                 array.put(JSONObject().put("eventId", id).put("originalStart", change.originalStart)
                     .put("replacement", change.replacement?.let { EventCodec.json(it.copy(id = id)) } ?: JSONObject.NULL))
-            } }).toString().also { require(it.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Sicherung ist zu groß (maximal 32 MB)." } }
+            } }).toString().also { require(it.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Sicherung ist zu groß (maximal 64 MB)." } }
     }
 
     fun readCalendarBackup(text: String): CalendarBackup {
-        require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Sicherung ist zu groß (maximal 32 MB)." }
+        require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Sicherung ist zu groß (maximal 64 MB)." }
         val root = try { JSONObject(text) } catch (error: StackOverflowError) { throw IllegalArgumentException("Keine unterstützte Gimbo-Kalender-Sicherung.", error) }
         val version = root.getInt("version")
         require(root.getString("format") == "luma-calendar" && version in 1..7) { "Keine unterstützte Gimbo-Kalender-Sicherung." }

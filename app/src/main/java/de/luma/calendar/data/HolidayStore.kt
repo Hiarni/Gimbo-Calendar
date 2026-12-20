@@ -19,20 +19,29 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         val holidays = parseApiV4(download("https://nagerholidays.com/api/v4/Holidays/$country/$year"), country, year)
         write("$country-$year.json", holidays)
     }
-    fun importCalendarIcs(text: String, from: LocalDate = LocalDate.now().withDayOfYear(1), untitled: String = "Ohne Titel") {
+    fun refreshImport(untitled: String = "Ohne Titel", today: LocalDate = LocalDate.now()) = synchronized(storageLock) {
+        val source = java.io.File(directory, "import.ics")
+        if (!source.exists() || !java.io.File(directory, "import.json").exists()) return@synchronized
+        val stamp = java.io.File(directory, "import.year")
+        if (runCatching { stamp.readText().toInt() }.getOrNull() == today.year) return@synchronized
+        importCalendarIcs(source.readText(), today.minusYears(1).withDayOfYear(1), untitled)
+    }
+    fun importCalendarIcs(text: String, from: LocalDate = LocalDate.now().minusYears(1).withDayOfYear(1), untitled: String = "Ohne Titel") = synchronized(storageLock) {
         require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." }
         val backup = IcsFiles.read(text, java.time.ZoneOffset.UTC, untitled)
         require(backup.events.all { it.allDay } && backup.exceptions.all { it.replacement?.allDay != false }) { "Nur ganztägige Feiertagstermine sind erlaubt." }
         val singles = backup.events.filter { it.repeat == Repeat.NONE }.map { event ->
             Holiday("import/${event.id}/${event.start}", java.time.LocalDateTime.parse(event.start).toLocalDate(), java.time.LocalDateTime.parse(event.end).toLocalDate(), event.title, imported = true)
         }
-        val recurring = EventEngine.occurrences(backup.events.filter { it.repeat != Repeat.NONE }, from, from.plusYears(5), java.time.ZoneOffset.UTC, backup.exceptions, maxOccurrences = 10001)
+        val recurring = EventEngine.occurrences(backup.events.filter { it.repeat != Repeat.NONE }, from, from.plusYears(7), java.time.ZoneOffset.UTC, backup.exceptions, maxOccurrences = 10001)
         val entries = singles + recurring.map { o -> Holiday("import/${o.key}", o.start.toLocalDate(), o.end.toLocalDate(), o.event.title, imported = true) }
 
         require(entries.isNotEmpty() && entries.size <= 10000) { "Keine Feiertage in dieser Datei." }
+        java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete()
         write("import.json", entries)
+        if (recurring.isNotEmpty()) { AtomicFile(java.io.File(directory, "import.ics")).let { f -> val out = f.startWrite(); try { out.write(text.toByteArray(Charsets.UTF_8)); f.finishWrite(out) } catch (error: Exception) { f.failWrite(out); throw error } }; java.io.File(directory, "import.year").writeText(from.plusYears(1).year.toString()) }
     }
-    fun removeImport() = synchronized(storageLock) { AtomicFile(java.io.File(directory, "import.json")).delete() }
+    fun removeImport() = synchronized(storageLock) { AtomicFile(java.io.File(directory, "import.json")).delete(); java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete() }
     private fun write(name: String, holidays: List<Holiday>) = synchronized(storageLock) {
         val bytes = encode(holidays).toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." }

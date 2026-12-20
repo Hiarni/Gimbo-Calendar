@@ -88,25 +88,30 @@ object Updater {
         val pm = app.packageManager
         val archive = pm.getPackageArchiveInfo(file.path, 0)
         val installed = pm.getPackageInfo(app.packageName, 0)
-        if (archive == null || archive.packageName != app.packageName || PackageInfoCompat.getLongVersionCode(archive) <= PackageInfoCompat.getLongVersionCode(installed)) {
+        if (!isValidUpdate(archive?.packageName, archive?.let(PackageInfoCompat::getLongVersionCode), app.packageName, PackageInfoCompat.getLongVersionCode(installed))) {
             file.delete()
             state = UpdateState.Failed(text(ctx, "Die Datei ist kein gültiges Update"), info)
             return
         }
         state = UpdateState.Installing(info)
+        val kept = if (keepFile(app)) runCatching { keepInDownloads(app, file, info.version) }.getOrNull() else null
         val committed = runCatching { commit(app, file) }.onFailure { state = UpdateState.Failed(text(ctx, "Installation fehlgeschlagen"), info) }.isSuccess
-        if (committed && keepFile(app)) runCatching { keepInDownloads(app, file, info.version) }
+        kept?.let { uri -> runCatching { if (committed) app.contentResolver.update(uri, android.content.ContentValues().apply { put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) else app.contentResolver.delete(uri, null, null) } }
         file.delete()
     }
-    private fun keepInDownloads(app: Context, file: File, version: String) {
+    fun isValidUpdate(archivePackage: String?, archiveVersion: Long?, packageName: String, installedVersion: Long) =
+        archivePackage == packageName && archiveVersion != null && archiveVersion > installedVersion
+    private fun keepInDownloads(app: Context, file: File, version: String): android.net.Uri? {
         val values = android.content.ContentValues().apply {
             put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "Gimbo-Calendar-$version.apk")
             put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/vnd.android.package-archive")
             put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Gimbo")
+            put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = app.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+        val uri = app.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
         val copied = runCatching { app.contentResolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } } }.isSuccess
-        if (!copied) app.contentResolver.delete(uri, null, null)
+        if (!copied) { app.contentResolver.delete(uri, null, null); return null }
+        return uri
     }
 
     private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {

@@ -63,6 +63,14 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
 
     fun type(id: String) = types.firstOrNull { it.id == id }
 
+    fun mergedDays(initial: ShiftPlan?, stored: ShiftPlan?): ShiftPlan {
+        if (initial == null || stored == null || stored.overrides == initial.overrides) return this
+        val days = stored.overrides.toMutableMap()
+        (overrides.keys + initial.overrides.keys).filter { overrides[it] != initial.overrides[it] }.forEach { key -> overrides[key]?.let { days[key] = it } ?: days.remove(key) }
+        val missing = days.values.filter { it.isNotEmpty() && type(it) == null }.distinct().mapNotNull(stored::type)
+        return copy(types = types + missing, overrides = days)
+    }
+
     private data class Phase(val start: LocalDate, val end: LocalDate, val rule: ShiftBreak)
 
     private fun phases(through: LocalDate): List<Phase> {
@@ -93,7 +101,11 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
         val reset = phases(date).lastOrNull { it.end <= date && it.rule.resume == ShiftResume.POSITION }
         if (reset == null) return copy(anchor = LocalDate.parse(anchor).minusDays(delta.toLong()).toString())
         val i = breaks.indexOf(reset.rule)
-        return copy(breaks = breaks.mapIndexed { k, b -> if (k == i) b.copy(position = Math.floorMod(b.position + delta, n)) else b })
+        val moved = reset.rule.copy(position = Math.floorMod(reset.rule.position + delta, n))
+        val drifts = reset.rule.unit == ShiftEvery.MONTHS && LocalDate.parse(reset.rule.first).dayOfMonth > 28
+        if (reset.rule.first == reset.start.toString() || breaks.size >= 10 || drifts) return copy(breaks = breaks.mapIndexed { k, b -> if (k == i) moved else b })
+        val earlier = reset.rule.copy(until = reset.start.minusDays(1).toString())
+        return copy(breaks = breaks.take(i) + earlier + moved.copy(first = reset.start.toString()) + breaks.drop(i + 1))
     }
 
     fun withType(id: String, translate: (String) -> String): ShiftPlan =

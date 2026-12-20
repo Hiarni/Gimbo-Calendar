@@ -43,7 +43,7 @@ import de.luma.calendar.model.*
     fun create(kind: NoteKind) {
         if (state.notes.size >= CalendarNote.MAX_COUNT || state.loading || state.calendars.isEmpty()) return
         model.clearNoteError()
-        editing = CalendarNote(kind = kind, calendarId = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id ?: 1)
+        editing = CalendarNote(kind = kind, calendarId = state.defaultCalendarId())
     }
     CompletionEffect(state.noteCompletion) { editing = null }
     LaunchedEffect(showTasksRequest) { if (showTasksRequest > taskRequestConsumed) { taskRequestConsumed = showTasksRequest; tasks = true } }

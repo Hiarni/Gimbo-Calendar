@@ -95,11 +95,11 @@ class MainActivity : ComponentActivity() {
         if (setupQueue.isNotEmpty()) window.decorView.post { nextSetupStep() }
         model.refreshSettings()
         model.refreshDeviceSources()
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            logged("Cannot schedule reminders") { ReminderScheduler.rebuild(this@MainActivity) }
-            logged("Cannot schedule extra reminders") { de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(this@MainActivity) }
-            logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(this@MainActivity) }
-            logged("Cannot update widgets") { CalendarWidgets.update(this@MainActivity) }
+        (application as CalendarApplication).scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            logged("Cannot schedule reminders") { ReminderScheduler.rebuild(applicationContext) }
+            logged("Cannot schedule extra reminders") { de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(applicationContext) }
+            logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(applicationContext) }
+            logged("Cannot update widgets") { CalendarWidgets.update(applicationContext) }
         }
     }
     override fun onSaveInstanceState(outState: Bundle) { model.state.value.sharedFile?.let { outState.putString("sharedFile", it.toString()) }; outState.putBoolean("connectCalendar", connectCalendar); outState.putLong("launchToken", target.token); super.onSaveInstanceState(outState) }

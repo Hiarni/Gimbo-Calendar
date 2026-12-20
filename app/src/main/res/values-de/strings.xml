@@ -139,11 +139,11 @@
     <string name="text_termin_angelegt_53ab4">Termin angelegt</string>
     <string name="text_termin_aktualisiert_ec248">Termin aktualisiert</string>
     <string name="text_termin_entfernt_95853">Termin entfernt</string>
-    <string name="text_der_export_ist_zu_gro_maximal_10_mb_05f0b">Der Export ist zu groß (maximal 32 MB).</string>
+    <string name="text_der_export_ist_zu_gro_maximal_10_mb_05f0b">Der Export ist zu groß (maximal 64 MB).</string>
     <string name="text_datei_kann_nicht_geoffnet_werden_e1129">Datei kann nicht geöffnet werden.</string>
     <string name="text_kalender_fur_die_nachsten_12_monate_exportiert_4d2bd">Kalender für die nächsten 12 Monate exportiert</string>
     <string name="text_terminsicherung_gespeichert_314e6">Terminsicherung gespeichert</string>
-    <string name="text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa">Die Sicherung ist zu groß (maximal 32 MB).</string>
+    <string name="text_die_sicherung_ist_zu_gro_maximal_10_mb_3efaa">Die Sicherung ist zu groß (maximal 64 MB).</string>
     <string name="text_diese_sicherung_enthalt_keine_termine_c9db6">Diese Sicherung enthält keine Termine.</string>
     <string name="text_die_aktion_konnte_nicht_abgeschlossen_werden_d4ed3">Die Aktion konnte nicht abgeschlossen werden.</string>
     <string name="text_bitte_einen_titel_mit_hochstens_200_zeichen_eingeben_e8de6">Bitte einen Titel mit höchstens 200 Zeichen eingeben.</string>
@@ -1222,4 +1222,9 @@
     <string name="gimbo_de2b3395c878">Update-Datei nach dem Installieren behalten</string>
     <string name="gimbo_1aadf84a06eb">Landet in Downloads/Gimbo, sonst wird sie automatisch gelöscht</string>
     <string name="gimbo_74da9918ffc5">Nichts</string>
+    <string name="gimbo_80b61ec3bf27">Aufgaben öffnen</string>
+    <string name="gimbo_2f5c64be11bf">„%1$s“ erledigen</string>
+    <string name="gimbo_9b50ada1afa8">An diesem Tag ist keine passende Zeit mehr frei. Bitte selbst eine Zeit wählen.</string>
+    <string name="gimbo_8e81e990d827">bis %1$s</string>
+    <string name="gimbo_fdff8372b1b8">Update-Prüfung: Beim Öffnen fragt die App bei GitHub nach der neuesten Version (abschaltbar unter Update &amp; Info). GitHub sieht dabei IP-Adresse und technische Anfragedaten.</string>
 </resources>

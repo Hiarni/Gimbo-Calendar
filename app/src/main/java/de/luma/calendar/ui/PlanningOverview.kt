@@ -41,11 +41,12 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     var minutes by rememberSaveable { mutableLongStateOf(60L) }
     val day = if (tomorrow) today.plusDays(1) else today
     val suggestion = remember(day, events, minutes) { DayPlan.freeSlot(busyBlocks(events), day, LocalDateTime.now(), minutes) }
+    val slot = suggestion ?: LocalTime.of(if (tomorrow) 8 else minOf(23, LocalTime.now().hour + 1), 0)
     key(day, minutes) {
-        val picker = rememberTimePickerState(suggestion.hour, suggestion.minute, true)
+        val picker = rememberTimePickerState(slot.hour, slot.minute, Formats.is24Hour(t.context))
         AlertDialog(onDismissRequest = onDismiss, title = { Text(t("„%1\$s“ einplanen", task.title), maxLines = 2, overflow = TextOverflow.Ellipsis) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("Legt einen Termin im Kalender an. Vorgeschlagen wird die nächste freie Zeit."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t(if (suggestion == null) "An diesem Tag ist keine passende Zeit mehr frei. Bitte selbst eine Zeit wählen." else "Legt einen Termin im Kalender an. Vorgeschlagen wird die nächste freie Zeit."), style = MaterialTheme.typography.bodySmall, color = if (suggestion == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(!tomorrow, { tomorrow = false }, { Text(t("Heute")) })
                     FilterChip(tomorrow, { tomorrow = true }, { Text(t("Morgen")) }, Modifier.testTag("day-plan-tomorrow"))
@@ -81,7 +82,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     val tasks = state.tasks.filter { !it.completed }
     val dueToday = remember(tasks, today) { tasks.filter { it.due?.let(LocalDate::parse)?.let { d -> !d.isAfter(today) } == true }.sortedWith(compareBy<CalendarTask> { !it.important }.thenBy { it.due }.thenBy { it.id }) }
     val overdue = tasks.count { it.due?.let(LocalDate::parse)?.isBefore(today) == true }
-    val calendarId = state.calendars.firstOrNull { it.id == state.settings.defaultCalendarId }?.id ?: state.calendars.firstOrNull()?.id ?: 1
+    val calendarId = state.defaultCalendarId()
     fun submit() {
         if (quick.isBlank()) return
         if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, calendarId)?.let { val valid = runCatching { it.checked() }.isSuccess; onQuickTask(it); if (valid) quick = "" } else { onQuickAdd(quick); quick = "" }
@@ -187,8 +188,8 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                         }
                     }
                     dueToday.take(6).forEach { task ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(false, enabled = !state.busy, role = Role.Checkbox) { onFinishTask(task) }.testTag("day-task-${task.id}"), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(false, null, enabled = !state.busy)
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = t("Aufgaben öffnen")) { onTasks() }, verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(false, { onFinishTask(task) }, Modifier.testTag("day-task-${task.id}").semantics { contentDescription = t("„%1\$s“ erledigen", task.title) }, enabled = !state.busy)
                             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                                 Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 val due = task.due?.let(LocalDate::parse)

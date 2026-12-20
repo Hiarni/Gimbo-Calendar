@@ -32,11 +32,13 @@ All permissions are optional and only needed for the respective feature:
 | Calendar, sync settings | Show, edit and synchronise account calendars |
 | Contacts | One-time birthday import |
 | Approximate location | Determine the place for weather |
-| Internet | Optional online services (see below) |
+| Internet | Optional online services and update check (see below) |
+| Install apps | Install updates from GitHub directly in the app |
+| Unrestricted battery | Deliver reminders on time, even when the manufacturer restricts apps heavily |
 
 ## Optional online services
 
-These services are only contacted when you explicitly use the feature. The providers see your IP address and technical request data.
+These services are only contacted when you explicitly use the feature. The exception is the update check on GitHub: it runs by default when you open the app and can be turned off in settings under "Update & info". The providers see your IP address and technical request data.
 
 | Service | Data sent |
 |---|---|
@@ -44,6 +46,7 @@ These services are only contacted when you explicitly use the feature. The provi
 | OpenHolidays API (school holidays) | Country, year, region and school group |
 | OpenStreetMap Nominatim (place search) | Search term and language |
 | MET Norway (weather) | Coordinates |
+| GitHub (update check) | Only the request for the latest version; when updating, the download of the app file |
 
 Contacts, attachments and full event texts are never sent automatically.
 

@@ -56,7 +56,7 @@ class IntegrationTest {
         val store = WidgetSettingsStore(context); store.write(101, WidgetSettings(setOf(2), false, 50, 3)); store.write(102, WidgetSettings(setOf(1), true, 100, 5))
         val event = Event(id = 9, title = "Moved to work", start = "2026-10-12T09:00", end = "2026-10-12T10:00", calendarId = 2)
         val o = Occurrence(event, LocalDateTime.parse(event.start).atZone(ZoneOffset.UTC), LocalDateTime.parse(event.end).atZone(ZoneOffset.UTC), "2026-10-11T09:00", true)
-        assertTrue(store.read(101).includes(o)); assertFalse(store.read(102).includes(o)); assertEquals(50, store.read(101).opacity)
+        assertTrue(store.read(101).includesEvent(o.event)); assertFalse(store.read(102).includesEvent(o.event)); assertEquals(50, store.read(101).opacity)
         store.remove(101); assertEquals(WidgetSettings(), store.read(101)); assertEquals(setOf(1L), store.read(102).calendars)
     }
 }

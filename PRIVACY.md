@@ -32,11 +32,13 @@ Alle Berechtigungen sind freiwillig und nur für die jeweilige Funktion nötig:
 | Kalender, Synchronisierungseinstellungen | Kontokalender anzeigen, bearbeiten und abgleichen |
 | Kontakte | Geburtstage einmalig importieren |
 | Ungefährer Standort | Ort für das Wetter bestimmen |
-| Internet | Optionale Online-Dienste (siehe unten) |
+| Internet | Optionale Online-Dienste und Update-Prüfung (siehe unten) |
+| Apps installieren | Updates von GitHub direkt in der App installieren |
+| Akku nicht einschränken | Erinnerungen pünktlich zustellen, auch wenn der Hersteller Apps stark einschränkt |
 
 ## Optionale Online-Dienste
 
-Diese Dienste werden nur aufgerufen, wenn du die Funktion ausdrücklich nutzt. Dabei sehen die Anbieter deine IP-Adresse und technische Anfragedaten.
+Diese Dienste werden nur aufgerufen, wenn du die Funktion ausdrücklich nutzt. Ausnahme ist die Update-Prüfung bei GitHub: Sie läuft ab Werk beim Öffnen der App und lässt sich in den Einstellungen unter „Update & Info“ abschalten. Dabei sehen die Anbieter deine IP-Adresse und technische Anfragedaten.
 
 | Dienst | Übertragene Daten |
 |---|---|
@@ -44,6 +46,7 @@ Diese Dienste werden nur aufgerufen, wenn du die Funktion ausdrücklich nutzt. D
 | OpenHolidays API (Schulferien) | Land, Jahr, Region und Schulgruppe |
 | OpenStreetMap Nominatim (Ortssuche) | Suchbegriff und Sprache |
 | MET Norway (Wetter) | Koordinaten |
+| GitHub (Update-Prüfung) | Nur die Abfrage der neuesten Version; beim Aktualisieren der Download der App-Datei |
 
 Kontakte, Anhänge und vollständige Termintexte werden nie automatisch übertragen.
 

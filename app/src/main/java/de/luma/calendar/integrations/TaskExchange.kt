@@ -38,7 +38,7 @@ object TaskExchange {
         lines += "END:VCALENDAR"
         return lines.joinToString("\r\n") { IcsFiles.fold(it) } + "\r\n"
     }
-    fun read(text: String, calendarId: Long): List<ExchangedTask> {
+    fun read(text: String, calendarId: Long, untitled: String = "Ohne Titel"): List<ExchangedTask> {
         val invalid = "Keine unterstützte Aufgaben-ICS-Datei. Nur VTODO mit Tagesdatum und einfachen Wiederholungen ist erlaubt."
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES)
         val lines = text.removePrefix("\uFEFF").replace("\r\n", "\n").replace("\r", "\n").replace(Regex("\n[ \t]"), "").lines().filter { it.isNotEmpty() }
@@ -70,7 +70,7 @@ object TaskExchange {
                 val status = row["STATUS"] ?: "NEEDS-ACTION"; require(status in setOf("COMPLETED", "NEEDS-ACTION")) { invalid }
                 val percent = row["PERCENT-COMPLETE"]?.toInt() ?: if (status == "COMPLETED") 100 else 0
                 require(percent in listOf(0, 100) && (percent == 100) == (status == "COMPLETED")) { invalid }
-                val task = CalendarTask(title = unescape(row["SUMMARY"] ?: throw IllegalArgumentException(invalid)), due = due, completed = status == "COMPLETED", repeat = repeat, interval = rule["INTERVAL"]?.toInt() ?: 1, anchor = anchor, calendarId = calendarId, reminderTime = reminder,
+                val task = CalendarTask(title = unescape(row["SUMMARY"].orEmpty()).trim().take(200).ifBlank { untitled }, due = due, completed = status == "COMPLETED", repeat = repeat, interval = rule["INTERVAL"]?.toInt() ?: 1, anchor = anchor, calendarId = calendarId, reminderTime = reminder,
                     important = row["PRIORITY"]?.toIntOrNull()?.let { it in 1..4 } == true, notes = row["DESCRIPTION"]?.let(::unescape)?.take(CalendarTask.MAX_NOTES).orEmpty()).checked()
                 result += ExchangedTask(uid, task); require(result.size <= 10000); p = null
             }
@@ -106,11 +106,12 @@ object TaskExchange {
             require(db.integrations().origin(p.incoming.uid) == p.origin && (p.local == null || db.tasks().find(p.local.id) == p.local)) { "Aufgaben wurden inzwischen geändert. Bitte den Import erneut öffnen." }
             if (p.change in setOf(TaskChange.CONFLICT, TaskChange.LOCAL_CHANGED) && p.incoming.uid !in replace) return@forEach
             val task = p.incoming.task.copy(id = p.local?.id ?: 0, calendarId = p.local?.calendarId ?: p.incoming.task.calendarId,
-                important = p.incoming.task.important || p.local?.important == true, notes = p.incoming.task.notes.ifBlank { p.local?.notes.orEmpty() }).checked()
+                important = if (p.change == TaskChange.UPDATE) p.incoming.task.important || p.local?.important == true else p.incoming.task.important,
+                notes = if (p.change == TaskChange.UPDATE) p.incoming.task.notes.ifBlank { p.local?.notes.orEmpty() } else p.incoming.task.notes).checked()
             require(db.calendars().find(task.calendarId) != null)
             val id = if (p.local == null) db.tasks().insert(task) else { if (p.change != TaskChange.UNCHANGED) { check(db.tasks().update(task) == 1); changed++ }; task.id }
             if (p.local == null) changed++
-            db.integrations().origin(TaskOrigin(p.incoming.uid, id, fingerprint(task)))
+            db.integrations().origin(TaskOrigin(p.incoming.uid, id, fingerprint(p.incoming.task)))
         }
         changed
     }

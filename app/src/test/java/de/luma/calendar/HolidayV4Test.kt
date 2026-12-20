@@ -28,7 +28,7 @@ class HolidayV4Test {
         val ics = IcsFiles.write(listOf(event), UserCalendar.defaults(), emptyList())
         store.importCalendarIcs(ics, LocalDate.parse("2026-01-01"))
         val imported = store.read().holidays.filter { it.imported }
-        assertEquals(5, imported.size); assertTrue(imported.all { it.event(java.util.Locale.GERMAN).id < 0 })
+        assertEquals(7, imported.size); assertTrue(imported.all { it.event(java.util.Locale.GERMAN).id < 0 })
         val timed = event.copy(start = "2026-01-01T09:00", end = "2026-01-01T10:00", allDay = false)
         assertThrows(IllegalArgumentException::class.java) { store.importCalendarIcs(IcsFiles.write(listOf(timed), UserCalendar.defaults(), emptyList())) }
         assertEquals(imported, store.read().holidays.filter { it.imported })

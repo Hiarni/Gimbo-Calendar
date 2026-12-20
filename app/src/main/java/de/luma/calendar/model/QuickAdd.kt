@@ -23,7 +23,7 @@ object QuickAdd {
         date.find(rest)?.let { match ->
             val (d, m, y) = match.destructured
             val year = y.toIntOrNull()?.let { if (it < 100) 2000 + it else it }
-            day = runCatching { if (year != null) LocalDate.of(year, m.toInt(), d.toInt()) else MonthDay.of(m.toInt(), d.toInt()).atYear(today.year).let { if (it < today) it.plusYears(1) else it } }.getOrNull()
+            day = runCatching { if (year != null) LocalDate.of(year, m.toInt(), d.toInt()) else MonthDay.of(m.toInt(), d.toInt()).let { md -> generateSequence(today.year) { it + 1 }.take(9).filter { md.isValidYear(it) }.map { md.atYear(it) }.first { it >= today } } }.getOrNull()
             if (day != null) rest = rest.replaceRange(match.range, " ")
         }
         if (day == null) relative.entries.firstOrNull { Regex("""(?<!\p{L})${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, offset) ->

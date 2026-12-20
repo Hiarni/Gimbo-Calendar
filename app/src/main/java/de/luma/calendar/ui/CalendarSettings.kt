@@ -223,7 +223,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 SettingRow(t("Datenschutz & Datenquellen"), onClick = { privacy = true })
                                 SettingRow(t("Open-Source-Lizenzen"), onClick = { licenses = true })
                                 UpdateSection()
-                                Text(t("© 2026 Hiarni · MIT-Lizenz"), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(t("© 2026 Hiarni · GPL-3.0-Lizenz"), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                                 }
                             }

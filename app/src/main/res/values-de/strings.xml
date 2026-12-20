@@ -717,7 +717,7 @@
     <string name="gimbo_761f7c9a82d9">Termine, Aufgaben, Notizen und Kalender werden hinzugefügt. Gleiche Kalender werden wiederverwendet; Namenskonflikte erhalten einen Importzusatz. Erneuter Import erzeugt doppelte Einträge.</string>
     <string name="gimbo_9eac8dc92ec9">Die Gimbo-Sicherung enthält lokale Kalender, Kategorien, Termine mit Serien und Einzeländerungen, Notizen und Checklisten, Aufgaben mit Erinnerungen, Vorlagen und Abfahrtserinnerungen. Für Anhangdateien die ZIP-Sicherung unter Verbindungen &amp; Erweiterungen verwenden.</string>
     <string name="legal_licenses_title">Open-Source-Lizenzen</string>
-    <string name="legal_copyright">© 2026 Hiarni · MIT-Lizenz</string>
+    <string name="legal_copyright">© 2026 Hiarni · GPL-3.0-Lizenz</string>
     <string name="legal_licenses_intro">Gimbo Kalender verwendet die folgenden Open-Source-Bibliotheken. Sie stehen unter der Apache License 2.0, deren vollständiger Text unten folgt.</string>
     <string name="legal_trademarks">Android ist eine Marke von Google LLC. Weitere genannte Marken gehören ihren jeweiligen Inhabern.</string>
     <string name="interchange_untitled">Ohne Titel</string>

@@ -11,7 +11,7 @@
 ![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Calendar?label=Version&color=5b6cff)
 ![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?logo=kotlin&logoColor=white)
-![Lizenz](https://img.shields.io/badge/Lizenz-MIT-f5a623)
+![Lizenz](https://img.shields.io/badge/Lizenz-GPL--3.0-f5a623)
 
 [**APK herunterladen**](../../releases/latest) · [**Alle Versionen**](../../releases) · [**Änderungen**](CHANGELOG.md)
 
@@ -75,7 +75,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 ## Lizenz
 
-[MIT](LICENSE), ohne Gewähr. Enthält AndroidX, Jetpack Compose, Room, WorkManager und weitere Bibliotheken (Apache-2.0) sowie die Schrift Inter (OFL-1.1), deren Bedingungen gelten; Liste in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Nur mit eigenen Daten oder mit Erlaubnis verwenden. [Datenschutz](PRIVACY.md). Android ist eine Marke von Google LLC.
+[GPL-3.0](LICENSE), ohne Gewähr. Veränderte Fassungen dürfen nur mit offenem Quellcode unter derselben Lizenz weitergegeben werden. Enthält AndroidX, Jetpack Compose, Room, WorkManager und weitere Bibliotheken (Apache-2.0) sowie die Schrift Inter (OFL-1.1), deren Bedingungen gelten; Liste in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Nur mit eigenen Daten oder mit Erlaubnis verwenden. [Datenschutz](PRIVACY.md). Android ist eine Marke von Google LLC.
 
 ## Bauen
 

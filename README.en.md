@@ -11,7 +11,7 @@
 ![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Calendar?label=Version&color=5b6cff)
 ![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?logo=kotlin&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-f5a623)
+![License](https://img.shields.io/badge/License-GPL--3.0-f5a623)
 
 [**Download APK**](../../releases/latest) · [**All versions**](../../releases) · [**Changelog**](CHANGELOG.en.md)
 
@@ -75,7 +75,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 
 ## License
 
-[MIT](LICENSE), without warranty. Contains AndroidX, Jetpack Compose, Room, WorkManager and other libraries (Apache-2.0) and the Inter font (OFL-1.1), whose terms apply; list in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Use only with your own data or with permission. [Privacy](PRIVACY.en.md). Android is a trademark of Google LLC.
+[GPL-3.0](LICENSE), without warranty. Modified versions may only be shared with their source code under the same licence. Contains AndroidX, Jetpack Compose, Room, WorkManager and other libraries (Apache-2.0) and the Inter font (OFL-1.1), whose terms apply; list in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Use only with your own data or with permission. [Privacy](PRIVACY.en.md). Android is a trademark of Google LLC.
 
 ## Building
 

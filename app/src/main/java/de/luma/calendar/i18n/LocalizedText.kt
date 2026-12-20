@@ -720,7 +720,7 @@ object LocalizedText {
         "Private Kopien. Originale bleiben erhalten. Für Anhänge die ZIP-Sicherung verwenden." to R.string.next_1957e383c5,
         "Datenschutz & Datenquellen" to R.string.next_93652e7d8e,
         "Open-Source-Lizenzen" to R.string.legal_licenses_title,
-        "© 2026 Hiarni · MIT-Lizenz" to R.string.legal_copyright,
+        "© 2026 Hiarni · GPL-3.0-Lizenz" to R.string.legal_copyright,
         "Gimbo Kalender verwendet die folgenden Open-Source-Bibliotheken. Sie stehen unter der Apache License 2.0, deren vollständiger Text unten folgt." to R.string.legal_licenses_intro,
         "Android ist eine Marke von Google LLC. Weitere genannte Marken gehören ihren jeweiligen Inhabern." to R.string.legal_trademarks,
         "Deine Termine, Aufgaben und Anhangkopien liegen privat auf dem Gerät. Kein Gimbo Kalender-Konto oder eigener Server. Deinstallation löscht lokale Daten; bewusst exportierte Dateien bleiben bestehen." to R.string.next_0d6609825b,

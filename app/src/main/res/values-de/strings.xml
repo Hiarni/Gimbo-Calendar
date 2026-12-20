@@ -7,7 +7,6 @@
     <string name="agenda_description">Deine nächsten Termine auf dem Homescreen.</string>
     <string name="month_description">Monatsübersicht und nächster Termin.</string>
     <string name="widget_loading">Gimbo Kalender öffnen</string>
-    <string name="widget_add">+ Termin hinzufügen</string>
     <string name="text_kalender_33fe9">Kalender</string>
     <string name="text_agenda_891e9">Agenda</string>
     <string name="text_suche_fd281">Suche</string>
@@ -996,7 +995,6 @@
     <string name="gimbo_d963f327240c">Kinder</string>
     <string name="gimbo_100cb3174450">Ehrenamt</string>
     <string name="widget_preview_month">Dezember</string>
-    <string name="widget_preview_agenda">Agenda</string>
     <string name="widget_preview_today">Mittwoch, 16. Dezember</string>
     <string name="widget_preview_early">Früh</string>
     <string name="widget_preview_late">Spät</string>

@@ -96,7 +96,7 @@ abstract class CalendarDatabase : RoomDatabase() {
     abstract fun exceptions(): ExceptionDao
     companion object {
         @Volatile private var instance: CalendarDatabase? = null
-        @Volatile private var owner: Context? = null
+        @Volatile private var owner: java.lang.ref.WeakReference<Context>? = null
         private fun seed(database: SupportSQLiteDatabase) {
             UserCalendar.defaults().forEach { calendar ->
                 database.execSQL("INSERT INTO calendars (id,name,color,defaultCategory) VALUES (?,?,?,?)",
@@ -181,9 +181,9 @@ abstract class CalendarDatabase : RoomDatabase() {
         }
         fun get(context: Context): CalendarDatabase {
             val app = context.applicationContext
-            instance?.takeIf { owner === app }?.let { return it }
+            instance?.takeIf { owner?.get() === app }?.let { return it }
             return synchronized(this) {
-                instance?.takeIf { owner === app } ?: builder(context, "luma-calendar.db").build().also { instance = it; owner = app }
+                instance?.takeIf { owner?.get() === app } ?: builder(context, "luma-calendar.db").build().also { instance = it; owner = java.lang.ref.WeakReference(app) }
             }
         }
     }

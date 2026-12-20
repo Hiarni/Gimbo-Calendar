@@ -7,7 +7,6 @@
     <string name="agenda_description">Your upcoming events on your home screen.</string>
     <string name="month_description">Month overview and next event.</string>
     <string name="widget_loading">Open Gimbo Calendar</string>
-    <string name="widget_add">+ Add event</string>
     <string name="text_kalender_33fe9">Calendar</string>
     <string name="text_agenda_891e9">Agenda</string>
     <string name="text_suche_fd281">Search</string>
@@ -996,7 +995,6 @@
     <string name="gimbo_d963f327240c">Kids</string>
     <string name="gimbo_100cb3174450">Volunteering</string>
     <string name="widget_preview_month">December</string>
-    <string name="widget_preview_agenda">Agenda</string>
     <string name="widget_preview_today">Wednesday, 16 December</string>
     <string name="widget_preview_early">Early</string>
     <string name="widget_preview_late">Late</string>

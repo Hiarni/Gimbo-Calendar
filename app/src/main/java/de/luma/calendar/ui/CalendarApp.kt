@@ -36,6 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.togetherWith
 import de.luma.calendar.*
@@ -186,7 +192,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             }
         },
         floatingActionButton = {
-            if (!wide && page in listOf("calendar", "overview", "search")) {
+            if (!wide && page in listOf("calendar", "overview", "search") && !(page == "calendar" && view == CalendarView.YEAR.name && !state.settings.yearLarge)) {
                 val label = t("Neuer Termin")
                 FloatingActionButton({ openEditor(draft(if (page == "overview") today else date)) },
                     Modifier.testTag("nav-create").semantics { contentDescription = label }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Add, null) }
@@ -380,7 +386,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val first = LocalDate.of(date.year, 1, 1)
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { listed(first, first.plusYears(1)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            Box(swipe) { YearGrid(date.year, occurrences, state.settings, today) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
+                            Box(swipe) { YearGrid(date.year, occurrences, state.settings, today, state.shifts, { model.settings(state.settings.copy(yearLarge = it)) }, { prevView = view; dateText = it.toString(); view = CalendarView.DAY.name }) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
                         }
                         CalendarView.AGENDA -> Unit
                     }
@@ -503,33 +509,50 @@ private fun Modifier.fadeEnd() = graphicsLayer(compositingStrategy = Compositing
 }
 
 @Composable
-private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, onMonth: (LocalDate) -> Unit) {
+private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, plans: List<ShiftPlan>, onLarge: (Boolean) -> Unit, onDay: (LocalDate) -> Unit, onMonth: (LocalDate) -> Unit) {
     val t = texts()
     val locale = t.locale
-    val busy = remember(events, year) { busyDays(events, year, ZoneId.systemDefault()) }
-    val holidays = remember(events, year) { if (settings.highlightHolidays) busyDays(events.filter { it.event.category == Category.HOLIDAY }, year, ZoneId.systemDefault()) else emptySet() }
+    val zone = ZoneId.systemDefault()
+    val counts = remember(events, year) { dayCounts(events.filter { !ShiftEngine.isShift(it.event) && it.event.category != Category.HOLIDAY }, year, zone) }
+    val holidays = remember(events, year, settings.highlightHolidays) { if (settings.highlightHolidays) busyDays(events.filter { it.event.category == Category.HOLIDAY }, year, zone) else emptySet() }
+    val shifts = remember(plans, year) { yearShifts(plans, year) }
     val weekend = remember(locale) { weekendDays(locale) }
     val weekdays = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it) }
-    LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize().testTag("year-grid"), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 100.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        items(12) { index ->
-            val month = YearMonth.of(year, index + 1)
-            val first = month.atDay(1)
-            val offset = (if (settings.mondayFirst) first.dayOfWeek.value - 1 else first.dayOfWeek.value % 7)
-            val name = first.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
-            val count = remember(events, month) { events.count { o -> daySpan(o, ZoneId.systemDefault()).let { (a, b) -> a <= month.atEndOfMonth() && b >= first } } }
-            Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = name) { onMonth(first) }.testTag("year-month-${index + 1}").semantics(mergeDescendants = true) { contentDescription = "$name $year · " + t.plural("%1\$s Termine", count) }.padding(4.dp)) {
-                Text(name, Modifier.padding(start = 2.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = if (YearMonth.from(currentDay) == month) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row { weekdays.forEach { Text(it.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, locale), Modifier.weight(1f), fontSize = 7.5.sp, lineHeight = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f)) } }
-                repeat((offset + month.lengthOfMonth() + 6) / 7) { row ->
-                    Row {
-                        repeat(7) { col ->
-                            val number = row * 7 + col - offset + 1
-                            Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                                if (number in 1..month.lengthOfMonth()) {
-                                    val day = month.atDay(number)
-                                    val today = day == currentDay
-                                    Box(Modifier.fillMaxSize(.9f).background(when { today -> MaterialTheme.colorScheme.primary; day in holidays -> Color(Category.HOLIDAY.color).copy(alpha = .35f); day in busy -> MaterialTheme.colorScheme.primary.copy(alpha = .22f); else -> Color.Transparent }, CircleShape), contentAlignment = Alignment.Center) {
-                                        Text(number.toString(), fontSize = 8.5.sp, lineHeight = 9.sp, color = if (today) MaterialTheme.colorScheme.onPrimary else if (settings.highlightWeekends && day.dayOfWeek in weekend) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .5f) else MaterialTheme.colorScheme.onSurface)
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(settings.pinchZoom) { if (settings.pinchZoom) pinchStep(onLarge) }) {
+        val layout = yearLayout(maxWidth, maxHeight, settings.yearLarge)
+        val cell = minOf(layout.cellWidth, layout.cellHeight)
+        val number = with(density) { minOf(layout.cellWidth * .68f, layout.cellHeight * .64f).coerceIn(8.dp, 18.dp).toSp() }
+        val small = with(density) { (minOf(layout.cellWidth, layout.cellHeight) * .55f).coerceIn(7.dp, 13.dp).toSp() }
+        val title = with(density) { (if (settings.yearLarge) 17.dp else 14.dp).toSp() }
+        LazyVerticalGrid(GridCells.Fixed(layout.columns), Modifier.fillMaxSize().testTag("year-grid"), contentPadding = PaddingValues(start = YEAR_EDGE, end = YEAR_EDGE, top = 4.dp, bottom = if (layout.fill) 8.dp else 100.dp),
+            horizontalArrangement = Arrangement.spacedBy(YEAR_GAP), verticalArrangement = Arrangement.spacedBy(YEAR_ROW_GAP)) {
+            items(12) { index ->
+                val month = YearMonth.of(year, index + 1)
+                val first = month.atDay(1)
+                val offset = (if (settings.mondayFirst) first.dayOfWeek.value - 1 else first.dayOfWeek.value % 7)
+                val name = first.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
+                val count = remember(events, month) { events.count { o -> daySpan(o, zone).let { (a, b) -> a <= month.atEndOfMonth() && b >= first } } }
+                val weeks = if (layout.fill) 6 else (offset + month.lengthOfMonth() + 6) / 7
+                Column(Modifier.padding(horizontal = YEAR_PAD)) {
+                    Text(name, Modifier.fillMaxWidth().height(YEAR_TITLE).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = name) { onMonth(first) }.testTag("year-month-${index + 1}")
+                        .semantics { contentDescription = "$name $year · " + t.plural("%1\$s Termine", count) }.padding(start = 2.dp).wrapContentHeight(Alignment.CenterVertically),
+                        fontSize = title, lineHeight = title, fontWeight = FontWeight.Medium, color = if (YearMonth.from(currentDay) == month) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(Modifier.height(YEAR_WEEKDAYS)) { weekdays.forEach { Text(it.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, locale), Modifier.weight(1f), fontSize = small, lineHeight = small, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f)) } }
+                    repeat(weeks) { row ->
+                        Row(Modifier.height(layout.cellHeight)) {
+                            repeat(7) { col ->
+                                val day = row * 7 + col - offset + 1
+                                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                    if (day in 1..month.lengthOfMonth()) {
+                                        val date = month.atDay(day)
+                                        val today = date == currentDay
+                                        val n = counts[date] ?: 0
+                                        val fill = when { today -> MaterialTheme.colorScheme.primary; date in holidays -> Color(Category.HOLIDAY.color).copy(alpha = .35f); n >= 4 -> MaterialTheme.colorScheme.primary.copy(alpha = .5f); n >= 2 -> MaterialTheme.colorScheme.primary.copy(alpha = .32f); n == 1 -> MaterialTheme.colorScheme.primary.copy(alpha = .17f); else -> Color.Transparent }
+                                        Box(Modifier.size(cell * .94f).clip(CircleShape).background(fill).clickable(onClickLabel = date.format(Formats.dayTitle(locale))) { onDay(date) }.testTag("year-day-$date"), contentAlignment = Alignment.Center) {
+                                            Text(day.toString(), fontSize = number, lineHeight = number, letterSpacing = (-0.05).em, color = if (today) MaterialTheme.colorScheme.onPrimary else if (settings.highlightWeekends && date.dayOfWeek in weekend) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f) else MaterialTheme.colorScheme.onSurface)
+                                        }
+                                        shifts[date]?.let { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.62f).height(if (cell >= 20.dp) 3.dp else 2.dp).background(Color(it), RoundedCornerShape(2.dp)).testTag("year-shift-$date")) }
                                     }
                                 }
                             }
@@ -541,10 +564,56 @@ private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings,
     }
 }
 
-internal fun busyDays(events: List<Occurrence>, year: Int, zone: ZoneId): Set<LocalDate> = buildSet {
-    val first = LocalDate.of(year, 1, 1); val last = LocalDate.of(year, 12, 31)
-    events.forEach { o -> val (a, b) = daySpan(o, zone); var day = maxOf(a, first); while (day <= minOf(b, last)) { add(day); day = day.plusDays(1) } }
+private val YEAR_EDGE = 4.dp
+private val YEAR_GAP = 4.dp
+private val YEAR_ROW_GAP = 8.dp
+private val YEAR_PAD = 1.dp
+private val YEAR_TITLE = 22.dp
+private val YEAR_WEEKDAYS = 12.dp
+
+internal data class YearLayout(val columns: Int, val cellWidth: Dp, val cellHeight: Dp, val fill: Boolean)
+
+internal fun yearLayout(width: Dp, height: Dp, large: Boolean): YearLayout {
+    fun cellWidth(columns: Int) = ((width - YEAR_EDGE * 2 - YEAR_GAP * (columns - 1)) / columns - YEAR_PAD * 2) / 7
+    if (large) {
+        val columns = ((width - YEAR_EDGE * 2) / 170.dp).toInt().coerceIn(1, 4)
+        return YearLayout(columns, cellWidth(columns), cellWidth(columns) * .9f, false)
+    }
+    val best = listOf(2, 3, 4, 6).map { columns ->
+        val rows = (12 + columns - 1) / columns
+        val w = cellWidth(columns)
+        val h = (((height - 12.dp - YEAR_ROW_GAP * (rows - 1)) / rows) - YEAR_TITLE - YEAR_WEEKDAYS) / 6
+        Triple(columns, w, minOf(h, w * 1.5f))
+    }.maxBy { (_, w, h) -> minOf(w, h) }
+    return if (minOf(best.second, best.third) >= 13.dp) YearLayout(best.first, best.second, best.third, true)
+    else YearLayout(3, cellWidth(3), cellWidth(3), false)
 }
+
+private suspend fun PointerInputScope.pinchStep(onLarge: (Boolean) -> Unit) = awaitEachGesture {
+    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    var total = 1f
+    var done = false
+    do {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        if (event.changes.count { it.pressed } >= 2) {
+            total *= event.calculateZoom()
+            if (!done && (total > 1.25f || total < .8f)) { done = true; onLarge(total > 1f) }
+            event.changes.forEach { it.consume() }
+        }
+    } while (event.changes.any { it.pressed })
+}
+
+internal fun dayCounts(events: List<Occurrence>, year: Int, zone: ZoneId): Map<LocalDate, Int> = HashMap<LocalDate, Int>().also { map ->
+    val first = LocalDate.of(year, 1, 1); val last = LocalDate.of(year, 12, 31)
+    events.forEach { o -> val (a, b) = daySpan(o, zone); var day = maxOf(a, first); while (day <= minOf(b, last)) { map.merge(day, 1, Int::plus); day = day.plusDays(1) } }
+}
+
+internal fun yearShifts(plans: List<ShiftPlan>, year: Int): Map<LocalDate, Long> = HashMap<LocalDate, Long>().also { map ->
+    val first = LocalDate.of(year, 1, 1)
+    ShiftEngine.own(plans).forEach { plan -> runCatching { plan.days(first, first.plusYears(1)) }.getOrDefault(emptyList()).forEach { d -> d.type?.takeIf { it.shown && !it.off }?.let { map.putIfAbsent(d.date, it.color) } } }
+}
+
+internal fun busyDays(events: List<Occurrence>, year: Int, zone: ZoneId): Set<LocalDate> = dayCounts(events, year, zone).keys
 
 internal fun daySpan(o: Occurrence, zone: ZoneId) = o.start.withZoneSameInstant(zone).toLocalDate() to o.end.withZoneSameInstant(zone).minusNanos(1).toLocalDate()
 

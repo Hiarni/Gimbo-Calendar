@@ -44,6 +44,7 @@ class SettingsStore(private val context: Context) {
         pureBlack = prefs.getBoolean("pure-black", false),
         swipePaging = prefs.getBoolean("swipe-paging", true),
         pinchZoom = prefs.getBoolean("pinch-zoom", true),
+        yearLarge = prefs.getBoolean("year-large", false),
         dayTap = runCatching { DayGesture.valueOf(prefs.getString("day-tap", null) ?: "SELECT") }.getOrDefault(DayGesture.SELECT).takeIf { it != DayGesture.NONE } ?: DayGesture.SELECT,
         dayLongPress = runCatching { DayGesture.valueOf(prefs.getString("day-long-press", null) ?: "CREATE") }.getOrDefault(DayGesture.CREATE),
         dayDoubleTap = runCatching { DayGesture.valueOf(prefs.getString("day-double-tap", null) ?: "NONE") }.getOrDefault(DayGesture.NONE),
@@ -62,7 +63,7 @@ class SettingsStore(private val context: Context) {
             .putInt("week-days", settings.weekDays.takeIf { it in WEEK_DAYS } ?: 7).putInt("day-start", settings.dayStart.coerceIn(0, 12))
             .putBoolean("day-grid", settings.dayGrid).putInt("month-entries", settings.monthEntries.coerceIn(2, 4)).putBoolean("month-times", settings.monthTimes)
             .putBoolean("dim-past", settings.dimPast).putFloat("timeline-zoom", settings.timelineZoom.coerceIn(.5f, 2.5f)).putFloat("ui-scale", settings.uiScale.coerceIn(.85f, 1.2f)).putBoolean("pure-black", settings.pureBlack)
-            .putBoolean("swipe-paging", settings.swipePaging).putBoolean("pinch-zoom", settings.pinchZoom).putString("day-tap", settings.dayTap.name).putString("day-long-press", settings.dayLongPress.name)
+            .putBoolean("swipe-paging", settings.swipePaging).putBoolean("pinch-zoom", settings.pinchZoom).putBoolean("year-large", settings.yearLarge).putString("day-tap", settings.dayTap.name).putString("day-long-press", settings.dayLongPress.name)
             .putString("day-double-tap", settings.dayDoubleTap.name).putString("task-swipe-right", settings.taskSwipeRight.name).putString("task-swipe-left", settings.taskSwipeLeft.name).apply()
     }
     private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocale().country)

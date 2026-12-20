@@ -1135,7 +1135,6 @@ object LocalizedText {
         "Lange drücken" to R.string.gimbo_6b220a16ca80,
         "Zoomen" to R.string.gimbo_dc13332ed0a3,
         "Wischen nach links oder rechts blättert den Zeitraum" to R.string.gimbo_ab057df7d784,
-        "Mit zwei Fingern die Woche zoomen" to R.string.gimbo_0aaa35c21be7,
         "Tippen auf einen Tag" to R.string.gimbo_d0672b448367,
         "Doppeltippen auf einen Tag" to R.string.gimbo_46e48b21d98c,
         "Lange drücken auf einen Tag" to R.string.gimbo_47610b813aec,
@@ -1250,6 +1249,8 @@ object LocalizedText {
         "Bitte prüfen" to R.string.gimbo_cb43fef5c387,
         "Automatisch nach Updates suchen" to R.string.gimbo_1d3f37277d1d,
         "Punkt am Zahnrad und leise Benachrichtigung, wenn etwas deine Aufmerksamkeit braucht. Ein Tipp führt direkt zur richtigen Einstellung." to R.string.gimbo_f02e4d7aac72,
+        "Mit zwei Fingern zoomen (Woche und Jahr)" to R.string.gimbo_bc73e58b0dc0,
+        "Große Monate in der Jahresansicht" to R.string.gimbo_ee3213155450,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

@@ -1209,7 +1209,6 @@
     <string name="gimbo_6b220a16ca80">Long press</string>
     <string name="gimbo_dc13332ed0a3">Zoom</string>
     <string name="gimbo_ab057df7d784">Swiping left or right changes the period</string>
-    <string name="gimbo_0aaa35c21be7">Pinch to zoom the week</string>
     <string name="gimbo_d0672b448367">Tap on a day</string>
     <string name="gimbo_46e48b21d98c">Double tap on a day</string>
     <string name="gimbo_47610b813aec">Long press on a day</string>
@@ -1324,4 +1323,6 @@
     <string name="gimbo_cb43fef5c387">Please check</string>
     <string name="gimbo_1d3f37277d1d">Check for updates automatically</string>
     <string name="gimbo_f02e4d7aac72">A dot on the gear and a quiet notification when something needs your attention. One tap takes you straight to the right setting.</string>
+    <string name="gimbo_bc73e58b0dc0">Pinch to zoom (week and year)</string>
+    <string name="gimbo_ee3213155450">Large months in the year view</string>
 </resources>

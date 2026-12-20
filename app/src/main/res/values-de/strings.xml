@@ -1209,7 +1209,6 @@
     <string name="gimbo_6b220a16ca80">Lange drücken</string>
     <string name="gimbo_dc13332ed0a3">Zoomen</string>
     <string name="gimbo_ab057df7d784">Wischen nach links oder rechts blättert den Zeitraum</string>
-    <string name="gimbo_0aaa35c21be7">Mit zwei Fingern die Woche zoomen</string>
     <string name="gimbo_d0672b448367">Tippen auf einen Tag</string>
     <string name="gimbo_46e48b21d98c">Doppeltippen auf einen Tag</string>
     <string name="gimbo_47610b813aec">Lange drücken auf einen Tag</string>
@@ -1324,4 +1323,6 @@
     <string name="gimbo_cb43fef5c387">Bitte prüfen</string>
     <string name="gimbo_1d3f37277d1d">Automatisch nach Updates suchen</string>
     <string name="gimbo_f02e4d7aac72">Punkt am Zahnrad und leise Benachrichtigung, wenn etwas deine Aufmerksamkeit braucht. Ein Tipp führt direkt zur richtigen Einstellung.</string>
+    <string name="gimbo_bc73e58b0dc0">Mit zwei Fingern zoomen (Woche und Jahr)</string>
+    <string name="gimbo_ee3213155450">Große Monate in der Jahresansicht</string>
 </resources>

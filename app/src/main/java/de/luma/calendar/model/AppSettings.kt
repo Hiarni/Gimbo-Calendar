@@ -47,6 +47,7 @@ data class AppSettings(
     val pureBlack: Boolean = false,
     val swipePaging: Boolean = true,
     val pinchZoom: Boolean = true,
+    val yearLarge: Boolean = false,
     val dayTap: DayGesture = DayGesture.SELECT,
     val dayLongPress: DayGesture = DayGesture.CREATE,
     val dayDoubleTap: DayGesture = DayGesture.NONE,

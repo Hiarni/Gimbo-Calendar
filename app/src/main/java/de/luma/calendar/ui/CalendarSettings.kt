@@ -120,6 +120,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                             SettingSwitch(t("Uhrzeit vor Terminen im Monat"), settings.monthTimes) { onSettings(settings.copy(monthTimes = it)) }
                                         }
                                         SettingSwitch(t("Vergangene Termine abblenden"), settings.dimPast) { onSettings(settings.copy(dimPast = it)) }
+                                        SettingSwitch(t("Große Monate in der Jahresansicht"), settings.yearLarge, Modifier.testTag("year-large")) { onSettings(settings.copy(yearLarge = it)) }
                                         SectionLabel(t("SCHICHTEN"))
                                         Text(t("Schichten im Monat"), style = MaterialTheme.typography.titleSmall)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ShiftStyle.entries.forEach { mode -> FilterChip(settings.shiftStyle == mode, { onSettings(settings.copy(shiftStyle = mode)) }, { Text(t(mode.label)) }, modifier = Modifier.testTag("shift-style-${mode.name}")) } }
@@ -160,7 +161,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                     "gestures" -> {
                                 Text(t("Kalender"), style = MaterialTheme.typography.titleSmall)
                                 SettingSwitch(t("Wischen nach links oder rechts blättert den Zeitraum"), settings.swipePaging) { onSettings(settings.copy(swipePaging = it)) }
-                                SettingSwitch(t("Mit zwei Fingern die Woche zoomen"), settings.pinchZoom) { onSettings(settings.copy(pinchZoom = it)) }
+                                SettingSwitch(t("Mit zwei Fingern zoomen (Woche und Jahr)"), settings.pinchZoom) { onSettings(settings.copy(pinchZoom = it)) }
                                 GestureChoice(t("Tippen auf einen Tag"), DayGesture.entries - DayGesture.NONE, settings.dayTap, "gesture-day-tap") { onSettings(settings.copy(dayTap = it)) }
                                 GestureChoice(t("Doppeltippen auf einen Tag"), DayGesture.entries - DayGesture.SELECT, settings.dayDoubleTap, "gesture-day-double") { onSettings(settings.copy(dayDoubleTap = it)) }
                                 GestureChoice(t("Lange drücken auf einen Tag"), DayGesture.entries - DayGesture.SELECT, settings.dayLongPress, "gesture-day-long") { onSettings(settings.copy(dayLongPress = it)) }

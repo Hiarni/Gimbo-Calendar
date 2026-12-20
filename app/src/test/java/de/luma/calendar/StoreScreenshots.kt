@@ -209,6 +209,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
             compose.onNodeWithTag("nav-overview").performClick(); capture("p28-quer-heute", preview)
             compose.onNodeWithTag("nav-tasks").performClick(); capture("p29-quer-notizen", preview)
             compose.onNodeWithTag("notebook-tasks-tab").performClick(); capture("p30-quer-aufgaben", preview)
+            compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("view-YEAR").performClick(); capture("p33-quer-jahr", preview)
             return
         }
         capture("01-month")
@@ -258,6 +259,11 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.onNodeWithTag("settings-group-gestures").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("gesture-task-left")); compose.waitForIdle(); capture("p33-gesten", preview)
         compose.runOnUiThread { Updater.state = UpdateState.Idle }
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("view-YEAR").performClick(); capture("p9-jahr", preview)
+        model.settings(model.state.value.settings.copy(yearLarge = true)); await { model.state.value.settings.yearLarge }
+        capture("p9b-jahr-gross", preview)
+        model.settings(model.state.value.settings.copy(yearLarge = false)); await { !model.state.value.settings.yearLarge }
+        compose.onNodeWithTag("view-MONTH").performClick()
         noticePreviews(preview)
         notebookPreviews()
         val look = model.state.value.settings

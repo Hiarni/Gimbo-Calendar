@@ -6,6 +6,8 @@ import de.luma.calendar.i18n.AppLocale
 enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Hell"), DARK("Dunkel") }
 enum class CalendarView(val label: String) { MONTH("Monat"), WEEK("Woche"), DAY("Tag"), AGENDA("Agenda"), YEAR("Jahr") }
 enum class ShiftStyle(val label: String) { CHIP("Als Eintrag"), TINT("Als Tagesfarbe"), CODE("Als Kürzel") }
+enum class DayGesture(val label: String) { NONE("Nichts"), SELECT("Tag auswählen"), OPEN("Tagesansicht öffnen"), CREATE("Neuer Termin") }
+enum class TaskGesture(val label: String) { NONE("Nichts"), COMPLETE("Erledigen"), POSTPONE("Einen Tag später"), IMPORTANT("Wichtig umschalten"), DELETE("Entfernen") }
 enum class MonthStyle(val label: String) { DETAILED("Titel und Farben"), COMPACT("Markierungen") }
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -43,4 +45,11 @@ data class AppSettings(
     val timelineZoom: Float = 1f,
     val uiScale: Float = 1f,
     val pureBlack: Boolean = false,
+    val swipePaging: Boolean = true,
+    val pinchZoom: Boolean = true,
+    val dayTap: DayGesture = DayGesture.SELECT,
+    val dayLongPress: DayGesture = DayGesture.CREATE,
+    val dayDoubleTap: DayGesture = DayGesture.NONE,
+    val taskSwipeRight: TaskGesture = TaskGesture.COMPLETE,
+    val taskSwipeLeft: TaskGesture = TaskGesture.POSTPONE,
 )

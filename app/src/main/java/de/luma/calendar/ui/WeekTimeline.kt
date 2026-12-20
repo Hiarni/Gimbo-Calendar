@@ -84,7 +84,7 @@ import java.time.*
                 } }
             }
             HorizontalDivider(color = line)
-            Row(Modifier.pointerInput(Unit) { pinch { val next = (zoom * it).coerceIn(.5f, 2.5f); if (next != zoom) { if (anchor < 0f) anchor = scroll.value / (64.dp.toPx() * zoom / 60); if (next == .5f || next == 2.5f) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate); zoom = next } } }.verticalScroll(scroll)) {
+            Row(Modifier.pointerInput(settings.pinchZoom) { if (settings.pinchZoom) pinch { val next = (zoom * it).coerceIn(.5f, 2.5f); if (next != zoom) { if (anchor < 0f) anchor = scroll.value / (64.dp.toPx() * zoom / 60); if (next == .5f || next == 2.5f) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate); zoom = next } } }.verticalScroll(scroll)) {
                 Column(Modifier.width(40.dp)) { (0..23).forEach { hour -> Text(if (hour == 0) "" else LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.height(hourHeight).offset(y = (-7).dp).padding(end = 6.dp).fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End) } }
                 days.forEach { day ->
                     val blocks = remember(timed, day) { TimelineLayout.blocks(timed, day) }

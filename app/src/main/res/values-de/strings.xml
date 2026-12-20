@@ -1201,4 +1201,25 @@
     <string name="gimbo_59b035367211">Design</string>
     <string name="gimbo_3d9f5cb4ee69">Sprache</string>
     <string name="gimbo_8aaba249a1c5">Tiefschwarz für OLED-Displays</string>
+    <string name="gimbo_c02fe39c6b86">Tag auswählen</string>
+    <string name="gimbo_282e3a4ea7c7">Tagesansicht öffnen</string>
+    <string name="gimbo_97e3a9d770ac">Erledigen</string>
+    <string name="gimbo_9e3bd511adb1">Wichtig umschalten</string>
+    <string name="gimbo_94297befda6c">Gesten</string>
+    <string name="gimbo_8454eed6647f">Wischen, Tippen und Zoomen im Kalender und bei Aufgaben</string>
+    <string name="gimbo_b361cb59569b">Wischen</string>
+    <string name="gimbo_f6c7a96c7860">Doppeltippen</string>
+    <string name="gimbo_6b220a16ca80">Lange drücken</string>
+    <string name="gimbo_dc13332ed0a3">Zoomen</string>
+    <string name="gimbo_ab057df7d784">Wischen nach links oder rechts blättert den Zeitraum</string>
+    <string name="gimbo_0aaa35c21be7">Mit zwei Fingern die Woche zoomen</string>
+    <string name="gimbo_d0672b448367">Tippen auf einen Tag</string>
+    <string name="gimbo_46e48b21d98c">Doppeltippen auf einen Tag</string>
+    <string name="gimbo_47610b813aec">Lange drücken auf einen Tag</string>
+    <string name="gimbo_1a2aca165f37">Nach rechts wischen</string>
+    <string name="gimbo_d2f950db61e8">Nach links wischen</string>
+    <string name="gimbo_c249c69fa92a">Entfernen und Verschieben lassen sich gleich danach rückgängig machen. Ohne Wischen bleiben alle Aktionen über Antippen und langes Drücken erreichbar.</string>
+    <string name="gimbo_de2b3395c878">Update-Datei nach dem Installieren behalten</string>
+    <string name="gimbo_1aadf84a06eb">Landet in Downloads/Gimbo, sonst wird sie automatisch gelöscht</string>
+    <string name="gimbo_74da9918ffc5">Nichts</string>
 </resources>

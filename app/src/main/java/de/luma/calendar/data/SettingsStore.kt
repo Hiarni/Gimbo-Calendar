@@ -42,6 +42,13 @@ class SettingsStore(private val context: Context) {
         timelineZoom = prefs.getFloat("timeline-zoom", 1f).coerceIn(.5f, 2.5f),
         uiScale = prefs.getFloat("ui-scale", 1f).coerceIn(.85f, 1.2f),
         pureBlack = prefs.getBoolean("pure-black", false),
+        swipePaging = prefs.getBoolean("swipe-paging", true),
+        pinchZoom = prefs.getBoolean("pinch-zoom", true),
+        dayTap = runCatching { DayGesture.valueOf(prefs.getString("day-tap", null) ?: "SELECT") }.getOrDefault(DayGesture.SELECT).takeIf { it != DayGesture.NONE } ?: DayGesture.SELECT,
+        dayLongPress = runCatching { DayGesture.valueOf(prefs.getString("day-long-press", null) ?: "CREATE") }.getOrDefault(DayGesture.CREATE),
+        dayDoubleTap = runCatching { DayGesture.valueOf(prefs.getString("day-double-tap", null) ?: "NONE") }.getOrDefault(DayGesture.NONE),
+        taskSwipeRight = runCatching { TaskGesture.valueOf(prefs.getString("task-swipe-right", null) ?: "COMPLETE") }.getOrDefault(TaskGesture.COMPLETE),
+        taskSwipeLeft = runCatching { TaskGesture.valueOf(prefs.getString("task-swipe-left", null) ?: "POSTPONE") }.getOrDefault(TaskGesture.POSTPONE),
         pinnedTemplates = prefs.getStringSet("pinned-templates", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
     )
     fun write(settings: AppSettings) {
@@ -54,7 +61,9 @@ class SettingsStore(private val context: Context) {
             .putStringSet("pinned-templates", settings.pinnedTemplates.map { it.toString() }.toSet())
             .putInt("week-days", settings.weekDays.takeIf { it in WEEK_DAYS } ?: 7).putInt("day-start", settings.dayStart.coerceIn(0, 12))
             .putBoolean("day-grid", settings.dayGrid).putInt("month-entries", settings.monthEntries.coerceIn(2, 4)).putBoolean("month-times", settings.monthTimes)
-            .putBoolean("dim-past", settings.dimPast).putFloat("timeline-zoom", settings.timelineZoom.coerceIn(.5f, 2.5f)).putFloat("ui-scale", settings.uiScale.coerceIn(.85f, 1.2f)).putBoolean("pure-black", settings.pureBlack).apply()
+            .putBoolean("dim-past", settings.dimPast).putFloat("timeline-zoom", settings.timelineZoom.coerceIn(.5f, 2.5f)).putFloat("ui-scale", settings.uiScale.coerceIn(.85f, 1.2f)).putBoolean("pure-black", settings.pureBlack)
+            .putBoolean("swipe-paging", settings.swipePaging).putBoolean("pinch-zoom", settings.pinchZoom).putString("day-tap", settings.dayTap.name).putString("day-long-press", settings.dayLongPress.name)
+            .putString("day-double-tap", settings.dayDoubleTap.name).putString("task-swipe-right", settings.taskSwipeRight.name).putString("task-swipe-left", settings.taskSwipeLeft.name).apply()
     }
     private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocale().country)
 }

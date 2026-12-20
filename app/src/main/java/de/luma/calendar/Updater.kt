@@ -58,6 +58,8 @@ object Updater {
         check(ctx)
     }
 
+    fun keepFile(ctx: Context) = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).getBoolean("keep-file", false)
+    fun keepFile(ctx: Context, on: Boolean) = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putBoolean("keep-file", on).apply()
     fun lastChecked(ctx: Context) = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).getLong("checked", 0)
 
     fun check(ctx: Context) {
@@ -92,8 +94,19 @@ object Updater {
             return
         }
         state = UpdateState.Installing(info)
-        runCatching { commit(app, file) }.onFailure { state = UpdateState.Failed(text(ctx, "Installation fehlgeschlagen"), info) }
+        val committed = runCatching { commit(app, file) }.onFailure { state = UpdateState.Failed(text(ctx, "Installation fehlgeschlagen"), info) }.isSuccess
+        if (committed && keepFile(app)) runCatching { keepInDownloads(app, file, info.version) }
         file.delete()
+    }
+    private fun keepInDownloads(app: Context, file: File, version: String) {
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "Gimbo-Calendar-$version.apk")
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/vnd.android.package-archive")
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Gimbo")
+        }
+        val uri = app.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+        val copied = runCatching { app.contentResolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } } }.isSuccess
+        if (!copied) app.contentResolver.delete(uri, null, null)
     }
 
     private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {

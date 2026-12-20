@@ -138,7 +138,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val old = mutableState.value.settings
         settingsStore.write(value)
         mutableState.update { it.copy(settings = value) }
-        if (old.copy(timelineZoom = value.timelineZoom, uiScale = value.uiScale, pureBlack = value.pureBlack, dimPast = value.dimPast, dayGrid = value.dayGrid) == value) return
+        if (old.copy(timelineZoom = value.timelineZoom, uiScale = value.uiScale, pureBlack = value.pureBlack, dimPast = value.dimPast, dayGrid = value.dayGrid, swipePaging = value.swipePaging, pinchZoom = value.pinchZoom,
+                dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
         if (listOf(old.schoolHolidays, old.schoolCountry, old.schoolRegion, old.schoolGroup) != listOf(value.schoolHolidays, value.schoolCountry, value.schoolRegion, value.schoolGroup))
             viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); val now = mutableState.value.settings; if (listOf(now.schoolHolidays, now.schoolCountry, now.schoolRegion, now.schoolGroup) == listOf(value.schoolHolidays, value.schoolCountry, value.schoolRegion, value.schoolGroup)) mutableState.update { it.copy(school = snapshot) } } }
         viewModelScope.launch(Dispatchers.IO) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }

@@ -1201,4 +1201,25 @@
     <string name="gimbo_59b035367211">Theme</string>
     <string name="gimbo_3d9f5cb4ee69">Language</string>
     <string name="gimbo_8aaba249a1c5">Pure black for OLED displays</string>
+    <string name="gimbo_c02fe39c6b86">Select day</string>
+    <string name="gimbo_282e3a4ea7c7">Open day view</string>
+    <string name="gimbo_97e3a9d770ac">Complete</string>
+    <string name="gimbo_9e3bd511adb1">Toggle important</string>
+    <string name="gimbo_94297befda6c">Gestures</string>
+    <string name="gimbo_8454eed6647f">Swiping, tapping and zooming in the calendar and tasks</string>
+    <string name="gimbo_b361cb59569b">Swipe</string>
+    <string name="gimbo_f6c7a96c7860">Double tap</string>
+    <string name="gimbo_6b220a16ca80">Long press</string>
+    <string name="gimbo_dc13332ed0a3">Zoom</string>
+    <string name="gimbo_ab057df7d784">Swiping left or right changes the period</string>
+    <string name="gimbo_0aaa35c21be7">Pinch to zoom the week</string>
+    <string name="gimbo_d0672b448367">Tap on a day</string>
+    <string name="gimbo_46e48b21d98c">Double tap on a day</string>
+    <string name="gimbo_47610b813aec">Long press on a day</string>
+    <string name="gimbo_1a2aca165f37">Swipe right</string>
+    <string name="gimbo_d2f950db61e8">Swipe left</string>
+    <string name="gimbo_c249c69fa92a">Removing and postponing can be undone right afterwards. Without swiping, every action stays reachable by tapping and long pressing.</string>
+    <string name="gimbo_de2b3395c878">Keep the update file after installing</string>
+    <string name="gimbo_1aadf84a06eb">Saved to Downloads/Gimbo, otherwise deleted automatically</string>
+    <string name="gimbo_74da9918ffc5">Nothing</string>
 </resources>

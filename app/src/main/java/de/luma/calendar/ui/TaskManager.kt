@@ -109,7 +109,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
             }
             groups.filterKeys { it != TaskSection.DONE }.forEach { (section, tasks) ->
                 item(key = "section-$section") { TaskSectionHeader(t(section.label), tasks.size, section == TaskSection.OVERDUE) }
-                items(tasks, key = { it.id }) { task -> TaskRow(task, section, today, state, { toggle(task) }, { postpone(task) }, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }) }
+                items(tasks, key = { it.id }) { task -> TaskRow(task, section, today, state, { toggle(task) }, { postpone(task) }, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) }
             }
             if (done.isNotEmpty()) {
                 item(key = "section-done") {
@@ -118,7 +118,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
                         Icon(if (showDone) Icons.Up else Icons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (showDone) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }) }
+                if (showDone) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) }
             }
         }
     }
@@ -141,14 +141,16 @@ private val TaskSection.label get() = when (this) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable private fun LazyItemScope.TaskRow(task: CalendarTask, section: TaskSection, today: LocalDate, state: CalendarState, onToggle: () -> Unit, onPostpone: () -> Unit, onStar: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit) {
+@Composable private fun LazyItemScope.TaskRow(task: CalendarTask, section: TaskSection, today: LocalDate, state: CalendarState, onToggle: () -> Unit, onPostpone: () -> Unit, onStar: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit, onDelete: () -> Unit) {
     val t = texts()
-    val current by rememberUpdatedState(onToggle); val later by rememberUpdatedState(onPostpone)
     val canPostpone = task.repeat == Repeat.NONE && !task.completed
+    fun allowed(g: TaskGesture) = when (g) { TaskGesture.NONE -> false; TaskGesture.COMPLETE -> !task.completed; TaskGesture.POSTPONE -> canPostpone; else -> true }
+    val run by rememberUpdatedState({ g: TaskGesture -> if (!state.busy) when (g) { TaskGesture.COMPLETE -> onToggle(); TaskGesture.POSTPONE -> onPostpone(); TaskGesture.IMPORTANT -> onStar(); TaskGesture.DELETE -> onDelete(); TaskGesture.NONE -> Unit } })
+    val right = state.settings.taskSwipeRight; val left = state.settings.taskSwipeLeft
     val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
         when (value) {
-            SwipeToDismissBoxValue.StartToEnd -> { current(); false }
-            SwipeToDismissBoxValue.EndToStart -> { later(); false }
+            SwipeToDismissBoxValue.StartToEnd -> { run(right); false }
+            SwipeToDismissBoxValue.EndToStart -> { run(left); false }
             else -> false
         }
     })
@@ -156,11 +158,14 @@ private val TaskSection.label get() = when (this) {
         task.due?.takeIf { section == TaskSection.OVERDUE || section == TaskSection.LATER || section == TaskSection.DONE }?.let { taskDayLabel(t, it, today) },
         task.reminderTime, t(task.repeat.label).takeIf { task.repeat != Repeat.NONE }, task.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
     ).joinToString(" · ")
-    SwipeToDismissBox(swipe, modifier = Modifier.animateItem(), enableDismissFromStartToEnd = !task.completed, enableDismissFromEndToStart = canPostpone, backgroundContent = {
+    SwipeToDismissBox(swipe, modifier = Modifier.animateItem(), enableDismissFromStartToEnd = allowed(right), enableDismissFromEndToStart = allowed(left), backgroundContent = {
         val end = swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart
-        Row(Modifier.fillMaxSize().background(if (end) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp),
+        val gesture = if (end) left else right
+        val (label, icon) = when (gesture) { TaskGesture.POSTPONE -> t("Später") to Icons.Later; TaskGesture.IMPORTANT -> t("Wichtig") to Icons.Star; TaskGesture.DELETE -> t("Entfernen") to Icons.Delete; else -> t("Erledigt") to Icons.Check }
+        val color = when (gesture) { TaskGesture.DELETE -> MaterialTheme.colorScheme.errorContainer; TaskGesture.COMPLETE -> MaterialTheme.colorScheme.primaryContainer; else -> MaterialTheme.colorScheme.tertiaryContainer }
+        Row(Modifier.fillMaxSize().background(color, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp),
             horizontalArrangement = if (end) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
-            if (end) { Text(t("Später"), style = MaterialTheme.typography.labelLarge); Spacer(Modifier.width(8.dp)); Icon(Icons.Later, null) } else Icon(Icons.Check, null)
+            if (end) { Text(label, style = MaterialTheme.typography.labelLarge); Spacer(Modifier.width(8.dp)); Icon(icon, null) } else { Icon(icon, null); Spacer(Modifier.width(8.dp)); Text(label, style = MaterialTheme.typography.labelLarge) }
         }
     }) {
         Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {

@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -50,6 +51,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), listOf("Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Anzeigegröße", "Tiefschwarz für OLED-Displays", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Vergangene Termine abblenden", "Schichten im Monat", "Schichten auch in Agenda und Suche", "Sprache").map { t(it) }),
         SettingsGroup("calendar", Icons.Calendar, t("Kalender & Ansicht"), t("Startansicht, Wochen, Feiertage und Ferien"), listOf("Startansicht", "Woche beginnt am Montag", "ISO-Kalenderwochen anzeigen", "Wochenansicht zeigt", "Woche und Tag beginnen um", "Tagesansicht als Zeitraster wie die Woche", "Feiertage", "Schulferien").map { t(it) }),
         SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }),
+        SettingsGroup("gestures", Icons.Gesture, t("Gesten"), t("Wischen, Tippen und Zoomen im Kalender und bei Aufgaben"), listOf("Wischen", "Doppeltippen", "Lange drücken", "Zoomen", "Aufgaben").map { t(it) }),
         SettingsGroup("organize", Icons.Tag, t("Organisieren"), t("Kalender, Kategorien, Vorlagen, Serien"), listOf("Kalender verwalten", "Kategorien", "Vorlagen", "Serien & Einzeländerungen").map { t(it) }),
         SettingsGroup("connect", Icons.People, t("Verbindungen"), t("Gerätekalender, gemeinsam planen, Erweiterungen"), listOf("Verbindungen & Erweiterungen", "Gemeinsam planen", "Verbundene Gerätekalender", "Wetter", "Abfahrt").map { t(it) }),
         SettingsGroup("reminders", Icons.Bell, t("Erinnerungen"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), listOf("Benachrichtigungen erlauben", "Genaue Alarme erlauben", "Akku nicht einschränken").map { t(it) }),
@@ -142,6 +144,18 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 SettingRow(t("Verbindungen & Erweiterungen"), onClick = onIntegrations)
                                 SettingRow(t("Gemeinsam planen"), onClick = onSharedCalendars)
                                 SettingRow(t("Verbundene Gerätekalender"), onClick = onManageSources)
+                                    }
+                                    "gestures" -> {
+                                Text(t("Kalender"), style = MaterialTheme.typography.titleSmall)
+                                SettingSwitch(t("Wischen nach links oder rechts blättert den Zeitraum"), settings.swipePaging) { onSettings(settings.copy(swipePaging = it)) }
+                                SettingSwitch(t("Mit zwei Fingern die Woche zoomen"), settings.pinchZoom) { onSettings(settings.copy(pinchZoom = it)) }
+                                GestureChoice(t("Tippen auf einen Tag"), DayGesture.entries - DayGesture.NONE, settings.dayTap, "gesture-day-tap") { onSettings(settings.copy(dayTap = it)) }
+                                GestureChoice(t("Doppeltippen auf einen Tag"), DayGesture.entries - DayGesture.SELECT, settings.dayDoubleTap, "gesture-day-double") { onSettings(settings.copy(dayDoubleTap = it)) }
+                                GestureChoice(t("Lange drücken auf einen Tag"), DayGesture.entries - DayGesture.SELECT, settings.dayLongPress, "gesture-day-long") { onSettings(settings.copy(dayLongPress = it)) }
+                                Text(t("Aufgaben"), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
+                                GestureChoice(t("Nach rechts wischen"), TaskGesture.entries, settings.taskSwipeRight, "gesture-task-right") { onSettings(settings.copy(taskSwipeRight = it)) }
+                                GestureChoice(t("Nach links wischen"), TaskGesture.entries, settings.taskSwipeLeft, "gesture-task-left") { onSettings(settings.copy(taskSwipeLeft = it)) }
+                                Text(t("Entfernen und Verschieben lassen sich gleich danach rückgängig machen. Ohne Wischen bleiben alle Aktionen über Antippen und langes Drücken erreichbar."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     "reminders" -> {
                                 Text(if (notifications) t("Benachrichtigungen sind erlaubt.") else t("Benachrichtigungen sind noch nicht erlaubt."), style = MaterialTheme.typography.bodySmall)
@@ -247,6 +261,14 @@ private fun UpdateSection() {
             val prefs = remember { context.getSharedPreferences("updates", 0) }
             var auto by remember { mutableStateOf(prefs.getBoolean("auto", true)) }
             SettingSwitch(t("Beim Öffnen nach Updates suchen"), auto) { auto = it; prefs.edit().putBoolean("auto", it).apply() }
+            var keep by remember { mutableStateOf(de.luma.calendar.Updater.keepFile(context)) }
+            Row(Modifier.fillMaxWidth().toggleable(keep, role = Role.Switch) { keep = it; de.luma.calendar.Updater.keepFile(context, it) }.testTag("update-keep-file"), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(t("Update-Datei nach dem Installieren behalten"))
+                    Text(t("Landet in Downloads/Gimbo, sonst wird sie automatisch gelöscht"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(keep, null)
+            }
         }
     }
     if (changelog.isNotEmpty()) Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -254,7 +276,14 @@ private fun UpdateSection() {
         changelog.take(1).forEach { entry ->
             Text(entry.version, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             entry.points.forEach { Text("✓  $it", style = MaterialTheme.typography.bodySmall) }
-            if (entry.fixes.isNotEmpty()) Text(t("Fehlerbehebungen: %1\$s", entry.fixes.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (entry.fixes.isNotEmpty()) {
+                var fixesOpen by remember { mutableStateOf(false) }
+                TextButton({ fixesOpen = !fixesOpen }, Modifier.testTag("changelog-fixes"), contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    Text(t("Fehlerbehebungen: %1\$s", entry.fixes.size), style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.Down, null, Modifier.padding(start = 4.dp).size(18.dp).rotate(if (fixesOpen) 180f else 0f))
+                }
+                if (fixesOpen) entry.fixes.forEach { Text("•  $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
         }
         TextButton({ runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Hiarni/Gimbo-Calendar/blob/main/" + if (german) "CHANGELOG.md" else "CHANGELOG.en.md"))) } }) { Text(t("Alle Versionen auf GitHub")) }
     }
@@ -272,6 +301,25 @@ internal fun CompactSearch(value: String, onValue: (String) -> Unit, hint: Strin
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary))
             }
             if (value.isNotEmpty()) IconButton({ onValue("") }, Modifier.size(36.dp)) { Icon(Icons.Close, t("Suche leeren"), Modifier.size(18.dp)) }
+        }
+    }
+}
+@Composable
+private fun <T : Enum<T>> GestureChoice(title: String, options: List<T>, selected: T, tag: String, onSelect: (T) -> Unit) {
+    val t = texts()
+    fun label(value: T) = t(when (value) { is DayGesture -> value.label; is TaskGesture -> value.label; else -> value.name })
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
+        Box {
+            OutlinedButton({ menu = true }, Modifier.testTag(tag), contentPadding = PaddingValues(start = 14.dp, end = 8.dp)) {
+                Text(label(selected), maxLines = 1); Icon(Icons.Down, null, Modifier.padding(start = 4.dp).size(16.dp))
+            }
+            DropdownMenu(menu, { menu = false }) {
+                options.forEach { option ->
+                    DropdownMenuItem({ Text(label(option)) }, { menu = false; onSelect(option) }, Modifier.testTag("$tag-${option.name}"), trailingIcon = { if (option == selected) Icon(Icons.Check, null, Modifier.size(18.dp)) })
+                }
+            }
         }
     }
 }

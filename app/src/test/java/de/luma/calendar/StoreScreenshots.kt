@@ -206,6 +206,14 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.runOnUiThread { Updater.state = UpdateState.Available(UpdateInfo("2.26.0", "https://example.invalid/a.apk", 1, emptyList())) }
         compose.waitForIdle(); capture("p12-update-hinweis", preview)
         compose.onNodeWithTag("nav-settings").performClick(); compose.waitForIdle(); capture("p13-update-einstellungen", preview)
+        compose.onNodeWithTag("settings-group-about").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("changelog-fixes")); compose.onNodeWithTag("changelog-fixes").performClick()
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("update-keep-file")); compose.waitForIdle(); capture("p31-update-datei", preview)
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("changelog-fixes")); compose.onNodeWithTag("settings-list").performTouchInput { swipeUp(durationMillis = 600) }; compose.waitForIdle(); capture("p32-fehlerbehebungen", preview)
+        compose.onNodeWithTag("settings-group-about").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-gestures"))
+        compose.onNodeWithTag("settings-group-gestures").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("gesture-task-left")); compose.waitForIdle(); capture("p33-gesten", preview)
         compose.runOnUiThread { Updater.state = UpdateState.Idle }
         notebookPreviews()
         val look = model.state.value.settings

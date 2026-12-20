@@ -65,8 +65,9 @@ class CalendarRepository(private val database: CalendarDatabase) {
             }
         }
         val subscribed = database.subscriptions().all().map { it.url }.toMutableSet()
+        val fed = skip.keys.toMutableSet()
         backup.subscriptions.forEach { (source, url) -> val id = ids[source]
-            if (id != null && id in created && subscribed.add(url)) database.subscriptions().insert(CalendarSubscription(id, url))
+            if (id != null && id in created && subscribed.add(url)) { database.subscriptions().insert(CalendarSubscription(id, url)); fed += source }
         }
         val categoryIds = mutableMapOf<Long, Long>()
         val categories = database.categories().all().toMutableList()
@@ -84,7 +85,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
         }
         fun category(event: Event) = event.copy(categoryId = event.categoryId?.let { categoryIds[it] ?: error("Ungültige Kategoriezuordnung.") })
         val eventIds = mutableMapOf<Long, Long>()
-        val skipped = backup.events.filter { it.calendarId in skip }.map { it.id }.toSet()
+        val skipped = backup.events.filter { it.calendarId in fed }.map { it.id }.toSet()
         backup.events.forEach { event ->
             if (event.id in skipped) return@forEach
             val target = ids[event.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")
@@ -110,6 +111,6 @@ class CalendarRepository(private val database: CalendarDatabase) {
         require(database.notes().count() + backup.notes.size <= CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
         backup.notes.forEach { note -> database.notes().insert(note.copy(id = 0, calendarId = ids[note.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }
         onEvents(eventIds)
-        backup.events.size
+        eventIds.size
     }
 }

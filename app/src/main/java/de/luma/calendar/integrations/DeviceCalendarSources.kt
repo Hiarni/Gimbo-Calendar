@@ -54,7 +54,7 @@ class DeviceCalendarLinksStore(context: Context) {
 object DeviceCalendarSources {
     fun allowed(context: Context) = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
     fun read(context: Context, from: LocalDate, until: LocalDate): DeviceSourceSnapshot {
-        require(until > from && until <= from.plusYears(2).plusMonths(1))
+        require(until > from && until <= from.plusYears(3))
         val links = DeviceCalendarLinksStore(context).read()
         fun unavailable(status: SourceStatus) = DeviceSourceSnapshot(links.map { DeviceCalendarSource(it, status) }, from = from, until = until)
         if (links.isEmpty()) return DeviceSourceSnapshot(from = from, until = until)

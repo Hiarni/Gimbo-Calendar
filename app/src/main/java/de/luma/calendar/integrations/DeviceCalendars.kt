@@ -34,7 +34,7 @@ object DeviceCalendars {
         }.distinctBy { it.first.id }
 
     private fun instances(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId, connected: Boolean): List<Pair<Event, Long>> {
-        require(until > from && until <= from.plusYears(2).plusMonths(1))
+        require(until > from && until <= from.plusYears(3))
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { builder ->
             ContentUris.appendId(builder, from.atStartOfDay(zone).toInstant().toEpochMilli())
             ContentUris.appendId(builder, until.atStartOfDay(zone).toInstant().toEpochMilli())

@@ -59,7 +59,7 @@ class AttachmentStore(private val context: Context, private val database: Calend
         val created = mutableListOf<EventAttachment>()
         try { database.withTransaction {
             de.luma.calendar.data.CalendarRepository(database).import(archive.backup, translate = translate, onEvents = { eventIds ->
-                val values = archive.attachments.map { (a, source) -> a.copy(fileId = UUID.randomUUID().toString(), eventId = eventIds[a.eventId] ?: error("Ungültiger Anhang.")) to source }
+                val values = archive.attachments.mapNotNull { (a, source) -> eventIds[a.eventId]?.let { a.copy(fileId = UUID.randomUUID().toString(), eventId = it) to source } }
                 created += values.map { it.first }; saveSources(values, File::length) { source, file -> if (!source.renameTo(file)) source.copyTo(file) }
             })
         } } catch (error: Exception) { created.forEach { file(it.fileId).delete() }; throw error }

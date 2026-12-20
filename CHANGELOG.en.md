@@ -12,6 +12,36 @@
 
 </div>
 
+## 2.29.0
+
+- Subscribe to calendars by link (school, club, waste collection)
+- Shift hours as CSV or PDF, partner plan in the calendar
+- Snooze reminders and complete tasks right from the notification
+- Password-encrypted backups, "New event" quick settings tile
+- Noticeably faster and lighter
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | A task ticked off in the widget is no longer reset when its editor was open at the same time |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | The important star can also be removed again through ICS exchange |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Multi-day occurrences of a finished series also show after their last start day |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Device calendars no longer go missing from agenda and search after paging far |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | The side rail is no longer cut off in landscape |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Restoring no longer duplicates subscribed events in their subscription calendar |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | If the password is lost while saving an encrypted backup, no empty file is left behind |
+| <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | A subscription calendar can no longer become the default calendar |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Reminders and widgets are only rescheduled when something relevant changed, batched instead of on every change |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Paging months no longer reloads device calendars every time |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Search, week and month do less repeated work, and search reacts after a short typing pause |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Smaller fonts and precompiled startup code make the app leaner and faster |
+
+</details>
+
 ## 2.28.0
 
 - Configurable gestures

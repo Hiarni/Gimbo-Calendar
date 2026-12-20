@@ -12,6 +12,36 @@
 
 </div>
 
+## 2.29.0
+
+- Kalender per Link abonnieren (Schule, Verein, Müllabfuhr)
+- Schichtstunden als CSV oder PDF, Partnerplan im Kalender
+- Erinnerungen in der Benachrichtigung verschieben, Aufgaben dort erledigen
+- Sicherung mit Passwort verschlüsseln, Schnellkachel „Neuer Termin“
+- Spürbar schneller und sparsamer
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Eine im Widget abgehakte Aufgabe wird nicht mehr zurückgesetzt, wenn gleichzeitig ihr Editor offen war |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Der Stern „wichtig“ lässt sich per ICS-Austausch auch wieder entfernen |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Mehrtägige Vorkommen einer beendeten Serie erscheinen auch nach ihrem letzten Starttag |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Gerätekalender fehlen nach weitem Blättern nicht mehr in Agenda und Suche |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Im Querformat ist die Seitenleiste nicht mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Beim Wiederherstellen landen abonnierte Termine nicht mehr doppelt im Abo-Kalender |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Geht beim Speichern einer verschlüsselten Sicherung das Passwort verloren, bleibt keine leere Datei zurück |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Ein Abo-Kalender kann nicht mehr Standardkalender werden |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Erinnerungen und Widgets werden nur noch neu geplant, wenn sich Passendes geändert hat, gebündelt statt bei jeder Änderung |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Blättern im Monat lädt Gerätekalender nicht mehr jedes Mal neu |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Suche, Woche und Monat rechnen weniger doppelt, die Suche reagiert erst nach einer kurzen Tipp-Pause |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Kleinere Schriften und vorkompilierter Startcode machen die App schlanker und schneller |
+
+</details>
+
 ## 2.28.0
 
 - Gesten frei einstellbar

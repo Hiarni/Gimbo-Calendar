@@ -1,4 +1,3 @@
-// Plugins
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,7 +5,6 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// Robolectric-SDKs für Tests
 val robolectricSdk35 by configurations.creating
 val robolectricSdk29 by configurations.creating
 val prepareRobolectricSdk by tasks.registering(Copy::class) {
@@ -15,10 +13,8 @@ val prepareRobolectricSdk by tasks.registering(Copy::class) {
     into(layout.buildDirectory.dir("robolectric-sdk"))
 }
 
-// Hilfsfunktionen
 fun buildString(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-// Android-Konfiguration
 android {
     namespace = "de.luma.calendar"
     compileSdk = 36
@@ -69,7 +65,6 @@ android {
     }
 }
 
-// Changelog in der App
 val changelog = tasks.register<Copy>("changelog") {
     from(rootDir.resolve("CHANGELOG.md")) { rename { "changelog.de.md" } }
     from(rootDir.resolve("CHANGELOG.en.md")) { rename { "changelog.en.md" } }
@@ -77,11 +72,9 @@ val changelog = tasks.register<Copy>("changelog") {
 }
 tasks.named("preBuild") { dependsOn(changelog) }
 
-// Kotlin und Room
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
-// Abhängigkeiten
 dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))

@@ -14,14 +14,10 @@
 
 ## 2.28.0
 
-- Gesten frei einstellbar: Tippen, Doppeltippen und langes Drücken auf einen Tag, Wischen bei Aufgaben, Blättern und Zoomen abschaltbar
-- Update-Datei auf Wunsch in Downloads/Gimbo behalten, Fehlerbehebungen im Neuerungen-Text aufklappbar
-- Neue, saubere Symbole für Einstellungen mit Update-Punkt und für Heute
-- Schichtplan robuster: Tagesänderungen, Startpunkt und Sonderphasen bleiben beim Bearbeiten erhalten
-- ICS-Austausch behält Geburtstage, Kalender und lange Beschreibungen
-- Importierte Feiertagsserien werden jedes Jahr neu berechnet
-- Sicherungen bis 64 MB
-- Datenschutzerklärung vollständig: Update-Prüfung bei GitHub und alle Berechtigungen
+- Gesten frei einstellbar
+- Update-Datei auf Wunsch behalten
+- Neue Symbole für Heute und Einstellungen
+- Schichtplan, ICS-Austausch und Feiertage robuster
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-26.svg" alt="26 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -61,15 +57,11 @@
 
 ## 2.27.0
 
-- Schichtplan überarbeitet: Startpunkt per Tipp, Live-Vorschau, Urlaub und Krank über mehrere Tage, angerechnete Stunden, Zwei-Wochen-Übersicht
-- „Mein Tag“ auf Heute: Schicht, Termine und fällige Aufgaben, Aufgaben mit Dauer in die nächste freie Zeit einplanen
-- Aufgaben: Schnelleingabe mit Datum und „!“ für wichtig, Gruppen Überfällig, Heute, Morgen, Später, Notiz je Aufgabe, Wischen zum Erledigen oder Verschieben
-- Notizen: Checklisten direkt auf der Karte abhaken, Punkte umsortieren, Text und Checkliste umwandeln
-- Widgets: Aufgaben abhaken, Schichten als Kürzel oder Tagesfarbe, Feiertage farbig, deutlich sparsamer beim Akku
-- Einstellungen mit Suche, alle Gruppen beim Öffnen zugeklappt, Anzeigegröße Kompakt, Normal oder Groß, Tiefschwarz für OLED
-- Aufgeräumte Kopfzeile: Filter neben der Ansichtsauswahl, Blättern per Wischen
-- Weniger Akku: kein Dauerabgleich mehr im Vordergrund, gemeinsamer Abgleich nur mit Netz und genug Akku
-- Jetzt Freie Software unter der MIT-Lizenz
+- Schichtplan überarbeitet: Startpunkt per Tipp, Live-Vorschau, Urlaub über mehrere Tage
+- „Mein Tag“ mit Schicht, Terminen und fälligen Aufgaben
+- Aufgaben und Notizen schneller: Schnelleingabe, Gruppen, Checklisten auf der Karte
+- Einstellungen mit Suche, Widgets zum Abhaken, weniger Akku
+- Jetzt unter der MIT-Lizenz
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-20.svg" alt="20 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -103,11 +95,10 @@
 
 ## 2.26.0
 
-- Update-Hinweis: Punkt am Zahnrad, in den Einstellungen steht „Update & Info“ dann aufgeklappt ganz oben
-- Einmalige Einrichtung beim ersten Start: Benachrichtigungen und genaue Alarme mit einem Tipp erlauben
-- Updates ab Android 12 ohne erneute Rückfrage installieren
-- Erinnerungen auch im Tiefschlaf: Akku-Einschränkung mit einem Tipp aufheben (Einrichtung und Einstellungen)
-- Schichten einheitlich Früh, Spät, Nacht: „Mittag“ heißt jetzt „Spät“, bestehende Pläne werden angepasst
+- Update-Hinweis am Zahnrad
+- Einmalige Einrichtung der Berechtigungen beim ersten Start
+- Updates ab Android 12 ohne Rückfrage
+- Schichten einheitlich Früh, Spät, Nacht
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
@@ -122,10 +113,9 @@
 
 ## 2.25.0
 
-- Mehr Darstellung: Woche mit 7 Tagen, Arbeitswoche oder 3 Tagen, einstellbarer Tagesbeginn, Tagesansicht als Zeitraster
-- Monat mit 2 bis 4 Terminen pro Tag und auf Wunsch mit Uhrzeit, vergangene Termine abblenden
-- Zoom der Woche bleibt gespeichert
-- Wischen in Woche und Agenda, Zurück-Taste führt in die vorige Ansicht
+- Woche mit 7 Tagen, Arbeitswoche oder 3 Tagen, Tag als Zeitraster
+- Monat mit 2 bis 4 Terminen pro Tag, auf Wunsch mit Uhrzeit
+- Wischen in Woche und Agenda, Zoom bleibt gespeichert
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -151,8 +141,8 @@
 
 ## 2.1.1
 
-- Korrekturen aus drei gründlichen Prüfungen des ganzen Programms: Termine aus Konto-Kalendern, Nachtschichten in der Tagesansicht, Wischen und Rückgängig bei Aufgaben, Widgets und große Sicherungen
-- Schneller bei großen Kalendern und eine Berechtigung weniger
+- Korrekturen aus drei gründlichen Prüfungen
+- Schneller bei großen Kalendern
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-27.svg" alt="27 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -193,12 +183,10 @@
 
 ## 2.1.0
 
-- Schichtarbeit: Erinnerung am Vorabend, Stundenkonto mit Soll, Saldo, Nacht-, Sonntags- und Feiertagsstunden, Schichtplan als ICS teilen, Feiertage im Schichtplan markiert und gemeinsame freie Tage mehrerer Pläne
-- Schichten im Monat wahlweise als Eintrag, Tagesfarbe oder Kürzel, in Woche und Tag als schmaler Streifen oben, Agenda und Suche bleiben frei
-- Feiertage laden auf Wunsch automatisch für dieses und nächstes Jahr, jetzt 43 Länder
-- Neues Countdown-Widget („Noch 12 Tage“), das Wochen-Widget blättert wie der Monat
-- Runde Geburtstage mit 🎉, Geburtstagsvorlage erinnert zusätzlich eine Woche vorher, Lieblingsvorlagen anheften
-- Tagesplaner: fällige Aufgaben mit einem Tipp als Termin einplanen
+- Schichtarbeit: Erinnerung am Vorabend, Stundenkonto, Teilen als ICS
+- Schichten im Monat als Eintrag, Tagesfarbe oder Kürzel
+- Feiertage für 43 Länder, auf Wunsch automatisch
+- Countdown-Widget und blätterndes Wochen-Widget
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -215,12 +203,10 @@
 
 ## 2.0.0
 
-- Schichtplan: alle gängigen Schichtsysteme oder eigener Rhythmus, Sonderphasen wie Regie mit frei wählbarem Wiedereinstieg, Änderungen pro Tag und Stunden je Monat
-- Heute wird zum Tagesplaner mit Schicht von heute und morgen und fälligen Aufgaben zum Abhaken
-- Geburtstage mit Geburtsjahr: daneben stehen Alter und 🎈, 14 fertige Vorlagen und Vorschläge für Kategorien
-- Widgets neu: Monat mit farbigen Einträgen und Blättern, jedes Element einzeln ein- und ausblendbar, Live-Vorschau und Vorschau in der Widget-Auswahl
-- Einstellungen als aufklappbare Gruppen, neue Farben, neues App-Icon, Querformat mit Seitenleiste und zweispaltigem Monat
-- Notizen und Aufgaben legt der große Knopf unten rechts an
+- Schichtplan mit allen gängigen Systemen und Sonderphasen
+- Heute als Tagesplaner, Geburtstage mit Alter, 14 Vorlagen
+- Widgets neu, mit Live-Vorschau
+- Neue Farben, neues Icon, Querformat mit Seitenleiste
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -240,18 +226,15 @@
 
 ## 1.2.0
 
-- Neue Jahresansicht: alle zwölf Monate auf einen Blick, Tage mit Terminen markiert, ein Tipp öffnet den Monat
-- Suche wahlweise nur in kommenden oder vergangenen Terminen
-- Neues Widget „Nächster Termin“ im Format 2×1, das Agenda-Widget lässt sich bis auf eine Zeile verkleinern
-- Datenbank und Hintergrundaufgaben auf aktuelle Bibliotheken gebracht
+- Neue Jahresansicht
+- Suche in kommenden oder vergangenen Terminen
+- Widget „Nächster Termin“
 
 ## 1.1.0
 
-- Woche: Titel werden nach Silben getrennt statt mitten im Wort, im Monat laufen lange Titel weich aus
-- Lange auf einen Tag im Monat drücken legt dort direkt einen neuen Termin an
-- Agenda mit „Heute“ und „Morgen“, der Monat bleibt beim Scrollen oben stehen
-- Aufgaben ohne Mülleimer: entfernen per Wischen, langem Drücken oder TalkBack
-- Leichtes Vibrieren beim Wechsel der Ansicht und an den Zoom-Grenzen, Seiten blenden sanft ein
+- Woche trennt Titel nach Silben
+- Langes Drücken im Monat legt einen Termin an
+- Agenda mit „Heute“ und „Morgen“
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -271,27 +254,21 @@
 
 ## 1.0.0
 
-- Neuer Look: Türkis passend zum Icon, Schrift Inter, auf Wunsch die Systemfarben von Android (Material You)
-- Aufgeräumter Kopfbereich: Monat, Ansicht, Heute und Filter auf einen Blick, Monate und Tage per Wischen wechseln
-- Neue Leiste unten mit Heute, Kalender und Notizen, dazu ein Plus-Knopf für Termine und Notizen
-- Heute-Seite mit Schnelleingabe („Zahnarzt morgen 10 Uhr“) und kurzer Einrichtung beim ersten Start
-- Monatsraster klarer, mehrtägige Termine als durchgehender Balken, Woche mit allen sieben Tagen, Jetzt-Linie und Zoom mit zwei Fingern, Agenda mit großen Datumsangaben
-- Heute als Startseite wählbar, wöchentliche automatische Sicherung in einen Ordner deiner Wahl
-- Aufgaben per Wischen erledigen oder löschen, mit Rückgängig
-- Updates direkt in der App, die Neuerungen stehen in den Einstellungen
-- App-Verknüpfungen: lange auf das Icon drücken für neuen Termin, neue Notiz oder Heute
-- Nur noch Deutsch und Englisch, beide vollständig; die App ist dadurch deutlich kleiner (rund 5 statt 32 MB)
-- Neue App-Kennung und eigene Signatur: einmalig Sicherung speichern, 1.0.0 installieren, Sicherung importieren und die alte Version entfernen
+- Neuer Look in Türkis mit Schrift Inter und Material You
+- Leiste unten mit Heute, Kalender und Notizen
+- Updates direkt in der App, automatische Sicherung
+- Nur noch Deutsch und Englisch, App rund 5 statt 32 MB
+- Neue App-Kennung: einmalig über eine Sicherung umziehen
 
 ## 0.9.3-alpha
 
-- Neues App-Icon: eigene Farbe und großes Motiv, auf dem Startbildschirm neben den anderen Gimbo-Apps klar zu unterscheiden
+- Neues App-Icon
 
 ## 0.9.2-alpha
 
-- Datum, Uhrzeit und Mehrzahl passen in allen 33 Sprachen; Hebräisch und Indonesisch erscheinen jetzt wirklich
-- Im Querformat bleiben Wochen- und Tagesansicht nutzbar, die Filter liegen hinter einem eigenen Schalter
-- Wochenbeginn und Wochenende richten sich nach der Region, solange nichts anderes gewählt ist
+- Datum und Uhrzeit passen in allen Sprachen
+- Querformat nutzbar
+- Wochenbeginn nach Region
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-33.svg" alt="33 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -338,8 +315,8 @@
 
 ## 0.9.1-alpha
 
-- Erinnerungen kommen pünktlich und gehen nach Neustart oder verspätetem Alarm nicht mehr verloren
-- Kalenderdateien aus Google, Outlook und Apple lassen sich zuverlässig importieren
+- Erinnerungen zuverlässig, auch nach Neustart
+- ICS-Import aus Google, Outlook und Apple
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-26.svg" alt="26 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -380,9 +357,7 @@
 ## 0.9.0-alpha
 
 - Monat, Woche, Tag, Agenda und Übersicht
-- Serien, Kategorien und bis zu fünf Erinnerungen
-- Notizblock mit Checklisten und Aufgaben
-- Anpassbare Widgets für den Startbildschirm
-- Gemeinsame Kontokalender über Google, Microsoft oder CalDAV
-- 33 Sprachen in der App wählbar, Deutsch und Englisch vollständig
-- Komplett kostenlos, ohne Werbung und ohne Konto
+- Serien, Kategorien und Erinnerungen
+- Notizen, Checklisten und Aufgaben
+- Widgets und Kontokalender
+

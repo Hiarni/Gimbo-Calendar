@@ -14,14 +14,10 @@
 
 ## 2.28.0
 
-- Gestures fully configurable: tap, double tap and long press on a day, swiping on tasks, paging and zooming can be turned off
-- Keep the update file in Downloads/Gimbo if you like, bug fixes in the what's new text can be expanded
-- New, clean icons for settings with an update dot and for today
-- Shift plan more robust: day changes, start point and special phases stay intact while editing
-- ICS exchange keeps birthdays, calendars and long descriptions
-- Imported holiday series are recalculated every year
-- Backups up to 64 MB
-- Privacy policy complete: GitHub update check and all permissions
+- Configurable gestures
+- Keep the update file if you like
+- New icons for today and settings
+- Shift plan, ICS exchange and holidays more robust
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-26.svg" alt="26 bug fixes – Show list"></picture></summary>
@@ -61,15 +57,11 @@
 
 ## 2.27.0
 
-- Shift plan reworked: start point by tap, live preview, holiday and sick leave over several days, credited hours, two-week overview
-- "My day" on Today: shift, events and due tasks, plan tasks with a duration into the next free slot
-- Tasks: quick add with date and "!" for important, groups overdue, today, tomorrow, later, a note per task, swipe to complete or postpone
-- Notes: tick off checklists right on the card, reorder items, convert between text and checklist
-- Widgets: tick off tasks, shifts as codes or day colours, holidays in colour, much lighter on the battery
-- Searchable settings, all groups collapsed when opened, display size compact, normal or large, pure black for OLED
-- Tidier header: filter next to the view switch, page by swiping
-- Less battery: no constant sync in the foreground, shared sync only with network and enough battery
-- Now free software under the MIT License
+- Shift plan reworked: start point by tap, live preview, multi-day vacation
+- "My day" with shift, events and due tasks
+- Faster tasks and notes: quick entry, groups, checklists on the card
+- Searchable settings, widgets to tick off, less battery
+- Now under the MIT License
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-20.svg" alt="20 bug fixes – Show list"></picture></summary>
@@ -103,11 +95,10 @@
 
 ## 2.26.0
 
-- Update hint: a dot on the gear, and settings then show "Update & info" expanded at the top
-- One-time setup on first start: allow notifications and exact alarms with one tap
-- Updates install without asking again on Android 12 and later
-- Reminders also in deep sleep: lift the battery restriction with one tap (setup and settings)
-- Shifts consistently early, late, night: "afternoon" is now "late", existing plans are updated
+- Update hint on the gear
+- One-time permission setup on first start
+- Updates without asking on Android 12 and later
+- Shifts consistently early, late, night
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
@@ -122,10 +113,9 @@
 
 ## 2.25.0
 
-- More display options: week with 7 days, work week or 3 days, adjustable day start, day view as a time grid
-- Month with 2 to 4 entries per day and optional start times, dim past events
-- Week zoom is remembered
-- Swiping in week and agenda, Back returns to the previous view
+- Week with 7 days, work week or 3 days, day as a time grid
+- Month with 2 to 4 events per day, with times if you like
+- Swipe in week and agenda, zoom is remembered
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
@@ -151,8 +141,8 @@
 
 ## 2.1.1
 
-- Fixes from three thorough reviews of the whole app: events from account calendars, night shifts in day view, swiping and undo for tasks, widgets and large backups
-- Faster with large calendars and one permission less
+- Fixes from three thorough reviews
+- Faster with large calendars
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-27.svg" alt="27 bug fixes – Show list"></picture></summary>
@@ -193,12 +183,10 @@
 
 ## 2.1.0
 
-- Shift work: reminder the evening before, hours account with target, balance, night, Sunday and holiday hours, share the shift plan as ICS, holidays marked in the plan and days off shared by several plans
-- Shifts in the month as an entry, day colour or code, in week and day as a slim strip at the top, agenda and search stay clear
-- Public holidays can load automatically for this and next year, now 43 countries
-- New countdown widget ("12 days to go"), the week widget pages like the month
-- Round birthdays get 🎉, the birthday template also reminds a week ahead, pin favourite templates
-- Day planner: schedule a due task as an event with one tap
+- Shift work: reminder the evening before, hours account, share as ICS
+- Shifts in the month as an entry, day colour or code
+- Public holidays for 43 countries, automatic if you like
+- Countdown widget and week widget with paging
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
@@ -215,12 +203,10 @@
 
 ## 2.0.0
 
-- Shift plan: all common shift systems or your own rotation, special phases such as day duty with a free restart point, changes per day and hours per month
-- Today becomes a day planner with today's and tomorrow's shift and due tasks to tick off
-- Birthdays with year of birth show the age and 🎈, plus 14 ready-made templates and category suggestions
-- New widgets: month with coloured entries and paging, every element can be shown or hidden, live preview and a preview in the widget picker
-- Settings as expandable groups, new colours, new app icon, landscape with side rail and a two-column month
-- The large button at the bottom right adds notes and tasks
+- Shift plan with all common systems and special phases
+- Today as a day planner, birthdays with age, 14 templates
+- New widgets with live preview
+- New colours, new icon, landscape with side rail
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-6.svg" alt="6 bug fixes – Show list"></picture></summary>
@@ -240,18 +226,15 @@
 
 ## 1.2.0
 
-- New year view: all twelve months at a glance, days with events marked, one tap opens the month
-- Search just upcoming or just past events if you like
-- New “Next event” widget in 2×1, the agenda widget can now shrink down to a single row
-- Database and background tasks moved to current libraries
+- New year view
+- Search upcoming or past events
+- "Next event" widget
 
 ## 1.1.0
 
-- Week: titles are hyphenated instead of breaking mid-word, long titles in the month fade out softly
-- Long-press a day in the month to add an event there right away
-- Agenda shows “Today” and “Tomorrow” and keeps the month at the top while scrolling
-- Tasks without bin icons: remove them by swiping, long-pressing or with TalkBack
-- Gentle vibration when switching views and at the zoom limits, pages fade in smoothly
+- Week hyphenates titles by syllable
+- Long press in the month creates an event
+- Agenda with "Today" and "Tomorrow"
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-6.svg" alt="6 bug fixes – Show list"></picture></summary>
@@ -271,27 +254,21 @@
 
 ## 1.0.0
 
-- New look: turquoise to match the icon, Inter typeface and, if you like, Android's system colours (Material You)
-- Tidier header: month, view, today and filter at a glance, swipe to change months and days
-- New bottom bar with Today, Calendar and Notes, plus a plus button for events and notes
-- Today page with quick add ("Dentist tomorrow 10 am") and a short setup on first start
-- Clearer month grid, multi-day events as one continuous bar, week with all seven days, a now line and two-finger zoom, agenda with large dates
-- Today selectable as start page, weekly automatic backup to a folder of your choice
-- Swipe tasks to complete or delete them, with undo
-- Updates right in the app, what's new is listed in the settings
-- App shortcuts: long-press the icon for a new event, a new note or Today
-- German and English only, both complete; the app is much smaller as a result (about 5 instead of 32 MB)
-- New app ID and own signature: save a backup once, install 1.0.0, import the backup and remove the old version
+- New turquoise look with the Inter font and Material You
+- Bottom bar with today, calendar and notes
+- Updates inside the app, automatic backup
+- German and English only, app about 5 instead of 32 MB
+- New app ID: move over once using a backup
 
 ## 0.9.3-alpha
 
-- New app icon: its own colour and a large motif, easy to tell apart from the other Gimbo apps on the home screen
+- New app icon
 
 ## 0.9.2-alpha
 
-- Dates, times and plurals are right in all 33 languages; Hebrew and Indonesian now really show up
-- In landscape, week and day view stay usable, with the filters behind their own switch
-- First day of the week and weekend follow your region unless you chose otherwise
+- Dates and times fit in all languages
+- Landscape usable
+- Week start by region
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-33.svg" alt="33 bug fixes – Show list"></picture></summary>
@@ -338,8 +315,8 @@
 
 ## 0.9.1-alpha
 
-- Reminders arrive on time and are no longer lost after a restart or a late alarm
-- Calendar files from Google, Outlook and Apple import reliably
+- Reliable reminders, even after a restart
+- ICS import from Google, Outlook and Apple
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-26.svg" alt="26 bug fixes – Show list"></picture></summary>
@@ -380,9 +357,7 @@
 ## 0.9.0-alpha
 
 - Month, week, day, agenda and overview
-- Recurring events, categories and up to five reminders
-- Notebook with checklists and tasks
-- Customisable home screen widgets
-- Shared account calendars via Google, Microsoft or CalDAV
-- 33 languages selectable in the app, German and English complete
-- Completely free, no ads and no account
+- Recurring events, categories and reminders
+- Notes, checklists and tasks
+- Widgets and account calendars
+

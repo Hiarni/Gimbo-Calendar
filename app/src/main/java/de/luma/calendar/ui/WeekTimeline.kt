@@ -39,10 +39,11 @@ import java.time.*
     var zoom by remember { mutableFloatStateOf(settings.timelineZoom) }
     LaunchedEffect(settings.timelineZoom) { zoom = settings.timelineZoom }
     val hourHeight = 64.dp * zoom; val density = LocalDensity.current; val pixelsPerMinute = with(density) { hourHeight.toPx() } / 60
-    val days = (0L until count).map(start::plusDays)
-    val shiftDays = days.associateWith { day -> occurrences.filter { de.luma.calendar.model.ShiftEngine.isShift(it.event) && onDay(it, day) } }
+    val days = remember(start, count) { (0L until count).map(start::plusDays) }
+    val shifts = remember(occurrences) { occurrences.filter { de.luma.calendar.model.ShiftEngine.isShift(it.event) } }
+    val shiftDays = remember(shifts, days) { days.associateWith { day -> shifts.filter { onDay(it, day) } } }
     val timed = remember(occurrences) { occurrences.filterNot { de.luma.calendar.model.ShiftEngine.isShift(it.event) } }
-    val allDay = days.associateWith { day -> timed.filter { it.event.allDay && overlapsDay(it, day) } }
+    val allDay = remember(timed, days) { val whole = timed.filter { it.event.allDay }; days.associateWith { day -> whole.filter { overlapsDay(it, day) } } }
     val now by produceState(LocalDateTime.now()) { while (true) { kotlinx.coroutines.delay(60000); value = LocalDateTime.now() } }
     val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f)
     val dim = LocalDimPast.current

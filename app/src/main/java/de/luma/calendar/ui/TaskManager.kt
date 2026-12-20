@@ -100,7 +100,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
                 state.calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = if (calendar == c.id) null else c.id }, { Text(c.displayName { t(it) }) }) }
             }
         }
-        val visible = state.tasks.filter { (!onlyImportant || it.important) && (calendar == null || it.calendarId == calendar) }
+        val visible = remember(state.tasks, onlyImportant, calendar) { state.tasks.filter { (!onlyImportant || it.important) && (calendar == null || it.calendarId == calendar) } }
         val groups = remember(visible, today) { TaskGroups.group(visible, today) }
         val done = groups[TaskSection.DONE].orEmpty()
         LazyColumn(Modifier.weight(1f).testTag("task-list"), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -158,14 +158,16 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     BackHandler(pages.size > 1 && editor == null && selected == null) { back() }
     var prevView by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(pages.size == 1 && editor == null && selected == null && (prevView != null || showFilters)) { if (showFilters) showFilters = false else { view = prevView!!; prevView = null } }
-    val words = (if (page == "search") search else "").trim().lowercase(locale).split(Regex("\\s+")).filter { it.isNotBlank() }
+    var query by remember { mutableStateOf(search) }
+    LaunchedEffect(search) { if (search.isNotBlank() && query.isNotBlank()) kotlinx.coroutines.delay(250); query = search }
+    val words = (if (page == "search") query else "").trim().lowercase(locale).split(Regex("\\s+")).filter { it.isNotBlank() }
     fun haystack(event: Event) = "${event.title} ${event.location} ${event.notes} ${event.calendarLabel(displayCalendars) { t(it) }} ${state.categories.firstOrNull { it.id == event.categoryId }?.name.orEmpty()}".lowercase(locale)
     val haystacks = remember(calendarEvents, displayCalendars, state.categories, locale, page == "search") {
         java.util.IdentityHashMap<Event, String>().apply { if (page == "search") calendarEvents.forEach { put(it, haystack(it)) } }
     }
     fun matches(event: Event): Boolean = (activeCalendar == null || event.calendarId == activeCalendar || (activeCalendar == ShiftEngine.CALENDAR_BASE && ShiftEngine.isShift(event))) && (activeCategory == null || event.categoryId == activeCategory) &&
         (words.isEmpty() || (haystacks[event] ?: haystack(event)).let { text -> words.all { text.contains(it) } })
-    val filtered = remember(calendarEvents, displayCalendars, state.exceptions, activeCalendar, activeCategory, state.categories, search, page, locale) {
+    val filtered = remember(calendarEvents, displayCalendars, state.exceptions, activeCalendar, activeCategory, state.categories, query, page, locale) {
         val matchingParents = state.exceptions.filter { it.replacement?.let(::matches) == true }.map { it.eventId }.toSet()
         calendarEvents.filter { matches(it) || it.id in matchingParents }
     }
@@ -303,7 +305,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
-                    val found = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, page, locale, searchScope, state.settings.shiftsInLists) {
+                    val found = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) {
                         if (page == "search") searchOrder(listed(date, date.plusYears(1)) + listed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(date, date.plusYears(1))
                     }
                     Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
@@ -328,7 +330,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val month = YearMonth.from(date)
                             val first = month.atDay(1)
                             val start = first.minusDays((if (state.settings.mondayFirst) first.dayOfWeek.value - 1 else first.dayOfWeek.value % 7).toLong())
-                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, start, locale) { displayed(start, start.plusDays(42)) }
+                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, start, locale) { displayed(start, start.plusDays(42)) }
                             val day = occurrences.filter { onDay(it, date) }
                             if (wide && state.settings.monthList) Row(Modifier.fillMaxSize()) {
                                 Column(Modifier.weight(1.5f).fillMaxHeight().verticalScroll(rememberScrollState())) {
@@ -361,19 +363,19 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                                 5 -> date.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
                                 else -> date.minusDays((if (state.settings.mondayFirst) date.dayOfWeek.value - 1 else date.dayOfWeek.value % 7).toLong())
                             }
-                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, start, count, locale) { displayed(start, start.plusDays(count.toLong())) }
+                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, start, count, locale) { displayed(start, start.plusDays(count.toLong())) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
                             Box(swipe.testTag("week-swipe")) { WeekTimeline(start, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = { prevView = view; dateText = it.toString(); view = CalendarView.DAY.name }, count = count, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, onMove = ::moveOccurrence) }
                         }
                         CalendarView.DAY -> {
-                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, date, locale) { displayed(date, date.plusDays(1)) }
+                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, date, locale) { displayed(date, date.plusDays(1)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
                             if (state.settings.dayGrid) Box(swipe.testTag("day-grid")) { WeekTimeline(date, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = {}, count = 1, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, onMove = ::moveOccurrence) }
                             else Box(swipe) { DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) }, state.settings.dayStart) }
                         }
                         CalendarView.YEAR -> {
                             val first = LocalDate.of(date.year, 1, 1)
-                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, search, first, locale, state.settings.shiftsInLists) { listed(first, first.plusYears(1)) }
+                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { listed(first, first.plusYears(1)) }
                             if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
                             Box(swipe) { YearGrid(date.year, occurrences, state.settings, today) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
                         }
@@ -562,7 +564,16 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
     fun act(gesture: DayGesture, day: LocalDate) = when (gesture) { DayGesture.SELECT -> onSelect(day); DayGesture.OPEN -> onOpen(day); DayGesture.CREATE -> onCreate(day); DayGesture.NONE -> Unit }
     fun gestureLabel(gesture: DayGesture) = when (gesture) { DayGesture.OPEN -> t("Tagesansicht öffnen"); DayGesture.CREATE -> t("Termin hinzufügen"); else -> null }
     val spans = remember(events) { events.associate { it.key to daySpan(it, zone) } }
-    val byDay = remember(events, start) { (0L..41L).associate { offset -> val day = start.plusDays(offset); day to events.filter { onDay(it, day, zone) }.sortedByDescending { spans.getValue(it.key).let { (a, b) -> b > a } } } }
+    val byDay = remember(events, start) {
+        val last = start.plusDays(41)
+        val found = HashMap<LocalDate, MutableList<Occurrence>>()
+        events.forEach { o ->
+            val (from, to) = spans.getValue(o.key)
+            var day = maxOf(from, start); val end = minOf(maxOf(to, o.end.withZoneSameInstant(zone).toLocalDate()), last)
+            while (day <= end) { if (onDay(o, day, zone)) found.getOrPut(day) { mutableListOf() } += o; day = day.plusDays(1) }
+        }
+        (0L..41L).associate { offset -> val day = start.plusDays(offset); day to found[day].orEmpty().sortedByDescending { spans.getValue(it.key).let { (a, b) -> b > a } } }
+    }
     val days = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         Row(Modifier.padding(bottom = 4.dp)) {

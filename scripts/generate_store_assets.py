@@ -44,24 +44,104 @@ for density, size in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144)
     rounded.resize((size, size), Image.Resampling.LANCZOS).save(res / f'mipmap-{density}/ic_launcher.png')
 
 
-def phone(locale, name, height):
-    shot = Image.open(root / 'docs/screenshots' / locale / name).convert('RGBA')
-    shot = shot.resize((round(shot.width * height / shot.height), height), Image.Resampling.LANCZOS)
-    frame = Image.new('RGBA', (shot.width + 24, shot.height + 24), (0, 0, 0, 0))
-    ImageDraw.Draw(frame).rounded_rectangle((0, 0, frame.width - 1, frame.height - 1), radius=64, fill='#2A2A33')
-    mask = Image.new('L', shot.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, shot.width - 1, shot.height - 1), radius=52, fill=255)
-    frame.paste(shot, (12, 12), mask)
-    return frame
+def font(names, size):
+    for name in names:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.truetype(args.regular_font, size)
 
-for locale, headline, detail in [('de', 'Deine Woche. Im Blick.', 'Termine · Aufgaben · Notizen'), ('en', 'Your week. At a glance.', 'Events · Tasks · Notes')]:
-    image = Image.new('RGBA', (2048, 1000), '#121216')
+
+K = 2
+W, H = 1280 * K, 625 * K
+SANS = ['segoeui.ttf', args.regular_font]
+BOLD = ['segoeuib.ttf', args.bold_font]
+SEMI = ['seguisb.ttf', args.bold_font]
+MONO = ['CascadiaMono.ttf', 'consola.ttf', 'DejaVuSansMono.ttf']
+
+
+def backdrop(seed):
+    import random
+    from PIL import ImageFilter
+    small = Image.new('RGB', (160, 80))
+    for y in range(80):
+        for x in range(160):
+            t = (x / 160 + y / 80) / 2
+            small.putpixel((x, y), (int(12 + 22 * t), int(15 + 8 * t), int(39 + 35 * t)))
+    image = small.resize((W, H), Image.Resampling.BICUBIC).convert('RGBA')
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(glow)
+    draw.ellipse([-260 * K, H - 320 * K, 560 * K, H + 380 * K], fill=(124, 77, 255, 110))
+    draw.ellipse([W - 560 * K, -360 * K, W + 260 * K, 300 * K], fill=(20, 184, 166, 70))
+    image = Image.alpha_composite(image, glow.filter(ImageFilter.GaussianBlur(130 * K)))
+    stars = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(stars)
+    rnd = random.Random(seed)
+    for _ in range(70):
+        x, y, r = rnd.uniform(0, W), rnd.uniform(0, H), rnd.choice([1, 1.2, 1.6, 2]) * K
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, rnd.randint(50, 150)))
+    return Image.alpha_composite(image, stars)
+
+
+def corners(image, radius):
+    mask = Image.new('L', image.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, image.width - 1, image.height - 1], radius, fill=255)
+    out = Image.new('RGBA', image.size, (0, 0, 0, 0))
+    out.paste(image, (0, 0), mask)
+    return out
+
+
+def phone(base, locale, name, x, y, height):
+    from PIL import ImageFilter
+    shot = Image.open(root / 'docs/screenshots' / locale / name).convert('RGB')
+    x, y, height = x * K, y * K, height * K
+    width = round(shot.width * height / shot.height)
+    shade = Image.new('RGBA', base.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shade).rounded_rectangle([x, y + 16 * K, x + width, y + height + 16 * K], 44 * K, fill=(0, 0, 0, 160))
+    base = Image.alpha_composite(base, shade.filter(ImageFilter.GaussianBlur(26 * K)))
+    base.alpha_composite(corners(Image.new('RGB', (width + 20 * K, height + 20 * K), (16, 18, 40)), 52 * K), (x - 10 * K, y - 10 * K))
+    base.alpha_composite(corners(shot.resize((width, height), Image.Resampling.LANCZOS), 42 * K), (x, y))
+    edge = Image.new('RGBA', base.size, (0, 0, 0, 0))
+    ImageDraw.Draw(edge).rounded_rectangle([x - 10 * K, y - 10 * K, x + width + 9 * K, y + height + 9 * K], 52 * K, outline=(255, 255, 255, 46), width=2 * K)
+    return Image.alpha_composite(base, edge)
+
+
+def pill(base, x, text, colour):
+    y = 400 * K
+    face = font(SEMI, 19 * K)
+    layer = Image.new('RGBA', base.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    width = draw.textlength(text, font=face) + 30 * K
+    draw.rounded_rectangle([x, y, x + width, y + 38 * K], 19 * K, fill=colour + (40,), outline=colour + (150,), width=2 * K)
+    base.alpha_composite(layer)
+    ImageDraw.Draw(base).text((x + width / 2, y + 19 * K), text, font=face, fill=colour, anchor='mm')
+    return x + width + 12 * K
+
+
+for locale, title, headline, detail, pills in [
+        ('de', 'Gimbo Kalender', 'Deine Woche. Im Blick.', 'Termine · Aufgaben · Notizen · Schichtplan', ('Kostenlos', 'Werbefrei', 'Ohne Konto')),
+        ('en', 'Gimbo Calendar', 'Your week. At a glance.', 'Events · Tasks · Notes · Shift plan', ('Free', 'Ad-free', 'No account'))]:
+    image = backdrop(sum(map(ord, 'Gimbo-Calendar')))
+    image = phone(image, locale, '01-month.png', 820, 62, 640)
+    image = phone(image, locale, '06-tasks.png', 1080, 122, 640)
+    fade = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(fade)
+    for x in range(0, 760 * K):
+        alpha = int(235 * min(1, max(0, (760 * K - x) / (160 * K)))) if x > 600 * K else 235
+        draw.line([(x, 0), (x, H)], fill=(12, 15, 39, alpha))
+    image = Image.alpha_composite(image, fade)
+    image.alpha_composite(rounded.resize((112 * K, 112 * K), Image.Resampling.LANCZOS), (84 * K, 60 * K))
     draw = ImageDraw.Draw(image)
-    tile = rounded.resize((150, 150), Image.Resampling.LANCZOS)
-    image.alpha_composite(tile, (100, 150))
-    draw.text((100, 345), 'Gimbo Kalender', font=ImageFont.truetype(args.bold_font, 88), fill='#F4F4FA')
-    draw.text((100, 480), headline, font=ImageFont.truetype(args.regular_font, 70), fill='#40CCBE')
-    draw.text((100, 640), detail, font=ImageFont.truetype(args.regular_font, 38), fill='#BBBAC7')
-    image.alpha_composite(phone(locale, '05-notes.png', 1180), (1530, 150))
-    image.alpha_composite(phone(locale, '01-month.png', 1180), (1050, 90))
-    image.convert('RGB').resize((1024, 500), Image.Resampling.LANCZOS).save(output / f'feature-{locale}-1024x500.png')
+    draw.text((80 * K, 262 * K), title, font=font(BOLD, 68 * K), fill='white', anchor='ls')
+    draw.text((84 * K, 318 * K), headline, font=font(SANS, 32 * K), fill=(226, 232, 240), anchor='ls')
+    draw.text((84 * K, 360 * K), detail, font=font(SANS, 26 * K), fill=(148, 163, 184), anchor='ls')
+    x = pill(image, 84 * K, 'Android', (74, 222, 128))
+    for text in pills:
+        x = pill(image, x, text, (203, 213, 225))
+    draw = ImageDraw.Draw(image)
+    mono = font(MONO, 21 * K)
+    draw.text((84 * K, 548 * K), 'github.com/', font=mono, fill=(86, 93, 130), anchor='ls')
+    draw.text((84 * K + draw.textlength('github.com/', font=mono), 548 * K), 'Hiarni/Gimbo-Calendar', font=mono, fill=(124, 132, 168), anchor='ls')
+    draw.text((84 * K, 578 * K), 'Deutsch · English', font=mono, fill=(94, 234, 212), anchor='ls')
+    image.convert('RGB').resize((1024, 500), Image.Resampling.LANCZOS).save(output / f'feature-{locale}-1024x500.png', optimize=True)

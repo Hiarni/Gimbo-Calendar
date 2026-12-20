@@ -89,9 +89,24 @@ class ReliabilityRemindersTest {
         assertEquals(320 to 220, CalendarWidgets.size(Bundle(), landscape = false, monthProvider = false))
         assertEquals(320 to 350, CalendarWidgets.size(Bundle(), landscape = true, monthProvider = true))
         assertEquals(250 to 300, CalendarWidgets.size(Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250); putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 300) }, landscape = false, monthProvider = false))
-        assertEquals(2.75f, CalendarWidgets.surfaceScale(320, 220, 2.75f), 0.001f)
-        val large = CalendarWidgets.surfaceScale(700, 900, 3.5f)
-        assertTrue(large < 3.5f && 700 * large * 900 * large <= 1_500_001f)
+        assertEquals(R.drawable.widget_surface_0, CalendarWidgets.surfaceResource(0))
+        assertEquals(R.drawable.widget_surface_24, CalendarWidgets.surfaceResource(24))
+        assertEquals(R.drawable.widget_surface_28, CalendarWidgets.surfaceResource(26))
+        assertEquals(R.drawable.widget_surface_32, CalendarWidgets.surfaceResource(40))
+    }
+
+    @Test fun widgetRefreshWaitsForTheNextEventEndOrMidnightButNeverPolls() {
+        val berlin = ZoneId.of("Europe/Berlin")
+        val now = ZonedDateTime.of(2026, 12, 20, 10, 0, 0, 0, berlin)
+        val midnight = ZonedDateTime.of(2026, 12, 21, 0, 0, 0, 0, berlin).toInstant()
+        assertEquals(midnight, CalendarWidgets.nextRefresh(now, emptyList()))
+        assertEquals(now.plusHours(1).toInstant(), CalendarWidgets.nextRefresh(now, listOf(now.minusHours(1).toInstant(), now.plusHours(3).toInstant(), now.plusHours(1).toInstant())))
+        assertEquals(midnight, CalendarWidgets.nextRefresh(now, listOf(now.plusDays(1).plusHours(2).toInstant(), now.toInstant())))
+        listOf("agenda_widget", "month_widget", "next_widget", "countdown_widget").forEach { name ->
+            val parser = context.resources.getXml(context.resources.getIdentifier(name, "xml", context.packageName))
+            while (parser.next() != org.xmlpull.v1.XmlPullParser.START_TAG) Unit
+            assertEquals(name, "0", parser.getAttributeValue("http://schemas.android.com/apk/res/android", "updatePeriodMillis"))
+        }
     }
 
     @Test fun widgetClockTargetsTheNextLocalMidnightAcrossDaylightSavingChanges() {

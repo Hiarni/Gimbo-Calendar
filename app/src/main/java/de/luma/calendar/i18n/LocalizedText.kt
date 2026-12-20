@@ -1071,6 +1071,9 @@ object LocalizedText {
         "Suchen: Farbe, Woche, Sicherung …" to R.string.gimbo_9787ae461962,
         "Tiefschwarz im dunklen Design" to R.string.gimbo_f7d5c1b03d8a,
         "Wetter" to R.string.gimbo_72a9fa326d00,
+        "Als erledigt markieren" to R.string.gimbo_245b06fe4ef8,
+        "Schichten im Kalender" to R.string.gimbo_92244983a171,
+        "Ein Tipp auf den Kreis hakt die Aufgabe direkt im Widget ab." to R.string.gimbo_d4cd27c80546,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

@@ -45,9 +45,10 @@ class GimboWidgetReminderTest {
         store.write(1, WidgetSettings(opacity = 25, ink = WidgetInk.LIGHT, textScale = 140, corners = 32))
         store.write(2, WidgetSettings(opacity = 100, ink = WidgetInk.DARK, corners = 0))
         val first = render(1); val second = render(2)
-        val bitmap = (first.findViewById<ImageView>(R.id.widget_surface).drawable as BitmapDrawable).bitmap
-        assertEquals(63, android.graphics.Color.alpha(bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)))
-        assertEquals(0, android.graphics.Color.alpha(bitmap.getPixel(0, 0)))
+        val surface = first.findViewById<ImageView>(R.id.widget_surface)
+        assertEquals(63, surface.imageAlpha)
+        assertEquals(32f * context.resources.displayMetrics.density, (surface.drawable as android.graphics.drawable.GradientDrawable).cornerRadius, .5f)
+        assertEquals(0f, (second.findViewById<ImageView>(R.id.widget_surface).drawable as android.graphics.drawable.GradientDrawable).cornerRadius, .01f)
         assertEquals(0xFFF4F4FA.toInt(), first.findViewById<TextView>(R.id.widget_title).currentTextColor)
         assertEquals(0xFF20202A.toInt(), second.findViewById<TextView>(R.id.widget_title).currentTextColor)
         assertTrue(first.findViewById<TextView>(R.id.widget_title).textSize > second.findViewById<TextView>(R.id.widget_title).textSize)
@@ -87,6 +88,13 @@ class GimboWidgetReminderTest {
         assertTrue(rows.getChildAt(0).performClick())
         assertEquals("tasks", Shadows.shadowOf(context.applicationContext as Application).nextStartedActivity.getStringExtra("page"))
         assertFalse(tasks.first().completed)
+        val check = rows.getChildAt(0).findViewById<android.view.View>(R.id.widget_event_check)
+        assertEquals(android.view.View.VISIBLE, check.visibility)
+        assertTrue(check.contentDescription.toString().endsWith("Overdue task"))
+        assertTrue(rows.getChildAt(0).findViewById<TextView>(R.id.widget_event_time).text.startsWith("Overdue · "))
+        assertTrue(check.performClick())
+        val broadcast = Shadows.shadowOf(context.applicationContext as Application).broadcastIntents.last()
+        assertEquals(CalendarWidgets.TASK, broadcast.action); assertEquals(1L, broadcast.getLongExtra("task", 0)); assertEquals(tasks.first().due, broadcast.getStringExtra("due"))
     }
     @Test fun schedulerCreatesIndependentOffsetsAndCancelsRemovedOffsetsAndDeletedEvents() = runBlocking {
         val start = LocalDateTime.now().plusDays(2).withSecond(0).withNano(0)

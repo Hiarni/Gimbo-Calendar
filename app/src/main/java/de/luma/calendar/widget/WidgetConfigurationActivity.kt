@@ -83,7 +83,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
                                         0 -> target(options, upcoming) { options = it }
                                         else -> look(options) { options = it }
                                     } else when (tab) {
-                                        0 -> content(options, monthProvider) { options = it }
+                                        0 -> content(options, monthProvider, data?.shifts == true) { options = it }
                                         1 -> header(options) { options = it }
                                         2 -> look(options) { options = it }
                                         else -> sources(options, calendars, data?.shifts == true) { options = it }
@@ -102,11 +102,8 @@ class WidgetConfigurationActivity : ComponentActivity() {
     }
 }
 
-private fun effective(options: WidgetSettings, monthProvider: Boolean) =
-    if (options.layout != WidgetLayout.DEFAULT) options.layout else if (monthProvider) WidgetLayout.MONTH_AGENDA else WidgetLayout.AGENDA
-
-private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolean, change: (WidgetSettings) -> Unit) {
-    val layout = effective(options, monthProvider)
+private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolean, shifts: Boolean, change: (WidgetSettings) -> Unit) {
+    val layout = CalendarWidgets.effectiveLayout(options, monthProvider)
     item { WidgetSection("Was zeigt das Widget?") {
         listOf(WidgetLayout.MONTH_AGENDA to ("Kalender und Termine" to "Monat oben, die nächsten Termine darunter"), WidgetLayout.MONTH to ("Nur Kalender" to "Großer Monat mit farbigen Einträgen"),
             WidgetLayout.AGENDA to ("Nur Termine" to "Liste der nächsten Termine"), WidgetLayout.WEEK to ("Woche und Termine" to "Die aktuelle Woche, darunter die Termine"),
@@ -117,11 +114,15 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
     if (layout != WidgetLayout.AGENDA && layout != WidgetLayout.DAY) item { WidgetSection("Kalenderansicht") {
         WidgetToggle("ISO-Kalenderwochen anzeigen", options.weekNumbers) { change(options.copy(weekNumbers = it)) }
         WidgetToggle("Wochentage anzeigen", options.weekdays) { change(options.copy(weekdays = it)) }
-        WidgetToggle("Wochenenden hervorheben", options.weekend) { change(options.copy(weekend = it)) }
+        WidgetToggle("Wochenenden und Feiertage hervorheben", options.weekend) { change(options.copy(weekend = it)) }
         val t = texts()
         Text(t("Einträge im Kalender"), style = MaterialTheme.typography.labelLarge)
         WidgetChoices(WidgetChips.entries, options.chips, { t(it.label) }) { change(options.copy(chips = it)) }
         if (options.chips != WidgetChips.DOTS) WidgetToggle("Uhrzeit in Einträgen", options.chipTimes) { change(options.copy(chipTimes = it)) }
+        if (shifts && options.shifts) {
+            Text(t("Schichten im Kalender"), style = MaterialTheme.typography.labelLarge)
+            WidgetChoices(WidgetShiftStyle.entries, options.shiftStyle, { t(it.label) }) { change(options.copy(shiftStyle = it)) }
+        }
         Text(t("Je höher das Widget, desto mehr Einträge passen in einen Tag."), style = MaterialTheme.typography.bodySmall)
     } }
     if (layout != WidgetLayout.MONTH) item { WidgetSection("Termine und Aufgaben") {
@@ -129,6 +130,7 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
         WidgetSlider(t.plural("Höchstens %1\$s Einträge", options.entries), options.entries, 1..15, 13) { change(options.copy(entries = it)) }
         WidgetChoices(listOf(1, 7, 14, 30, 90), options.horizon, { t.plural("%1\$s Tage", it) }) { change(options.copy(horizon = it)) }
         WidgetToggle("Aufgaben anzeigen", options.tasks) { change(options.copy(tasks = it)) }
+        if (options.tasks) Text(t("Ein Tipp auf den Kreis hakt die Aufgabe direkt im Widget ab."), style = MaterialTheme.typography.bodySmall)
         WidgetToggle("Kalendernamen anzeigen", options.calendarNames) { change(options.copy(calendarNames = it)) }
         WidgetToggle("Orte anzeigen", options.locations) { change(options.copy(locations = it)) }
         Text(t("Die verfügbare Widgethöhe begrenzt die Anzahl zusätzlich."), style = MaterialTheme.typography.bodySmall)
@@ -230,7 +232,7 @@ private fun LazyListScope.target(options: WidgetSettings, upcoming: List<Occurre
         if (data == null) CircularProgressIndicator() else {
         val views = remember(options, data, size, configuration) { runCatching {
             if (countdown) CalendarWidgets.renderCountdown(context, id, data.settings, data.events, data.exceptions, options, size)
-            else CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size)
+            else CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size, plans = data.plans)
         }.getOrNull() }
         val scale = minOf(1f, maxWidth.value / size.first, maxHeight.value / size.second)
         Box(Modifier.size((size.first * scale).dp, (size.second * scale).dp).clip(RoundedCornerShape((options.corners * scale).dp))) {

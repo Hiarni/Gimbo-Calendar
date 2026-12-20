@@ -1147,4 +1147,7 @@
     <string name="gimbo_9787ae461962">Search: colour, week, backup …</string>
     <string name="gimbo_f7d5c1b03d8a">Pure black in dark theme</string>
     <string name="gimbo_72a9fa326d00">Weather</string>
+    <string name="gimbo_245b06fe4ef8">Mark as done</string>
+    <string name="gimbo_92244983a171">Shifts in the calendar</string>
+    <string name="gimbo_d4cd27c80546">Tap the circle to tick off the task right in the widget.</string>
 </resources>

@@ -72,7 +72,7 @@ object SharedCalendars {
         }
         val work = WorkManager.getInstance(context)
         work.enqueueUniquePeriodicWork(CONNECTION_WORK, ExistingPeriodicWorkPolicy.UPDATE,
-            PeriodicWorkRequestBuilder<CalendarConnectionWorker>(15, TimeUnit.MINUTES).build())
+            PeriodicWorkRequestBuilder<CalendarConnectionWorker>(30, TimeUnit.MINUTES).setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()).build())
     }
 }
 class CalendarConnectionWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {

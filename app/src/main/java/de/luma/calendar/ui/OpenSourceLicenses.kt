@@ -30,7 +30,7 @@ private val libraries = listOf(
     val fontLicense = remember { context.resources.openRawResource(R.raw.ofl_1_1).bufferedReader().use { it.readText() } }
     AlertDialog(onDismissRequest = onClose, title = { Text(t("Open-Source-Lizenzen")) }, text = {
         LazyColumn(Modifier.testTag("open-source-licenses").heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Text(t("© 2026 Hiarni · Alle Rechte vorbehalten.")) }
+            item { Text(t("© 2026 Hiarni · MIT-Lizenz")) }
             item { Text(t("Gimbo Kalender verwendet die folgenden Open-Source-Bibliotheken. Sie stehen unter der Apache License 2.0, deren vollständiger Text unten folgt.")) }
             items(libraries.size) { Text("• " + libraries[it], style = MaterialTheme.typography.bodySmall) }
             item { Text(t("Android ist eine Marke von Google LLC. Weitere genannte Marken gehören ihren jeweiligen Inhabern."), style = MaterialTheme.typography.bodySmall) }

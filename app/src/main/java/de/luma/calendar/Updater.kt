@@ -49,6 +49,7 @@ object Updater {
     private fun text(ctx: Context, key: String) = AppLocale.wrap(ctx).text(key)
 
     fun checkIfDue(ctx: Context) {
+        if (state !is UpdateState.Downloading && state !is UpdateState.Installing) File(ctx.cacheDir, "update").deleteRecursively()
         if (Build.FINGERPRINT == "robolectric") return
         val p = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE)
         if (!p.getBoolean("auto", true)) return

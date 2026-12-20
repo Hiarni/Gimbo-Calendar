@@ -8,7 +8,7 @@
 
 **Events, shifts, tasks and notes in one place.**
 
-`2.26.0` · Android 10+ · Kotlin & Jetpack Compose
+`2.26.0` · Android 10+ · Kotlin & Jetpack Compose · MIT License
 
 [**Download APK**](../../releases/latest) · [Changelog](CHANGELOG.en.md)
 
@@ -59,11 +59,11 @@ Requires JDK 21 and Android SDK 36. Set the SDK path via `ANDROID_HOME` or `loca
 
 ## Licence and legal
 
-© 2026 Hiarni · All rights reserved. The source code is visible but may not be copied, modified or distributed without permission.
+Free software under the [MIT License](LICENSE) · © 2026 Hiarni
 
 | | |
 |---|---|
-| [Licence](LICENSE) | Terms for code and app |
+| [Licence](LICENSE) | MIT License for code and app |
 | [Third-party notices](THIRD_PARTY_NOTICES.md) | Open source libraries, data sources and trademarks |
 | [Privacy policy](PRIVACY.en.md) | Which data is processed where |
 

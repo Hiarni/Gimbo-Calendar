@@ -41,4 +41,6 @@ data class AppSettings(
     val monthTimes: Boolean = false,
     val dimPast: Boolean = false,
     val timelineZoom: Float = 1f,
+    val uiScale: Float = 1f,
+    val pureBlack: Boolean = false,
 )

@@ -133,9 +133,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         shiftsChanged()
     }
     fun settings(value: AppSettings) {
+        val old = mutableState.value.settings
         settingsStore.write(value)
         mutableState.update { it.copy(settings = value) }
-        viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); if (mutableState.value.settings == value) mutableState.update { it.copy(school = snapshot) } } }
+        if (old.copy(timelineZoom = value.timelineZoom, uiScale = value.uiScale, pureBlack = value.pureBlack, dimPast = value.dimPast, dayGrid = value.dayGrid) == value) return
+        if (listOf(old.schoolHolidays, old.schoolCountry, old.schoolRegion, old.schoolGroup) != listOf(value.schoolHolidays, value.schoolCountry, value.schoolRegion, value.schoolGroup))
+            viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); if (mutableState.value.settings == value) mutableState.update { it.copy(school = snapshot) } } }
         viewModelScope.launch(Dispatchers.IO) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
         autoHolidays(value)
     }

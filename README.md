@@ -8,7 +8,7 @@
 
 **Termine, Schichten, Aufgaben und Notizen an einem Ort.**
 
-`2.26.0` · Android 10+ · Kotlin & Jetpack Compose
+`2.26.0` · Android 10+ · Kotlin & Jetpack Compose · MIT-Lizenz
 
 [**APK herunterladen**](../../releases/latest) · [Änderungen](CHANGELOG.md)
 
@@ -59,11 +59,11 @@ Benötigt JDK 21 und das Android SDK 36. Den SDK-Pfad über `ANDROID_HOME` oder 
 
 ## Lizenz und Rechtliches
 
-© 2026 Hiarni · Alle Rechte vorbehalten. Der Quellcode ist einsehbar, darf aber ohne Zustimmung nicht kopiert, verändert oder weitergegeben werden.
+Freie Software unter der [MIT-Lizenz](LICENSE) · © 2026 Hiarni
 
 | | |
 |---|---|
-| [Lizenz](LICENSE) | Nutzungsbedingungen für Code und App |
+| [Lizenz](LICENSE) | MIT-Lizenz für Code und App |
 | [Drittanbieter-Hinweise](THIRD_PARTY_NOTICES.md) | Open-Source-Bibliotheken, Datenquellen und Marken |
 | [Datenschutz](PRIVACY.md) | Welche Daten wo verarbeitet werden |
 

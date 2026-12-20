@@ -46,9 +46,10 @@ import java.time.*
     val line = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f)
     val dim = LocalDimPast.current
     fun topHour() = if (today in days) maxOf(0, LocalTime.now().hour - 1) else startHour
-    val scroll = rememberScrollState(with(density) { (topHour() * hourHeight.value).dp.roundToPx() })
+    fun topOffset() = with(density) { maxOf(0, (topHour() * hourHeight.value).dp.roundToPx() - 10.dp.roundToPx()) }
+    val scroll = rememberScrollState(topOffset())
     var anchor by remember { mutableFloatStateOf(-1f) }
-    LaunchedEffect(start, count) { scroll.scrollTo(with(density) { (topHour() * hourHeight.value).dp.roundToPx() }) }
+    LaunchedEffect(start, count) { scroll.scrollTo(topOffset()) }
     LaunchedEffect(zoom) {
         if (anchor >= 0f) { androidx.compose.runtime.withFrameNanos { }; scroll.scrollTo((anchor * pixelsPerMinute).roundToInt()); anchor = -1f }
         kotlinx.coroutines.delay(600); if (zoom != settings.timelineZoom) onZoom(zoom)
@@ -108,8 +109,8 @@ import java.time.*
                                         }) } else Modifier)) {
                                 Row {
                                     Box(Modifier.width(3.dp).fillMaxHeight().background(color))
-                                    if (width >= 32.dp) Column(Modifier.padding(horizontal = 3.dp, vertical = 2.dp)) {
-                                        Text(block.occurrence.title, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, style = LocalTextStyle.current.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto, lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph))
+                                    if (width >= 18.dp) Column(Modifier.padding(horizontal = if (width >= 32.dp) 3.dp else 1.dp, vertical = 2.dp)) {
+                                        Text(block.occurrence.title, maxLines = if (width >= 32.dp) 3 else 4, overflow = TextOverflow.Ellipsis, fontSize = if (width >= 32.dp) 10.sp else 8.sp, lineHeight = if (width >= 32.dp) 12.sp else 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, style = LocalTextStyle.current.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto, lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph))
                                         if (dayWidth / block.lanes >= 70.dp) Text(block.occurrence.timeLabel(t), style = MaterialTheme.typography.labelSmall)
                                         if (block.conflict && width >= 70.dp) Text(t("Überschneidung"), fontSize = 9.sp, color = MaterialTheme.colorScheme.error)
                                     }

@@ -96,7 +96,7 @@ class Round2StateTest {
         assertFalse(status.syncExtras.getBoolean(ContentResolver.SYNC_EXTRAS_MANUAL)); assertFalse(status.syncExtras.getBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED))
     }
     @OptIn(ExperimentalCoroutinesApi::class)
-    @Test fun foregroundLoopOnlyReloadsWhenTheObserverRegistrationChanges() = runTest {
+    @Test fun returningToForegroundOnlyReloadsWhenTheObserverRegistrationChanges() = runTest {
         val provider = MutableCalendarProvider()
         ShadowContentResolver.registerProviderInternal(CalendarContract.AUTHORITY, provider)
         var widgetUpdates = 0
@@ -108,9 +108,11 @@ class Round2StateTest {
             advanceTimeBy(95000); runCurrent()
             assertEquals(revision, connections.revision.value); assertEquals(updates, widgetUpdates)
             Shadows.shadowOf(context).denyPermissions(Manifest.permission.READ_CALENDAR)
-            advanceTimeBy(30000); runCurrent()
+            advanceTimeBy(95000); runCurrent()
+            assertEquals(revision, connections.revision.value)
+            connections.foreground(false); connections.foreground(true); runCurrent()
             assertEquals(revision + 1, connections.revision.value)
-            advanceTimeBy(60000); runCurrent()
+            connections.foreground(false); connections.foreground(true); runCurrent()
             assertEquals(revision + 1, connections.revision.value)
             connections.foreground(false)
         } finally { connections.close() }

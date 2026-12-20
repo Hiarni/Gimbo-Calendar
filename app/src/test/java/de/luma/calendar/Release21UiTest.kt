@@ -166,7 +166,7 @@ class Release21UiTest {
         model.settings(model.state.value.settings.copy(dayGrid = false))
         await { !model.state.value.settings.dayGrid && !model.state.value.busy }
     }
-    @Test fun updateBadgeOpensSettingsWithUpdateFirstAndOpen() {
+    @Test fun updateBadgeOpensSettingsWithUpdateFirstButCollapsed() {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick(); compose.onNodeWithTag("nav-calendar").performClick()
         assertTrue(compose.onAllNodesWithTag("update-badge", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
@@ -175,8 +175,30 @@ class Release21UiTest {
             await { compose.onAllNodesWithTag("update-badge", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("nav-settings").performClick()
             await { compose.onAllNodesWithText("v9.9.9 verfügbar").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("Jetzt aktualisieren").assertExists()
+            assertTrue(compose.onAllNodesWithText("Jetzt aktualisieren").fetchSemanticsNodes().isEmpty())
+            compose.onNodeWithText("v9.9.9 verfügbar").performClick()
+            await { compose.onAllNodesWithText("Jetzt aktualisieren").fetchSemanticsNodes().isNotEmpty() }
         } finally { compose.runOnUiThread { Updater.state = UpdateState.Idle } }
+    }
+    @Test fun settingsSearchFiltersGroupsAndOpensMatchesAndStartCollapsed() {
+        compose.onNodeWithTag("nav-calendar").performClick()
+        compose.onNodeWithTag("nav-settings").performClick()
+        await { compose.onAllNodesWithTag("settings-search").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodesWithText("Tiefschwarz im dunklen Design").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("settings-search").performTextInput("tiefschwarz")
+        await { compose.onAllNodesWithText("Tiefschwarz im dunklen Design").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodesWithText("Sichern & Übertragen").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("settings-search").performTextClearance(); compose.onNodeWithTag("settings-search").performTextInput("xyzxyz")
+        await { compose.onAllNodesWithText("Keine Einstellung gefunden").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("settings-search").performTextClearance()
+        await { compose.onAllNodesWithText("Kalender & Ansicht").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodesWithText("Tiefschwarz im dunklen Design").fetchSemanticsNodes().isEmpty())
+    }
+    @Test fun leftoverUpdateFilesAreRemovedOnStart() {
+        val dir = java.io.File(compose.activity.cacheDir, "update").apply { mkdirs() }
+        java.io.File(dir, "Gimbo-Calendar.apk").writeText("x")
+        Updater.checkIfDue(compose.activity)
+        assertFalse(dir.exists())
     }
     @Test fun permissionSetupListsOnlyMissingPermissions() {
         val app = org.robolectric.Shadows.shadowOf(compose.activity.application)

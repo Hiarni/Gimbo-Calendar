@@ -19,7 +19,7 @@ class DeviceCalendarConnections(private val context: Context, private val scope:
     @Synchronized fun foreground(active: Boolean) {
         foreground?.cancel(); foreground = null
         if (active) foreground = scope.launch {
-            while (isActive) { delay(30000); if (DeviceCalendarLinksStore(context).read().isNotEmpty() && registrationChanged()) refresh() }
+            if (DeviceCalendarLinksStore(context).read().isNotEmpty() && registrationChanged()) refresh()
         }
     }
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {

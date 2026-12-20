@@ -40,6 +40,8 @@ class SettingsStore(private val context: Context) {
         monthTimes = prefs.getBoolean("month-times", false),
         dimPast = prefs.getBoolean("dim-past", false),
         timelineZoom = prefs.getFloat("timeline-zoom", 1f).coerceIn(.5f, 2.5f),
+        uiScale = prefs.getFloat("ui-scale", 1f).coerceIn(.85f, 1.2f),
+        pureBlack = prefs.getBoolean("pure-black", false),
         pinnedTemplates = prefs.getStringSet("pinned-templates", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
     )
     fun write(settings: AppSettings) {
@@ -52,7 +54,7 @@ class SettingsStore(private val context: Context) {
             .putStringSet("pinned-templates", settings.pinnedTemplates.map { it.toString() }.toSet())
             .putInt("week-days", settings.weekDays.takeIf { it in WEEK_DAYS } ?: 7).putInt("day-start", settings.dayStart.coerceIn(0, 12))
             .putBoolean("day-grid", settings.dayGrid).putInt("month-entries", settings.monthEntries.coerceIn(2, 4)).putBoolean("month-times", settings.monthTimes)
-            .putBoolean("dim-past", settings.dimPast).putFloat("timeline-zoom", settings.timelineZoom.coerceIn(.5f, 2.5f)).apply()
+            .putBoolean("dim-past", settings.dimPast).putFloat("timeline-zoom", settings.timelineZoom.coerceIn(.5f, 2.5f)).putFloat("ui-scale", settings.uiScale.coerceIn(.85f, 1.2f)).putBoolean("pure-black", settings.pureBlack).apply()
     }
     private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocale().country)
 }

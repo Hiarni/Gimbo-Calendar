@@ -44,29 +44,35 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     if (privacy) PrivacyInformation { privacy = false }
     if (licenses) OpenSourceLicenses { licenses = false }
     val update = remember { de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) }
-    var section by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(update) { if (update != null) section = "about" }
+    var section by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
     val groups = listOf(
-        SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), Color(0xFFB9A7FF)),
-        SettingsGroup("calendar", Icons.Calendar, t("Kalender & Ansicht"), t("Startansicht, Wochen, Feiertage und Ferien"), Color(0xFF40CCBE)),
+        SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), Color(0xFFB9A7FF), listOf("Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Anzeigegröße", "Tiefschwarz im dunklen Design", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Vergangene Termine abblenden", "Schichten im Monat", "Schichten auch in Agenda und Suche", "Sprache").map { t(it) }),
+        SettingsGroup("calendar", Icons.Calendar, t("Kalender & Ansicht"), t("Startansicht, Wochen, Feiertage und Ferien"), Color(0xFF40CCBE), listOf("Startansicht", "Woche beginnt am Montag", "ISO-Kalenderwochen anzeigen", "Wochenansicht zeigt", "Woche und Tag beginnen um", "Tagesansicht als Zeitraster wie die Woche", "Feiertage", "Schulferien").map { t(it) }),
         SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }, Color(0xFFFFA447)),
-        SettingsGroup("organize", Icons.Tag, t("Organisieren"), t("Kalender, Kategorien, Vorlagen, Serien"), Color(0xFF8D78F0)),
-        SettingsGroup("connect", Icons.People, t("Verbindungen"), t("Gerätekalender, gemeinsam planen, Erweiterungen"), Color(0xFF5FA8F5)),
-        SettingsGroup("reminders", Icons.Bell, t("Erinnerungen"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), Color(0xFFFF7AB6)),
-        SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Monat, Agenda und nächster Termin auf dem Startbildschirm"), Color(0xFF4FC3A1)),
-        SettingsGroup("backup", Icons.Archive, t("Sichern & Übertragen"), t("Automatische Sicherung, Import und Export"), Color(0xFFF0BD91)),
-        SettingsGroup("about", Icons.Info, t("Update & Info"), update?.let { t("v%1\$s verfügbar", it.version) } ?: t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), Color(0xFF9AA3B5)),
+        SettingsGroup("organize", Icons.Tag, t("Organisieren"), t("Kalender, Kategorien, Vorlagen, Serien"), Color(0xFF8D78F0), listOf("Kalender verwalten", "Kategorien", "Vorlagen", "Serien & Einzeländerungen").map { t(it) }),
+        SettingsGroup("connect", Icons.People, t("Verbindungen"), t("Gerätekalender, gemeinsam planen, Erweiterungen"), Color(0xFF5FA8F5), listOf("Verbindungen & Erweiterungen", "Gemeinsam planen", "Verbundene Gerätekalender", "Wetter", "Abfahrt").map { t(it) }),
+        SettingsGroup("reminders", Icons.Bell, t("Erinnerungen"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), Color(0xFFFF7AB6), listOf("Benachrichtigungen erlauben", "Genaue Alarme erlauben", "Akku nicht einschränken").map { t(it) }),
+        SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Monat, Agenda und nächster Termin auf dem Startbildschirm"), Color(0xFF4FC3A1), listOf("Agenda-Widget hinzufügen", "Monats-Widget hinzufügen").map { t(it) }),
+        SettingsGroup("backup", Icons.Archive, t("Sichern & Übertragen"), t("Automatische Sicherung, Import und Export"), Color(0xFFF0BD91), listOf("Wöchentlich automatisch sichern (ZIP mit Anhängen)", "Terminsicherung speichern", "Gimbo-Sicherung importieren", "Geburtstage aus Kontakten importieren", "Gerätekalender importieren", "Termine importieren (.ics)", "Kalender exportieren (.ics)").map { t(it) }),
+        SettingsGroup("about", Icons.Info, t("Update & Info"), update?.let { t("v%1\$s verfügbar", it.version) } ?: t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), Color(0xFF9AA3B5), listOf("Datenschutz & Datenquellen", "Open-Source-Lizenzen", "Jetzt prüfen", "Beim Öffnen nach Updates suchen", "Was ist neu").map { t(it) }),
     ).sortedBy { update != null && it.key != "about" }
+    val needle = query.trim().lowercase(locale)
+    val shown = if (needle.isEmpty()) groups else groups.filter { group -> (listOf(group.title, group.subtitle) + group.keys).any { it.lowercase(locale).contains(needle) } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onBack, Modifier.testTag("settings-back")) { Icon(Icons.Back, t("Zurück")) }
             Text(t("Einstellungen"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
+        OutlinedTextField(query, { query = it }, Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 4.dp).testTag("settings-search"),
+            placeholder = { Text(t("Suchen: Farbe, Woche, Sicherung …")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true, shape = RoundedCornerShape(18.dp),
+            trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Close, t("Suche leeren")) } })
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(modifier = Modifier.widthIn(max = 720.dp).fillMaxSize().testTag("settings-list"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            groups.forEach { group ->
+            if (shown.isEmpty()) item { Text(t("Keine Einstellung gefunden"), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            shown.forEach { group ->
                 item(key = group.key) {
-                    val open = section == group.key
+                    val open = section == group.key || needle.isNotEmpty() && group.key != "shifts"
                     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().animateContentSize()) {
                         Column {
                             Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { if (group.key == "shifts") onShifts() else section = if (open) null else group.key }.semantics { if (group.key != "shifts") { if (open) collapse { section = null; true } else expand { section = group.key; true } } }.testTag("settings-group-${group.key}").padding(horizontal = 16.dp, vertical = 14.dp),
@@ -87,6 +93,9 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         Text(t("Akzentfarbe"), style = MaterialTheme.typography.titleSmall)
                                         if (android.os.Build.VERSION.SDK_INT >= 31) SettingSwitch(t("Systemfarben verwenden (Material You)"), settings.dynamicColor) { onSettings(settings.copy(dynamicColor = it)) }
                                         if (!settings.dynamicColor || android.os.Build.VERSION.SDK_INT < 31) ColorPicker(settings.accent, !state.busy) { onSettings(settings.copy(accent = it)) }
+                                        SettingSwitch(t("Tiefschwarz im dunklen Design"), settings.pureBlack) { onSettings(settings.copy(pureBlack = it)) }
+                                        Text(t("Anzeigegröße"), style = MaterialTheme.typography.titleSmall)
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(.9f to "Kompakt", 1f to "Normal", 1.1f to "Groß").forEach { (scale, label) -> FilterChip(settings.uiScale == scale, { onSettings(settings.copy(uiScale = scale)) }, { Text(t(label)) }, modifier = Modifier.testTag("ui-scale-$label")) } }
                                         Text(t("Monatsdarstellung"), style = MaterialTheme.typography.titleSmall)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MonthStyle.entries.forEach { mode -> FilterChip(settings.monthStyle == mode, { onSettings(settings.copy(monthStyle = mode)) }, { Text(t(mode.label)) }) } }
                                         SectionLabel(t("MONATSANSICHT"))
@@ -182,7 +191,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 SettingRow(t("Datenschutz & Datenquellen"), onClick = { privacy = true })
                                 SettingRow(t("Open-Source-Lizenzen"), onClick = { licenses = true })
                                 UpdateSection()
-                                Text(t("© 2026 Hiarni · Alle Rechte vorbehalten."), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(t("© 2026 Hiarni · MIT-Lizenz"), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                                 }
                             }
@@ -194,7 +203,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         }
     }
 }
-internal data class SettingsGroup(val key: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val subtitle: String, val tint: Color = Color(0xFF40CCBE))
+internal data class SettingsGroup(val key: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val subtitle: String, val tint: Color = Color(0xFF40CCBE), val keys: List<String> = emptyList())
 @Composable
 internal fun SettingRow(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -211,7 +220,6 @@ private fun UpdateSection() {
     val info = de.luma.calendar.Updater.infoOf(state)
     val german = t.locale.language == "de"
     val changelog = remember(german) { de.luma.calendar.Changelog.load(context, german) }
-    var older by remember { mutableStateOf(false) }
     fun run(block: (android.content.Context) -> Unit) { scope.launch(kotlinx.coroutines.Dispatchers.IO) { block(context) } }
     SectionLabel(t("PROGRAMM-UPDATE"))
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -245,12 +253,12 @@ private fun UpdateSection() {
     }
     if (changelog.isNotEmpty()) Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(t("Was ist neu"), style = MaterialTheme.typography.titleSmall)
-        changelog.take(if (older) 5 else 1).forEach { entry ->
+        changelog.take(1).forEach { entry ->
             Text(entry.version, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             entry.points.forEach { Text("✓  $it", style = MaterialTheme.typography.bodySmall) }
             if (entry.fixes.isNotEmpty()) Text(t("Fehlerbehebungen: %1\$s", entry.fixes.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (changelog.size > 1) TextButton({ older = !older }) { Text(t(if (older) "Weniger anzeigen" else "Ältere Versionen anzeigen")) }
+        TextButton({ runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Hiarni/Gimbo-Calendar/blob/main/" + if (german) "CHANGELOG.md" else "CHANGELOG.en.md"))) } }) { Text(t("Alle Versionen auf GitHub")) }
     }
     Text(t("Alle Funktionen sind frei nutzbar. Kein Gimbo Kalender-Konto nötig. Gerätekalender verwenden vorhandene Android-Konten."), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

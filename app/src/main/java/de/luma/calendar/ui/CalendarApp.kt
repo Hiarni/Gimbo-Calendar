@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.platform.testTag
@@ -235,10 +237,6 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         }
                     }
                 }
-                val arrows: @Composable () -> Unit = {
-                    IconButton({ dateText = move(date, CalendarView.valueOf(view), -1, state.settings.weekDays, today).toString() }, Modifier.size(40.dp)) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
-                    IconButton({ dateText = move(date, CalendarView.valueOf(view), 1, state.settings.weekDays, today).toString() }, Modifier.size(40.dp)) { Icon(Icons.Right, t("Nächster Zeitraum")) }
-                }
                 if (page == "search") {
                     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ back() }) { Icon(Icons.Back, t("Zurück")) }
@@ -258,15 +256,15 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                                 Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Icon(Icons.Down, null, Modifier.padding(start = 2.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (compact) { viewSwitch(Modifier.weight(1f)); arrows() }
+                        if (compact) viewSwitch(Modifier.weight(1f))
                         IconButton({ dateText = today.toString() }, Modifier.testTag("go-today")) {
                             Box(contentAlignment = Alignment.Center) { Icon(Icons.Calendar, t("Heute")); Text(today.dayOfMonth.toString(), Modifier.padding(top = 6.dp), fontSize = 8.sp, fontWeight = FontWeight.Bold) }
                         }
-                        filterButton()
+                        if (compact) filterButton()
                         IconButton({ navigate("search") }, Modifier.testTag("nav-search")) { Icon(Icons.Search, t("Suche")) }
                         if (!wide) IconButton(onClick = { navigate("settings") }, modifier = Modifier.testTag("nav-settings")) { SettingsIcon() }
                     }
-                    if (!compact) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { viewSwitch(Modifier.weight(1f)); arrows() }
+                    if (!compact) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { viewSwitch(Modifier.weight(1f)); filterButton() }
                 }
                 androidx.compose.animation.AnimatedVisibility(showFilters) {
                     Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -288,7 +286,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 }
                 if (state.sourcesLoading && state.deviceSources.sources.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (state.deviceSources.unavailable) TextButton({ navigate("sources") }, Modifier.fillMaxWidth()) { Text(t("Einige Gerätekalender sind nicht verfügbar. Verbindungen prüfen.")) }
-                val swipe = Modifier.pointerInput(view, date) {
+                val swipe = Modifier.semantics { customActions = listOf(-1L to t("Vorheriger Zeitraum"), 1L to t("Nächster Zeitraum")).map { (step, label) -> CustomAccessibilityAction(label) { dateText = move(date, CalendarView.valueOf(view), step, state.settings.weekDays, today).toString(); true } } }.pointerInput(view, date) {
                     var total = 0f
                     detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (kotlin.math.abs(total) > 80.dp.toPx()) dateText = move(date, CalendarView.valueOf(view), if (total < 0) 1 else -1, state.settings.weekDays, today).toString() }) { _, amount -> total += amount }
                 }

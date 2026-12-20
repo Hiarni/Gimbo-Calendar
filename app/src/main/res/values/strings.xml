@@ -718,7 +718,7 @@
     <string name="gimbo_761f7c9a82d9">Events, tasks, notes and calendars will be added. Matching calendars are reused; name conflicts receive an import suffix. Reimporting creates duplicates.</string>
     <string name="gimbo_9eac8dc92ec9">The Gimbo backup contains local calendars, categories, events with series and exceptions, notes and checklists, tasks with reminders, templates and departure reminders. For attachment files use ZIP backup under Connections &amp; extensions.</string>
     <string name="legal_licenses_title">Open source licences</string>
-    <string name="legal_copyright">© 2026 Hiarni · All rights reserved.</string>
+    <string name="legal_copyright">© 2026 Hiarni · MIT License</string>
     <string name="legal_licenses_intro">Gimbo Kalender uses the following open source libraries. They are licensed under the Apache License 2.0; the full text follows below.</string>
     <string name="legal_trademarks">Android is a trademark of Google LLC. Other trademarks mentioned belong to their respective owners.</string>
     <string name="interchange_untitled">Untitled</string>
@@ -809,8 +809,6 @@
     <string name="gimbo_dd0e35ea3cf5">Check for updates when opening</string>
     <string name="gimbo_5b9e79b2bceb">What\'s new</string>
     <string name="gimbo_1bb9b85dfbbb">Bug fixes: %1$s</string>
-    <string name="gimbo_34a01cec7c0e">Show less</string>
-    <string name="gimbo_f0fa62e2f84c">Show older versions</string>
     <string name="gimbo_fbf7f10c7c08">Add</string>
     <string name="gimbo_34be1cd4880c">Set up</string>
     <string name="gimbo_78bbe736b676">Three quick steps so reminders arrive on time and holidays show up in your calendar.</string>
@@ -1138,4 +1136,15 @@
     <string name="gimbo_adaf2797faea">Battery saving can delay reminders in deep sleep.</string>
     <string name="gimbo_5d0886985b3b">Battery not restricted</string>
     <string name="gimbo_38c467c1f90a">Don\'t restrict battery</string>
+    <string name="gimbo_3cca33296101">Departure</string>
+    <string name="gimbo_2d09091ce6ae">All versions on GitHub</string>
+    <string name="gimbo_df6e64b0ba71">Display size</string>
+    <string name="gimbo_79c2bffa8c2e">Holidays</string>
+    <string name="gimbo_1528b61e3915">Large</string>
+    <string name="gimbo_a346579be979">No setting found</string>
+    <string name="gimbo_45e118d0563e">Normal</string>
+    <string name="gimbo_0b508028a8e6">School holidays</string>
+    <string name="gimbo_9787ae461962">Search: colour, week, backup …</string>
+    <string name="gimbo_f7d5c1b03d8a">Pure black in dark theme</string>
+    <string name="gimbo_72a9fa326d00">Weather</string>
 </resources>

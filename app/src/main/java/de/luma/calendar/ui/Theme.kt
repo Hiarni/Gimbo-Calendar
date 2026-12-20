@@ -34,7 +34,7 @@ fun GimboTheme(settings: AppSettings, content: @Composable () -> Unit) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val scheme = if (settings.dynamicColor && android.os.Build.VERSION.SDK_INT >= 31) (if (dark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context)) else lumaColorScheme(settings, dark)
+    val scheme = (if (settings.dynamicColor && android.os.Build.VERSION.SDK_INT >= 31) (if (dark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context)) else lumaColorScheme(settings, dark)).let { if (dark && settings.pureBlack) it.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0B0B0D), surfaceContainer = Color(0xFF121215), surfaceContainerHigh = Color(0xFF19191D), surfaceContainerHighest = Color(0xFF212126)) else it }
     val activity = LocalActivity.current
     SideEffect {
         activity?.let {
@@ -51,7 +51,7 @@ fun GimboTheme(settings: AppSettings, content: @Composable () -> Unit) {
         bodyLarge = base.bodyLarge.copy(fontFamily = Inter), bodyMedium = base.bodyMedium.copy(fontFamily = Inter), bodySmall = base.bodySmall.copy(fontFamily = Inter),
         labelLarge = base.labelLarge.copy(fontFamily = Inter), labelMedium = base.labelMedium.copy(fontFamily = Inter), labelSmall = base.labelSmall.copy(fontFamily = Inter)) }
     MaterialTheme(colorScheme=scheme,shapes=Shapes(extraSmall=RoundedCornerShape(8.dp),small=RoundedCornerShape(14.dp),medium=RoundedCornerShape(22.dp),large=RoundedCornerShape(28.dp),extraLarge=RoundedCornerShape(32.dp)),
-        typography=type.copy(titleLarge=type.titleLarge.copy(fontWeight=FontWeight.SemiBold,letterSpacing=(-.3).sp),titleMedium=type.titleMedium.copy(letterSpacing=(-.2).sp),headlineSmall=type.headlineSmall.copy(fontWeight=FontWeight.SemiBold,letterSpacing=(-.4).sp),labelLarge=type.labelLarge.copy(letterSpacing=.1.sp)),content=content)
+        typography=type.copy(titleLarge=type.titleLarge.copy(fontWeight=FontWeight.SemiBold,letterSpacing=(-.3).sp),titleMedium=type.titleMedium.copy(letterSpacing=(-.2).sp),headlineSmall=type.headlineSmall.copy(fontWeight=FontWeight.SemiBold,letterSpacing=(-.4).sp),labelLarge=type.labelLarge.copy(letterSpacing=.1.sp)),content={ val density = androidx.compose.ui.platform.LocalDensity.current; androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * settings.uiScale, density.fontScale), content = content) })
 }
 
 private fun shifted(color: Int, degrees: Float, saturation: Float): Int {

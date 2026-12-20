@@ -10,8 +10,10 @@ import java.io.File
 
 class ShiftStore(context: Context) {
     private val file = AtomicFile(File(context.applicationContext.filesDir, "shifts.json"))
-    @Synchronized fun read(): List<ShiftPlan> = runCatching { if (!file.baseFile.exists()) emptyList() else ShiftCodec.read(JSONArray(String(file.readFully(), Charsets.UTF_8))) }
-        .onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it); runCatching { file.baseFile.copyTo(File(file.baseFile.parentFile, "shifts-unreadable.json"), overwrite = true) } }.getOrDefault(emptyList())
+    @Synchronized fun read(): List<ShiftPlan> = runCatching {
+        if (!file.baseFile.exists()) emptyList() else ShiftCodec.readTolerant(JSONArray(String(file.readFully(), Charsets.UTF_8))).let { (plans, skipped) -> if (skipped > 0) keepUnreadable(); plans }
+    }.onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it); keepUnreadable() }.getOrDefault(emptyList())
+    private fun keepUnreadable() { runCatching { file.baseFile.copyTo(File(file.baseFile.parentFile, "shifts-unreadable.json"), overwrite = true) } }
     @Synchronized fun write(plans: List<ShiftPlan>) {
         val checked = plans.map { it.checked() }
         require(checked.size <= 20 && checked.map { it.id }.distinct().size == checked.size) { "Höchstens 20 Schichtpläne." }

@@ -82,4 +82,95 @@ class ShiftTest {
         assertThrows(IllegalArgumentException::class.java) { plan().copy(cycle = listOf("Z")).checked() }
         assertThrows(IllegalArgumentException::class.java) { plan(overrides = mapOf("2026-01-01" to "Z")) }
     }
+    @Test fun rotationRunsThroughYearEndLeapDayAndMonthEnds() {
+        val p = plan()
+        assertEquals("NNXXXF", codes(p, "2027-12-29", 6))
+        assertEquals("X", p.day(d("2028-02-29")).type?.id)
+        assertEquals(9, p.day(d("2028-02-29")).position)
+        assertEquals("F", p.day(d("2028-03-03")).type?.id)
+        val days = p.days(d("2027-12-25"), d("2028-01-08"))
+        assertEquals((0 until 14).map { Math.floorMod(java.time.temporal.ChronoUnit.DAYS.between(d("2026-01-01"), d("2027-12-25").plusDays(it.toLong())), 12L).toInt() }, days.map { it.position })
+        val monthEnd = ShiftBreak("Regie", "2026-01-31", 3, ShiftEvery.MONTHS, 7, listOf("R"))
+        assertEquals(listOf(d("2026-01-31"), d("2026-04-30"), d("2026-07-31"), d("2026-10-31"), d("2027-01-31")), monthEnd.starts(d("2027-02-01")).toList())
+    }
+
+    @Test fun phaseThatStartedBeforeThePlanStillApplies() {
+        val regie = ShiftBreak("Regie", "2025-12-22", 3, ShiftEvery.MONTHS, 21, listOf("R"), position = 3)
+        val p = plan(listOf(regie))
+        assertEquals("R", p.day(d("2026-01-01")).type?.id)
+        assertNotNull(p.day(d("2026-01-11")).phase)
+        assertEquals("SSSNNN", codes(p, "2026-01-12", 6))
+    }
+
+    @Test fun nightShiftsKeepWallClockTimesAcrossDaylightSaving() {
+        val zone = ZoneId.of("Europe/Berlin")
+        val night = ShiftType("N", "Nacht", "N", 0xFF6A6FD8, "22:00", "06:00")
+        val p = ShiftPlan(1, "N", listOf(night), listOf("N"), "2026-01-01").checked()
+        val spring = ShiftEngine.events(listOf(p), d("2026-03-28"), d("2026-03-29"), zone).single()
+        assertEquals("2026-03-29T06:00", spring.end)
+        assertEquals(7 * 60, ShiftWork.span(p.day(d("2026-03-28")), zone)!!.let { java.time.Duration.between(it.first, it.second).toMinutes().toInt() })
+        assertEquals(9 * 60, ShiftWork.span(p.day(d("2026-10-24")), zone)!!.let { java.time.Duration.between(it.first, it.second).toMinutes().toInt() })
+    }
+
+    @Test fun startDateInFutureOrPastAndPositionCanBeSetForAReferenceDay() {
+        val future = plan().copy(from = "2026-02-01").checked()
+        assertEquals("....", codes(future, "2026-01-28", 4).take(4))
+        assertEquals(d("2026-02-01"), future.referenceDate(d("2026-01-10")))
+        val started = future.withPositionAt(d("2026-02-01"), 0)
+        assertEquals("FFFSSS", codes(started, "2026-02-01", 6))
+        assertEquals(d("2026-03-10"), plan().referenceDate(d("2026-03-10")))
+        val moved = plan().withPositionAt(d("2026-03-10"), 4)
+        assertEquals(4, moved.positionAt(d("2026-03-10")))
+        assertEquals(5, moved.positionAt(d("2026-03-11")))
+        val regie = ShiftBreak("Regie", "2026-03-02", 3, ShiftEvery.MONTHS, 21, listOf("R"), position = 3)
+        val withRegie = plan(listOf(regie))
+        assertEquals(d("2026-03-23"), withRegie.referenceDate(d("2026-03-10")))
+        val shifted = withRegie.withPositionAt(d("2026-03-25"), 0)
+        assertEquals(withRegie.anchor, shifted.anchor)
+        assertEquals(10, shifted.breaks.single().position)
+        assertEquals(0, shifted.positionAt(d("2026-03-25")))
+        assertEquals(codes(withRegie, "2026-01-01", 60), codes(shifted, "2026-01-01", 60))
+    }
+
+    @Test fun vacationRangeReplacesOnlyWorkingDaysAndCountsPlannedHours() {
+        val p = plan().withDays(d("2026-01-01"), d("2026-01-14"), "U")
+        assertTrue(p.types.single { it.id == "U" }.credit)
+        assertEquals("UUUUUUUUUXXXUU", codes(p, "2026-01-01", 14))
+        assertEquals(11, p.overrides.size)
+        val hours = ShiftWork.month(p, java.time.YearMonth.of(2026, 1), emptySet(), ZoneId.of("Europe/Berlin"))
+        val normal = ShiftWork.month(plan(), java.time.YearMonth.of(2026, 1), emptySet(), ZoneId.of("Europe/Berlin"))
+        assertEquals(normal.planned, hours.total)
+        assertEquals(11 * 480, hours.credited)
+        assertEquals(11, hours.counts.entries.single { it.key.id == "U" }.value)
+        val back = p.withDays(d("2026-01-03"), d("2026-01-05"), null)
+        assertEquals("UUFSSUUUUXXXUU", codes(back, "2026-01-01", 14))
+        assertEquals("X", p.withDays(d("2026-01-02"), d("2026-01-02"), "X").day(d("2026-01-02")).type?.id)
+        assertEquals("F", plan().withDays(d("2026-01-02"), d("2026-01-02"), "F").day(d("2026-01-02")).type?.id)
+        assertTrue(plan().withDays(d("2026-01-02"), d("2026-01-02"), "F").overrides.isEmpty())
+        assertEquals("S", plan().withDays(d("2026-01-10"), d("2026-01-10"), "S").day(d("2026-01-10")).type?.id)
+        val sick = plan().withDays(d("2026-01-02"), d("2026-01-02"), "K") { if (it == "Krank") "Sick" else it }
+        assertEquals("Sick", sick.type("K")?.name)
+    }
+
+    @Test fun olderStoredPlansAreRepairedInsteadOfLost() {
+        val good = plan()
+        val old = ShiftCodec.json(good.copy(types = good.types + ShiftPresets.types.getValue("U").copy(credit = false)))
+        old.getJSONArray("types").let { a -> (0 until a.length()).forEach { a.getJSONObject(it).remove("credit") } }
+        old.put("overrides", org.json.JSONObject().put("2026-01-02", "Z").put("2026-01-03", "X"))
+        val read = ShiftCodec.read(old)
+        assertTrue(read.type("U")!!.credit)
+        assertEquals(mapOf("2026-01-03" to "X"), read.overrides)
+        val broken = ShiftCodec.json(good.copy(id = 2)).put("cycle", org.json.JSONArray())
+        val (plans, skipped) = ShiftCodec.readTolerant(org.json.JSONArray().put(ShiftCodec.json(good)).put(broken))
+        assertEquals(listOf(good), plans); assertEquals(1, skipped)
+    }
+
+    @Test fun severalPlansAtOnceGetSeparateCalendarsAndEvents() {
+        val a = plan(); val b = plan().copy(id = 2, name = "Partner", anchor = "2025-12-26").checked()
+        val events = ShiftEngine.events(listOf(a, b), d("2026-01-01"), d("2026-01-02"))
+        assertEquals(2, events.map { it.id }.distinct().size)
+        assertEquals(setOf("Früh · Mein Schichtplan", "Nacht · Partner"), events.map { it.title }.toSet())
+        assertEquals(setOf(1L, 2L), events.map { ShiftEngine.planOf(it) }.toSet())
+        assertEquals(ShiftEngine.calendars(listOf(a, b)).size, ShiftEngine.calendars(listOf(a, b)).map { it.id }.distinct().size)
+    }
 }

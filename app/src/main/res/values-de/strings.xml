@@ -1150,4 +1150,25 @@
     <string name="gimbo_245b06fe4ef8">Als erledigt markieren</string>
     <string name="gimbo_92244983a171">Schichten im Kalender</string>
     <string name="gimbo_d4cd27c80546">Ein Tipp auf den Kreis hakt die Aufgabe direkt im Widget ab.</string>
+    <string name="gimbo_132b106f8dd0">geändert</string>
+    <string name="gimbo_452d2ad58618">Tag %1$s: %2$s</string>
+    <string name="gimbo_952f375412e8">Start</string>
+    <string name="gimbo_e0136cc9af34">Tippe auf den Tag im Rhythmus, an dem du dann bist.</string>
+    <string name="gimbo_c95c21312e7c">Am %1$s ist Tag %2$s im Rhythmus</string>
+    <string name="gimbo_ca3b911ac5ce">Der Plan läuft dauerhaft in einer Sonderphase.</string>
+    <string name="gimbo_33def7109d5a">Neuer Schichtplan</string>
+    <string name="gimbo_bc21b5c838bc">Schichtplan entfernen</string>
+    <string name="gimbo_6a9bacc4a645">Kein Soll</string>
+    <string name="gimbo_71f6f432a511">Soll %1$s Std. pro Woche</string>
+    <string name="gimbo_4256ccb90777">Soll %1$s Std. pro Monat</string>
+    <string name="gimbo_4f65bf1ee3fa">Geänderte Tage: %1$s</string>
+    <string name="gimbo_ed1cee3b9949">Nur dieser Tag</string>
+    <string name="gimbo_2d2b1e3f820d">Mehrere Tage</string>
+    <string name="gimbo_e37001c6ee62">Urlaub und Krank ersetzen nur Arbeitstage.</string>
+    <string name="gimbo_a181ec7051b8">Geplante Stunden anrechnen</string>
+    <string name="gimbo_cc5f7ef40efe">Für Urlaub und Krank: zählt die Stunden der Schicht, die an diesem Tag geplant war.</string>
+    <string name="gimbo_43732487eefa">davon angerechnet (Urlaub, Krank)</string>
+    <string name="gimbo_ffe543626406">Tage im Monat</string>
+    <string name="gimbo_30bdb1b26d33">Tippe auf einen Tag, um ihn zu ändern, etwa bei Tausch, Urlaub oder Krankheit.</string>
+    <string name="gimbo_12f84fa11da4">Schichten erscheinen auch im Kalender, in der Heute-Ansicht und in den Widgets.</string>
 </resources>

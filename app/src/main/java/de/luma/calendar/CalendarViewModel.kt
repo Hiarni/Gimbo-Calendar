@@ -128,8 +128,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableState.update { it.copy(categoryCompletion = it.categoryCompletion + 1) }
     }
     fun removeShiftPlan(id: Long) = operation { shiftStore.write(shiftStore.read().filterNot { it.id == id }); shiftsChanged() }
-    fun setShiftDay(planId: Long, date: java.time.LocalDate, typeId: String?) = operation {
-        shiftStore.write(shiftStore.read().map { plan -> if (plan.id != planId) plan else plan.copy(overrides = if (typeId == null) plan.overrides - date.toString() else plan.overrides + (date.toString() to typeId)) })
+    fun setShiftDay(planId: Long, date: java.time.LocalDate, typeId: String?) = setShiftDays(planId, date, date, typeId)
+    fun setShiftDays(planId: Long, first: java.time.LocalDate, last: java.time.LocalDate, typeId: String?) = operation {
+        val context = AppLocale.wrap(getApplication())
+        shiftStore.write(shiftStore.read().map { plan -> if (plan.id != planId) plan else plan.withDays(first, last, typeId) { context.text(it) } })
         shiftsChanged()
     }
     fun settings(value: AppSettings) {

@@ -500,7 +500,7 @@ private val extraTypes = listOf("U", "K")
                 }, Modifier.testTag("shift-break-add")) { Icon(Icons.Add, null); Spacer(Modifier.width(8.dp)); Text(t("Sonderphase hinzufügen")) }
             }
         }
-        item {
+        if (!plan.partner) item {
             FoldCard(t("Erinnerung am Vorabend"), if (plan.remind) t("Um %1\$s", Formats.timeText(context, locale, plan.remindAt)) else t("Aus"), isOpen("remind"), "shift-fold-remind", { toggle("remind") }) {
                 Text(t("Benachrichtigung am Abend vor jeder Schicht mit Schichtname und Zeiten. Freie Tage werden übersprungen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.toggleable(plan.remind, role = Role.Switch) { plan = plan.copy(remind = it) }.testTag("shift-remind"), verticalAlignment = Alignment.CenterVertically) {

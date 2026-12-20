@@ -146,7 +146,7 @@ object SubscriptionSchedule {
         val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED)
         work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<SubscriptionWorker>(6, TimeUnit.HOURS, 2, TimeUnit.HOURS).setConstraints(network.setRequiresBatteryNotLow(true).build()).build())
-        if (subscriptions.any { it.checkedAt == 0L }) work.enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP,
+        if (subscriptions.any { it.checkedAt == 0L }) work.enqueueUniqueWork(NOW, ExistingWorkPolicy.APPEND_OR_REPLACE,
             OneTimeWorkRequestBuilder<SubscriptionWorker>().setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build())
     }
 }

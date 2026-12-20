@@ -200,7 +200,7 @@ class CalendarSubscriptionTest {
             val subscription = restored.subscriptions().all().single()
             assertEquals("https://example.org/waste.ics", subscription.url); assertEquals(0L, subscription.checkedAt)
             assertEquals("Abfall", restored.calendars().find(subscription.calendarId)!!.name)
-            assertEquals(0, restored.subscriptions().events(subscription.calendarId).size)
+            assertEquals(3, restored.subscriptions().events(subscription.calendarId).size)
             responses += body(first)
             sync(restored).refresh(subscription.calendarId)
             assertEquals(setOf("Restmüll", "Training", "Feier"), restored.subscriptions().events(subscription.calendarId).map { it.title }.toSet())

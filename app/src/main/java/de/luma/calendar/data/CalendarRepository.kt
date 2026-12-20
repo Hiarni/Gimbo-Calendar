@@ -65,9 +65,8 @@ class CalendarRepository(private val database: CalendarDatabase) {
             }
         }
         val subscribed = database.subscriptions().all().map { it.url }.toMutableSet()
-        val fed = skip.keys.toMutableSet()
         backup.subscriptions.forEach { (source, url) -> val id = ids[source]
-            if (id != null && id in created && subscribed.add(url)) { database.subscriptions().insert(CalendarSubscription(id, url)); fed += source }
+            if (id != null && id in created && subscribed.add(url)) database.subscriptions().insert(CalendarSubscription(id, url))
         }
         val categoryIds = mutableMapOf<Long, Long>()
         val categories = database.categories().all().toMutableList()
@@ -85,7 +84,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
         }
         fun category(event: Event) = event.copy(categoryId = event.categoryId?.let { categoryIds[it] ?: error("Ungültige Kategoriezuordnung.") })
         val eventIds = mutableMapOf<Long, Long>()
-        val skipped = backup.events.filter { it.calendarId in fed }.map { it.id }.toSet()
+        val skipped = backup.events.filter { it.calendarId in skip }.map { it.id }.toSet()
         backup.events.forEach { event ->
             if (event.id in skipped) return@forEach
             val target = ids[event.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")

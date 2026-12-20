@@ -88,10 +88,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             var loadedRevision: Any? = null
             combine(connections.revision, sourceDate) { revision, date -> revision to date }.collectLatest { (revision, date) ->
                 val previous = loaded
-                if (previous != null && revision == loadedRevision && date >= previous.minusMonths(5) && date <= previous.plusMonths(5)) return@collectLatest
+                if (previous != null && revision == loadedRevision && date >= previous.minusMonths(2) && date <= previous.plusMonths(2)) return@collectLatest
                 if (date != loaded) mutableState.update { it.copy(sourcesLoading = true) }
-                val from = date.minusYears(1).minusMonths(5).coerceAtLeast(LocalDate.of(1900, 1, 1))
-                val until = date.plusMonths(6).plusYears(1).coerceAtMost(LocalDate.of(2101, 1, 1))
+                val from = date.minusYears(1).minusMonths(2).coerceAtLeast(LocalDate.of(1900, 1, 1))
+                val until = date.plusMonths(3).plusYears(1).coerceAtMost(LocalDate.of(2101, 1, 1))
                 val snapshot = try { withContext(Dispatchers.IO) { DeviceCalendarSources.read(getApplication(), from, until) } }
                     catch (cancelled: CancellationException) { throw cancelled }
                     catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot read device calendars", error); mutableState.value.deviceSources }

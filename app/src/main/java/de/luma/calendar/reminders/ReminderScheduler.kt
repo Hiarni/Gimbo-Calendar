@@ -75,10 +75,9 @@ object ReminderScheduler {
         val now = Instant.now()
         val database = CalendarDatabase.get(context)
         val (events, exceptions) = database.withTransaction { database.events().all() to database.exceptions().all() }
-        preferences(context).getStringSet("scheduled", emptySet()).orEmpty().forEach { key ->
-            val parts = key.split('/')
-            if (parts.size == 2) alarm.cancel(pending(context, parts[0].toLong(), parts[1].toInt()))
-        }
+        val previous = preferences(context).getStringSet("scheduled", emptySet()).orEmpty().toSet()
+        val byEvent = exceptions.groupBy { it.eventId }
+        val oldest = java.time.LocalDate.now().minusDays(2).toString()
         if (!preferences(context).getBoolean("legacy-cleared", false)) { events.forEach { alarm.cancel(pending(context, it.id)) }; preferences(context).edit().putBoolean("legacy-cleared", true).apply() }
         val ready = ReminderLedger.ready(context, "events"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
         fun due(id: Long, r: EventEngine.ScheduledReminder): Instant? {
@@ -87,10 +86,12 @@ object ReminderScheduler {
             if (r.trigger > now) upcoming += key
             return ReminderLedger.due(r.trigger, r.occurrence.end.toInstant(), now, !catching || key in delivered || key !in armed)
         }
-        val reminders = events.flatMap { e -> EventEngine.nextReminders(e, now.minusMillis(ReminderLedger.GRACE_MILLIS), exceptions = exceptions).mapNotNull { first ->
+        val reminders = events.filter { it.reminderOffsets.isNotEmpty() || byEvent.containsKey(it.id) }.filterNot { it.repeat == de.luma.calendar.model.Repeat.NONE && it.end.take(10) < oldest }.flatMap { e ->
+            val own = byEvent[e.id].orEmpty()
+            EventEngine.nextReminders(e, now.minusMillis(ReminderLedger.GRACE_MILLIS), exceptions = own).mapNotNull { first ->
             var r: EventEngine.ScheduledReminder? = first; var steps = 0
             while (r != null) { val hit = r; val at = due(e.id, hit); if (at != null) return@mapNotNull Alarm(at, "${e.id}/${hit.minutes}") { schedule(context, at, pending(context, e.id, hit.minutes, hit.occurrence.start.toInstant(), hit.occurrence.key)) }
-                r = EventEngine.nextReminders(e, if (steps++ < 8) hit.trigger else now, exceptions = exceptions).firstOrNull { it.minutes == hit.minutes } }
+                r = EventEngine.nextReminders(e, if (steps++ < 8) hit.trigger else now, exceptions = own).firstOrNull { it.minutes == hit.minutes } }
             null
         } }
         val retained = snoozes(context).filter { r ->
@@ -101,7 +102,9 @@ object ReminderScheduler {
         if (!ready) ReminderLedger.mark(context, seen, "events", now)
         ReminderLedger.arm(context, upcoming, now)
         val chosen = AlarmBudget.plan(context, "events", reminders + retained.map { r -> Instant.ofEpochMilli(r.fireAt).coerceAtLeast(now).let { at -> Alarm(at, null) { schedule(context, at, pending(context, r.id, r.minutes, Instant.ofEpochMilli(r.start), r.key, r.fireAt)) } } }) { it.at }
-        check(preferences(context).edit().putStringSet("scheduled", chosen.mapNotNull { it.identity }.toSet()).commit())
+        val identities = chosen.mapNotNull { it.identity }.toSet()
+        (previous - identities).forEach { key -> val parts = key.split('/'); if (parts.size == 2) alarm.cancel(pending(context, parts[0].toLong(), parts[1].toInt())) }
+        if (identities != previous) check(preferences(context).edit().putStringSet("scheduled", identities).commit())
         chosen.forEach { it.set() }
     }
     val SNOOZE_DELAYS = listOf(10, 60)

@@ -118,7 +118,7 @@ class GimboWidgetReminderTest {
         val notifications = Shadows.shadowOf(context.getSystemService(NotificationManager::class.java))
         val notification = notifications.getNotification(id.toString(), 1)
         assertNotNull(notification)
-        val intent = Shadows.shadowOf(notification.actions.single().actionIntent).savedIntent
+        val intent = Shadows.shadowOf(notification.actions.first().actionIntent).savedIntent
         assertEquals(ReminderScheduler.SNOOZE, intent.action)
         ReminderScheduler.snooze(context, intent)
         val alarms = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java))

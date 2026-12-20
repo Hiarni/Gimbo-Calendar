@@ -32,6 +32,7 @@ object AutoBackup {
     fun disable(context: Context) {
         folder(context)?.let { runCatching { context.contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } }
         prefs(context).edit().remove("folder").remove("failed").apply()
+        AutoBackupKey.clear(context)
         try { WorkManager.getInstance(context).cancelUniqueWork(WORK) } catch (_: IllegalStateException) { }
     }
 
@@ -45,9 +46,10 @@ object AutoBackup {
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val day = "$PREFIX${LocalDate.now()}"
         val earlier = children(context, tree).filter { it.second.startsWith(day) }
-        val target = DocumentsContract.createDocument(resolver, parent, "application/zip", "$day.zip") ?: error("Datei kann nicht geöffnet werden.")
+        val secret = AutoBackupKey.secret(context)
+        val target = (if (secret == null) DocumentsContract.createDocument(resolver, parent, "application/zip", "$day.zip") else DocumentsContract.createDocument(resolver, parent, "application/octet-stream", "$day${BackupCrypto.EXTENSION}")) ?: error("Datei kann nicht geöffnet werden.")
         try {
-            resolver.openOutputStream(target, "wt")!!.use { AttachmentArchive.write(context, it) }
+            resolver.openOutputStream(target, "wt")!!.use { out -> if (secret == null) AttachmentArchive.write(context, out) else try { BackupCrypto.encrypt(out, secret, BackupCrypto.KIND_ZIP).use { AttachmentArchive.write(context, it) } } finally { secret.wipe() } }
         } catch (error: Exception) {
             runCatching { DocumentsContract.deleteDocument(resolver, target) }
             throw error
@@ -58,7 +60,7 @@ object AutoBackup {
         prefs(context).edit().putLong("last", System.currentTimeMillis()).putBoolean("failed", false).apply()
     }
 
-    internal fun stale(names: List<String>) = names.filter { it.startsWith(PREFIX) && it.endsWith(".zip") }.distinct().sortedDescending().drop(KEEP)
+    internal fun stale(names: List<String>) = names.filter { it.startsWith(PREFIX) && (it.endsWith(".zip") || it.endsWith(BackupCrypto.EXTENSION)) }.distinct().sortedWith(compareByDescending<String> { it.removePrefix(PREFIX).take(10) }.thenByDescending { it }).drop(KEEP)
 
     private fun children(context: Context, tree: Uri): List<Pair<String, String>> {
         val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))

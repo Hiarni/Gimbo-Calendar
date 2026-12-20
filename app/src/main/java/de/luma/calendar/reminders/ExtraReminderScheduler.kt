@@ -17,6 +17,7 @@ import java.time.*
 
 object ExtraReminderScheduler {
     private val mutex = Mutex()
+    internal const val SNOOZED = "snoozed"
     fun identity(kind: String, id: Long): String { require(kind in setOf("task", "travel") && id > 0); return "luma://extras/$kind/$id" }
     private fun pending(context: Context, kind: String, id: Long, start: Instant = Instant.EPOCH, key: String? = null) = PendingIntent.getBroadcast(context, 0,
         Intent(context, ExtraReminderReceiver::class.java).setData(Uri.parse(identity(kind, id))).putExtra("kind", kind).putExtra("id", id).putExtra("start", start.toEpochMilli()).putExtra("key", key), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -41,6 +42,9 @@ object ExtraReminderScheduler {
             else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toEpochMilli(), intent)
         }
         val now = Instant.now(); val since = now.minusMillis(ReminderLedger.GRACE_MILLIS)
+        val byId = tasks.associateBy { it.id }
+        val snoozed = TaskSnoozes.all(context).filter { TaskSnoozes.valid(it, byId[it.id]) && it.fireAt > since.toEpochMilli() }.associateBy { it.id }
+        TaskSnoozes.retain(context, snoozed.keys)
         val ready = ReminderLedger.ready(context, "extras"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && ReminderScheduler.notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
         fun due(key: String, trigger: Instant, end: Instant): Instant? { if (!ready && trigger <= now) seen += key; if (trigger > now) upcoming += key; return ReminderLedger.due(trigger, end, now, !catching || key in delivered || key !in armed) }
         val planned = travel.mapNotNull { p -> events.firstOrNull { it.id == p.eventId }?.let { event ->
@@ -48,7 +52,10 @@ object ExtraReminderScheduler {
             while (next != null) { val (o, time) = next; val at = due(ReminderLedger.key("travel", event.id, time, o.key), time, o.start.toInstant()); if (at != null) return@let Alarm("travel", event.id, o.start.toInstant(), at, o.key)
                 next = departure(event, p, if (steps++ < 8) time else now, exceptions) }
             null
-        } } + tasks.mapNotNull { task -> taskTime(task)?.let { time -> due(ReminderLedger.key("task", task.id, time), time, time.atZone(ZoneId.systemDefault()).toLocalDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant())?.let { Alarm("task", task.id, time, it) } } }
+        } } + tasks.mapNotNull { task -> snoozed[task.id]?.let { entry -> Instant.ofEpochMilli(entry.fireAt).let { fire ->
+            if (fire > now) Alarm("task", task.id, Instant.ofEpochMilli(entry.original), fire, SNOOZED)
+            else if (catching && ReminderLedger.key("task-snooze", task.id, fire) !in delivered) Alarm("task", task.id, Instant.ofEpochMilli(entry.original), now, SNOOZED) else null
+        } } ?: taskTime(task)?.let { time -> due(ReminderLedger.key("task", task.id, time), time, time.atZone(ZoneId.systemDefault()).toLocalDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant())?.let { Alarm("task", task.id, time, it) } } }
         if (!ready) ReminderLedger.mark(context, seen, "extras", now)
         ReminderLedger.arm(context, upcoming, now)
         check(prefs.edit().putStringSet("scheduled", current.toSet()).commit())
@@ -57,11 +64,20 @@ object ExtraReminderScheduler {
     suspend fun notify(base: Context, kind: String, id: Long, start: Instant, key: String?): Unit = mutex.withLock {
         if (kind !in setOf("task", "travel") || id <= 0) return
         val context = AppLocale.wrap(base)
-        val db = CalendarDatabase.get(context); val now = Instant.now(); var date: LocalDate; val title: String; val body: String; val open: Intent
+        val db = CalendarDatabase.get(context); val now = Instant.now(); var date: LocalDate; val title: String; val body: String; val open: Intent; var actions = emptyList<Pair<String, PendingIntent>>()
         if (kind == "task") {
             val task = db.tasks().find(id) ?: return; val expected = taskTime(task) ?: return
-            if (expected != start || expected > now.plusSeconds(60) || now >= LocalDate.parse(task.due).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant()) return
-            val delivery = ReminderLedger.key("task", id, expected); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
+            if (expected != start) return
+            if (key == SNOOZED) {
+                val entry = TaskSnoozes.get(context, id)?.takeIf { TaskSnoozes.valid(it, task) } ?: return
+                if (entry.fireAt > now.plusSeconds(60).toEpochMilli()) return
+                val delivery = ReminderLedger.key("task-snooze", id, Instant.ofEpochMilli(entry.fireAt)); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
+                TaskSnoozes.remove(context, id)
+            } else {
+                if (expected > now.plusSeconds(60) || now >= LocalDate.parse(task.due).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant()) return
+                val delivery = ReminderLedger.key("task", id, expected); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
+            }
+            actions = listOf(context.text("Erledigt") to TaskActions.intent(context, TaskActions.DONE, task, expected), context.text("Später") to TaskActions.intent(context, TaskActions.LATER, task, expected))
             title = task.title; body = context.text("Aufgabe für heute"); date = LocalDate.parse(task.due)
             open = Intent(context, MainActivity::class.java).putExtra("page", "tasks").putExtra("date", date.toString())
         } else {
@@ -79,7 +95,15 @@ object ExtraReminderScheduler {
         val channel = if (kind == "task") "calendar-tasks" else "calendar-departures"
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(channel, context.text(if (kind == "task") "Aufgabenerinnerungen" else "Abfahrtserinnerungen"), NotificationManager.IMPORTANCE_DEFAULT))
         val target = PendingIntent.getActivity(context, 0, open.setData(Uri.parse(identity(kind, id) + "/open/${start.toEpochMilli()}")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        try { NotificationManagerCompat.from(context).notify(identity(kind, id), 1, NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_notification).setContentTitle(title).setContentText(body).setContentIntent(target).setAutoCancel(true).build()) } catch (_: SecurityException) { }
+        val builder = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_notification).setContentTitle(title).setContentText(body).setContentIntent(target).setAutoCancel(true)
+        actions.forEach { (label, action) -> builder.addAction(R.drawable.ic_notification, label, action) }
+        try { NotificationManagerCompat.from(context).notify(identity(kind, id), 1, builder.build()) } catch (_: SecurityException) { }
+    }
+    suspend fun snoozeTask(context: Context, id: Long, due: String?, start: Instant, fireAt: Instant): Boolean = mutex.withLock {
+        val task = CalendarDatabase.get(context).tasks().find(id) ?: return false
+        if (due == null || task.due != due || taskTime(task) != start) return false
+        TaskSnoozes.put(context, TaskSnoozes.Entry(id, due, start.toEpochMilli(), fireAt.toEpochMilli()))
+        true
     }
 }
 class ExtraReminderReceiver : BroadcastReceiver() {

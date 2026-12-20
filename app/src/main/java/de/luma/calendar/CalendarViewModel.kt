@@ -49,6 +49,8 @@ data class CalendarState(
     val deviceSources: DeviceSourceSnapshot = DeviceSourceSnapshot(),
     val sourcesLoading: Boolean = true,
     val pendingImport: CalendarBackup? = null,
+    val unlockBackup: Boolean = false,
+    val unlockError: String? = null,
     val editCompletion: Long = 0,
     val savedWithReminder: Boolean = false,
     val categoryCompletion: Long = 0,
@@ -242,6 +244,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableMessages.emit(t("ZIP-Sicherung mit Anhängen gespeichert"))
     }
     fun prepareArchive(uri: Uri) = operation {
+        if (EncryptedBackups.isEncrypted(getApplication(), uri)) { lockImport(uri); return@operation }
         val stream = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
         val archive = try { stream.use { de.luma.calendar.data.AttachmentArchive.read(it, java.io.File(getApplication<Application>().cacheDir, "restore-${java.util.UUID.randomUUID()}")) } } catch (error: OutOfMemoryError) { throw IllegalArgumentException("Die Datei ist zu groß.", error) }
         mutableState.value.pendingArchive?.discard()
@@ -345,17 +348,37 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableState.update { it.copy(editCompletion = it.editCompletion + 1, savedWithReminder = false) }
         mutableMessages.emit(t("Termin entfernt"))
     }
+    private suspend fun exportText(ics: Boolean) = database.withTransaction {
+        val events = database.events().all()
+        if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), shifts = shiftStore.read(), origins = database.integrations().origins(), subscriptions = database.subscriptions().all())
+    }
+    fun exportEncrypted(uri: Uri, password: CharArray) = operation {
+        try { val text = exportText(false); output(uri).use { EncryptedBackups.writeJson(it, text, password) } } finally { password.fill(' ') }
+        mutableMessages.emit(t("Verschlüsselte Sicherung gespeichert"))
+    }
+    private var lockedImport: Uri? = null
+    private fun lockImport(uri: Uri) { lockedImport = uri; mutableState.update { it.copy(unlockBackup = true, unlockError = null) } }
+    fun dismissUnlock() { lockedImport = null; mutableState.update { it.copy(unlockBackup = false, unlockError = null) } }
+    fun unlockImport(password: CharArray) = operation {
+        val uri = lockedImport ?: return@operation
+        val opened = try { EncryptedBackups.open(getApplication(), uri, password) }
+            catch (wrong: WrongBackupPassword) { mutableState.update { it.copy(unlockError = t("Falsches Passwort.")) }; return@operation }
+            catch (error: Exception) { dismissUnlock(); throw error }
+            catch (error: OutOfMemoryError) { dismissUnlock(); throw IllegalArgumentException("Die Datei ist zu groß.", error) }
+            finally { password.fill(' ') }
+        lockedImport = null
+        mutableState.value.pendingArchive?.discard()
+        mutableState.update { it.copy(unlockBackup = false, unlockError = null, pendingImport = opened.backup, pendingArchive = (opened as? EncryptedBackups.Archive)?.read) }
+    }
     fun export(uri: Uri, ics: Boolean) = operation {
-        val text = database.withTransaction {
-            val events = database.events().all()
-            if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), shifts = shiftStore.read(), origins = database.integrations().origins(), subscriptions = database.subscriptions().all())
-        }
+        val text = exportText(ics)
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 64 MB)." }
         val stream = output(uri)
         stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
         mutableMessages.emit(if (ics) t("Kalender mit vollständigen Serien exportiert") else t("Terminsicherung gespeichert"))
     }
     fun prepareImport(uri: Uri, ics: Boolean = false) = operation {
+        if (!ics && EncryptedBackups.isEncrypted(getApplication(), uri)) { lockImport(uri); return@operation }
         val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
         val bytes = input.use { stream ->
             val output = java.io.ByteArrayOutputStream()

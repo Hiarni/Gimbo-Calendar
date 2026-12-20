@@ -26,6 +26,11 @@
         <receiver android:name=".Updater$UpdateReceiver" android:exported="false"/>
         <receiver android:name=".reminders.ExtraReminderReceiver" android:exported="false"/>
         <receiver android:name=".reminders.ReminderReceiver" android:exported="false"/>
+        <receiver android:name=".reminders.TaskActionReceiver" android:exported="false"/>
+        <service android:name=".NewEventTileService" android:exported="true" android:label="@string/text_neuer_termin_d4e7b" android:icon="@drawable/ic_tile_event" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="false"/>
+        </service>
         <receiver android:name=".reminders.ShiftReminderReceiver" android:exported="false"/>
         <receiver android:name=".reminders.RescheduleReceiver" android:exported="false">
             <intent-filter>

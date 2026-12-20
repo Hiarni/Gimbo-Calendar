@@ -104,21 +104,25 @@ object ReminderScheduler {
         check(preferences(context).edit().putStringSet("scheduled", chosen.mapNotNull { it.identity }.toSet()).commit())
         chosen.forEach { it.set() }
     }
+    val SNOOZE_DELAYS = listOf(10, 60)
     suspend fun snooze(context: Context, intent: Intent) = mutex.withLock {
         val id = intent.getLongExtra("id", -1)
+        try { snoozeLocked(context, intent, id) } finally { NotificationManagerCompat.from(context).cancel(id.toString(), 1) }
+    }
+    private suspend fun snoozeLocked(context: Context, intent: Intent, id: Long) {
         val minutes = intent.getIntExtra("minutes", -1)
+        val delay = intent.getIntExtra("delay", 10).takeIf { it in SNOOZE_DELAYS } ?: return
         val now = Instant.now()
-        val record = Snooze(id, minutes, intent.getLongExtra("start", 0), intent.getStringExtra("occurrenceKey") ?: return@withLock, intent.getLongExtra("original", 0), now.plusSeconds(600).toEpochMilli())
+        val record = Snooze(id, minutes, intent.getLongExtra("start", 0), intent.getStringExtra("occurrenceKey") ?: return, intent.getLongExtra("original", 0), now.plusSeconds(delay * 60L).toEpochMilli())
         val db = CalendarDatabase.get(context)
         val (events, exceptions) = db.withTransaction { db.events().all() to db.exceptions().all() }
-        if (validSnooze(record, events, exceptions)?.end?.toInstant()?.isAfter(now.plusSeconds(600)) != true) return@withLock
+        if (validSnooze(record, events, exceptions)?.end?.toInstant()?.isAfter(Instant.ofEpochMilli(record.fireAt)) != true) return
         val existing = snoozes(context)
         val values = existing.filterNot { it.identity == record.identity } + record
-        if (values.size > 400) return@withLock
+        if (values.size > 400) return
         writeSnoozes(context, values)
         if (existing.none { it.identity == record.identity }) AlarmBudget.add(context, "events")
         schedule(context, Instant.ofEpochMilli(record.fireAt), pending(context, id, minutes, Instant.ofEpochMilli(record.start), record.key, record.fireAt))
-        NotificationManagerCompat.from(context).cancel(id.toString(), 1)
     }
     suspend fun notify(baseContext: Context, id: Long, startMillis: Long, occurrenceKey: String? = null, offset: Int? = null, snoozedAt: Long? = null) = mutex.withLock {
         val context = AppLocale.wrap(baseContext)
@@ -146,8 +150,8 @@ object ReminderScheduler {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, context.text("Terminerinnerungen"), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setData(Uri.parse("luma://event/$id/${Uri.encode(occurrence.key)}"))
             .putExtra("date", date.toString()).putExtra("eventId", id).putExtra("occurrenceKey", occurrence.key), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val snooze = PendingIntent.getBroadcast(context, 0, Intent(context, ReminderReceiver::class.java).setAction(SNOOZE).setData(Uri.parse("luma://snooze/$id/$minutes/${Uri.encode(occurrence.key)}"))
-            .putExtra("id", id).putExtra("minutes", minutes).putExtra("start", startMillis).putExtra("occurrenceKey", occurrence.key).putExtra("original", expected.toEpochMilli()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        fun snooze(delay: Int) = PendingIntent.getBroadcast(context, 0, Intent(context, ReminderReceiver::class.java).setAction(SNOOZE).setData(Uri.parse("luma://snooze/$id/$minutes/${Uri.encode(occurrence.key)}/$delay"))
+            .putExtra("id", id).putExtra("minutes", minutes).putExtra("start", startMillis).putExtra("occurrenceKey", occurrence.key).putExtra("original", expected.toEpochMilli()).putExtra("delay", delay), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val locale = context.resources.configuration.locales[0]
         fun line(item: Occurrence): String {
             val local = if (item.event.allDay) item.start.toLocalDateTime() else item.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime()
@@ -157,7 +161,7 @@ object ReminderScheduler {
         val builder = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(if (due.size > 1) context.plural("%1\$s Terminerinnerungen", due.size) else occurrence.title)
             .setContentText(if (due.size > 1) due.joinToString(" · ") { it.title } else line(occurrence)).setContentIntent(open).setAutoCancel(true)
-        if (occurrence.end.toInstant() > now.plusSeconds(600)) builder.addAction(R.drawable.ic_notification, context.text("In 10 Min. erinnern"), snooze)
+        SNOOZE_DELAYS.filter { occurrence.end.toInstant() > now.plusSeconds(it * 60L) }.forEach { delay -> builder.addAction(R.drawable.ic_notification, context.text(if (delay == 10) "10 Min. später" else "1 Std. später"), snooze(delay)) }
         if (due.size > 1) builder.setStyle(NotificationCompat.InboxStyle().also { inbox -> due.forEach { inbox.addLine(line(it)) } })
         try { NotificationManagerCompat.from(context).notify(id.toString(), 1, builder.build()) } catch (_: SecurityException) { }
     }

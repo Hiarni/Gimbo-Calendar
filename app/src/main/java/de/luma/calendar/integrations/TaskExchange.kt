@@ -10,7 +10,7 @@ import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
-data class ExchangedTask(val uid: String, val task: CalendarTask)
+data class ExchangedTask(val uid: String, val task: CalendarTask, val explicitImportant: Boolean = false)
 enum class TaskChange { NEW, UPDATE, UNCHANGED, LOCAL_CHANGED, CONFLICT }
 data class TaskPreview(val incoming: ExchangedTask, val local: CalendarTask?, val origin: TaskOrigin?, val change: TaskChange)
 
@@ -27,6 +27,7 @@ object TaskExchange {
             lines += "SUMMARY:${IcsFiles.escape(t.title)}"; lines += "STATUS:${if (t.completed) "COMPLETED" else "NEEDS-ACTION"}"
             t.due?.let { lines += "DUE;VALUE=DATE:${LocalDate.parse(it).format(date)}" }
             if (t.important) lines += "PRIORITY:1"
+            lines += "X-GIMBO-IMPORTANT:${if (t.important) 1 else 0}"
             if (t.notes.isNotBlank()) lines += "DESCRIPTION:${IcsFiles.escape(t.notes)}"
             if (t.repeat != Repeat.NONE) { lines += "DTSTART;VALUE=DATE:${LocalDate.parse(t.due).format(date)}"; lines += "X-GIMBO-ANCHOR;VALUE=DATE:${LocalDate.parse(t.anchor).format(date)}"; lines += "RRULE:FREQ=${t.repeat.name};INTERVAL=${t.interval}" }
             t.reminderTime?.let { time ->
@@ -55,7 +56,9 @@ object TaskExchange {
             alarm != null -> { val colon = line.indexOf(':'); require(colon > 0 && alarm.put(line.substring(0, colon), line.substring(colon + 1)) == null) { invalid } }
             line == "END:VTODO" -> {
                 val row = p ?: throw IllegalArgumentException(invalid)
-                require(row.keys.all { it in setOf("UID", "SUMMARY", "STATUS", "DUE;VALUE=DATE", "DTSTART;VALUE=DATE", "X-GIMBO-ANCHOR;VALUE=DATE", "RRULE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "SEQUENCE", "PERCENT-COMPLETE", "COMPLETED", "PRIORITY", "DESCRIPTION") }) { invalid }
+                require(row.keys.all { it in setOf("UID", "SUMMARY", "STATUS", "DUE;VALUE=DATE", "DTSTART;VALUE=DATE", "X-GIMBO-ANCHOR;VALUE=DATE", "RRULE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "SEQUENCE", "PERCENT-COMPLETE", "COMPLETED", "PRIORITY", "DESCRIPTION", "X-GIMBO-IMPORTANT") }) { invalid }
+                val flag = row["X-GIMBO-IMPORTANT"]?.also { require(it == "0" || it == "1") { invalid } }
+                val priority = row["PRIORITY"]?.toIntOrNull()
                 val uid = row["UID"] ?: throw IllegalArgumentException(invalid); require(uid.isNotBlank() && uid.length <= 512 && uid.none { it.isISOControl() }) { invalid }
                 val due = row["DUE;VALUE=DATE"]?.let { LocalDate.parse(it, date).toString() }
                 val start = row["DTSTART;VALUE=DATE"]?.let { LocalDate.parse(it, date).toString() }
@@ -71,8 +74,8 @@ object TaskExchange {
                 val percent = row["PERCENT-COMPLETE"]?.toInt() ?: if (status == "COMPLETED") 100 else 0
                 require(percent in listOf(0, 100) && (percent == 100) == (status == "COMPLETED")) { invalid }
                 val task = CalendarTask(title = unescape(row["SUMMARY"].orEmpty()).trim().take(200).ifBlank { untitled }, due = due, completed = status == "COMPLETED", repeat = repeat, interval = rule["INTERVAL"]?.toInt() ?: 1, anchor = anchor, calendarId = calendarId, reminderTime = reminder,
-                    important = row["PRIORITY"]?.toIntOrNull()?.let { it in 1..4 } == true, notes = row["DESCRIPTION"]?.let(::unescape)?.take(CalendarTask.MAX_NOTES).orEmpty()).checked()
-                result += ExchangedTask(uid, task); require(result.size <= 10000); p = null
+                    important = flag?.let { it == "1" } ?: (priority in 1..4), notes = row["DESCRIPTION"]?.let(::unescape)?.take(CalendarTask.MAX_NOTES).orEmpty()).checked()
+                result += ExchangedTask(uid, task, flag != null || priority in 1..9); require(result.size <= 10000); p = null
             }
             line.startsWith("BEGIN:") || line.startsWith("END:") -> throw IllegalArgumentException(invalid)
             p != null -> { val colon = line.indexOf(':'); require(colon > 0 && p.put(line.substring(0, colon), line.substring(colon + 1)) == null) { invalid } }
@@ -106,7 +109,7 @@ object TaskExchange {
             require(db.integrations().origin(p.incoming.uid) == p.origin && (p.local == null || db.tasks().find(p.local.id) == p.local)) { "Aufgaben wurden inzwischen geändert. Bitte den Import erneut öffnen." }
             if (p.change in setOf(TaskChange.CONFLICT, TaskChange.LOCAL_CHANGED) && p.incoming.uid !in replace) return@forEach
             val task = p.incoming.task.copy(id = p.local?.id ?: 0, calendarId = p.local?.calendarId ?: p.incoming.task.calendarId,
-                important = if (p.change == TaskChange.UPDATE) p.incoming.task.important || p.local?.important == true else p.incoming.task.important,
+                important = if (p.change == TaskChange.UPDATE && !p.incoming.explicitImportant) p.incoming.task.important || p.local?.important == true else p.incoming.task.important,
                 notes = if (p.change == TaskChange.UPDATE) p.incoming.task.notes.ifBlank { p.local?.notes.orEmpty() } else p.incoming.task.notes).checked()
             require(db.calendars().find(task.calendarId) != null)
             val id = if (p.local == null) db.tasks().insert(task) else { if (p.change != TaskChange.UNCHANGED) { check(db.tasks().update(task) == 1); changed++ }; task.id }

@@ -95,6 +95,10 @@ class MainActivity : ComponentActivity() {
         if (setupQueue.isNotEmpty()) window.decorView.post { nextSetupStep() }
         model.refreshSettings()
         model.refreshDeviceSources()
+        val now = android.os.SystemClock.elapsedRealtime()
+        val app = application as? CalendarApplication ?: return
+        if (app.safetyNet != 0L && now - app.safetyNet < 15 * 60_000L) return
+        app.safetyNet = now
         (application as CalendarApplication).scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             logged("Cannot schedule reminders") { ReminderScheduler.rebuild(applicationContext) }
             logged("Cannot schedule extra reminders") { de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(applicationContext) }

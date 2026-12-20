@@ -55,7 +55,7 @@ import de.luma.calendar.model.*
     Column(Modifier.fillMaxSize().testTag("notebook")) {
         val openTasks = state.tasks.count { !it.completed }
         val activeNotes = state.notes.count { !it.archived }
-        TabRow(if (tasks) 1 else 0) {
+        PrimaryTabRow(if (tasks) 1 else 0) {
             Tab(!tasks, { tasks = false }, text = { Text(t("Notizen") + if (activeNotes > 0) " · $activeNotes" else "") }, modifier = Modifier.testTag("notebook-notes-tab"))
             Tab(tasks, { tasks = true }, text = { Text(t("Aufgaben") + if (openTasks > 0) " · $openTasks" else "") }, modifier = Modifier.testTag("notebook-tasks-tab"))
         }

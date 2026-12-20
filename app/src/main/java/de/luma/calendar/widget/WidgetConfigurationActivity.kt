@@ -77,7 +77,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
                         val preview: @Composable (Modifier) -> Unit = { modifier -> WidgetLivePreview(id, monthProvider, countdown, options, data, modifier) }
                         val settings: @Composable (Modifier) -> Unit = { modifier ->
                             Column(modifier.widthIn(max = 1000.dp)) {
-                                ScrollableTabRow(tab, edgePadding = 12.dp) { (if (countdown) listOf("Ziel", "Darstellung") else listOf("Inhalt", "Kopfzeile", "Darstellung", "Kalender")).forEachIndexed { index, label -> Tab(tab == index, { tab = index }, text = { Text(t(label), maxLines = 1) }) } }
+                                PrimaryScrollableTabRow(tab, edgePadding = 12.dp) { (if (countdown) listOf("Ziel", "Darstellung") else listOf("Inhalt", "Kopfzeile", "Darstellung", "Kalender")).forEachIndexed { index, label -> Tab(tab == index, { tab = index }, text = { Text(t(label), maxLines = 1) }) } }
                                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                     if (countdown) when (tab) {
                                         0 -> target(options, upcoming) { options = it }

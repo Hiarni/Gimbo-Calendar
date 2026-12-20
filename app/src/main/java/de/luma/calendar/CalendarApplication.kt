@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 class CalendarApplication : Application(), androidx.work.Configuration.Provider {
     override val workManagerConfiguration: androidx.work.Configuration get() = androidx.work.Configuration.Builder().build()
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, error -> android.util.Log.e("GimboCalendar", "Background task failed", error) })
+    var safetyNet = 0L
     val deviceConnections by lazy { de.luma.calendar.integrations.DeviceCalendarConnections(this, scope) }
     override fun onCreate() {
         super.onCreate()

@@ -265,8 +265,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun pinNote(id: Long) = operation { NoteRepository(database).pin(id) }
     fun archiveNote(id: Long) = operation { NoteRepository(database).archive(id) }
     fun deleteNote(id: Long) = operation { NoteRepository(database).remove(id) }
-    fun saveTask(task: CalendarTask) = formOperation { database.withTransaction {
-        val value = task.checked()
+    fun saveTask(task: CalendarTask, initial: CalendarTask? = null) = formOperation { database.withTransaction {
+        val current = if (task.id == 0L || initial == null) null else database.tasks().find(task.id)
+        val value = (if (current != null && current != initial) task.mergedWith(initial!!, current) else task).checked()
         require(database.calendars().find(value.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
         if (value.id == 0L) { require(database.tasks().count() < 10000) { "Maximal 10.000 Aufgaben." }; database.tasks().insert(value) }
         else check(database.tasks().update(value) == 1)

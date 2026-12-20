@@ -193,13 +193,13 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         LaunchedEffect(page) { fade.snapTo(0f); fade.animateTo(1f, tween(180)) }
         pageStates.SaveableStateProvider(page) {
         Row(Modifier.fillMaxSize().padding(padding)) {
-        if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, header = {
+        if (wide) NavigationRail(Modifier.width(96.dp), containerColor = MaterialTheme.colorScheme.surfaceContainer, header = {
             if (page in listOf("calendar", "overview", "search")) FloatingActionButton({ openEditor(draft(if (page == "overview") today else date)) }, Modifier.testTag("rail-create").semantics { contentDescription = t("Neuer Termin") },
                 containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Add, null) }
         }) {
             Spacer(Modifier.weight(1f))
-            navItems.forEach { (key, label, icon) -> NavigationRailItem(page == key || (key == "calendar" && page == "search"), { navigate(key, root = true) }, { Icon(icon, label) }, Modifier.testTag("nav-$key"), label = { Text(label) }) }
-            NavigationRailItem(page == "settings", { navigate("settings", root = true) }, { SettingsIcon() }, Modifier.testTag("nav-settings"), label = { Text(t("Einstellungen")) })
+            navItems.forEach { (key, label, icon) -> NavigationRailItem(page == key || (key == "calendar" && page == "search"), { navigate(key, root = true) }, { Icon(icon, label) }, Modifier.testTag("nav-$key"), label = { Text(label, maxLines = 1, softWrap = false) }) }
+            NavigationRailItem(page == "settings", { navigate("settings", root = true) }, { SettingsIcon() }, Modifier.testTag("nav-settings"), label = { Text(t("Einstellungen"), maxLines = 1, softWrap = false) })
             Spacer(Modifier.weight(1f))
         }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {

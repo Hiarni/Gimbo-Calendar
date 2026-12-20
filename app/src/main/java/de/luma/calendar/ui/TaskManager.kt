@@ -124,7 +124,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     }
     SnackbarHost(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
     }
-    edit?.let { task -> TaskEditor(task, state.calendars, state.busy, today, { edit = null }, state.formError, onDelete = { edit = null; removeWithUndo(task) }) { savedReminder = it.reminderTime != null; model.saveTask(it) } }
+    edit?.let { task -> TaskEditor(task, state.calendars, state.busy, today, { edit = null }, state.formError, onDelete = { edit = null; removeWithUndo(task) }) { savedReminder = it.reminderTime != null; model.saveTask(it, task) } }
     remove?.let { task -> AlertDialog(onDismissRequest = { remove = null }, title = { Text(t("Aufgabe entfernen?")) }, text = { Text(task.title) }, confirmButton = { TextButton({ removeWithUndo(task); remove = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ remove = null }) { Text(t("Abbrechen")) } }) }
 }
 
@@ -147,18 +147,16 @@ private val TaskSection.label get() = when (this) {
     fun allowed(g: TaskGesture) = when (g) { TaskGesture.NONE -> false; TaskGesture.COMPLETE -> !task.completed; TaskGesture.POSTPONE -> canPostpone; else -> true }
     val run by rememberUpdatedState({ g: TaskGesture -> if (!state.busy) when (g) { TaskGesture.COMPLETE -> onToggle(); TaskGesture.POSTPONE -> onPostpone(); TaskGesture.IMPORTANT -> onStar(); TaskGesture.DELETE -> onDelete(); TaskGesture.NONE -> Unit } })
     val right = state.settings.taskSwipeRight; val left = state.settings.taskSwipeLeft
-    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
-        when (value) {
-            SwipeToDismissBoxValue.StartToEnd -> { run(right); false }
-            SwipeToDismissBoxValue.EndToStart -> { run(left); false }
-            else -> false
-        }
-    })
+    val swipe = rememberSwipeToDismissBoxState()
+    val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
     val meta = listOfNotNull(
         task.due?.takeIf { section == TaskSection.OVERDUE || section == TaskSection.LATER || section == TaskSection.DONE }?.let { taskDayLabel(t, it, today) },
         task.reminderTime, t(task.repeat.label).takeIf { task.repeat != Repeat.NONE }, task.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
     ).joinToString(" · ")
-    SwipeToDismissBox(swipe, modifier = Modifier.animateItem(), enableDismissFromStartToEnd = allowed(right), enableDismissFromEndToStart = allowed(left), backgroundContent = {
+    SwipeToDismissBox(swipe, modifier = Modifier.animateItem(), enableDismissFromStartToEnd = allowed(right), enableDismissFromEndToStart = allowed(left), onDismiss = { value ->
+        when (value) { SwipeToDismissBoxValue.StartToEnd -> run(right); SwipeToDismissBoxValue.EndToStart -> run(left); else -> Unit }
+        swipeScope.launch { swipe.reset() }
+    }, backgroundContent = {
         val end = swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart
         val gesture = if (end) left else right
         val (label, icon) = when (gesture) { TaskGesture.POSTPONE -> t("Später") to Icons.Later; TaskGesture.IMPORTANT -> t("Wichtig") to Icons.Star; TaskGesture.DELETE -> t("Entfernen") to Icons.Delete; else -> t("Erledigt") to Icons.Check }

@@ -7,6 +7,19 @@ import java.time.*
 data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val title: String, val due: String? = null,
     val completed: Boolean = false, val repeat: Repeat = Repeat.NONE, val interval: Int = 1, val anchor: String? = due, val calendarId: Long = 1, val reminderTime: String? = null,
     @ColumnInfo(defaultValue = "0") val important: Boolean = false, @ColumnInfo(defaultValue = "''") val notes: String = "") : java.io.Serializable {
+    fun mergedWith(initial: CalendarTask, current: CalendarTask): CalendarTask {
+        val dateEdited = due != initial.due || anchor != initial.anchor || repeat != initial.repeat || interval != initial.interval
+        return copy(
+            title = if (title == initial.title) current.title else title,
+            completed = if (completed == initial.completed) current.completed else completed,
+            due = if (dateEdited) due else current.due,
+            anchor = if (dateEdited) anchor else current.anchor,
+            calendarId = if (calendarId == initial.calendarId) current.calendarId else calendarId,
+            reminderTime = if (reminderTime == initial.reminderTime) current.reminderTime else reminderTime,
+            important = if (important == initial.important) current.important else important,
+            notes = if (notes == initial.notes) current.notes else notes,
+        )
+    }
     fun checked(): CalendarTask {
         require(id >= 0 && title.isNotBlank() && title.length <= 200 && calendarId > 0) { "Bitte einen Titel mit höchstens 200 Zeichen eingeben." }
         require(reminderTime == null || due != null && reminderTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && runCatching { LocalTime.parse(reminderTime) }.isSuccess) { "Für eine Aufgabenerinnerung Datum und gültige Uhrzeit wählen." }

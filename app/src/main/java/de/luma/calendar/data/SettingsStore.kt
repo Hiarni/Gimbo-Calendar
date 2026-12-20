@@ -69,4 +69,4 @@ class SettingsStore(private val context: Context) {
 }
 internal val WEEK_DAYS = setOf(3, 5, 7)
 internal fun mondayFirstFor(locale: java.util.Locale, systemCountry: String): Boolean =
-    java.time.temporal.WeekFields.of(java.util.Locale(locale.language, locale.country.ifEmpty { systemCountry })).firstDayOfWeek != java.time.DayOfWeek.SUNDAY
+    java.time.temporal.WeekFields.of(runCatching { java.util.Locale.Builder().setLanguage(locale.language).setRegion(locale.country.ifEmpty { systemCountry }).build() }.getOrDefault(locale)).firstDayOfWeek != java.time.DayOfWeek.SUNDAY

@@ -24,8 +24,9 @@ class EnglishCalendarUiTest {
     @Test fun englishEditorShowsValidationAndSavesUntranslatedUserContent() {
         compose.waitUntil(10000) { compose.onAllNodesWithContentDescription("New event").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("New event").performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Save").performClick()
-        compose.onNodeWithText("Enter a title of no more than 200 characters.").assertExists()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Enter a title of no more than 200 characters.").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Title").performTextInput("Mein englischer Prüftermin")
         compose.onNodeWithText("Save").performClick()
         compose.waitUntil(10000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().isEmpty() }

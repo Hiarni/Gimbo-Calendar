@@ -652,7 +652,7 @@ private val extraTypes = listOf("U", "K")
     var timeField by rememberSaveable { mutableStateOf<String?>(null) }
     val used = plan.cycle.contains(initial.id) || plan.breaks.any { initial.id in it.pattern }
     val problem = runCatching { value.checked() }.exceptionOrNull()?.message?.let { t(it) }
-    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = value == initial, usePlatformDefaultWidth = false), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
+    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = value == initial, dismissOnClickOutside = value == initial, usePlatformDefaultWidth = false), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value.name, { name -> value = value.copy(name = name.take(30), short = if (value.short.isEmpty() || value.short == value.name.take(1).uppercase()) name.take(1).uppercase() else value.short) }, Modifier.weight(1f).testTag("shift-type-name"), label = { Text(t("Name")) }, singleLine = true)
@@ -708,7 +708,7 @@ private val extraTypes = listOf("U", "K")
     val result = value.copy(every = every, days = days)
     val problem = runCatching { plan.copy(breaks = listOf(result)).checked() }.exceptionOrNull()?.message?.let { t(it) }
     val weekdays = (1..7).map { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
-    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = result == initial, usePlatformDefaultWidth = false), title = { Text(t("Sonderphase")) }, text = {
+    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = result == initial, dismissOnClickOutside = result == initial, usePlatformDefaultWidth = false), title = { Text(t("Sonderphase")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value.name, { value = value.copy(name = it.take(30)) }, Modifier.fillMaxWidth().testTag("shift-break-name"), label = { Text(t("Name")) }, singleLine = true)
             AssistChip({ picking = "first" }, { Text(t("Erstmals ab %1\$s", LocalDate.parse(value.first).pretty(locale))) })

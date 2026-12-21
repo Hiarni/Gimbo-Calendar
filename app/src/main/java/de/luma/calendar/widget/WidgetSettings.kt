@@ -9,8 +9,8 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 enum class WidgetLayout(val label: String) { DEFAULT("Automatisch"), AGENDA("Agenda"), MONTH("Monat"), MONTH_AGENDA("Monat und Agenda"), WEEK("Woche"), DAY("Tag") }
-enum class WidgetPalette(val label: String) { SYSTEM("Wie die App"), LIGHT("Hell"), DARK("Dunkel") }
-enum class WidgetInk(val label: String) { AUTO("Automatisch"), LIGHT("Helle Schrift"), DARK("Dunkle Schrift") }
+enum class WidgetPalette { SYSTEM, LIGHT, DARK }
+enum class WidgetInk { AUTO, LIGHT, DARK }
 enum class WidgetDensity(val label: String) { COMFORTABLE("Komfortabel"), COMPACT("Kompakt") }
 enum class WidgetChips(val label: String) { FILLED("Farbige Kästchen"), TEXT("Farbige Schrift"), DOTS("Nur Punkte") }
 enum class WidgetShiftStyle(val label: String) { APP("Wie in der App"), CHIP("Als Eintrag"), TINT("Als Tagesfarbe"), CODE("Als Kürzel") }
@@ -34,7 +34,6 @@ data class WidgetSettings(
     val sectionTitles: Boolean = true, val endTimes: Boolean = false, val dayHeaders: Boolean = false, val titleLines: Int = 1,
     val outsideDays: Boolean = true, val taskDueOnly: Boolean = false, val notesPinnedOnly: Boolean = false, val titleAlign: WidgetTitleAlign = WidgetTitleAlign.START,
 ) : java.io.Serializable {
-    val parts: List<WidgetPart> get() = left.orEmpty() + right
     fun includesEvent(event: Event) = if (ShiftEngine.isShift(event)) shifts else if (event.category == Category.HOLIDAY) holidays else calendars == null || event.calendarId in calendars
     fun checked(): WidgetSettings {
         require(opacity in 0..100 && entries in 1..15 && corners in 0..32 && horizon in 1..90 && listOf(textScale, headerScale, listScale).all { it in 70..160 })

@@ -471,6 +471,11 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         dismissButton = { TextButton(onClick = model::dismissImport, enabled = !state.busy) { Text(t("Abbrechen")) } }) }
 }
 
+@Composable internal fun DiscardChangesDialog(onDiscard: () -> Unit, onKeep: () -> Unit, discardTag: String? = null) {
+    val t = texts()
+    AlertDialog(onDismissRequest = onKeep, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
+        confirmButton = { TextButton(onDiscard, discardTag?.let { Modifier.testTag(it) } ?: Modifier) { Text(t("Verwerfen")) } }, dismissButton = { TextButton(onKeep) { Text(t("Weiter bearbeiten")) } })
+}
 @Composable internal fun CompletionEffect(completion: Long, token: String = processToken, onComplete: () -> Unit) {
     var consumed by rememberSaveable { mutableStateOf(token to completion) }
     LaunchedEffect(completion) {

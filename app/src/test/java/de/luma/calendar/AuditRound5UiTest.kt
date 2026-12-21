@@ -1,0 +1,55 @@
+package de.luma.calendar
+
+import android.content.Intent
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
+import de.luma.calendar.data.CalendarDatabase
+import de.luma.calendar.model.*
+import de.luma.calendar.widget.CalendarWidgets
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.annotation.*
+import java.time.LocalDate
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = CalendarApplication::class, qualifiers = "de-rDE")
+@LooperMode(LooperMode.Mode.PAUSED)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class AuditRound5UiTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val model get() = ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
+    private fun await(block: () -> Boolean) { compose.waitUntil(10000) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle(); block() } }
+    private fun exists(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    @Before fun ready() { await { !model.state.value.loading && model.state.value.holidaysLoaded && !model.state.value.sourcesLoading } }
+    @After fun cleanup() {
+        started?.let { compose.runOnUiThread { compose.activity.intent = it } }
+        (compose.activity.application as CalendarApplication).scope.cancel()
+        runBlocking { val db = CalendarDatabase.get(compose.activity); db.notes().all().forEach { db.notes().delete(it.id) } }
+    }
+    private var started: Intent? = null
+    private fun deliver(intent: Intent) = compose.runOnUiThread { if (started == null) started = compose.activity.intent; MainActivity::class.java.getDeclaredMethod("onNewIntent", Intent::class.java).apply { isAccessible = true }.invoke(compose.activity, intent) }
+    private fun openNote(id: Long) = deliver(Shadows.shadowOf(CalendarWidgets.open(compose.activity, LocalDate.now(), page = "tasks", noteId = id)).savedIntent)
+
+    @Test fun widgetNoteTapAsksBeforeReplacingAnUnsavedNote() {
+        val calendar = model.state.value.defaultCalendarId()
+        model.saveNote(CalendarNote(title = "Erste Notiz", calendarId = calendar)); await { model.state.value.notes.size == 1 && !model.state.value.busy }
+        model.saveNote(CalendarNote(title = "Zweite Notiz", calendarId = calendar)); await { model.state.value.notes.size == 2 && !model.state.value.busy }
+        val first = model.state.value.notes.single { it.title == "Erste Notiz" }; val second = model.state.value.notes.single { it.title == "Zweite Notiz" }
+        openNote(first.id); await { exists(hasSetTextAction() and hasText("Erste Notiz")) }
+        compose.onNodeWithText("Inhalt").performTextInput("Ungespeichert")
+        openNote(second.id); await { exists(hasText("Änderungen verwerfen?")) }
+        compose.onNodeWithText("Weiter bearbeiten").performClick()
+        await { !exists(hasText("Änderungen verwerfen?")) }
+        Assert.assertTrue(exists(hasSetTextAction() and hasText("Ungespeichert")))
+        openNote(second.id); await { exists(hasText("Änderungen verwerfen?")) }
+        compose.onNodeWithText("Verwerfen").performClick()
+        await { exists(hasSetTextAction() and hasText("Zweite Notiz")) && !exists(hasSetTextAction() and hasText("Ungespeichert")) }
+        compose.onAllNodesWithContentDescription("Zurück").onLast().performClick()
+        await { !exists(hasSetTextAction() and hasText("Zweite Notiz")) }
+    }
+}

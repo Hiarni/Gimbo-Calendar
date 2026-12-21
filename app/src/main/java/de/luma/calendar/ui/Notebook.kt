@@ -41,14 +41,20 @@ import de.luma.calendar.model.*
     var taskRequestConsumed by rememberSaveable { mutableLongStateOf(0) }
     var consumed by rememberSaveable { mutableLongStateOf(0) }
     var noteConsumed by rememberSaveable { mutableLongStateOf(0) }
+    var editorChanged by remember { mutableStateOf(false) }
+    var replacing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
+    fun show(note: CalendarNote) {
+        val open = editing
+        if (open != null && open.id != 0L && open.id == note.id) return
+        if (open != null && editorChanged) replacing = note else { model.clearNoteError(); editing = note }
+    }
     fun create(kind: NoteKind) {
         if (state.notes.size >= CalendarNote.MAX_COUNT || state.loading || state.calendars.isEmpty()) return
-        model.clearNoteError()
-        editing = CalendarNote(kind = kind, calendarId = state.defaultCalendarId())
+        show(CalendarNote(kind = kind, calendarId = state.defaultCalendarId()))
     }
     CompletionEffect(state.noteCompletion) { editing = null }
     LaunchedEffect(showTasksRequest) { if (showTasksRequest > taskRequestConsumed) { taskRequestConsumed = showTasksRequest; tasks = true } }
-    LaunchedEffect(openNote, state.loading, state.notes) { if (openNote.first > noteConsumed && !state.loading) { noteConsumed = openNote.first; state.notes.firstOrNull { it.id == openNote.second }?.let { tasks = false; archive = it.archived; editing = it } } }
+    LaunchedEffect(openNote, state.loading, state.notes) { if (openNote.first > noteConsumed && !state.loading) { noteConsumed = openNote.first; state.notes.firstOrNull { it.id == openNote.second }?.let { tasks = false; archive = it.archived; show(it) } } }
     LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; tasks = false; create(NoteKind.TEXT) } }
     val tabStates = rememberSaveableStateHolder()
     val viewStates = rememberSaveableStateHolder()
@@ -134,7 +140,8 @@ import de.luma.calendar.model.*
             Modifier.testTag(if (tasks) "task-add" else "notebook-add"), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     }
     }
-    editing?.let { note -> key(note.id) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, model::saveNote) } }
+    editing?.let { note -> key(note.id) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, model::saveNote) { editorChanged = it } } }
+    replacing?.let { next -> DiscardChangesDialog(onDiscard = { replacing = null; editorChanged = false; model.clearNoteError(); editing = next }, onKeep = { replacing = null }) }
     removing?.let { note -> AlertDialog(onDismissRequest = { removing = null }, title = { Text(t("Notiz entfernen?")) }, text = { Text(note.title.ifBlank { note.body.take(200) }) },
         confirmButton = { TextButton({ model.deleteNote(note.id); removing = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ removing = null }) { Text(t("Abbrechen")) } }) }
 }
@@ -193,7 +200,7 @@ private fun shareNote(context: android.content.Context, t: Texts, note: Calendar
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit) {
+@Composable private fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit, onChanged: (Boolean) -> Unit = {}) {
     val t = texts()
     var title by rememberSaveable { mutableStateOf(note.title) }
     var body by rememberSaveable { mutableStateOf(note.body) }
@@ -206,6 +213,7 @@ private fun shareNote(context: android.content.Context, t: Texts, note: Calendar
     var discard by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val changed = title != note.title || body != note.body || items != note.items || kind != note.kind || labels != note.labels.joinToString(", ") || color != note.color || calendar != note.calendarId || entry.isNotBlank()
+    SideEffect { onChanged(changed) }
     fun close() { if (!busy) { if (changed) discard = true else onDismiss() } }
     fun addEntry() { if (entry.isNotBlank() && items.size < 200) { items = items + NoteItem(text = entry.trim()); entry = "" } }
     Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {

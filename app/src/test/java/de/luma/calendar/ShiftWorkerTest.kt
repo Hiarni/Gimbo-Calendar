@@ -133,4 +133,16 @@ class ShiftWorkerTest {
         assertEquals(1, shown.size)
         assertTrue(shown.single().extras.getCharSequence("android.title").toString().contains("Früh"))
     }
+
+    @Test fun reminderWakesUpAgainAfterALongBreakWithoutShifts() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val today = LocalDate.now()
+        ShiftStore(context).write(listOf(plan(1, listOf(early, free), "F", today.plusDays(90).toString()).copy(from = today.plusDays(90).toString(), remind = true)))
+        ShiftReminders.rebuild(context)
+        @Suppress("DEPRECATION") val at = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single().triggerAtTime
+        assertTrue(at > System.currentTimeMillis() + 50L * 24 * 3600 * 1000 && at < System.currentTimeMillis() + 61L * 24 * 3600 * 1000)
+        ShiftStore(context).write(listOf(plan(1, listOf(early, free), "F", today.plusDays(90).toString()).copy(from = today.plusDays(90).toString(), remind = false)))
+        ShiftReminders.rebuild(context)
+        assertTrue(Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.isEmpty())
+    }
 }

@@ -25,7 +25,7 @@ class ReminderWidgetTest {
     @Before fun clearEvents() = runBlocking {
         val dao = CalendarDatabase.get(context).events()
         dao.all().forEach { dao.delete(it.id) }
-        val db = CalendarDatabase.get(context); db.tasks().all().forEach { db.tasks().delete(it.id) }
+        val db = CalendarDatabase.get(context); db.tasks().all().forEach { db.tasks().delete(it.id) }; db.notes().all().forEach { db.notes().delete(it.id) }
         de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
     }
     @After fun finishWorkers() { (context.applicationContext as CalendarApplication).scope.coroutineContext[kotlinx.coroutines.Job]?.cancel() }
@@ -144,6 +144,17 @@ class ReminderWidgetTest {
         assertTrue(watcher().isEmpty())
         val alarm = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single { Shadows.shadowOf(it.operation).savedIntent.data?.host == "widget-clock" }
         assertEquals(AlarmManager.RTC, alarm.type)
+    }
+
+    @Test fun noteChangesRefreshTheNotesWidgetWithoutAnExplicitUpdate() = runBlocking {
+        val widgets = Shadows.shadowOf(AppWidgetManager.getInstance(context))
+        val id = widgets.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)
+        WidgetSettingsStore(context).write(id, WidgetSettings(left = listOf(WidgetPart.NOTES)))
+        CalendarWidgets.update(context)
+        fun first() = widgets.getViewFor(id)?.findViewById<android.widget.LinearLayout>(R.id.widget_notes)?.getChildAt(0)?.findViewById<android.widget.TextView>(R.id.widget_event_title)?.text?.toString()
+        assertEquals("Keine Notizen", first())
+        CalendarDatabase.get(context).notes().insert(CalendarNote(title = "Widget-Notiz"))
+        kotlinx.coroutines.withTimeout(5000) { while (first() != "Widget-Notiz") { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20) } }
     }
 
     @Test fun widgetsRenderDatabaseEventsAndUpdateAfterDeletion() = runBlocking {

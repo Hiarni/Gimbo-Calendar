@@ -46,7 +46,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot clean unreferenced attachment copies", error) }
             val pending = mutableSetOf<String>()
-            CalendarDatabase.get(this@CalendarApplication).invalidationTracker.createFlow("events", "calendars", "event_exceptions", "tasks", "attachments", "travel_plans", "event_categories", emitInitialState = false)
+            CalendarDatabase.get(this@CalendarApplication).invalidationTracker.createFlow("events", "calendars", "event_exceptions", "tasks", "attachments", "travel_plans", "event_categories", "notes", emitInitialState = false)
                 .onEach { tables -> synchronized(pending) { pending += tables } }
                 .debounce(800)
                 .catch { android.util.Log.e("GimboCalendar", "Cannot observe local events", it) }

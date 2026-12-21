@@ -62,4 +62,15 @@ class AuditRound5UiTest {
         await { model.state.value.shiftCompletion > before.shiftCompletion && !model.state.value.busy }
         Assert.assertEquals(before.categoryCompletion + 1, model.state.value.categoryCompletion)
     }
+
+    @Test fun longShiftPlanShowsItsBalanceAfterBackgroundCalculation() {
+        model.saveShiftPlan(ShiftPresets.plan(1, ShiftPresets.models[0], LocalDate.of(2000, 1, 3), { it }, "Werk").copy(target = 160))
+        await { model.state.value.shifts.size == 1 && !model.state.value.busy }
+        compose.onNodeWithTag("nav-overview").performClick()
+        await { exists(hasScrollToNodeAction()) }
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag("day-planner"))
+        compose.onNodeWithTag("day-planner").onChildren().filter(hasClickAction() and !hasText("Kalender")).onFirst().performClick()
+        await { exists(hasTestTag("shift-plan-1")) }
+        await { exists(hasText("Saldo", substring = true)) }
+    }
 }

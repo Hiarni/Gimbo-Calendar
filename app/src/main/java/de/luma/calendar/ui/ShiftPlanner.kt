@@ -166,7 +166,7 @@ private val extraTypes = listOf("U", "K")
             }
             items(state.shifts, key = { it.id }) { plan ->
                 val month = YearMonth.from(today)
-                val account = remember(plan, month, holidays) { if (plan.target > 0) ShiftWork.account(plan, month, holidays.keys) else ShiftWork.month(plan, month, holidays.keys) }
+                val account = rememberShiftHours(plan, month, holidays.keys)
                 val worked = account.counts.filterKeys { !it.off }.values.sum()
                 val day = remember(plan, today) { plan.day(today) }
                 val weekStart = today.minusDays(weekOffset(today, state.settings.mondayFirst).toLong())
@@ -259,13 +259,18 @@ private val extraTypes = listOf("U", "K")
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) { Text(label, Modifier.weight(1f)); Text(value, fontWeight = FontWeight.Bold) }
 }
 
+@Composable private fun rememberShiftHours(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>): ShiftHours {
+    val quick = remember(plan, month, holidays) { ShiftWork.month(plan, month, holidays) }
+    val full by produceState<ShiftHours?>(null, plan, month, holidays) { value = null; if (plan.target > 0) value = withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) } }
+    return full ?: quick
+}
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ShiftHoursDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, onDismiss: () -> Unit) {
     val t = texts(); val locale = t.locale
     var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     var exporting by rememberSaveable { mutableStateOf(false) }
     val shown = YearMonth.parse(month)
-    val account = remember(plan, shown, holidays) { ShiftWork.account(plan, shown, holidays.keys) }
+    val account = rememberShiftHours(plan, shown, holidays.keys)
     if (exporting) { ShiftExportDialog(plan, holidays, shown) { exporting = false }; return }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Stundenkonto")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()).testTag("shift-hours"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -279,7 +284,7 @@ private val extraTypes = listOf("U", "K")
             account.target?.let { target ->
                 HoursRow(t("Soll"), t("%1\$s Std.", hours(target)))
                 HoursRow(t("Differenz"), t("%1\$s Std.", signed(account.total - target)))
-                HoursRow(t("Saldo seit Planbeginn"), t("%1\$s Std.", signed(account.balance ?: 0)))
+                HoursRow(t("Saldo seit Planbeginn"), account.balance?.let { t("%1\$s Std.", signed(it)) } ?: "…")
             } ?: Text(t("Soll-Stunden im Schichtplan eintragen, um Differenz und Saldo zu sehen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
             HoursRow(t("Nachtstunden (22–6 Uhr)"), t("%1\$s Std.", hours(account.night)))

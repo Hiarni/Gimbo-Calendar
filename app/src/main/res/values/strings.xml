@@ -1314,4 +1314,6 @@
     <string name="gimbo_8bfbb1df4230">Two columns: events left, tasks right</string>
     <string name="gimbo_80d254ff48f6">Copies the layout, colours and all settings. The countdown target stays.</string>
     <string name="gimbo_23ab77860769">Headings above the lists</string>
+    <string name="gimbo_a372d6938db3">Gimbo Calendar %1$s is ready</string>
+    <string name="gimbo_e02df3504c81">Tap to install the update.</string>
 </resources>

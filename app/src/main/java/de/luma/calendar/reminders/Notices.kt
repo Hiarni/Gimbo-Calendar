@@ -39,6 +39,7 @@ object Notices {
     const val UPDATE_WORK = "calendar-update-check"
     const val STALE_MILLIS = 24 * 60 * 60 * 1000L
     const val BADGE_MILLIS = 12 * 60 * 60 * 1000L
+    const val INSTALL_READY_MILLIS = 30 * 60 * 1000L
 
     enum class Kind(val key: String, val section: String, val label: String) {
         UPDATE("update", "about", "Neue Version verfügbar"),
@@ -104,6 +105,15 @@ object Notices {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).build()
         try { NotificationManagerCompat.from(context).notify(tag(kind), 1, notification) } catch (_: SecurityException) { return }
         prefs.edit().putString("sent-${kind.key}", version).apply()
+    }
+
+    fun installReady(base: Context, version: String, confirm: Intent) {
+        val context = AppLocale.wrap(base)
+        if (!ReminderScheduler.notificationsAllowed(context)) return
+        val open = PendingIntent.getActivity(context, 950, confirm, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = builder(context, CHANNEL, NotificationCompat.CATEGORY_STATUS).setContentTitle(context.text("Gimbo Kalender %1\$s ist bereit", version))
+            .setContentText(context.text("Tippen, um das Update zu installieren.")).setContentIntent(open).setTimeoutAfter(INSTALL_READY_MILLIS).build()
+        try { NotificationManagerCompat.from(context).notify(tag(Kind.UPDATE), 2, notification) } catch (_: SecurityException) { }
     }
 
     fun clear(context: Context, kind: Kind) {

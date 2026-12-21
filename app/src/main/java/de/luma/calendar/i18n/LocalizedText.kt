@@ -1240,6 +1240,8 @@ object LocalizedText {
         "Zwei Spalten: Termine links, Aufgaben rechts" to R.string.gimbo_8bfbb1df4230,
         "Übernimmt Aufbau, Farben und alle Einstellungen. Das Countdown-Ziel bleibt." to R.string.gimbo_80d254ff48f6,
         "Überschriften über den Listen" to R.string.gimbo_23ab77860769,
+        "Gimbo Kalender %1\$s ist bereit" to R.string.gimbo_a372d6938db3,
+        "Tippen, um das Update zu installieren." to R.string.gimbo_e02df3504c81,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

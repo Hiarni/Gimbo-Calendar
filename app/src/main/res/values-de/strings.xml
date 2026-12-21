@@ -1314,4 +1314,6 @@
     <string name="gimbo_8bfbb1df4230">Zwei Spalten: Termine links, Aufgaben rechts</string>
     <string name="gimbo_80d254ff48f6">Übernimmt Aufbau, Farben und alle Einstellungen. Das Countdown-Ziel bleibt.</string>
     <string name="gimbo_23ab77860769">Überschriften über den Listen</string>
+    <string name="gimbo_a372d6938db3">Gimbo Kalender %1$s ist bereit</string>
+    <string name="gimbo_e02df3504c81">Tippen, um das Update zu installieren.</string>
 </resources>

@@ -209,8 +209,9 @@ object Updater {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     @Suppress("DEPRECATION")
                     val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                    runCatching { ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    infoOf(state)?.let { state = UpdateState.Available(it) }
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    infoOf(state)?.let { de.luma.calendar.reminders.Notices.installReady(ctx, it.version, confirm); state = UpdateState.Available(it) }
+                    runCatching { ctx.startActivity(confirm) }
                 }
                 PackageInstaller.STATUS_SUCCESS -> Unit
                 else -> state = UpdateState.Failed(AppLocale.wrap(ctx).text("Installation abgebrochen"), infoOf(state))

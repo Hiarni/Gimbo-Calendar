@@ -310,7 +310,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         }
     }
     fun deleteTask(task: CalendarTask) = operation { database.integrations().originOf(task.id)?.let { removedOrigins[task.id] = it }; database.tasks().delete(task.id) }
-    fun save(event: Event) = eventOperation {
+    fun save(event: Event, inline: Boolean = true) = if (inline) eventOperation { saveEvent(event) } else operation { saveEvent(event) }
+    private suspend fun saveEvent(event: Event) {
         require(event.id >= 0 && event.category != Category.HOLIDAY) { "Ungültige Feiertagsdaten." }
         val checked = event.checked()
         val share = mutableState.value.sharedFile

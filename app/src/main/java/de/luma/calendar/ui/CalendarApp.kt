@@ -233,7 +233,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         }
                     }, onShifts = { navigate("shifts") }, onQuickTask = model::quickTask, onPlanTask = { task, start, minutes ->
                     val calendar = state.defaultCalendarId()
-                    model.save(Event(title = task.title, start = start.toString(), end = start.plusMinutes(minutes).toString(), calendarId = calendar, category = state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL))
+                    model.save(Event(title = task.title, start = start.toString(), end = start.plusMinutes(minutes).toString(), calendarId = calendar, category = state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL), inline = false)
                 })
             }
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars)

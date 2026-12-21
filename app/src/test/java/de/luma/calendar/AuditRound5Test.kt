@@ -50,6 +50,17 @@ class AuditRound5ModelTest {
         Unit
     }
 
+    @Test fun failedSaveWithoutEditorIsReportedAsMessage() = kotlinx.coroutines.runBlocking {
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as CalendarApplication
+        val model = CalendarViewModel(app)
+        model.save(de.luma.calendar.model.Event(title = " ", start = "2026-12-21T09:00", end = "2026-12-21T10:00"), inline = false)
+        val message = kotlinx.coroutines.withTimeoutOrNull(30_000) { model.messages.first() }
+        org.junit.Assert.assertNotNull(message)
+        org.junit.Assert.assertNull(model.state.value.eventError)
+        app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        Unit
+    }
+
     @Test fun newShiftPlanGetsAFreeIdEvenIfItsDraftIdWasTakenMeanwhile() {
         val draft = de.luma.calendar.model.ShiftPresets.plan(1, de.luma.calendar.model.ShiftPresets.models[0], java.time.LocalDate.of(2026, 12, 21), { it }).copy(name = "Neu")
         val saved = shiftPlansAfterSave(listOf(draft.copy(name = "Importiert")), draft, draft, new = true)

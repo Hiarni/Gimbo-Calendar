@@ -124,11 +124,12 @@ private val extraTypes = listOf("U", "K")
     val context = LocalContext.current; val scope = rememberCoroutineScope()
     CompletionEffect(state.shiftCompletion) { model.shiftDraft.value = null }
     var backup by rememberSaveable { mutableStateOf<ArrayList<ShiftPlan>?>(null) }
+    var backupNew by rememberSaveable { mutableStateOf(false) }
     var restoring by remember { mutableStateOf(true) }
     LaunchedEffect(draft) {
         val current = draft
-        if (current != null) { restoring = false; snapshotFlow { current.plan.value }.collect { backup = arrayListOf(current.initial, it) } }
-        else if (restoring && backup != null) { restoring = false; backup?.let { saved -> model.shiftDraft.value = ShiftDraft(saved[0], state.shifts.none { it.id == saved[0].id }).apply { plan.value = saved[1] } } }
+        if (current != null) { restoring = false; backupNew = current.new; snapshotFlow { current.plan.value }.collect { backup = arrayListOf(current.initial, it) } }
+        else if (restoring && backup != null) { restoring = false; backup?.let { saved -> model.shiftDraft.value = ShiftDraft(saved[0], backupNew).apply { plan.value = saved[1] } } }
         else { restoring = false; backup = null }
     }
     val nextId = (state.shifts.maxOfOrNull { it.id } ?: 0) + 1

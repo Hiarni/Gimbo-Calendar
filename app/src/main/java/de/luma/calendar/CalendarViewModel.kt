@@ -59,7 +59,9 @@ data class CalendarState(
     val formError: String? = null,
     val shifts: List<ShiftPlan> = emptyList(),
 )
-class ShiftDraft(val initial: ShiftPlan) { val plan = androidx.compose.runtime.mutableStateOf(initial) }
+internal fun shiftPlansAfterSave(current: List<ShiftPlan>, plan: ShiftPlan, initial: ShiftPlan?, new: Boolean) =
+    ShiftPartner.saved(current, if (new) plan.copy(id = (current.maxOfOrNull { it.id } ?: 0) + 1) else plan.mergedDays(initial, current.firstOrNull { it.id == plan.id }))
+class ShiftDraft(val initial: ShiftPlan, val new: Boolean = false) { val plan = androidx.compose.runtime.mutableStateOf(initial) }
 class CalendarViewModel(application: Application) : AndroidViewModel(application) {
     private val database = CalendarDatabase.get(application)
     private val calendarRepository = CalendarRepository(database)
@@ -128,10 +130,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         getApplication<CalendarApplication>().scope.launch { logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(getApplication()) }; logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
     }
     val shiftDraft = MutableStateFlow<ShiftDraft?>(null)
-    fun saveShiftPlan(plan: ShiftPlan, initial: ShiftPlan? = null) = formOperation {
+    fun saveShiftPlan(plan: ShiftPlan, initial: ShiftPlan? = null, new: Boolean = false) = formOperation {
         val current = shiftStore.read()
-        val value = if (plan.id == 0L) plan.copy(id = (current.maxOfOrNull { it.id } ?: 0) + 1) else plan.mergedDays(initial, current.firstOrNull { it.id == plan.id })
-        shiftStore.write(ShiftPartner.saved(current, value))
+        shiftStore.write(shiftPlansAfterSave(current, plan, initial, new))
         shiftsChanged()
         mutableState.update { it.copy(shiftCompletion = it.shiftCompletion + 1) }
     }

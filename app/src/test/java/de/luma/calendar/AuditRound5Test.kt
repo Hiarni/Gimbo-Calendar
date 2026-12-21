@@ -49,4 +49,11 @@ class AuditRound5ModelTest {
         app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         Unit
     }
+
+    @Test fun newShiftPlanGetsAFreeIdEvenIfItsDraftIdWasTakenMeanwhile() {
+        val draft = de.luma.calendar.model.ShiftPresets.plan(1, de.luma.calendar.model.ShiftPresets.models[0], java.time.LocalDate.of(2026, 12, 21), { it }).copy(name = "Neu")
+        val saved = shiftPlansAfterSave(listOf(draft.copy(name = "Importiert")), draft, draft, new = true)
+        assertEquals(listOf(1L to "Importiert", 2L to "Neu"), saved.map { it.id to it.name })
+        assertEquals(listOf(1L to "Neu"), shiftPlansAfterSave(listOf(draft.copy(name = "Alt")), draft, draft, new = false).map { it.id to it.name })
+    }
 }

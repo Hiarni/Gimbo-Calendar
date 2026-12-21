@@ -128,14 +128,14 @@ private val extraTypes = listOf("U", "K")
     LaunchedEffect(draft) {
         val current = draft
         if (current != null) { restoring = false; snapshotFlow { current.plan.value }.collect { backup = arrayListOf(current.initial, it) } }
-        else if (restoring && backup != null) { restoring = false; backup?.let { saved -> model.shiftDraft.value = ShiftDraft(saved[0]).apply { plan.value = saved[1] } } }
+        else if (restoring && backup != null) { restoring = false; backup?.let { saved -> model.shiftDraft.value = ShiftDraft(saved[0], state.shifts.none { it.id == saved[0].id }).apply { plan.value = saved[1] } } }
         else { restoring = false; backup = null }
     }
     val nextId = (state.shifts.maxOfOrNull { it.id } ?: 0) + 1
     val holidays = remember(state.holidays, state.settings, locale) { ShiftWork.holidays(state.holidays.visible(state.settings), locale) }
     draft?.let { current ->
-        val stored = state.shifts.any { it.id == current.initial.id }
-        ShiftPlanEditor(current, state, holidays, { model.clearFormError(); model.saveShiftPlan(it, current.initial) }, if (stored) ({ model.removeShiftPlan(current.initial.id); model.shiftDraft.value = null }) else null) { model.shiftDraft.value = null }
+        val stored = !current.new && state.shifts.any { it.id == current.initial.id }
+        ShiftPlanEditor(current, state, holidays, { model.clearFormError(); model.saveShiftPlan(it, current.initial, current.new) }, if (stored) ({ model.removeShiftPlan(current.initial.id); model.shiftDraft.value = null }) else null) { model.shiftDraft.value = null }
         return
     }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "shared").listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.delete() } } }
@@ -232,7 +232,7 @@ private val extraTypes = listOf("U", "K")
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ShiftPresets.models) { preset ->
                 val sample = remember(preset) { ShiftPresets.plan(1, preset, today, { it }) }
-                Surface(onClick = { model.clearFormError(); model.shiftDraft.value = ShiftDraft(ShiftPresets.plan(nextId, preset, today, { t(it) }, if (state.shifts.isEmpty()) t("Mein Schichtplan") else t("Schichtplan %1\$s", nextId))); choosing = false },
+                Surface(onClick = { model.clearFormError(); model.shiftDraft.value = ShiftDraft(ShiftPresets.plan(nextId, preset, today, { t(it) }, if (state.shifts.isEmpty()) t("Mein Schichtplan") else t("Schichtplan %1\$s", nextId)), true); choosing = false },
                     shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().testTag("shift-preset-${ShiftPresets.models.indexOf(preset)}")) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(t(preset.name), style = MaterialTheme.typography.titleSmall)

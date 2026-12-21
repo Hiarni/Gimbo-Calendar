@@ -58,6 +58,21 @@ class ReliabilityUiTest {
         } finally { de.luma.calendar.data.SubscribedCalendars.ids.value = emptySet() }
     }
 
+    @Test fun weekKeepsItsScrollPositionAcrossRecreation() {
+        val restore = StateRestorationTester(compose)
+        restore.setContent { WeekTimeline(day, emptyList(), day.plusYears(1), {}, { _, _ -> }, {}) { _, _ -> } }
+        fun position() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).onFirst()
+            .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value()
+        val first = position()
+        compose.onNodeWithTag("week-timeline").performTouchInput { swipeUp(startY = bottom - 10f, endY = top + 10f) }
+        compose.waitForIdle()
+        val moved = position()
+        assertNotEquals(first, moved, 1f)
+        restore.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertEquals(moved, position(), 1f)
+    }
+
     @Test fun draggingAnEventFromThePreviousDayKeepsItsRealStart() {
         val event = Event(id = 6, title = "Nacht", start = day.minusDays(1).atTime(22, 0).toString(), end = day.atTime(2, 0).toString(), zone = zone.id)
         val block = TimelineLayout.blocks(listOf(occurrence(event)), day, zone).single()

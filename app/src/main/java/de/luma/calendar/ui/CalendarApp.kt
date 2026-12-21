@@ -806,7 +806,8 @@ internal fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: 
     val initialHour = if (date == currentDay) maxOf(0, LocalTime.now().hour - 1) else startHour
     val firstItem = initialHour + if (events.any { it.event.allDay || ShiftEngine.isShift(it.event) && onDay(it, date) }) 1 else 0
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = firstItem)
-    LaunchedEffect(date, currentDay) { listState.scrollToItem(firstItem) }
+    var scrolledFor by rememberSaveable { mutableStateOf("$date|$currentDay") }
+    LaunchedEffect(date, currentDay) { if (scrolledFor != "$date|$currentDay") { scrolledFor = "$date|$currentDay"; listState.scrollToItem(firstItem) } }
     val partner = remember(plans, date) { ShiftPartner.view(plans, date, date.plusDays(1)) }
     Column {
     PartnerDayLine(partner, date, Modifier.padding(horizontal = 20.dp))

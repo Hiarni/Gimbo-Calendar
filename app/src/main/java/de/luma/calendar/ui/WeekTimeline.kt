@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
@@ -52,7 +53,8 @@ import java.time.*
     fun topOffset() = with(density) { maxOf(0, (topHour() * hourHeight.value).dp.roundToPx() - 10.dp.roundToPx()) }
     val scroll = rememberScrollState(topOffset())
     var anchor by remember { mutableFloatStateOf(-1f) }
-    LaunchedEffect(start, count) { scroll.scrollTo(topOffset()) }
+    var scrolledFor by rememberSaveable { mutableStateOf("$start|$count") }
+    LaunchedEffect(start, count) { if (scrolledFor != "$start|$count") { scrolledFor = "$start|$count"; scroll.scrollTo(topOffset()) } }
     LaunchedEffect(zoom) {
         if (anchor >= 0f) { androidx.compose.runtime.withFrameNanos { }; scroll.scrollTo((anchor * pixelsPerMinute).roundToInt()); anchor = -1f }
         kotlinx.coroutines.delay(600); if (zoom != settings.timelineZoom) onZoom(zoom)

@@ -42,6 +42,7 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete()
         write("import.json", entries)
         if (recurring.isNotEmpty()) { AtomicFile(java.io.File(directory, "import.ics")).writeText(text); java.io.File(directory, "import.year").writeText(from.plusYears(1).year.toString()) }
+        backup.skipped
     }
     fun removeImport() = synchronized(storageLock) { AtomicFile(java.io.File(directory, "import.json")).delete(); java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete() }
     private fun write(name: String, holidays: List<Holiday>) = synchronized(storageLock) {

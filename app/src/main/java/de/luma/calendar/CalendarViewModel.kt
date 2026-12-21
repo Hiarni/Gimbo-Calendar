@@ -478,12 +478,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     fun importHolidays(uri: Uri) = operation {
         val stream = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
-        holidayStore.importCalendarIcs(IcsFiles.decode(stream.use { de.luma.calendar.integrations.AttachmentStore.bounded(it, HolidayStore.MAX_BYTES) }), untitled = t("Ohne Titel"))
+        val skipped = holidayStore.importCalendarIcs(IcsFiles.decode(stream.use { de.luma.calendar.integrations.AttachmentStore.bounded(it, HolidayStore.MAX_BYTES) }), untitled = t("Ohne Titel"))
         val settings = mutableState.value.settings.copy(importedHolidays = true)
         settingsStore.write(settings)
         mutableState.update { it.copy(holidays = holidayStore.read(), settings = settings) }
         logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
-        mutableMessages.emit(t("Feiertagsdatei importiert"))
+        mutableMessages.emit(if (skipped > 0) t("Feiertagsdatei importiert") + " · " + t("Nicht lesbar und übersprungen: %1\$s", skipped) else t("Feiertagsdatei importiert"))
     }
     fun removeHolidayImport() = operation {
         holidayStore.removeImport()

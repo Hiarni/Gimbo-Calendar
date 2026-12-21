@@ -30,3 +30,16 @@ class TaskImportToleranceTest {
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { de.luma.calendar.integrations.TaskExchange.read(thunderbird.replace("END:VTIMEZONE\r\n", ""), 1) }
     }
 }
+
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [35], application = CalendarApplication::class)
+class HolidayImportSkippedTest {
+    @Test fun importReportsHolidaysItCouldNotRead() {
+        val store = de.luma.calendar.data.HolidayStore(androidx.test.core.app.ApplicationProvider.getApplicationContext()) { error("offline") }
+        val ics = listOf("BEGIN:VCALENDAR", "VERSION:2.0",
+            "BEGIN:VEVENT", "UID:a", "DTSTART;VALUE=DATE:20270501", "DTEND;VALUE=DATE:20270502", "SUMMARY:Staatsfeiertag", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:b", "DTSTART;VALUE=DATE:20270509", "DTEND;VALUE=DATE:20270510", "SUMMARY:Muttertag", "RRULE:FREQ=YEARLY;BYMONTH=5;BYDAY=2SU", "END:VEVENT",
+            "END:VCALENDAR").joinToString("\r\n")
+        try { assertEquals(1, store.importCalendarIcs(ics, java.time.LocalDate.parse("2027-01-01"))) } finally { store.removeImport() }
+    }
+}

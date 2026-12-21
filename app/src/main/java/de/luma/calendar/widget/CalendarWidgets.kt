@@ -198,8 +198,11 @@ object CalendarWidgets {
             runCatching { manager.updateAppWidget(id, views()); drawn[id] = key }.onFailure { android.util.Log.e("GimboCalendar", "Cannot draw widget $id", it) }
         }
         try {
+        val calendarMonths = calendar.flatMap { listOf(store.month(it), YearMonth.from(store.week(it))) }
+        val combined = calendarMonths + countdownWindow()
+        val shared = if (calendar.isNotEmpty() && countdown.isNotEmpty() && combined.min().plusMonths(22) >= combined.max()) load(context, combined) else null
         if (calendar.isNotEmpty()) {
-            val data = load(context, calendar.flatMap { listOf(store.month(it), YearMonth.from(store.week(it))) })
+            val data = shared ?: load(context, calendarMonths)
             val lists = agenda.any { effectiveLayout(store.read(it), false) != WidgetLayout.MONTH } || next.isNotEmpty() || month.any { effectiveLayout(store.read(it), true) != WidgetLayout.MONTH }
             if (lists) refresh = nextRefresh(now, EventEngine.occurrences(data.events, today, today.plusDays(1), exceptions = data.exceptions, filterEvent = { !it.allDay && !ShiftEngine.isShift(it) }).map { it.end.toInstant() })
             if (data.settings.theme == ThemeMode.SYSTEM) followsSystem = true
@@ -217,7 +220,7 @@ object CalendarWidgets {
             month.forEach { show(it, true) }
         }
         if (countdown.isNotEmpty()) {
-            val data = load(context, countdownWindow())
+            val data = shared ?: load(context, countdownWindow())
             if (data.settings.theme == ThemeMode.SYSTEM) followsSystem = true
             countdown.forEach { id ->
                 val options = store.read(id)

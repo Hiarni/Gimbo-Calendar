@@ -79,7 +79,7 @@ jobs:
       - name: Build optimized signed release
         env:
           ORG_GRADLE_PROJECT_gimboStorePassword: ${{ secrets.GIMBO_KEYSTORE_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease --console=plain
+        run: ./gradlew assembleRelease --console=plain
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/gimbo.jks"

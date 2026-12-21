@@ -316,7 +316,7 @@ object CalendarWidgets {
         val wide = layout == WidgetLayout.MONTH_AGENDA && width >= 420 && width * 10 >= height * 14
         val today = LocalDate.now()
         val zone = ZoneId.systemDefault()
-        fun weekStart(date: LocalDate) = date.minusDays((if (settings.mondayFirst) date.dayOfWeek.value - 1 else date.dayOfWeek.value % 7).toLong())
+        fun weekStart(date: LocalDate) = de.luma.calendar.ui.weekStart(date, settings.mondayFirst)
         val current = if (showMonth) shown == YearMonth.from(today) else !showWeek || weekStart(week) == weekStart(today)
         val first = if (showMonth) shown.atDay(1) else if (current) today.withDayOfMonth(1) else weekStart(week)
         val locale = configuration.locales[0]

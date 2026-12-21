@@ -31,7 +31,7 @@ object EncryptedBackups {
         try {
             val kind = temp.outputStream().buffered().use { BackupCrypto.decrypt(input, it, password, ::limit) }
             return if (kind == BackupCrypto.KIND_JSON) {
-                val text = Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(temp.readBytes())).toString()
+                val text = IcsFiles.utf8(temp.readBytes())
                 Json(CalendarFiles.readCalendarBackup(text))
             } else Archive(temp.inputStream().buffered().use { AttachmentArchive.read(it, File(cache, "restore-${java.util.UUID.randomUUID()}")) })
         } catch (error: java.nio.charset.CharacterCodingException) { throw IllegalArgumentException("Keine unterstützte Gimbo-Kalender-Sicherung.", error) }

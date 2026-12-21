@@ -1,5 +1,6 @@
 package de.luma.calendar.integrations
 
+import androidx.core.util.writeBytes
 import android.content.Context
 import android.location.*
 import android.os.*
@@ -40,7 +41,7 @@ class WeatherStore(context: Context, private val request: (String, String?) -> H
         val forecast = parse(text, point, date, zone, now)
         val wrapper = JSONObject().put("fetched", now.toString()).put("data", JSONObject(text)); result.expires?.let { wrapper.put("expires", it.toString()) }; (result.lastModified ?: modified)?.let { wrapper.put("lastModified", it) }
         val bytes = wrapper.toString().toByteArray(); require(bytes.size <= HolidayStore.MAX_BYTES)
-        synchronized(lock) { val cache = file(point, date, zone); val out = cache.startWrite(); try { out.write(bytes); cache.finishWrite(out) } catch (e: Exception) { cache.failWrite(out); throw e }
+        synchronized(lock) { file(point, date, zone).writeBytes(bytes)
             directory.listFiles().orEmpty().filter { it.extension == "json" }.sortedByDescending { it.lastModified() }.drop(8).forEach { AtomicFile(it).delete() }
         }
         return forecast

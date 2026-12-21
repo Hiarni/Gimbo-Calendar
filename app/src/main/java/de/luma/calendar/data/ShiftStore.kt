@@ -1,5 +1,6 @@
 package de.luma.calendar.data
 
+import androidx.core.util.writeText
 import android.content.Context
 import android.util.AtomicFile
 import de.luma.calendar.model.ShiftCodec
@@ -28,8 +29,7 @@ class ShiftStore(context: Context) {
         val kept = unreadable()
         if (kept == null || kept.isNotEmpty()) keepUnreadable(kept)
         val output = ShiftCodec.json(checked).also { array -> kept.orEmpty().forEach { array.put(it) } }
-        val stream = file.startWrite()
-        try { stream.write(output.toString().toByteArray(Charsets.UTF_8)); file.finishWrite(stream) } catch (error: Exception) { file.failWrite(stream); throw error }
+        file.writeText(output.toString())
     }
     fun fresh(incoming: List<ShiftPlan>): List<ShiftPlan> {
         val current = read()

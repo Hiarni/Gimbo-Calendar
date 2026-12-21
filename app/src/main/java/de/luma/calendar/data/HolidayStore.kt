@@ -1,5 +1,7 @@
 package de.luma.calendar.data
 
+import androidx.core.util.writeText
+import androidx.core.util.writeBytes
 import android.content.Context
 import android.util.AtomicFile
 import de.luma.calendar.model.*
@@ -39,16 +41,13 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         require(entries.isNotEmpty() && entries.size <= 10000) { "Keine Feiertage in dieser Datei." }
         java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete()
         write("import.json", entries)
-        if (recurring.isNotEmpty()) { AtomicFile(java.io.File(directory, "import.ics")).let { f -> val out = f.startWrite(); try { out.write(text.toByteArray(Charsets.UTF_8)); f.finishWrite(out) } catch (error: Exception) { f.failWrite(out); throw error } }; java.io.File(directory, "import.year").writeText(from.plusYears(1).year.toString()) }
+        if (recurring.isNotEmpty()) { AtomicFile(java.io.File(directory, "import.ics")).writeText(text); java.io.File(directory, "import.year").writeText(from.plusYears(1).year.toString()) }
     }
     fun removeImport() = synchronized(storageLock) { AtomicFile(java.io.File(directory, "import.json")).delete(); java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete() }
     private fun write(name: String, holidays: List<Holiday>) = synchronized(storageLock) {
         val bytes = encode(holidays).toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." }
-        val file = AtomicFile(java.io.File(directory, name))
-        val output = file.startWrite()
-        try { output.write(bytes); file.finishWrite(output) }
-        catch (error: Exception) { file.failWrite(output); throw error }
+        AtomicFile(java.io.File(directory, name)).writeBytes(bytes)
     }
     companion object {
         private val storageLock = Any()
@@ -56,17 +55,7 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         const val NO_YEAR = "Für dieses Jahr liefert der Anbieter keine Feiertage."
 
         val COUNTRIES = setOf("AT", "DE", "CH", "GB", "US", "CA", "AU", "NZ", "IE", "FR", "IT", "ES", "NL", "BE", "DK", "SE", "NO", "FI", "PL", "PT", "CZ", "HU", "SK", "SI", "HR", "LU", "LI", "EE", "LV", "LT", "RO", "BG", "GR", "RS", "MT", "IS", "MX", "BR", "AR", "ZA", "JP", "KR", "SG")
-        fun boundedText(input: InputStream): String {
-            val output = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                require(output.size() + count <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." }
-                output.write(buffer, 0, count)
-            }
-            return output.toString(Charsets.UTF_8.name())
-        }
+        fun boundedText(input: InputStream) = String(de.luma.calendar.integrations.AttachmentStore.bounded(input, MAX_BYTES, "Die Feiertagsdatei ist zu groß (maximal 2 MB)."), Charsets.UTF_8)
 
         fun parseApiV4(text: String, country: String, year: Int): List<Holiday> {
             require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." }

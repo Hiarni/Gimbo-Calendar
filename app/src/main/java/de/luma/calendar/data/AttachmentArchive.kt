@@ -67,7 +67,7 @@ object AttachmentArchive {
             require(total <= AttachmentStore.MAX_TOTAL + CalendarFiles.MAX_BYTES + HolidayStore.MAX_BYTES) { "Die Datei ist zu groß." }
             zip.closeEntry()
         } }
-        fun text(name: String) = Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(files[name] ?: error("Keine unterstützte Gimbo-ZIP-Sicherung."))).toString()
+        fun text(name: String) = IcsFiles.utf8(files[name] ?: error("Keine unterstützte Gimbo-ZIP-Sicherung."))
         val backup = CalendarFiles.readCalendarBackup(text("calendar.json"))
         val manifest = try { JSONObject(text("manifest.json")) } catch (error: StackOverflowError) { throw IllegalArgumentException("Keine unterstützte Gimbo-ZIP-Sicherung.", error) }; require(manifest.getString("format") == "luma-calendar-archive" && manifest.getInt("version") == 1)
         val eventIds = backup.events.map { it.id }.toSet()

@@ -1,5 +1,6 @@
 package de.luma.calendar.integrations
 
+import androidx.core.util.writeText
 import android.content.Context
 import android.net.Uri
 import android.util.AtomicFile
@@ -53,8 +54,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
     }
     private fun write(name: String, text: String) = synchronized(lock) {
         require(text.toByteArray().size <= HolidayStore.MAX_BYTES)
-        val file = AtomicFile(File(directory, name)); val out = file.startWrite()
-        try { out.write(text.toByteArray(Charsets.UTF_8)); file.finishWrite(out) } catch (e: Exception) { file.failWrite(out); throw e }
+        AtomicFile(File(directory, name)).writeText(text)
     }
     companion object {
         const val BASE = "https://openholidaysapi.org"

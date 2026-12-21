@@ -381,7 +381,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         if (!ics && EncryptedBackups.isEncrypted(getApplication(), uri)) { lockImport(uri); return@operation }
         val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
         val bytes = input.use { de.luma.calendar.integrations.AttachmentStore.bounded(it, CalendarFiles.MAX_BYTES, "Die Sicherung ist zu groß (maximal 64 MB).") }
-        val content = if (ics) IcsFiles.decode(bytes) else Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        val content = if (ics) IcsFiles.decode(bytes) else IcsFiles.utf8(bytes)
         val backup = if (ics) IcsFiles.read(content, untitled = t("Ohne Titel")) else CalendarFiles.readCalendarBackup(content)
         require(backup.events.isNotEmpty() || backup.calendars.isNotEmpty() || backup.tasks.isNotEmpty() || backup.notes.isNotEmpty()) { "Diese Sicherung enthält keine Termine." }
         mutableState.update { it.copy(pendingImport = backup) }

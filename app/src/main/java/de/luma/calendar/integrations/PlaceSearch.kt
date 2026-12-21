@@ -1,5 +1,6 @@
 package de.luma.calendar.integrations
 
+import androidx.core.util.writeText
 import android.content.Context
 import android.net.Uri
 import android.util.AtomicFile
@@ -25,8 +26,7 @@ class PlaceSearch(context: Context, private val download: (String) -> String = :
         val gap = 1000 - (System.nanoTime() - lastRequest) / 1000000
         if (gap > 0) delay(gap); lastRequest = System.nanoTime()
         val text = download("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=$lang&q=${Uri.encode(q)}")
-        val places = parse(text); val out = file.startWrite()
-        try { out.write(text.toByteArray(Charsets.UTF_8)); file.finishWrite(out) } catch(e: Exception) { file.failWrite(out); throw e }
+        val places = parse(text); file.writeText(text)
         directory.listFiles().orEmpty().filter { it.extension == "json" }.sortedByDescending { it.lastModified() }.drop(20).forEach { AtomicFile(it).delete() }
         places
     }

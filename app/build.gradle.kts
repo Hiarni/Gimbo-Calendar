@@ -30,7 +30,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }
-    bundle { language { enableSplit = false } }
     sourceSets.getByName("test").resources.srcDir("schemas")
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/changelog"))
     testOptions {

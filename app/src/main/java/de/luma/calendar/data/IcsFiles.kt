@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 object IcsFiles {
+    fun utf8(bytes: ByteArray): String = Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
     private val basic = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
     private val utc = basic.withZone(ZoneOffset.UTC)
     private data class Property(val name: String, val params: Map<String, String>, val value: String)
@@ -23,7 +24,7 @@ object IcsFiles {
             out.write(bytes[i].toInt()); i++
         }
         val unfolded = out.toByteArray()
-        return try { Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(unfolded)).toString() }
+        return try { utf8(unfolded) }
         catch (error: java.nio.charset.CharacterCodingException) {
             if (Regex("[\u00C2\u00C3][\u0080-\u00BF]|[\u00E2-\u00EF][\u0080-\u00BF]{2}").containsMatchIn(String(unfolded, Charsets.ISO_8859_1))) throw error
             String(unfolded, charset("windows-1252"))

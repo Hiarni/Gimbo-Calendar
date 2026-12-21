@@ -418,10 +418,10 @@ private val backdrops = listOf(listOf(Color(0xFF486782), Color(0xFF1F2938)), lis
     val size = remember(configuration) { CalendarWidgets.size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider) }
     BoxWithConstraints(modifier.background(Brush.linearGradient(backdrops[backdrop.coerceIn(0, 2)])).padding(16.dp).testTag("widget-preview"), contentAlignment = Alignment.Center) {
         if (data == null) CircularProgressIndicator() else {
-        val views = remember(options, data, size, configuration) { runCatching {
+        val views by produceState<android.widget.RemoteViews?>(null, options, data, size, configuration) { value = withContext(Dispatchers.Default) { runCatching {
             if (countdown) CalendarWidgets.renderCountdown(context, id, data.settings, data.events, data.exceptions, options, size)
             else CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size, plans = data.plans, notes = data.notes)
-        }.getOrNull() }
+        }.getOrNull() } }
         val scale = minOf(1f, maxWidth.value / size.first, maxHeight.value / size.second)
         Box(Modifier.size((size.first * scale).dp, (size.second * scale).dp).clip(RoundedCornerShape((options.corners * scale).dp))) {
             AndroidView({ FrameLayout(it) }, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(size.first.dp, size.second.dp)

@@ -65,9 +65,12 @@ private val extraTypes = listOf("U", "K")
     val shape = RoundedCornerShape(10.dp); val fill = back.copy(alpha = if (faded) .45f else 1f)
     val border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null
     val semantics = Modifier.semantics(mergeDescendants = true) { description?.let { contentDescription = it } }
-    if (onClick != null) Surface(onClick = onClick, shape = shape, color = fill, border = border, modifier = Modifier.size(size.dp).then(semantics), content = content)
-    else Surface(Modifier.size(size.dp).then(semantics), shape = shape, color = fill, border = border, content = content)
+    val height = with(LocalDensity.current) { maxOf(size.dp, (if (label != null) 11.sp.toDp() else 0.dp) + 16.sp.toDp() + 8.dp) }
+    if (onClick != null) Surface(onClick = onClick, shape = shape, color = fill, border = border, modifier = Modifier.size(size.dp, height).then(semantics), content = content)
+    else Surface(Modifier.size(size.dp, height).then(semantics), shape = shape, color = fill, border = border, content = content)
 }
+
+@Composable private fun shiftDayHeight() = with(LocalDensity.current) { maxOf(46.dp, 13.sp.toDp() + 17.sp.toDp() + 16.dp) }
 
 @Composable private fun ShiftDayCell(day: ShiftDay, today: LocalDate, holiday: String?, modifier: Modifier, faded: Boolean = false, onClick: () -> Unit) {
     val t = texts(); val locale = t.locale
@@ -76,7 +79,7 @@ private val extraTypes = listOf("U", "K")
     val label = listOfNotNull(day.date.pretty(locale), day.type?.name ?: t("keine Schicht"), day.phase?.name, holiday, if (day.changed) t("geändert") else null).joinToString(", ")
     Surface(onClick = onClick, shape = RoundedCornerShape(8.dp), color = back.copy(alpha = if (faded) .5f else if (day.phase != null) .75f else 1f),
         border = if (day.date == today) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
-        modifier = modifier.height(46.dp).semantics(mergeDescendants = true) { contentDescription = label }) {
+        modifier = modifier.height(shiftDayHeight()).semantics(mergeDescendants = true) { contentDescription = label }) {
         Box {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(day.date.dayOfMonth.toString(), fontSize = 10.sp, lineHeight = 13.sp, color = ink.copy(alpha = .8f), maxLines = 1)
@@ -100,7 +103,7 @@ private val extraTypes = listOf("U", "K")
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 (0 until 7).forEach { col ->
                     val day = days.getOrNull(week * 7 + col - offset)
-                    if (day == null) Spacer(Modifier.weight(1f).height(46.dp))
+                    if (day == null) Spacer(Modifier.weight(1f).height(shiftDayHeight()))
                     else ShiftDayCell(day, today, holidays[day.date], Modifier.weight(1f).testTag("$tag-${day.date}"), faded = day.date < today) { onDay(day.date) }
                 }
             }

@@ -21,7 +21,7 @@ import org.robolectric.annotation.*
 class LandscapeUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val model get() = androidx.lifecycle.ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
-    private fun await(block: () -> Boolean) { compose.waitUntil(15000) { compose.waitForIdle(); block() } }
+    private fun await(block: () -> Boolean) { compose.waitUntil(15000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle(); block() } }
     private fun click(tag: String) = compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick) { it() }
     private fun top(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top
     @Before fun ready() {

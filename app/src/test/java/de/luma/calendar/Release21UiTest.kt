@@ -23,7 +23,7 @@ import java.util.Locale
 class Release21UiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val model get() = androidx.lifecycle.ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
-    private fun await(block: () -> Boolean) { compose.waitUntil(10000) { compose.waitForIdle(); block() } }
+    private fun await(block: () -> Boolean) { compose.waitUntil(10000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle(); block() } }
     @Before fun clear() {
         await { !model.state.value.loading && model.state.value.holidaysLoaded }
         while (model.state.value.shifts.isNotEmpty()) { val id = model.state.value.shifts.first().id; model.removeShiftPlan(id); await { !model.state.value.busy && model.state.value.shifts.none { it.id == id } } }
@@ -39,6 +39,7 @@ class Release21UiTest {
         await { model.state.value.shifts.size == 1 && !model.state.value.busy }
         model.settings(model.state.value.settings.copy(shiftStyle = ShiftStyle.CODE))
         compose.onNodeWithTag("nav-calendar").performClick()
+        await { compose.onAllNodesWithTag("view-MONTH").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("view-MONTH").performClick()
         await { compose.onAllNodesWithTag("shift-code-$today", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("nav-agenda").performSemanticsAction(SemanticsActions.OnClick) { it() }

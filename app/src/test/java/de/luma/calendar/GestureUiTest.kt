@@ -20,7 +20,7 @@ import java.time.*
 class GestureUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val model get() = androidx.lifecycle.ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
-    private fun await(block: () -> Boolean) { compose.waitUntil(10000) { compose.waitForIdle(); block() } }
+    private fun await(block: () -> Boolean) { compose.waitUntil(10000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle(); block() } }
     @Before fun clear() {
         await { !model.state.value.loading && model.state.value.holidaysLoaded }
         val db = CalendarDatabase.get(compose.activity)

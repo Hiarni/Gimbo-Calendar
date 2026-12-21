@@ -23,4 +23,15 @@ class AuditRound5Test {
         assertEquals(0, feed.skipped)
         assertEquals(3, SubscriptionLinks.keys(feed).values.distinct().size)
     }
+
+    @Test fun searchKeepsUpcomingBeforePastWithoutMergingDistantDays() {
+        val zone = java.time.ZoneId.of("Europe/Vienna")
+        fun at(day: String, hour: Int, title: String) = de.luma.calendar.model.EventEngine.occurrences(listOf(de.luma.calendar.model.Event(id = hour.toLong() + day.takeLast(2).toLong() * 100, title = title,
+            start = "${day}T%02d:00".format(hour), end = "${day}T%02d:30".format(hour), zone = zone.id)), java.time.LocalDate.parse(day), java.time.LocalDate.parse(day).plusDays(1), zone).single()
+        val now = java.time.ZonedDateTime.of(2026, 12, 21, 12, 0, 0, 0, zone).toInstant()
+        val found = de.luma.calendar.ui.searchOrder(listOf(at("2026-12-10", 9, "Vorbei"), at("2026-12-28", 9, "Bald"), at("2027-01-05", 9, "Januar"), at("2026-12-21", 8, "Heute früh"), at("2026-12-21", 18, "Heute abend")), now)
+        val sections = de.luma.calendar.ui.agendaSections(found, zone)
+        assertEquals(listOf("2026-12", "2027-01", "2026-12"), sections.map { it.first.toString() })
+        assertEquals(listOf("Heute abend", "Bald", "Januar", "Heute früh", "Vorbei"), sections.flatMap { m -> m.second.flatMap { d -> d.second.map { it.event.title } } })
+    }
 }

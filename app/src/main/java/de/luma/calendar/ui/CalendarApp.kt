@@ -752,19 +752,25 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
     }
 }
 
+internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<YearMonth, List<Pair<LocalDate, List<Occurrence>>>>> {
+    val days = mutableListOf<Pair<LocalDate, MutableList<Occurrence>>>()
+    events.forEach { occurrence -> val date = occurrence.start.withZoneSameInstant(zone).toLocalDate(); if (days.lastOrNull()?.first == date) days.last().second += occurrence else days += date to mutableListOf(occurrence) }
+    val months = mutableListOf<Pair<YearMonth, MutableList<Pair<LocalDate, List<Occurrence>>>>>()
+    days.forEach { day -> val month = YearMonth.from(day.first); if (months.lastOrNull()?.first == month) months.last().second += day else months += month to mutableListOf<Pair<LocalDate, List<Occurrence>>>(day) }
+    return months
+}
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AgendaList(events: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: () -> Unit) {
     val t = texts()
     val locale = t.locale
     if (events.isEmpty()) EmptyAgenda(onAdd) else LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 20.dp, bottom = 100.dp)) {
-        val groups = events.groupBy { it.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }
-        groups.entries.groupBy { YearMonth.from(it.key) }.forEach { (month, days) ->
-        stickyHeader(key = "month-$month") {
+        agendaSections(events, ZoneId.systemDefault()).forEachIndexed { run, (month, days) ->
+        stickyHeader(key = "month-$month-$run") {
             Text(month.atDay(1).format(Formats.monthTitle(locale)), Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 12.dp, top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }
         days.forEach { (date, items) ->
-            item(key = "day-$date") {
+            item(key = "day-$date-$run") {
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     val isToday = date == today
                     Column(Modifier.width(52.dp).padding(top = 6.dp).semantics(mergeDescendants = true) { contentDescription = date.pretty(locale) }, horizontalAlignment = Alignment.CenterHorizontally) {

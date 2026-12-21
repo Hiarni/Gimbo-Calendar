@@ -3,6 +3,7 @@ package de.luma.calendar
 import de.luma.calendar.data.SubscriptionLinks
 import de.luma.calendar.data.IcsFiles
 import org.junit.Assert.assertEquals
+import kotlinx.coroutines.flow.first
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,5 +34,19 @@ class AuditRound5Test {
         val sections = de.luma.calendar.ui.agendaSections(found, zone)
         assertEquals(listOf("2026-12", "2027-01", "2026-12"), sections.map { it.first.toString() })
         assertEquals(listOf("Heute abend", "Bald", "Januar", "Heute früh", "Vorbei"), sections.flatMap { m -> m.second.flatMap { d -> d.second.map { it.event.title } } })
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = CalendarApplication::class)
+class AuditRound5ModelTest {
+    @Test fun failedCalendarSaveIsReportedOnlyOnceInTheDialog() = kotlinx.coroutines.runBlocking {
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as CalendarApplication
+        val model = CalendarViewModel(app)
+        model.saveCalendar(de.luma.calendar.model.UserCalendar(0, "x".repeat(61), 0xFF69A1FF))
+        kotlinx.coroutines.withTimeout(30_000) { model.state.first { it.calendarError != null && !it.busy } }
+        org.junit.Assert.assertNull(kotlinx.coroutines.withTimeoutOrNull(500) { model.messages.first() })
+        app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        Unit
     }
 }

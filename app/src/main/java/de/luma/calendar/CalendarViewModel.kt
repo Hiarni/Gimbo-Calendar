@@ -432,7 +432,6 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 mutableState.update { it.copy(eventError = failure(error)) }
-                throw error
             }
         }
     }
@@ -443,7 +442,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
         mutableMessages.emit(t("Kalender gespeichert"))
     }
-    fun removeCalendar(source: Long, target: Long) = calendarOperation {
+    fun removeCalendar(source: Long, target: Long) = operation {
         calendarRepository.removeAndMove(source, target)
         de.luma.calendar.widget.WidgetSettingsStore(getApplication()).replaceCalendar(source, target)
         val settings = mutableState.value.settings
@@ -452,7 +451,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
         mutableMessages.emit(t("Kalender entfernt. Termine wurden übernommen."))
     }
-    fun defaultCalendar(id: Long) = calendarOperation {
+    fun defaultCalendar(id: Long) = operation {
         require(database.calendars().find(id) != null) { "Bitte einen vorhandenen Kalender wählen." }
         require(!database.subscriptions().subscribed(id)) { de.luma.calendar.data.SubscriptionRepository.READ_ONLY }
         settings(mutableState.value.settings.copy(defaultCalendarId = id))
@@ -464,7 +463,6 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 mutableState.update { it.copy(calendarError = AppLocale.wrap(getApplication()).userError(error.message)) }
-                throw error
             }
         }
     }

@@ -151,7 +151,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             if ((target.add || target.eventId != -1L) && editor != null && editorDirty) { replaceDraft = true; return@LaunchedEffect }
             if (target.navigate) { dateText = target.date.toString(); navigate(if (target.note) "tasks" else target.page ?: "calendar", root = true); if (target.page == "tasks") taskTabRequest++; if (target.note) noteCreation++ }
             if (target.add) openEditor(draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) }, shared = target.sharedTitle != null || target.sharedNotes != null)
-            if (target.eventId != -1L && !target.add) editor = null
+            if (target.eventId != -1L && !target.add) { editor = null; futurePending = null; resetSeries = null; occurrenceEdit = null }
             if (target.eventId != -1L) selected = EventEngine.occurrences(calendarEvents.filter { it.id == target.eventId }, target.date, target.date.plusDays(1), exceptions = state.exceptions).firstOrNull { target.occurrenceKey == null || it.key == target.occurrenceKey }
             launchConsumed = target.token
         }

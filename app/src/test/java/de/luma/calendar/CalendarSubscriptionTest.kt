@@ -288,7 +288,14 @@ class CalendarSubscriptionTest {
         now = 2_000L; responses += { etag, modified -> Fetched(null, etag, modified) }
         sync().refresh(id)
         assertEquals(SubscriptionRepository.PARTIAL, db.subscriptions().find(id)!!.error); assertEquals(2_000L, db.subscriptions().find(id)!!.updatedAt)
-        now = 3_000L; responses += body(first, "\"v2\"")
+        now = 3_000L; responses += { _, _ -> throw IllegalStateException(SubscriptionHttp.UNREACHABLE) }
+        runCatching { sync().refresh(id) }
+        assertEquals(SubscriptionHttp.UNREACHABLE, db.subscriptions().find(id)!!.error)
+        var asked: String? = "unset"
+        now = 4_000L; responses += { etag, modified -> asked = etag; Fetched(null, etag, modified) }
+        runCatching { sync().refresh(id) }
+        assertNull(asked)
+        now = 5_000L; responses += body(first, "\"v2\"")
         sync().refresh(id)
         assertNull(db.subscriptions().find(id)!!.error)
     }

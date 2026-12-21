@@ -120,7 +120,7 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
 
     suspend fun checked(calendarId: Long, now: Long, error: String?) = database.withTransaction {
         val subscription = dao.find(calendarId) ?: return@withTransaction
-        dao.update(if (error == null || error == PARTIAL) subscription.copy(checkedAt = now, updatedAt = now, error = error) else subscription.copy(checkedAt = now, error = error))
+        dao.update(if (error == null || error == PARTIAL) subscription.copy(checkedAt = now, updatedAt = now, error = error) else if (subscription.error == PARTIAL) subscription.copy(checkedAt = now, error = error, etag = null, modified = null) else subscription.copy(checkedAt = now, error = error))
     }
 
     suspend fun remove(calendarId: Long, fallback: Long): Int = database.withTransaction {

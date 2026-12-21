@@ -28,6 +28,7 @@ class AuditRound5UiTest {
     @Before fun ready() { await { !model.state.value.loading && model.state.value.holidaysLoaded && !model.state.value.sourcesLoading } }
     @After fun cleanup() {
         started?.let { compose.runOnUiThread { compose.activity.intent = it } }
+        de.luma.calendar.data.SubscriptionLinks.pending.value = null
         (compose.activity.application as CalendarApplication).scope.cancel()
         runBlocking { val db = CalendarDatabase.get(compose.activity); db.notes().all().forEach { db.notes().delete(it.id) } }
     }
@@ -93,5 +94,9 @@ class AuditRound5UiTest {
         await { exists(hasText("Änderungen verwerfen?")) }
         compose.onNodeWithText("Weiter bearbeiten").performClick()
         await { !exists(hasText("Änderungen verwerfen?")) && exists(hasSetTextAction() and hasText("Team")) }
+        compose.onNodeWithText("Abbrechen").performClick()
+        await { exists(hasText("Änderungen verwerfen?")) }
+        compose.onNodeWithText("Verwerfen").performClick()
+        await { !exists(hasTestTag("subscription-name")) }
     }
 }

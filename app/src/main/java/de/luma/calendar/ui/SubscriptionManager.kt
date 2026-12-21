@@ -163,8 +163,8 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     var color by rememberSaveable { mutableLongStateOf(gimboPalette[12]) }
     val local = remember(link) { if (link.isBlank()) null else runCatching { SubscriptionLinks.normalize(link) }.exceptionOrNull()?.message }
     var discard by rememberSaveable { mutableStateOf(false) }
-    if (discard) DiscardChangesDialog(onDiscard = { discard = false; onDismiss() }, onKeep = { discard = false })
-    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { if (!adding) { if (link.trim() != initial.trim() || name.isNotBlank()) discard = true else onDismiss() } }, title = { Text(t("Kalender abonnieren")) }, text = {
+    fun close() { if (!adding) { if (link.trim() != initial.trim() || name.isNotBlank()) discard = true else onDismiss() } }
+    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = ::close, title = { Text(t("Kalender abonnieren")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(link, { link = it.take(2048); subscriptions.clearDialog() }, Modifier.fillMaxWidth().testTag("subscription-link"), label = { Text(t("Link (https oder webcal)")) },
                 singleLine = true, enabled = !adding, isError = local != null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -177,5 +177,6 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
         }
     }, confirmButton = {
         TextButton({ subscriptions.add(link, name, color) }, enabled = !adding && link.isNotBlank() && local == null, modifier = Modifier.testTag("subscription-confirm")) { Text(t("Abonnieren")) }
-    }, dismissButton = { TextButton(onDismiss, enabled = !adding) { Text(t("Abbrechen")) } })
+    }, dismissButton = { TextButton(::close, enabled = !adding) { Text(t("Abbrechen")) } })
+    if (discard) DiscardChangesDialog(onDiscard = { discard = false; onDismiss() }, onKeep = { discard = false })
 }

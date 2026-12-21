@@ -53,6 +53,17 @@ class AuditRound5UiTest {
         await { !exists(hasSetTextAction() and hasText("Zweite Notiz")) }
     }
 
+    @Test fun discardingANewNoteForAnotherNewNoteClearsTheEditor() {
+        fun newNote() = deliver(Intent(compose.activity, MainActivity::class.java).putExtra("note", true))
+        await { !model.state.value.loading }
+        newNote(); await { exists(hasText("Inhalt")) }
+        compose.onNodeWithText("Inhalt").performTextInput("Verworfen")
+        newNote(); await { exists(hasText("Änderungen verwerfen?")) }
+        compose.onNodeWithText("Verwerfen").performClick()
+        await { !exists(hasText("Änderungen verwerfen?")) && exists(hasText("Inhalt")) }
+        Assert.assertFalse(exists(hasSetTextAction() and hasText("Verworfen")))
+    }
+
     @Test fun savingACategoryKeepsAnOpenShiftPlanDraft() {
         val before = model.state.value
         model.saveCategory(EventCategory(name = "Prüfkategorie"))

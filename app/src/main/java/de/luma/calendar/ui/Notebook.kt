@@ -43,10 +43,12 @@ import de.luma.calendar.model.*
     var noteConsumed by rememberSaveable { mutableLongStateOf(0) }
     var editorChanged by remember { mutableStateOf(false) }
     var replacing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
+    var session by rememberSaveable { mutableIntStateOf(0) }
+    fun open(note: CalendarNote) { model.clearNoteError(); editorChanged = false; session++; editing = note }
     fun show(note: CalendarNote) {
-        val open = editing
-        if (open != null && open.id != 0L && open.id == note.id) return
-        if (open != null && editorChanged) replacing = note else { model.clearNoteError(); editing = note }
+        val current = editing
+        if (current != null && current.id != 0L && current.id == note.id) return
+        if (current != null && editorChanged) replacing = note else open(note)
     }
     fun create(kind: NoteKind) {
         if (state.notes.size >= CalendarNote.MAX_COUNT || state.loading || state.calendars.isEmpty()) return
@@ -140,8 +142,8 @@ import de.luma.calendar.model.*
             Modifier.testTag(if (tasks) "task-add" else "notebook-add"), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     }
     }
-    editing?.let { note -> key(note.id) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, model::saveNote) { editorChanged = it } } }
-    replacing?.let { next -> DiscardChangesDialog(onDiscard = { replacing = null; editorChanged = false; model.clearNoteError(); editing = next }, onKeep = { replacing = null }) }
+    editing?.let { note -> key(note.id, session) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, model::saveNote) { editorChanged = it } } }
+    replacing?.let { next -> DiscardChangesDialog(onDiscard = { replacing = null; open(next) }, onKeep = { replacing = null }) }
     removing?.let { note -> AlertDialog(onDismissRequest = { removing = null }, title = { Text(t("Notiz entfernen?")) }, text = { Text(note.title.ifBlank { note.body.take(200) }) },
         confirmButton = { TextButton({ model.deleteNote(note.id); removing = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ removing = null }) { Text(t("Abbrechen")) } }) }
 }

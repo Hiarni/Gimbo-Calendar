@@ -136,6 +136,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         shiftsChanged()
         mutableState.update { it.copy(shiftCompletion = it.shiftCompletion + 1) }
     }
+    fun setShiftPlanEnabled(id: Long, enabled: Boolean) = operation { shiftStore.write(shiftStore.read().map { if (it.id == id) it.copy(enabled = enabled) else it }); shiftsChanged() }
     fun removeShiftPlan(id: Long) = operation { shiftStore.write(shiftStore.read().filterNot { it.id == id }); shiftsChanged() }
     fun setShiftDay(planId: Long, date: java.time.LocalDate, typeId: String?) = setShiftDays(planId, date, date, typeId)
     fun setShiftDays(planId: Long, first: java.time.LocalDate, last: java.time.LocalDate, typeId: String?) = operation {

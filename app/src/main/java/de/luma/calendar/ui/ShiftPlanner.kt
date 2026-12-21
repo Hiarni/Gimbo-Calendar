@@ -188,7 +188,7 @@ private val extraTypes = listOf("U", "K")
                                 Text(t("Heute: %1\$s", day.type?.let { listOf(it.name, it.time()).filter(String::isNotEmpty).joinToString(" · ") } ?: t("keine Schicht")) + (day.phase?.let { " · " + it.name } ?: ""),
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Switch(plan.enabled, { model.saveShiftPlan(plan.copy(enabled = it)) }, Modifier.semantics { contentDescription = t("Im Kalender anzeigen") }, enabled = !state.busy)
+                            Switch(plan.enabled, { model.setShiftPlanEnabled(plan.id, it) }, Modifier.semantics { contentDescription = t("Im Kalender anzeigen") }, enabled = !state.busy)
                         }
                         ShiftDayGrid(strip, 0, today, holidays, state.settings.mondayFirst, "shift-strip-${plan.id}") { dayOf = plan.id to it.toString() }
                         Text(listOfNotNull(t("%1\$s: %2\$s · %3\$s Stunden", month.atDay(1).format(Formats.monthTitle(locale)), t.plural("%1\$s Schichten", worked), hours(account.total)),

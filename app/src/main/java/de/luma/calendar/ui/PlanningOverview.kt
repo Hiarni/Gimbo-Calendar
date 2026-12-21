@@ -65,7 +65,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     onQuickAdd: (String) -> Unit = {}, onAllowNotifications: () -> Unit = {}, onPrecise: () -> Unit = {}, onSettings: () -> Unit = {}, onFinishTask: (CalendarTask) -> Unit = {}, onShifts: () -> Unit = {},
     onPlanTask: (CalendarTask, LocalDateTime, Long) -> Unit = { _, _, _ -> }, onQuickTask: (CalendarTask) -> Unit = {}) {
     val t = texts()
-    var planning by remember { mutableStateOf<CalendarTask?>(null) }
+    var planning by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
     val today = rememberToday()
     val context = androidx.compose.ui.platform.LocalContext.current
     var permissionsRevision by remember { mutableIntStateOf(0) }

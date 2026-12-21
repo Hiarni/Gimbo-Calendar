@@ -43,3 +43,12 @@ class HolidayImportSkippedTest {
         try { assertEquals(1, store.importCalendarIcs(ics, java.time.LocalDate.parse("2027-01-01"))) } finally { store.removeImport() }
     }
 }
+
+class WidgetReadWindowTest {
+    @Test fun flippedMonthReadsAsFarAsTheLongestList() {
+        val today = java.time.LocalDate.parse("2026-12-22")
+        val shown = java.time.YearMonth.parse("2027-02")
+        val (_, until) = de.luma.calendar.widget.CalendarWidgets.readWindow(listOf(shown, java.time.YearMonth.from(today)), today)
+        assertEquals(true, until > shown.atDay(1).plusDays(90))
+    }
+}

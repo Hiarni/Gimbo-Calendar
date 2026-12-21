@@ -176,12 +176,16 @@ object CalendarWidgets {
     internal fun isCountdownProvider(context: Context, id: Int) = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider?.className == CountdownWidget::class.java.name
     internal fun countdownWindow() = listOf(YearMonth.now().plusMonths(12))
 
+    internal fun readWindow(shown: List<YearMonth>, today: LocalDate): Pair<LocalDate, LocalDate> {
+        val until = maxOf(shown.max().plusMonths(1).atDay(1).plusDays(14), today.plusMonths(3).plusDays(1), shown.max().atDay(1).plusDays(91))
+        return maxOf(shown.min().atDay(1).minusDays(7), until.minusYears(2)) to until
+    }
+
     internal suspend fun load(context: Context, months: List<YearMonth>): WidgetData {
         val local = AppLocale.wrap(context)
         val today = LocalDate.now()
         val shown = months + YearMonth.from(today)
-        val until = maxOf(shown.max().plusMonths(1).atDay(1).plusDays(14), today.plusMonths(3).plusDays(1))
-        val from = maxOf(shown.min().atDay(1).minusDays(7), until.minusYears(2))
+        val (from, until) = readWindow(shown, today)
         val settings = SettingsStore(local).read()
         val db = CalendarDatabase.get(context)
         val (snapshot, notes) = db.withTransaction { CalendarSnapshot(db.events().all(), db.calendars().all(), db.exceptions().all(), db.tasks().all(), emptyList(), categories = db.categories().all()) to db.notes().all() }

@@ -57,3 +57,22 @@ class AuditRound5ModelTest {
         assertEquals(listOf(1L to "Neu"), shiftPlansAfterSave(listOf(draft.copy(name = "Alt")), draft, draft, new = false).map { it.id to it.name })
     }
 }
+
+class TaskMergeTest {
+    private val initial = de.luma.calendar.model.CalendarTask(id = 4, title = "Alt", due = "2026-12-21", calendarId = 1, notes = "a")
+
+    @Test fun editorChangesWinAndUntouchedFieldsTakeTheNewerStoredValue() {
+        val current = initial.copy(completed = true, important = true, due = "2026-12-28", anchor = "2026-12-28")
+        val merged = initial.copy(title = "Neu", notes = "b").mergedWith(initial, current)
+        assertEquals("Neu", merged.title); assertEquals("b", merged.notes)
+        assertEquals(true, merged.completed); assertEquals(true, merged.important)
+        assertEquals("2026-12-28", merged.due); assertEquals("2026-12-28", merged.anchor)
+    }
+
+    @Test fun anEditedDateKeepsTheEditorDateAndRepeat() {
+        val current = initial.copy(due = "2026-12-28", anchor = "2026-12-28", title = "Fremd")
+        val merged = initial.copy(due = "2027-01-05", anchor = "2027-01-05", repeat = de.luma.calendar.model.Repeat.WEEKLY).mergedWith(initial, current)
+        assertEquals("2027-01-05", merged.due); assertEquals("2027-01-05", merged.anchor)
+        assertEquals(de.luma.calendar.model.Repeat.WEEKLY, merged.repeat); assertEquals("Fremd", merged.title)
+    }
+}

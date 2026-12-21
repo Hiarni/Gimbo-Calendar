@@ -4,11 +4,9 @@ import android.app.PendingIntent
 import android.content.*
 import android.net.Uri
 import androidx.core.app.NotificationManagerCompat
-import de.luma.calendar.CalendarApplication
 import de.luma.calendar.logged
 import de.luma.calendar.model.CalendarTask
 import de.luma.calendar.widget.CalendarWidgets
-import kotlinx.coroutines.launch
 import java.time.Instant
 
 internal object TaskSnoozes {
@@ -60,9 +58,6 @@ object TaskActions {
 class TaskActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != TaskActions.DONE && intent.action != TaskActions.LATER) return
-        val result = goAsync()
-        (context.applicationContext as CalendarApplication).scope.launch {
-            try { logged("Cannot handle task action") { TaskActions.handle(context, intent) } } finally { result.finish() }
-        }
+        launchAsync(context) { logged("Cannot handle task action") { TaskActions.handle(context, intent) } }
     }
 }

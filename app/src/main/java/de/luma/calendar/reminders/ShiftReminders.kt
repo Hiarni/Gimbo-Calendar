@@ -9,7 +9,6 @@ import de.luma.calendar.*
 import de.luma.calendar.data.ShiftStore
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.ShiftWork
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.*
@@ -51,8 +50,6 @@ object ShiftReminders {
 }
 class ShiftReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val result = goAsync(); (context.applicationContext as CalendarApplication).scope.launch {
-            try { logged("Cannot show shift reminder") { ShiftReminders.notify(context, intent.getLongExtra("at", 0)) }; logged("Cannot schedule shift reminders") { ShiftReminders.rebuild(context) } } finally { result.finish() }
-        }
+        launchAsync(context) { logged("Cannot show shift reminder") { ShiftReminders.notify(context, intent.getLongExtra("at", 0)) }; logged("Cannot schedule shift reminders") { ShiftReminders.rebuild(context) } }
     }
 }

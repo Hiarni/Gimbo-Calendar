@@ -10,7 +10,6 @@ import de.luma.calendar.*
 import de.luma.calendar.data.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.*
@@ -109,8 +108,6 @@ object ExtraReminderScheduler {
 }
 class ExtraReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val result = goAsync(); (context.applicationContext as CalendarApplication).scope.launch {
-            try { logged("Cannot show extra reminder") { ExtraReminderScheduler.notify(context, intent.getStringExtra("kind").orEmpty(), intent.getLongExtra("id", -1), Instant.ofEpochMilli(intent.getLongExtra("start", 0)), intent.getStringExtra("key")) }; logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) } } finally { result.finish() }
-        }
+        launchAsync(context) { logged("Cannot show extra reminder") { ExtraReminderScheduler.notify(context, intent.getStringExtra("kind").orEmpty(), intent.getLongExtra("id", -1), Instant.ofEpochMilli(intent.getLongExtra("start", 0)), intent.getStringExtra("key")) }; logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) } }
     }
 }

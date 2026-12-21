@@ -107,9 +107,7 @@ class MainActivity : ComponentActivity() {
         if (app.safetyNet != 0L && now - app.safetyNet < 15 * 60_000L) return
         app.safetyNet = now
         (application as CalendarApplication).scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            logged("Cannot schedule reminders") { ReminderScheduler.rebuild(applicationContext) }
-            logged("Cannot schedule extra reminders") { de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(applicationContext) }
-            logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(applicationContext) }
+            de.luma.calendar.reminders.rebuildAll(applicationContext)
             logged("Cannot update widgets") { CalendarWidgets.update(applicationContext) }
         }
     }

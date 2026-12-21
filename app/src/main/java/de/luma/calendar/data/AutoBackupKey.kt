@@ -11,6 +11,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 object AutoBackupKey {
+    const val MISSING = "Der Schlüssel der verschlüsselten Sicherung fehlt. Bitte das Passwort neu setzen."
     private const val ALIAS = "gimbo-auto-backup"
     private const val STORE = "AndroidKeyStore"
     internal var wrappingKey: (create: Boolean) -> SecretKey? = ::keystoreKey
@@ -42,7 +43,7 @@ object AutoBackupKey {
             val key = wrappingKey(false) ?: throw IllegalStateException()
             val master = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, bytes, 0, 12)) }.doFinal(bytes, 12, bytes.size - 12)
             try { BackupCrypto.restore(salt, prefs.getInt("iterations", BackupCrypto.ITERATIONS), master) } finally { master.fill(0) }
-        } catch (error: Exception) { throw IllegalStateException("Der Schlüssel der verschlüsselten Sicherung fehlt. Bitte das Passwort neu setzen.", error) }
+        } catch (error: Exception) { throw IllegalStateException(MISSING, error) }
     }
 
     private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)

@@ -128,7 +128,7 @@ object Notices {
         val context = AppLocale.wrap(base)
         refresh(context)
         if (!failed) clear(context, Kind.BACKUP)
-        else post(context, Kind.BACKUP, "failed", context.text("Automatische Sicherung fehlgeschlagen"), context.text("Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen."))
+        else post(context, Kind.BACKUP, "failed", context.text("Automatische Sicherung fehlgeschlagen"), if (de.luma.calendar.data.AutoBackup.keyMissing(context)) context.text(de.luma.calendar.data.AutoBackupKey.MISSING) else context.text("Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen."))
     }
 
     suspend fun subscriptions(base: Context, list: List<CalendarSubscription>, now: Long = System.currentTimeMillis()) {

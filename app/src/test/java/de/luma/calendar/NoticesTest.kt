@@ -93,6 +93,18 @@ class NoticesTest {
         assertNotNull(notice(Notices.Kind.BACKUP))
     }
 
+    @Test fun aMissingBackupKeyAsksForTheBackupPasswordInsteadOfTheFolder() {
+        de.luma.calendar.data.AutoBackup.markFailed(context, keyMissing = true)
+        Notices.backup(context, true)
+        val key = notice(Notices.Kind.BACKUP)!!.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString()
+        Notices.backup(context, false)
+        de.luma.calendar.data.AutoBackup.markFailed(context)
+        Notices.backup(context, true)
+        val folder = notice(Notices.Kind.BACKUP)!!.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString()
+        assertTrue(key, key.contains("password", true) || key.contains("Passwort"))
+        assertTrue(folder, !folder.contains("password", true) && !folder.contains("Passwort"))
+    }
+
     @Test fun aFailedBackupMarksItsGroupAndASuccessfulOneClearsIt() {
         context.getSharedPreferences("auto-backup", 0).edit().putString("folder", "content://com.android.externalstorage.documents/tree/primary%3ABackup").putBoolean("failed", true).commit()
         Notices.backup(context, true)

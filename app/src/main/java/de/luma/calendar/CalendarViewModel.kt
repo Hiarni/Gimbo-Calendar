@@ -124,7 +124,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun removeCategory(id: Long) = operation { CategoryRepository(database).remove(id) }
     private suspend fun shiftsChanged() {
         mutableState.update { it.copy(shifts = shiftStore.read()) }
-        viewModelScope.launch(Dispatchers.IO) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }; logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(getApplication()) } }
+        getApplication<CalendarApplication>().scope.launch { logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(getApplication()) }; logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
     }
     val shiftDraft = MutableStateFlow<ShiftDraft?>(null)
     fun saveShiftPlan(plan: ShiftPlan, initial: ShiftPlan? = null) = formOperation {
@@ -149,7 +149,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
         if (listOf(old.schoolHolidays, old.schoolCountry, old.schoolRegion, old.schoolGroup) != listOf(value.schoolHolidays, value.schoolCountry, value.schoolRegion, value.schoolGroup))
             viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); val now = mutableState.value.settings; if (listOf(now.schoolHolidays, now.schoolCountry, now.schoolRegion, now.schoolGroup) == listOf(value.schoolHolidays, value.schoolCountry, value.schoolRegion, value.schoolGroup)) mutableState.update { it.copy(school = snapshot) } } }
-        viewModelScope.launch(Dispatchers.IO) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
+        getApplication<CalendarApplication>().scope.launch { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
         autoHolidays(value)
     }
     private var holidayJob: kotlinx.coroutines.Job? = null

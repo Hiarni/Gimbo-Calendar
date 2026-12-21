@@ -304,12 +304,13 @@ object IcsFiles {
         return out.toString()
     }
     private fun tzid(zone: String) = if (zone == "Z") "UTC" else zone
+    private fun tzParam(zone: String) = tzid(zone).let { if (it.any { c -> c in ":;," }) "\"$it\"" else it }
     fun write(events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, categories: List<EventCategory> = emptyList(), namespace: String = UUID.randomUUID().toString()): String {
         val lines = mutableListOf("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gimbo//Gimbo Kalender//EN", "CALSCALE:GREGORIAN")
         (events.map { tzid(it.zone) } + exceptions.mapNotNull { it.replacement?.zone?.let(::tzid) }).distinct().forEach { zone -> lines += timezone(ZoneId.of(zone)) }
         fun dates(event: Event, recurrence: String? = null): List<String> {
             fun dateLine(name: String, value: String) = if (event.allDay) "$name;VALUE=DATE:${LocalDateTime.parse(value).toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)}"
-                else "$name;TZID=${tzid(event.zone)}:${LocalDateTime.parse(value).format(basic)}"
+                else "$name;TZID=${tzParam(event.zone)}:${LocalDateTime.parse(value).format(basic)}"
             return listOfNotNull(recurrence?.let { dateLine("RECURRENCE-ID", it) }, dateLine("DTSTART", event.start), dateLine("DTEND", event.end))
         }
         fun fields(e: Event) = listOf("SUMMARY:${escape(e.title)}", "LOCATION:${escape(e.location)}", "DESCRIPTION:${escape(e.notes)}",
@@ -333,7 +334,7 @@ object IcsFiles {
                 val replacement = change.replacement ?: e.futureDraft(change.originalStart).copy(repeat = Repeat.NONE, interval = 1, until = null, reminderMinutes = -1)
                 lines += listOf("BEGIN:VEVENT", uid, stamp) + dates(replacement)
                 lines += if (e.allDay) "RECURRENCE-ID;VALUE=DATE:${LocalDateTime.parse(change.originalStart).toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)}"
-                    else "RECURRENCE-ID;TZID=${tzid(e.zone)}:${LocalDateTime.parse(change.originalStart).format(basic)}"
+                    else "RECURRENCE-ID;TZID=${tzParam(e.zone)}:${LocalDateTime.parse(change.originalStart).format(basic)}"
                 if (change.replacement == null) lines += "STATUS:CANCELLED" else { lines += fields(replacement); lines += alarm(replacement) }
                 lines += "END:VEVENT"
             }

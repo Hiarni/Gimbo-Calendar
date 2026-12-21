@@ -5,18 +5,19 @@ Gimbo Kalender verwendet die folgenden Bestandteile Dritter. Deren Lizenzen blei
 
 ## Libraries in the app · Bibliotheken in der App
 
-All listed libraries are licensed under the [Apache License 2.0](LICENSES/Apache-2.0.txt). The full licence text is also shown in the app under *Settings → Open source licences*.
+The versions in use are listed in `app/build.gradle.kts`. All listed libraries are licensed under the [Apache License 2.0](LICENSES/Apache-2.0.txt). The full licence text is also shown in the app under *Settings → Open source licences*.
 
-| Library | Version | Copyright |
-|---|---|---|
-| AndroidX Activity Compose | 1.10.1 | The Android Open Source Project |
-| AndroidX Compose UI, Foundation, Material 3 | BOM 2025.04.01 | The Android Open Source Project |
-| AndroidX Core KTX | 1.16.0 | The Android Open Source Project |
-| AndroidX Fragment | 1.8.9 | The Android Open Source Project |
-| AndroidX Lifecycle | 2.9.0 | The Android Open Source Project |
-| AndroidX Room | 2.7.2 | The Android Open Source Project |
-| AndroidX WorkManager | 2.10.1 | The Android Open Source Project |
-| Kotlin Standard Library, kotlinx.coroutines | 2.3 / 1.x | JetBrains s.r.o. and contributors |
+| Library | Copyright |
+|---|---|
+| AndroidX Activity Compose | The Android Open Source Project |
+| AndroidX Compose UI, Foundation, Material 3 | The Android Open Source Project |
+| AndroidX Core KTX | The Android Open Source Project |
+| AndroidX Fragment | The Android Open Source Project |
+| AndroidX Lifecycle | The Android Open Source Project |
+| AndroidX ProfileInstaller | The Android Open Source Project |
+| AndroidX Room | The Android Open Source Project |
+| AndroidX WorkManager | The Android Open Source Project |
+| Kotlin Standard Library, kotlinx.coroutines | JetBrains s.r.o. and contributors |
 
 Font · Schrift: **Inter** 4 (`app/src/main/res/font`), © The Inter Project Authors, SIL Open Font License 1.1 (`app/src/main/res/raw/ofl_1_1.txt`).
 

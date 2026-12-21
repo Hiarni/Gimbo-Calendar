@@ -14,13 +14,14 @@ import de.luma.calendar.R
 import de.luma.calendar.i18n.texts
 
 private val libraries = listOf(
-    "AndroidX Activity Compose 1.10.1",
-    "AndroidX Compose UI, Foundation, Material 3 (BOM 2025.04.01)",
-    "AndroidX Core KTX 1.16.0",
-    "AndroidX Fragment 1.8.9",
-    "AndroidX Lifecycle 2.9.0",
-    "AndroidX Room 2.7.2",
-    "AndroidX WorkManager 2.10.1",
+    "AndroidX Activity Compose",
+    "AndroidX Compose UI, Foundation, Material 3",
+    "AndroidX Core KTX",
+    "AndroidX Fragment",
+    "AndroidX Lifecycle",
+    "AndroidX ProfileInstaller",
+    "AndroidX Room",
+    "AndroidX WorkManager",
     "Kotlin Standard Library, kotlinx.coroutines",
 )
 

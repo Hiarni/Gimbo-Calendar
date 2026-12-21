@@ -12,6 +12,39 @@
 
 </div>
 
+## 2.34.0
+
+- Widgets frei zusammenstellen: Monat oder Woche, Termine, Aufgaben und Notizen in einer oder zwei Spalten, beliebig geordnet
+- Eigene Hintergrund-, Schrift-, Akzent- und Wochenendfarbe mit Deckkraft, getrennte Schriftgrößen für Kopf, Kalender und Listen
+- Neue Widget-Optionen: Tagesüberschriften, Endzeiten, mehrzeilige Titel, Einstellungen eines anderen Widgets übernehmen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-17.svg" alt="17 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Kalenderwochen stehen in der Monatsansicht auf Höhe der Tage |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Die Schichtdarstellung „Wie in der App“ ist auf Englisch übersetzt |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Widgets zeigen geänderte, angeheftete oder gelöschte Notizen sofort |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Speichern einer Kategorie verwirft keinen offenen Schichtplan-Entwurf mehr |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Das Stundenkonto langer Schichtpläne rechnet im Hintergrund und ruckelt nicht |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Schicht-Kürzel werden bei großer Systemschrift nicht mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Ein neuer Schichtplan überschreibt keinen inzwischen importierten Plan |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Vergangene Tage stehen in der Suche nicht mehr zwischen kommenden Terminen |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Woche und Tag behalten nach dem Drehen ihre Scroll-Position |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Ein Tipp aufs Notiz-Widget fragt, bevor eine offene ungespeicherte Notiz ersetzt wird |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Aufgabe einplanen nimmt den vorhandenen Standardkalender, auch wenn der gespeicherte gelöscht wurde |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Termine mit gleicher UID ohne Serienbezug gehen bei Abo und Import nicht mehr verloren |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Abos hinter einer Weiterleitung laden unveränderte Kalender nicht jedes Mal neu |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Termine aus Abo-Kalendern lassen sich in der Woche nicht mehr verschieben |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Der Abo-Dialog fragt bei Zurück und Abbrechen, bevor ein eingegebener Link oder Name verworfen wird |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Fehlt der Schlüssel der verschlüsselten Sicherung, nennt der Hinweis das Passwort statt den Ordner |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Fehler beim Speichern von Termin oder Kalender erscheinen nur einmal |
+
+</details>
+
 ## 2.33.0
 
 - Querformat überarbeitet: Inhalt, Seitenleiste und Termin-Editor weichen Notch und Kamera-Loch aus

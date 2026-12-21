@@ -34,7 +34,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 - **Shift plans that fit:** all common shift systems, special phases such as "3 weeks of management duty every 3 months", start point by tap, vacation and sick leave over several days, hours account with CSV or PDF export, your partner's plan alongside
 - **Shared calendars:** add Google, Microsoft and CalDAV calendars from the device and plan together, subscribe to school, club or waste collection calendars by link
 - **My day:** shift, events and due tasks at a glance, schedule tasks into the next free time
-- **Widgets that work:** tick off tasks right away, shifts as a code or day colour
+- **Widgets your way:** calendar, events, tasks and notes freely in one or two columns, your own colours, tick off tasks right away
 
 <p align="center">
   <img src="docs/screenshots/en/01-month.png" width="19%" alt="Month">
@@ -51,7 +51,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 | **Views** | Today, year, month, week, day, agenda and search, swipe to page, pinch to zoom; year overview with event shading and shift stripes |
 | **Events** | Quick entry ("dentist tomorrow 10am"), templates, recurring events, categories, birthdays with age, up to five reminders, snooze right from the notification |
 | **Notes & tasks** | Text and checklists, labels, archive; tasks with due date, star and note, swipe to complete |
-| **Widgets** | Month, week, day, agenda, next event and countdown, every element can be shown or hidden |
+| **Widgets** | Month, week, day, agenda, next event and countdown; blocks in two columns, free colours with opacity, separate font sizes |
 | **Extras** | Public holidays for 43 countries, school holidays, weather, attachments and travel planning, each optional |
 | **Data** | Backup as JSON or ZIP, password-encrypted and weekly automatic if you like, exchange via ICS and VTODO, subscriptions by link |
 | **Controls** | Configurable gestures, "New event" quick settings tile, light, dark or pure black, accent colour, display size, tablet and landscape (notch-aware), searchable settings; German and English |

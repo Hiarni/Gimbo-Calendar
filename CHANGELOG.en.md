@@ -12,6 +12,39 @@
 
 </div>
 
+## 2.34.0
+
+- Build widgets your way: month or week, events, tasks and notes in one or two columns, in any order
+- Your own background, text, accent and weekend colour with opacity, separate font sizes for header, calendar and lists
+- New widget options: day headings, end times, multi-line titles, copy the settings of another widget
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-17.svg" alt="17 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Week numbers line up with the days in the month view |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | The shift style “As in the app” is translated into English |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Widgets show changed, pinned or deleted notes right away |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Saving a category no longer discards an open shift plan draft |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | The hours account of long shift plans is calculated in the background without stutter |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Shift codes are no longer cut off with a large system font |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A new shift plan no longer overwrites a plan imported in the meantime |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Past days no longer appear between upcoming events in search |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Week and day keep their scroll position after rotating |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Tapping the notes widget asks before replacing an open unsaved note |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Scheduling a task uses an existing default calendar even if the saved one was deleted |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Events sharing one UID without a recurrence ID are no longer lost on subscribe or import |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Subscriptions behind a redirect no longer reload unchanged calendars every time |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Events from subscribed calendars can no longer be dragged in the week view |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | The subscription dialog asks on Back and Cancel before discarding a typed link or name |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | If the encrypted backup key is missing, the notice asks for the password instead of the folder |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Errors when saving an event or calendar appear only once |
+
+</details>
+
 ## 2.33.0
 
 - Landscape reworked: content, side bar and event editor avoid the notch and camera hole

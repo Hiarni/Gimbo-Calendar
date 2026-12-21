@@ -34,7 +34,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 - **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto mit Export als CSV oder PDF, Plan der Partnerin oder des Partners daneben
 - **Gemeinsame Kalender:** Google-, Microsoft- und CalDAV-Kalender vom Gerät einbinden und zusammen planen, Kalender von Schule, Verein oder Müllabfuhr per Link abonnieren
 - **Mein Tag:** Schicht, Termine und fällige Aufgaben auf einen Blick, Aufgaben in die nächste freie Zeit einplanen
-- **Widgets mit Funktion:** Aufgaben direkt abhaken, Schichten als Kürzel oder Tagesfarbe
+- **Widgets nach Wunsch:** Kalender, Termine, Aufgaben und Notizen frei in ein oder zwei Spalten, eigene Farben, Aufgaben direkt abhaken
 
 <p align="center">
   <img src="docs/screenshots/de/01-month.png" width="19%" alt="Monat">
@@ -51,7 +51,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche, Blättern per Wischen, Zoom mit zwei Fingern; Jahresübersicht mit Terminfarben und Schichtstrichen |
 | **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), Vorlagen, Serien, Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
 | **Notizen & Aufgaben** | Text und Checklisten, Etiketten, Archiv; Aufgaben mit Fälligkeit, Stern und Notiz, Wischen zum Erledigen |
-| **Widgets** | Monat, Woche, Tag, Agenda, Nächster Termin und Countdown, jedes Element ein- und ausblendbar |
+| **Widgets** | Monat, Woche, Tag, Agenda, Nächster Termin und Countdown; Bausteine in zwei Spalten, freie Farben samt Deckkraft, getrennte Schriftgrößen |
 | **Extras** | Feiertage für 43 Länder, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
 | **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Austausch per ICS und VTODO, Abos per Link |
 | **Bedienung** | Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat (auch mit Notch), Einstellungen mit Suche; Deutsch und Englisch |

@@ -12,6 +12,39 @@
 
 </div>
 
+## 2.33.0
+
+- Querformat überarbeitet: Inhalt, Seitenleiste und Termin-Editor weichen Notch und Kamera-Loch aus
+- Monat füllt quer die ganze Höhe, weitere Termine als „+n“, Notiz und Aufgabe direkt aus der Seitenleiste
+- Widgets laden ihre Daten nur noch einmal und sind schneller aktuell
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-17.svg" alt="17 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Tipp auf eine Erinnerung oder einen Widget-Termin fragt vor dem Verwerfen eines ungespeicherten Termins |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Abos zeigen an, wenn sie einzelne Termine nicht lesen können, statt sie still wegzulassen |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Schicht-Erinnerung und Widgets werden nach einer Änderung auch beim sofortigen Verlassen neu geplant |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Ein ungültiges Datum von einer anderen App lässt den Kalender nicht mehr abstürzen |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Dialoge mit Eingabefeld hängen im Querformat nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Monatsraster zeigt bei großer Systemschrift keine abgeschnittenen Termine mehr und zählt alle in „+n“ |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Lizenzliste ohne veraltete Versionsnummern, ProfileInstaller ergänzt |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Schicht-Erinnerung meldet sich auch nach über zwei Monaten ohne Dienst wieder |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Schichtart- und Sonderphasen-Dialog verwerfen Änderungen nicht mehr mit Zurück |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Einstellungen zeigen ein gefundenes Update sofort |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | „Zeit einplanen“ bleibt beim Drehen des Geräts offen |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Neuer Termin bei gefiltertem Abo-Kalender landet im Standardkalender |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Schicht-Export: „Bis“ vor „Von“ verschiebt „Von“ statt einer falschen Fehlermeldung |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Sonderphase heißt „Jede Woche“ bzw. „Jeden Monat“ statt „Alle 1 Monate“ |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Warnung vor verspäteten Erinnerungen gilt auch für Schicht- und Aufgaben-Erinnerungen |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Entschlüsselte Zwischendateien eines abgebrochenen Imports oder Exports werden beim Start gelöscht |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Hinweis auf 10.000 Vorkommen auch im breiten Monat; doppelter Ansichtscode zusammengelegt |
+
+</details>
+
 ## 2.32.0
 
 - Jetzt unter der GPL-3.0: veränderte Fassungen müssen ihren Quellcode offenlegen

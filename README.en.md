@@ -54,7 +54,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 | **Widgets** | Month, week, day, agenda, next event and countdown, every element can be shown or hidden |
 | **Extras** | Public holidays for 43 countries, school holidays, weather, attachments and travel planning, each optional |
 | **Data** | Backup as JSON or ZIP, password-encrypted and weekly automatic if you like, exchange via ICS and VTODO, subscriptions by link |
-| **Controls** | Configurable gestures, "New event" quick settings tile, light, dark or pure black, accent colour, display size, tablet and landscape, searchable settings; German and English |
+| **Controls** | Configurable gestures, "New event" quick settings tile, light, dark or pure black, accent colour, display size, tablet and landscape (notch-aware), searchable settings; German and English |
 
 ## What works, what doesn't
 

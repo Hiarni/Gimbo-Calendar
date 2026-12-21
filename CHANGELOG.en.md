@@ -12,6 +12,39 @@
 
 </div>
 
+## 2.33.0
+
+- Landscape reworked: content, side bar and event editor avoid the notch and camera hole
+- In landscape the month fills the whole height, more events as "+n", notes and tasks straight from the side bar
+- Widgets load their data only once and are up to date faster
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-17.svg" alt="17 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Tapping a reminder or widget event asks before discarding an unsaved event |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Subscriptions say when they can't read some events instead of silently dropping them |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Shift reminders and widgets are rescheduled after a change even if you leave right away |
+| <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | An invalid date from another app no longer crashes the calendar |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Dialogs with a text field no longer freeze in landscape |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Month grid no longer cuts off events with large system font and counts all of them in "+n" |
+| <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | Licence list without outdated version numbers, ProfileInstaller added |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Shift reminder comes back even after more than two months without shifts |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Shift type and special phase dialogs no longer discard changes on Back |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Settings show a found update right away |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | "Schedule time" stays open when the device rotates |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | A new event while a subscription is filtered goes to the default calendar |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Shift export: an "until" before "from" moves "from" instead of a wrong error |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Special phase says "Every week"/"Every month" instead of "Every 1 months" |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Late-reminder warning also covers shift and task reminders |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Decrypted leftovers of an interrupted import or export are deleted at start |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | 10,000-occurrence notice also in the wide month; merged duplicate view code |
+
+</details>
+
 ## 2.32.0
 
 - Now under the GPL-3.0: modified versions must publish their source code

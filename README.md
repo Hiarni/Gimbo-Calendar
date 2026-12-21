@@ -54,7 +54,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | **Widgets** | Monat, Woche, Tag, Agenda, Nächster Termin und Countdown, jedes Element ein- und ausblendbar |
 | **Extras** | Feiertage für 43 Länder, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
 | **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Austausch per ICS und VTODO, Abos per Link |
-| **Bedienung** | Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat, Einstellungen mit Suche; Deutsch und Englisch |
+| **Bedienung** | Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat (auch mit Notch), Einstellungen mit Suche; Deutsch und Englisch |
 
 ## Was geht, was nicht
 

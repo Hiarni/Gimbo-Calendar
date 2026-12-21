@@ -261,4 +261,35 @@ class CalendarSubscriptionTest {
         val error = runCatching { AttachmentStore(context, db).add(event.id, android.net.Uri.parse("content://test/file.pdf")) }.exceptionOrNull()
         assertEquals(AttachmentStore.SUBSCRIBED, error?.message)
     }
+
+    @Test fun unreadableEventsInAFeedAreShownInsteadOfSilentlyMissing(): Unit = runBlocking {
+        val partial = """
+            BEGIN:VCALENDAR
+            VERSION:2.0
+            BEGIN:VEVENT
+            UID:lecture@test
+            DTSTART:20300107T080000Z
+            DTEND:20300107T100000Z
+            SUMMARY:Vorlesung
+            RRULE:FREQ=WEEKLY;BYDAY=MO,WE
+            END:VEVENT
+            BEGIN:VEVENT
+            UID:exam@test
+            DTSTART:20300301T080000Z
+            DTEND:20300301T100000Z
+            SUMMARY:Prüfung
+            END:VEVENT
+            END:VCALENDAR
+        """
+        responses += body(partial, "\"v1\"")
+        val id = sync().add("https://example.org/uni.ics", "", 0xFF51CAA4)
+        assertEquals(listOf("Prüfung"), db.subscriptions().events(id).map { it.title })
+        assertEquals(SubscriptionRepository.PARTIAL, db.subscriptions().find(id)!!.error)
+        now = 2_000L; responses += { etag, modified -> Fetched(null, etag, modified) }
+        sync().refresh(id)
+        assertEquals(SubscriptionRepository.PARTIAL, db.subscriptions().find(id)!!.error); assertEquals(2_000L, db.subscriptions().find(id)!!.updatedAt)
+        now = 3_000L; responses += body(first, "\"v2\"")
+        sync().refresh(id)
+        assertNull(db.subscriptions().find(id)!!.error)
+    }
 }

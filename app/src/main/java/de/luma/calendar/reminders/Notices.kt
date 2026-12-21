@@ -131,9 +131,9 @@ object Notices {
 
     suspend fun subscriptions(base: Context, list: List<CalendarSubscription>, now: Long = System.currentTimeMillis()) {
         val context = AppLocale.wrap(base)
-        prefs(context).edit().putBoolean("subscriptions-failing", list.any { it.error != null && (it.updatedAt == 0L || now - it.updatedAt > BADGE_MILLIS) }).apply()
+        prefs(context).edit().putBoolean("subscriptions-failing", list.any { it.error != null && it.error != de.luma.calendar.data.SubscriptionRepository.PARTIAL && (it.updatedAt == 0L || now - it.updatedAt > BADGE_MILLIS) }).apply()
         refresh(context)
-        val stale = list.filter { it.error != null && it.updatedAt > 0 && now - it.updatedAt > STALE_MILLIS }.sortedBy { it.calendarId }
+        val stale = list.filter { it.error != null && it.error != de.luma.calendar.data.SubscriptionRepository.PARTIAL && it.updatedAt > 0 && now - it.updatedAt > STALE_MILLIS }.sortedBy { it.calendarId }
         if (stale.isEmpty()) { clear(context, Kind.SUBSCRIPTION); return }
         val version = stale.joinToString(",") { "${it.calendarId}" }
         val known = prefs(context).getString("sent-${Kind.SUBSCRIPTION.key}", null)?.split(',').orEmpty().toSet()

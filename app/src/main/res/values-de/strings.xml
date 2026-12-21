@@ -1328,4 +1328,5 @@
     <string name="gimbo_d0bc46886fb7">Termine aus Kalender-Abos können keine Anhänge haben, weil sie beim Abgleich ersetzt werden.</string>
     <string name="gimbo_30cf5f2202be">„%1$s“ und alle Termine aus diesem Abo werden entfernt. Aufgaben, Notizen und Vorlagen wandern in den gewählten Kalender.</string>
     <string name="gimbo_c9c217e2dae2">Aufgaben verschieben nach</string>
+    <string name="gimbo_360d2cb217c1">Einige Termine dieses Abos kann die App nicht lesen. Sie fehlen hier.</string>
 </resources>

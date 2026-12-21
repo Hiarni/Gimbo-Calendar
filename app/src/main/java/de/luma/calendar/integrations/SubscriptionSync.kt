@@ -93,7 +93,8 @@ class SubscriptionSync(private val context: Context, private val database: Calen
             val taken = database.calendars().all().map { it.displayName(translate).lowercase() }.toSet()
             (sequenceOf(base) + generateSequence(2) { it + 1 }.map { "$base ($it)" }).first { it.lowercase() !in taken }
         }
-        repository.create(UserCalendar(name = title, color = color), url, feed, clock(), fetched.etag, fetched.modified, translate)
+        val now = clock()
+        repository.create(UserCalendar(name = title, color = color), url, feed, now, fetched.etag, fetched.modified, translate).also { if (feed.skipped > 0) repository.checked(it, now, SubscriptionRepository.PARTIAL) }
     }
 
     suspend fun refresh(calendarId: Long): SubscriptionRepository.Changes = lock.withLock { refreshLocked(calendarId) }
@@ -117,9 +118,9 @@ class SubscriptionSync(private val context: Context, private val database: Calen
         val now = clock()
         try {
             val fetched = withContext(Dispatchers.IO) { fetcher.fetch(subscription.url, subscription.etag, subscription.modified) }
-            val body = fetched.body ?: return SubscriptionRepository.Changes().also { repository.checked(calendarId, now, null) }
+            val body = fetched.body ?: return SubscriptionRepository.Changes().also { repository.checked(calendarId, now, subscription.error?.takeIf { it == SubscriptionRepository.PARTIAL }) }
             val (_, feed) = parse(body)
-            return repository.replace(calendarId, feed) { it.copy(etag = fetched.etag, modified = fetched.modified, updatedAt = now, checkedAt = now, error = null) }
+            return repository.replace(calendarId, feed) { it.copy(etag = fetched.etag, modified = fetched.modified, updatedAt = now, checkedAt = now, error = SubscriptionRepository.PARTIAL.takeIf { feed.skipped > 0 }) }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) {
             val message = message(error)

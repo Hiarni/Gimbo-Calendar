@@ -120,7 +120,7 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
 
     suspend fun checked(calendarId: Long, now: Long, error: String?) = database.withTransaction {
         val subscription = dao.find(calendarId) ?: return@withTransaction
-        dao.update(if (error == null) subscription.copy(checkedAt = now, updatedAt = now, error = null) else subscription.copy(checkedAt = now, error = error))
+        dao.update(if (error == null || error == PARTIAL) subscription.copy(checkedAt = now, updatedAt = now, error = error) else subscription.copy(checkedAt = now, error = error))
     }
 
     suspend fun remove(calendarId: Long, fallback: Long): Int = database.withTransaction {
@@ -139,6 +139,7 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
 
     companion object {
         const val REMOVED = "Dieses Abo wurde bereits entfernt."
+        const val PARTIAL = "Einige Termine dieses Abos kann die App nicht lesen. Sie fehlen hier."
         const val READ_ONLY = "Termine aus Kalender-Abos sind schreibgeschützt. Zum Ändern als eigenen Termin kopieren."
         val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(db: SupportSQLiteDatabase) {

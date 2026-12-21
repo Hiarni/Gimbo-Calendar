@@ -1328,4 +1328,5 @@
     <string name="gimbo_d0bc46886fb7">Events from calendar subscriptions cannot have attachments because they are replaced on sync.</string>
     <string name="gimbo_30cf5f2202be">“%1$s” and all events from this subscription will be removed. Tasks, notes and templates move to the selected calendar.</string>
     <string name="gimbo_c9c217e2dae2">Move tasks to</string>
+    <string name="gimbo_360d2cb217c1">Some events in this subscription can\'t be read and are missing here.</string>
 </resources>

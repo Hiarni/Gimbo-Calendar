@@ -1254,6 +1254,7 @@ object LocalizedText {
         "Termine aus Kalender-Abos können keine Anhänge haben, weil sie beim Abgleich ersetzt werden." to R.string.gimbo_d0bc46886fb7,
         "„%1\$s“ und alle Termine aus diesem Abo werden entfernt. Aufgaben, Notizen und Vorlagen wandern in den gewählten Kalender." to R.string.gimbo_30cf5f2202be,
         "Aufgaben verschieben nach" to R.string.gimbo_c9c217e2dae2,
+        "Einige Termine dieses Abos kann die App nicht lesen. Sie fehlen hier." to R.string.gimbo_360d2cb217c1,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

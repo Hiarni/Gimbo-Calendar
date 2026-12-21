@@ -50,7 +50,6 @@ object BackupCrypto {
     }
 
     fun encrypt(output: OutputStream, secret: Secret, kind: Int): OutputStream = Sealing(output, secret, kind)
-    fun encrypt(plain: ByteArray, secret: Secret, kind: Int): ByteArray = ByteArrayOutputStream(plain.size + plain.size / CHUNK * TAG + 128).also { out -> encrypt(out, secret, kind).use { it.write(plain) } }.toByteArray()
 
     class Header internal constructor(val kind: Int, val iterations: Int, val salt: ByteArray, internal val nonce: ByteArray, internal val check: ByteArray, internal val bytes: ByteArray)
     fun header(input: InputStream): Header {

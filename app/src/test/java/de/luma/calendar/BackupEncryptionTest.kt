@@ -19,7 +19,7 @@ class BackupEncryptionTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val password = "richtig-geheim".toCharArray()
     private val fast get() = BackupCrypto.derive(password.copyOf(), iterations = 100_000)
-    private fun seal(plain: ByteArray, kind: Int = BackupCrypto.KIND_JSON) = BackupCrypto.encrypt(plain, fast, kind)
+    private fun seal(plain: ByteArray, kind: Int = BackupCrypto.KIND_JSON) = java.io.ByteArrayOutputStream().also { out -> BackupCrypto.encrypt(out, fast, kind).use { it.write(plain) } }.toByteArray()
     private fun open(sealed: ByteArray, secret: CharArray = password.copyOf(), limit: Long = Long.MAX_VALUE): Pair<Int, ByteArray> {
         val out = ByteArrayOutputStream()
         val kind = BackupCrypto.decrypt(ByteArrayInputStream(sealed), out, secret) { limit }

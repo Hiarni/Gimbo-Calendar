@@ -42,6 +42,22 @@ class ReliabilityUiTest {
         assertEquals(day.atTime(10, 0), moved!!.second)
     }
 
+    @Test fun eventsOfSubscribedCalendarsCannotBeDragged() {
+        val event = Event(id = 8, calendarId = 77, title = "Abo", start = day.atTime(9, 0).toString(), end = day.atTime(10, 0).toString(), zone = zone.id)
+        de.luma.calendar.data.SubscribedCalendars.ids.value = setOf(77L)
+        try {
+            var moved: Pair<Occurrence, LocalDateTime>? = null
+            compose.setContent { WeekTimeline(day, listOf(occurrence(event)), day.plusYears(1), {}, { _, _ -> }, {}) { o, local -> moved = o to local } }
+            val tag = "week-event-${occurrence(event).key}"
+            val distance = 72f * compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
+            compose.onNodeWithTag(tag).performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(650)
+            compose.onNodeWithTag(tag).performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, distance), 200); up() }
+            compose.waitForIdle()
+            assertEquals(null, moved)
+        } finally { de.luma.calendar.data.SubscribedCalendars.ids.value = emptySet() }
+    }
+
     @Test fun draggingAnEventFromThePreviousDayKeepsItsRealStart() {
         val event = Event(id = 6, title = "Nacht", start = day.minusDays(1).atTime(22, 0).toString(), end = day.atTime(2, 0).toString(), zone = zone.id)
         val block = TimelineLayout.blocks(listOf(occurrence(event)), day, zone).single()

@@ -35,7 +35,7 @@ import java.time.*
 @Composable fun WeekTimeline(start: LocalDate, occurrences: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: (LocalDate, Int) -> Unit,
     onDay: (LocalDate) -> Unit, count: Int = 7, startHour: Int = 7, settings: de.luma.calendar.model.AppSettings = de.luma.calendar.model.AppSettings(), onZoom: (Float) -> Unit = {}, plans: List<ShiftPlan> = emptyList(), onMove: (Occurrence, LocalDateTime) -> Unit) {
     val t = texts(); val calendars = LocalCalendars.current; val categories = LocalCategories.current
-    val haptic = LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current; val subscribed by de.luma.calendar.data.SubscribedCalendars.ids.collectAsState()
     var zoom by remember { mutableFloatStateOf(settings.timelineZoom) }
     LaunchedEffect(settings.timelineZoom) { zoom = settings.timelineZoom }
     val hourHeight = 64.dp * zoom; val density = LocalDensity.current; val pixelsPerMinute = with(density) { hourHeight.toPx() } / 60
@@ -105,7 +105,7 @@ import java.time.*
                                     .width(width).height(maxOf(24.dp, hourHeight * ((block.endMinute - block.startMinute) / 60f))).padding(1.dp).alpha(if (dim && block.occurrence.end.withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime() <= now) .5f else 1f)
                                     .testTag("week-event-${block.occurrence.key}")
                                     .semantics { contentDescription = listOfNotNull(block.occurrence.title, block.occurrence.timeLabel(t), if (block.conflict) t("Überschneidung") else null).joinToString(" · ") }
-                                    .then(if (block.occurrence.event.id > 0) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, onDrag = { change, amount -> change.consume(); dragged += amount.y },
+                                    .then(if (block.occurrence.event.id > 0 && block.occurrence.event.calendarId !in subscribed) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, onDrag = { change, amount -> change.consume(); dragged += amount.y },
                                         onDragCancel = { dragged = 0f }, onDragEnd = {
                                             val moved = currentBlock
                                             if (moved.occurrence.event.id > 0 && kotlin.math.abs(dragged) > currentScale * 7.5f) currentMove(moved.occurrence, weekMoveStart(moved, currentDay, dragged / currentScale))

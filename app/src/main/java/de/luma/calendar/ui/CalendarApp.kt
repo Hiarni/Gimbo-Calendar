@@ -654,6 +654,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
         }
         val rows = ((YearMonth.from(selected).lengthOfMonth() + java.time.temporal.ChronoUnit.DAYS.between(start, selected.withDayOfMonth(1)) + 6) / 7).toInt()
         val rowHeight = if (fill.isSpecified) ((fill - 22.dp) / rows).coerceAtLeast(48.dp) else Dp.Unspecified
+        val entryHeight = with(LocalDensity.current) { 13.sp.toDp() } + 2.dp
         repeat(rows) { row -> Row(verticalAlignment = Alignment.Top) {
             if (settings.weekNumbers) Text(start.plusDays(row * 7L + if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()).toString(), Modifier.width(22.dp).padding(top = 12.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f))
             repeat(7) { col ->
@@ -666,7 +667,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                 val shiftColor = shift?.let { Color(it.event.calendarColor(calendars)) }
                 val holidayCount = values.count { it.event.category == Category.HOLIDAY }
                 val room = rowHeight - 39.dp - if (shift != null && settings.shiftStyle == ShiftStyle.CODE) 10.dp else 0.dp
-                val limit = if (!rowHeight.isSpecified) settings.monthEntries else (room / 15.dp).toInt().coerceIn(0, maxOf(settings.monthEntries, 6))
+                val limit = if (!rowHeight.isSpecified) settings.monthEntries else (room / entryHeight).toInt().coerceIn(0, maxOf(settings.monthEntries, 6))
                 val hidden = if (settings.eventCounts) values.size - limit else 0
                 val detailed = settings.monthStyle == MonthStyle.DETAILED && (limit > 0 || values.isEmpty())
                 val weekend = day.dayOfWeek in weekendSet

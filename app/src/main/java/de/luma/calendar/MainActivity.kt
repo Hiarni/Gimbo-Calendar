@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) { model.state.value.sharedFile?.let { outState.putString("sharedFile", it.toString()) }; outState.putBoolean("connectCalendar", connectCalendar); outState.putLong("launchToken", target.token); super.onSaveInstanceState(outState) }
     private fun readTarget(intent: Intent, token: Long? = null) {
         if (token == null && intent.getStringExtra("page") == "settings") de.luma.calendar.ui.settingsRequest.value = intent.getStringExtra("section")?.takeIf { section -> de.luma.calendar.reminders.Notices.Kind.entries.any { it.section == section } }
-        target = runCatching { LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")) }.getOrDefault(LocalDate.now()),
+        target = runCatching { LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")).coerceIn(LocalDate.of(1900, 1, 1), LocalDate.of(2100, 12, 31)) }.getOrDefault(LocalDate.now()),
             intent.getLongExtra("eventId", -1), intent.getBooleanExtra("add", false), token ?: System.nanoTime(),
             intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page") || intent.hasExtra("note"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" || it == "overview" || it == "settings" }, note = intent.getBooleanExtra("note", false)) }
             .getOrElse { LaunchTarget(token = token ?: System.nanoTime()) }

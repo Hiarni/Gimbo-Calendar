@@ -47,4 +47,13 @@ class AuditRound4UiTest {
         compose.onNodeWithText("Half typed").assertExists()
         compose.onNodeWithText("Duplicate").assertDoesNotExist()
     }
+
+    @Test fun anOutOfRangeDateFromAnotherAppDoesNotCrash() {
+        send(Intent().putExtra("date", "+999999999-01-01"))
+        await { true }
+        compose.onNodeWithTag("go-today").assertExists()
+        send(Intent().putExtra("date", "-999999999-01-01"))
+        await { true }
+        compose.onNodeWithTag("go-today").assertExists()
+    }
 }

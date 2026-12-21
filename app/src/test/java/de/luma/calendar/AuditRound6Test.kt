@@ -3,6 +3,7 @@ package de.luma.calendar
 import de.luma.calendar.data.IcsFiles
 import de.luma.calendar.model.Event
 import de.luma.calendar.model.UserCalendar
+import de.luma.calendar.widget.explicit
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -50,5 +51,14 @@ class WidgetReadWindowTest {
         val shown = java.time.YearMonth.parse("2027-02")
         val (_, until) = de.luma.calendar.widget.CalendarWidgets.readWindow(listOf(shown, java.time.YearMonth.from(today)), today)
         assertEquals(true, until > shown.atDay(1).plusDays(90))
+    }
+}
+
+class WidgetCopyTest {
+    @Test fun legacyMonthWidgetKeepsItsLayoutWhenCopiedToAnAgendaWidget() {
+        val legacy = de.luma.calendar.widget.WidgetSettings()
+        val copied = de.luma.calendar.widget.CalendarWidgets.partsOf(legacy, true)
+        val explicit = legacy.explicit(true)
+        assertEquals(copied, de.luma.calendar.widget.CalendarWidgets.partsOf(explicit, false))
     }
 }

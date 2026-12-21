@@ -34,7 +34,7 @@ object SubscriptionHttp : SubscriptionFetcher {
             connection.connectTimeout = 15000; connection.readTimeout = 20000; connection.instanceFollowRedirects = false; connection.useCaches = false
             connection.setRequestProperty("User-Agent", IntegrationHttp.AGENT)
             connection.setRequestProperty("Accept", "text/calendar, text/plain;q=0.8, */*;q=0.5")
-            if (current == url) { etag?.let { connection.setRequestProperty("If-None-Match", it) }; modified?.let { connection.setRequestProperty("If-Modified-Since", it) } }
+            etag?.let { connection.setRequestProperty("If-None-Match", it) }; modified?.let { connection.setRequestProperty("If-Modified-Since", it) }
             try {
                 when (val code = connection.responseCode) {
                     200 -> {

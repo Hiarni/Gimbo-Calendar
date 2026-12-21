@@ -129,20 +129,34 @@ class ShiftWorkerTest {
         ShiftReminders.rebuild(context)
         @Suppress("DEPRECATION") assertEquals(now.toLocalDate().plusDays(1).atTime(LocalTime.parse(time)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
             Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single().triggerAtTime)
-        val shown = Shadows.shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
+        val shown = Shadows.shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.filter { it.channelId == ShiftReminders.CHANNEL }
         assertEquals(1, shown.size)
         assertTrue(shown.single().extras.getCharSequence("android.title").toString().contains("Früh"))
     }
 
+    private fun store(context: Application, plans: List<ShiftPlan>) { listOf("shifts.json", "shifts.json.bak", "shifts.json.new").forEach { java.io.File(context.filesDir, it).delete() }; ShiftStore(context).write(plans) }
+
     @Test fun reminderWakesUpAgainAfterALongBreakWithoutShifts() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val today = LocalDate.now()
-        ShiftStore(context).write(listOf(plan(1, listOf(early, free), "F", today.plusDays(90).toString()).copy(from = today.plusDays(90).toString(), remind = true)))
+        store(context, listOf(plan(1, listOf(early, free), "F", today.plusDays(90).toString()).copy(from = today.plusDays(90).toString(), remind = true)))
         ShiftReminders.rebuild(context)
         @Suppress("DEPRECATION") val at = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single().triggerAtTime
         assertTrue(at > System.currentTimeMillis() + 50L * 24 * 3600 * 1000 && at < System.currentTimeMillis() + 61L * 24 * 3600 * 1000)
-        ShiftStore(context).write(listOf(plan(1, listOf(early, free), "F", today.plusDays(90).toString()).copy(from = today.plusDays(90).toString(), remind = false)))
+        store(context, listOf(plan(1, listOf(early, free), "F", today.plusDays(90).toString()).copy(from = today.plusDays(90).toString(), remind = false)))
         ShiftReminders.rebuild(context)
         assertTrue(Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.isEmpty())
+    }
+
+    @Test fun shiftRemindersCountAsWaitingForTheLateReminderWarning() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val notices = context.getSharedPreferences("notices", 0)
+        de.luma.calendar.reminders.Notices.reminders(context, false)
+        store(context, listOf(plan(1, listOf(early, free), "F", LocalDate.now().minusDays(3).toString()).copy(remind = true)))
+        ShiftReminders.rebuild(context)
+        assertTrue(notices.getBoolean("reminders-waiting", false))
+        store(context, emptyList())
+        ShiftReminders.rebuild(context)
+        assertFalse(notices.getBoolean("reminders-waiting", false))
     }
 }

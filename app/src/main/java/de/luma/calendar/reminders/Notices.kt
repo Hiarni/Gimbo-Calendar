@@ -112,8 +112,10 @@ object Notices {
         NotificationManagerCompat.from(context).cancel(tag(kind), 1)
     }
 
-    fun reminders(base: Context, waiting: Boolean) {
+    fun reminders(base: Context, own: Boolean, source: String = "events") {
         val context = AppLocale.wrap(base)
+        if (prefs(context).getBoolean("reminders-waiting-$source", false) != own) prefs(context).edit().putBoolean("reminders-waiting-$source", own).apply()
+        val waiting = listOf("events", "extras", "shifts").any { prefs(context).getBoolean("reminders-waiting-$it", false) }
         if (prefs(context).getBoolean("reminders-waiting", false) != waiting) prefs(context).edit().putBoolean("reminders-waiting", waiting).apply()
         refresh(context)
         if (ReminderScheduler.precise(context)) clear(context, Kind.REMINDERS)

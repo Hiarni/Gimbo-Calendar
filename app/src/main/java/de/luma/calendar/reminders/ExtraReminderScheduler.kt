@@ -60,6 +60,7 @@ object ExtraReminderScheduler {
         ReminderLedger.arm(context, upcoming, now)
         check(prefs.edit().putStringSet("scheduled", current.toSet()).commit())
         AlarmBudget.plan(context, "extras", planned) { it.trigger }.forEach(::schedule)
+        Notices.reminders(context, planned.isNotEmpty(), "extras")
     }
     suspend fun notify(base: Context, kind: String, id: Long, start: Instant, key: String?): Unit = mutex.withLock {
         if (kind !in setOf("task", "travel") || id <= 0) return

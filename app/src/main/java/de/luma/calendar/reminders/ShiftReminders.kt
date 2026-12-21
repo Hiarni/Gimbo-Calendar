@@ -24,8 +24,9 @@ object ShiftReminders {
         val now = ZonedDateTime.now(); val delivered = ReminderLedger.delivered(context)
         val since = maxOf(now.minusNanos(ReminderLedger.GRACE_MILLIS * 1_000_000), now.toLocalDate().atStartOfDay(now.zone))
         val plans = ShiftStore(context).read()
-        val next = ShiftWork.nextEvening(plans, since) { plan, at -> sent(delivered, plan.id, at.toLocalDate().plusDays(1).toString()) }?.toInstant()
-            ?: since.plusDays(60).toInstant().takeIf { plans.any { it.remind && it.enabled && !it.partner } }
+        val evening = ShiftWork.nextEvening(plans, since) { plan, at -> sent(delivered, plan.id, at.toLocalDate().plusDays(1).toString()) }?.toInstant()
+        Notices.reminders(context, evening != null, "shifts")
+        val next = evening ?: since.plusDays(60).toInstant().takeIf { plans.any { it.remind && it.enabled && !it.partner } }
         if (next == null) context.getSystemService(AlarmManager::class.java).cancel(pending(context)) else ReminderScheduler.schedule(context, next, pending(context, next))
     }
     suspend fun notify(base: Context, atMillis: Long) = mutex.withLock {

@@ -68,7 +68,7 @@ class AuditRound4UiTest {
         val id = runBlocking { db.tasks().insert(CalendarTask(title = "Quarterly report", due = LocalDate.now().toString())) }
         await { model.state.value.tasks.any { it.id == id } }
         compose.onNodeWithTag("nav-overview").performClick(); await { true }
-        compose.onNodeWithTag("day-plan-$id").performScrollTo().performClick()
+        compose.onNodeWithTag("planning-overview").performScrollToNode(hasTestTag("day-plan-$id")); compose.onNodeWithTag("day-plan-$id").performClick()
         await { compose.onAllNodesWithText("Quarterly report", substring = true).fetchSemanticsNodes().size >= 2 }
         compose.activityRule.scenario.recreate()
         await { !model.state.value.loading && compose.onAllNodesWithText("Quarterly report", substring = true).fetchSemanticsNodes().size >= 2 }

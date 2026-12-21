@@ -232,7 +232,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             scope.launch { snackbar.currentSnackbarData?.dismiss(); if (snackbar.showSnackbar(t(if (task.repeat == Repeat.NONE) "Aufgabe erledigt" else "Erledigt. Die nächste Wiederholung ist eingeplant."), t("Rückgängig"), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) model.updateTask(after, task) }
                         }
                     }, onShifts = { navigate("shifts") }, onQuickTask = model::quickTask, onPlanTask = { task, start, minutes ->
-                    val calendar = state.settings.defaultCalendarId
+                    val calendar = state.defaultCalendarId()
                     model.save(Event(title = task.title, start = start.toString(), end = start.plusMinutes(minutes).toString(), calendarId = calendar, category = state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL))
                 })
             }

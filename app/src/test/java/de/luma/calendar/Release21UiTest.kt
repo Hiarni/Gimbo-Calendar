@@ -55,7 +55,8 @@ class Release21UiTest {
     @Test fun dueTaskCanBeScheduledAsAnEventToday() {
         val today = LocalDate.now()
         model.saveTask(CalendarTask(title = "Steuer machen", due = today.toString(), calendarId = 1))
-        await { model.state.value.tasks.size == 1 && !model.state.value.busy }
+        model.settings(model.state.value.settings.copy(defaultCalendarId = 999))
+        await { model.state.value.tasks.size == 1 && !model.state.value.busy && model.state.value.settings.defaultCalendarId == 999L }
         compose.onNodeWithTag("nav-overview").performClick()
         val task = model.state.value.tasks.single()
         compose.onNodeWithTag("planning-overview").performScrollToNode(hasTestTag("day-plan-${task.id}"))
@@ -63,6 +64,7 @@ class Release21UiTest {
         compose.onNodeWithTag("day-plan-confirm").performClick()
         await { !model.state.value.busy && model.state.value.events.any { it.title == "Steuer machen" } }
         val event = model.state.value.events.single { it.title == "Steuer machen" }
+        assertEquals(1L, event.calendarId)
         assertEquals(today, LocalDateTime.parse(event.start).toLocalDate())
         assertEquals(60L, Duration.between(LocalDateTime.parse(event.start), LocalDateTime.parse(event.end)).toMinutes())
     }

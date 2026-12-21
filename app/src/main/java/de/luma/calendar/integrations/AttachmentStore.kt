@@ -78,6 +78,7 @@ class AttachmentStore(private val context: Context, private val database: Calend
     fun uri(id: String): Uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file(id))
     companion object {
         private val mutex = Mutex()
+        fun dropDeadTemps(context: Context) = context.cacheDir?.listFiles().orEmpty().filter { it.name.startsWith("unlock") && it.name.endsWith(".bin") || it.name.startsWith("backup") && it.name.endsWith(".zip") }.forEach { it.delete() }
         val ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         val TYPES = setOf("image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "application/pdf", "text/plain")
         const val MAX_FILE = 10 * 1024 * 1024

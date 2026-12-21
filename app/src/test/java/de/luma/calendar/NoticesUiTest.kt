@@ -53,4 +53,12 @@ class NoticesUiTest {
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("notice-update"))
         Notices.Kind.entries.forEach { compose.onNodeWithTag("notice-${it.key}").assertExists() }
     }
+
+    @Test fun settingsAskForThePasswordWhenTheBackupKeyIsMissing() {
+        backup.edit().putString("folder", "content://com.android.externalstorage.documents/tree/primary%3ABackup").putBoolean("failed", true).putBoolean("key-missing", true).commit()
+        compose.runOnUiThread { settingsRequest.value = Notices.Kind.BACKUP.section }
+        compose.onNodeWithTag("nav-settings").performClick()
+        await { compose.onAllNodesWithText("Bitte das Passwort neu setzen", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodesWithText("Bitte den Ordner neu wählen", substring = true).fetchSemanticsNodes().isEmpty())
+    }
 }

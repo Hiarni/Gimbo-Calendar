@@ -203,8 +203,9 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 val last = remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.lastRun(context) }
                                 Text(t("Ordner: %1\$s", autoFolder) + if (last > 0) " · " + t("Zuletzt: %1\$s", java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, t.locale).format(java.util.Date(last))) else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.failed(context) }) {
-                                Text(t("Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                                TextButton(onAutoBackup) { Text(t("Ordner wählen")) }
+                                val keyMissing = remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.keyMissing(context) }
+                                Text(t(if (keyMissing) de.luma.calendar.data.AutoBackupKey.MISSING else "Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                if (!keyMissing) TextButton(onAutoBackup) { Text(t("Ordner wählen")) }
                                 }
                                 TextButton({ de.luma.calendar.data.AutoBackup.now(context) }) { Text(t("Jetzt sichern")) }
                                 }

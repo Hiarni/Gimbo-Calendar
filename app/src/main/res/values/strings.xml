@@ -948,7 +948,6 @@
     <string name="gimbo_9382657a1115">Remove end</string>
     <string name="gimbo_c536000fbf9d">Special phases</string>
     <string name="gimbo_2e8ca1d6b5dc">Recurring blocks that interrupt the rotation, for example 3 weeks of day duty every 3 months. Afterwards the rotation continues at a position you choose.</string>
-    <string name="gimbo_dc19cfba7a2a">Every %1$s %2$s from %3$s · %4$s</string>
     <string name="gimbo_44fd13e9cbe4">Then continue with day %1$s (%2$s)</string>
     <string name="gimbo_e3e1be2cbc61">Add special phase</string>
     <string name="gimbo_0bba3b5b25a5">%1$s · %2$s hours</string>
@@ -1329,4 +1328,9 @@
     <string name="gimbo_30cf5f2202be">“%1$s” and all events from this subscription will be removed. Tasks, notes and templates move to the selected calendar.</string>
     <string name="gimbo_c9c217e2dae2">Move tasks to</string>
     <string name="gimbo_360d2cb217c1">Some events in this subscription can\'t be read and are missing here.</string>
+    <string name="gimbo_e4851f166810">%1$s from %2$s · %3$s</string>
+    <string name="gimbo_2dd3af83268c">Every week</string>
+    <string name="gimbo_0d392f332625">Every month</string>
+    <string name="gimbo_5b0a53c96afa">Every %1$s weeks</string>
+    <string name="gimbo_64791c372146">Every %1$s months</string>
 </resources>

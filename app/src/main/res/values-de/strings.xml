@@ -948,7 +948,6 @@
     <string name="gimbo_9382657a1115">Ende entfernen</string>
     <string name="gimbo_c536000fbf9d">Sonderphasen</string>
     <string name="gimbo_2e8ca1d6b5dc">Wiederkehrende Blöcke, die den Rhythmus unterbrechen, zum Beispiel alle 3 Monate 3 Wochen Regie. Danach geht es an einer wählbaren Stelle weiter.</string>
-    <string name="gimbo_dc19cfba7a2a">Alle %1$s %2$s ab %3$s · %4$s</string>
     <string name="gimbo_44fd13e9cbe4">Danach weiter mit Tag %1$s (%2$s)</string>
     <string name="gimbo_e3e1be2cbc61">Sonderphase hinzufügen</string>
     <string name="gimbo_0bba3b5b25a5">%1$s · %2$s Stunden</string>
@@ -1329,4 +1328,9 @@
     <string name="gimbo_30cf5f2202be">„%1$s“ und alle Termine aus diesem Abo werden entfernt. Aufgaben, Notizen und Vorlagen wandern in den gewählten Kalender.</string>
     <string name="gimbo_c9c217e2dae2">Aufgaben verschieben nach</string>
     <string name="gimbo_360d2cb217c1">Einige Termine dieses Abos kann die App nicht lesen. Sie fehlen hier.</string>
+    <string name="gimbo_e4851f166810">%1$s ab %2$s · %3$s</string>
+    <string name="gimbo_2dd3af83268c">Jede Woche</string>
+    <string name="gimbo_0d392f332625">Jeden Monat</string>
+    <string name="gimbo_5b0a53c96afa">Alle %1$s Wochen</string>
+    <string name="gimbo_64791c372146">Alle %1$s Monate</string>
 </resources>

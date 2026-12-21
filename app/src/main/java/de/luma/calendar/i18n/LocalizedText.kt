@@ -900,7 +900,6 @@ object LocalizedText {
         "Ende entfernen" to R.string.gimbo_9382657a1115,
         "Sonderphasen" to R.string.gimbo_c536000fbf9d,
         "Wiederkehrende Blöcke, die den Rhythmus unterbrechen, zum Beispiel alle 3 Monate 3 Wochen Regie. Danach geht es an einer wählbaren Stelle weiter." to R.string.gimbo_2e8ca1d6b5dc,
-        "Alle %1\$s %2\$s ab %3\$s · %4\$s" to R.string.gimbo_dc19cfba7a2a,
         "Danach weiter mit Tag %1\$s (%2\$s)" to R.string.gimbo_44fd13e9cbe4,
         "Sonderphase hinzufügen" to R.string.gimbo_e3e1be2cbc61,
         "%1\$s · %2\$s Stunden" to R.string.gimbo_0bba3b5b25a5,
@@ -1255,6 +1254,11 @@ object LocalizedText {
         "„%1\$s“ und alle Termine aus diesem Abo werden entfernt. Aufgaben, Notizen und Vorlagen wandern in den gewählten Kalender." to R.string.gimbo_30cf5f2202be,
         "Aufgaben verschieben nach" to R.string.gimbo_c9c217e2dae2,
         "Einige Termine dieses Abos kann die App nicht lesen. Sie fehlen hier." to R.string.gimbo_360d2cb217c1,
+        "%1\$s ab %2\$s · %3\$s" to R.string.gimbo_e4851f166810,
+        "Jede Woche" to R.string.gimbo_2dd3af83268c,
+        "Jeden Monat" to R.string.gimbo_0d392f332625,
+        "Alle %1\$s Wochen" to R.string.gimbo_5b0a53c96afa,
+        "Alle %1\$s Monate" to R.string.gimbo_64791c372146,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

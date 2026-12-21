@@ -407,8 +407,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     }
     }
     if (jump) DatePickerDialog(date, { jump = false }, { dateText = it.toString(); jump = false })
-    if (replaceDraft) AlertDialog(onDismissRequest = { keepDraft() }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
-        confirmButton = { TextButton({ replaceDraft = false; editorDirty = false }, Modifier.testTag("replace-draft")) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ keepDraft() }) { Text(t("Weiter bearbeiten")) } })
+    if (replaceDraft) DiscardChangesDialog({ replaceDraft = false; editorDirty = false }, { keepDraft() }, "replace-draft")
     selected?.takeIf { ShiftEngine.isShift(it.event) }?.let { original ->
         val plan = state.shifts.firstOrNull { it.id == ShiftEngine.planOf(original.event) }
         if (plan == null) selected = null

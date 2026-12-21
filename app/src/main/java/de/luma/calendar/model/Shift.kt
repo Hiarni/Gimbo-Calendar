@@ -176,7 +176,7 @@ object ShiftEngine {
     const val CALENDAR_BASE = -4_000_000_000L
     private const val EVENT_BASE = -5_000_000_000L
 
-    fun isShift(event: Event) = event.calendarId <= CALENDAR_BASE && event.calendarId > CALENDAR_BASE - 100_000L
+    fun isShift(event: Event) = isShiftCalendar(event.calendarId)
     fun isShiftCalendar(id: Long) = id <= CALENDAR_BASE && id > CALENDAR_BASE - 100_000L
     fun planOf(event: Event) = (CALENDAR_BASE - event.calendarId) / 100
     fun dateOf(event: Event): LocalDate = LocalDate.parse(event.start.take(10))

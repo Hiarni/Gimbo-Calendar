@@ -13,22 +13,6 @@ res = root / 'app/src/main/res'
 mark = Image.open(root / 'scripts/assets/gimbo-calendar-mark.png').convert('RGBA')
 full = Image.open(root / 'scripts/assets/gimbo-calendar-icon.png').convert('RGBA')
 monochrome = Image.open(root / 'scripts/assets/gimbo-calendar-monochrome.png').convert('RGBA')
-corners = [(12, 10, 20), (16, 24, 54), (16, 112, 104), (20, 88, 124)]
-
-
-def gradient(size, inset):
-    steps = 64
-    small = Image.new('RGB', (steps, steps))
-    for y in range(steps):
-        for x in range(steps):
-            u = min(1, max(0, (x / (steps - 1) - inset) / (1 - 2 * inset)))
-            v = min(1, max(0, (y / (steps - 1) - inset) / (1 - 2 * inset))) ** 1.6
-            top = [a + (b - a) * u for a, b in zip(corners[0], corners[1])]
-            bottom = [a + (b - a) * u for a, b in zip(corners[2], corners[3])]
-            small.putpixel((x, y), tuple(round(a + (b - a) * v) for a, b in zip(top, bottom)))
-    return small.resize((size, size), Image.Resampling.BICUBIC).convert('RGBA')
-
-
 background = Image.open(root / 'scripts/assets/gimbo-calendar-background.png').convert('RGBA')
 for name, image in [('foreground', mark), ('monochrome', monochrome), ('background', background)]:
     image.resize((512, 512), Image.Resampling.LANCZOS).save(res / f'drawable-nodpi/gimbo_calendar_{name}.png', optimize=True)

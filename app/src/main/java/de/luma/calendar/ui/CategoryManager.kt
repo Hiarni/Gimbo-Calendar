@@ -63,8 +63,7 @@ import de.luma.calendar.model.*
                 state.formError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         }, confirmButton = { TextButton({ model.saveCategory(initial.copy(name = name, color = color)) }, enabled = !state.busy && name.isNotBlank() && !duplicate) { Text(t("Speichern")) } }, dismissButton = { TextButton({ if (name != initial.name || color != initial.color) discard = true else editing = null }, enabled = !state.busy) { Text(t("Abbrechen")) } })
-        if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
-            confirmButton = { TextButton({ discard = false; editing = null }) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ discard = false }) { Text(t("Weiter bearbeiten")) } })
+        if (discard) DiscardChangesDialog({ discard = false; editing = null }, { discard = false })
     }
     removing?.let { value -> AlertDialog(onDismissRequest = { removing = null }, title = { Text(t("Kategorie entfernen?")) }, text = { Text(t("„%1\$s“ wird von Terminen und Vorlagen entfernt. Die Termine bleiben erhalten.", value.name)) },
         confirmButton = { TextButton({ model.removeCategory(value.id); removing = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ removing = null }) { Text(t("Abbrechen")) } }) }

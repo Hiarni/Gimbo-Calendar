@@ -597,8 +597,7 @@ private val extraTypes = listOf("U", "K")
             plan = if (field == "from") plan.copy(from = d.toString()) else plan.copy(end = d.toString()); dateField = null
         }
     }
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
-        confirmButton = { TextButton({ discard = false; onCancel() }) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ discard = false }) { Text(t("Weiter bearbeiten")) } })
+    if (discard) DiscardChangesDialog({ discard = false; onCancel() }, { discard = false })
     if (removing && onRemove != null) AlertDialog(onDismissRequest = { removing = false }, title = { Text(t("Schichtplan entfernen?")) }, text = { Text(t("„%1\$s“ wird mit allen Tagesänderungen entfernt. Termine bleiben erhalten.", initial.name)) },
         confirmButton = { TextButton({ removing = false; onRemove() }, Modifier.testTag("shift-remove-confirm")) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ removing = false }) { Text(t("Abbrechen")) } })
 }

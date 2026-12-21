@@ -103,8 +103,7 @@ private fun CalendarEditor(calendar: UserCalendar, busy: Boolean, remoteError: S
             } catch (failure: Exception) { error = t.error(failure.message) }
         }, enabled = !busy) { Text(t(if (busy) "Speichert…" else "Speichern")) } },
         dismissButton = { TextButton({ close() }, enabled = !busy) { Text(t("Abbrechen")) } })
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
-        confirmButton = { TextButton(onDismiss) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ discard = false }) { Text(t("Weiter bearbeiten")) } })
+    if (discard) DiscardChangesDialog(onDismiss, { discard = false })
 }
 
 @Composable

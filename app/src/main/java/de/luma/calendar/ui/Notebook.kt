@@ -267,5 +267,5 @@ private fun shareNote(context: android.content.Context, t: Texts, note: Calendar
             }
         }
     }
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(t("Änderungen verwerfen?")) }, confirmButton = { TextButton(onDismiss) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ discard = false }) { Text(t("Weiter bearbeiten")) } })
+    if (discard) DiscardChangesDialog(onDismiss, { discard = false })
 }

@@ -236,7 +236,6 @@ private val TaskSection.label get() = when (this) {
         onSave(task.copy(title = title, due = due, repeat = r, interval = i, anchor = if (moved) due else task.anchor, completed = if (r != Repeat.NONE) false else task.completed, calendarId = calendar,
             reminderTime = if (reminder && due != null) reminderTime else null, important = important, notes = notes).checked())
     } catch (e: Exception) { error = t.error(e.message) } }, enabled = !busy) { Text(t("Speichern")) } }, dismissButton = { TextButton({ if (changed) discard = true else onDismiss() }, enabled = !busy) { Text(t("Abbrechen")) } })
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
-        confirmButton = { TextButton({ discard = false; onDismiss() }) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ discard = false }) { Text(t("Weiter bearbeiten")) } })
+    if (discard) DiscardChangesDialog({ discard = false; onDismiss() }, { discard = false })
     if (datePicker) DatePickerDialog(due?.let(LocalDate::parse) ?: today, { datePicker = false }) { due = it.toString(); datePicker = false }
 }

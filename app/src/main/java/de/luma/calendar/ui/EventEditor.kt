@@ -213,8 +213,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                     }
                 } }
         }, confirmButton = { TextButton({ templatePicker = false }) { Text(t("Abbrechen")) } })
-        if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
-            confirmButton = { TextButton(onClick = onDismiss) { Text(t("Verwerfen")) } }, dismissButton = { TextButton({ discard = false }) { Text(t("Weiter bearbeiten")) } })
+        if (discard) DiscardChangesDialog(onDismiss, { discard = false })
         dateField?.let { field ->
             val initial = when (field) { "start" -> start.toLocalDate(); "end" -> if (allDay) end.toLocalDate().minusDays(1) else end.toLocalDate(); else -> LocalDate.parse(until) }
             DatePickerDialog(initial, { dateField = null }) { date ->

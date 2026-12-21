@@ -16,19 +16,17 @@ object AttachmentArchive {
     }
     private val open: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
     fun isOpen(directory: File) = directory.absolutePath in open
-    suspend fun write(context: Context, output: OutputStream, database: CalendarDatabase = CalendarDatabase.get(context)) {
-        val db = database; val store = AttachmentStore(context, db)
+    suspend fun write(context: Context, output: OutputStream, db: CalendarDatabase = CalendarDatabase.get(context)) {
+        val store = AttachmentStore(context, db)
         val shifts = ShiftStore(context).read()
         store.locked { writeLocked(db, store, output, shifts) }
     }
     private suspend fun writeLocked(db: CalendarDatabase, store: AttachmentStore, output: OutputStream, shifts: List<de.luma.calendar.model.ShiftPlan>) {
-        val (json, metadata) = db.withTransaction {
+        val (json, attachments) = db.withTransaction {
             val events = db.events().all(); val ids = events.mapIndexed { i, e -> e.id to i + 1L }.toMap()
             val attachments = db.integrations().attachments().map { it.copy(eventId = ids[it.eventId] ?: error("Ungültiger Anhang.")) }
             CalendarFiles.backup(events, db.calendars().all(), db.exceptions().all(), db.tasks().all(), db.templates().all(), db.integrations().travel(), db.categories().all(), db.notes().all(), db.integrations().origins(), shifts, db.subscriptions().all()) to attachments
         }
-        require(json.toByteArray().size <= CalendarFiles.MAX_BYTES)
-        val attachments = metadata
         require(attachments.size <= 10000 && attachments.sumOf { it.bytes } <= AttachmentStore.MAX_TOTAL)
         val hashes = mutableMapOf<String, String>()
         ZipOutputStream(output).use { zip ->

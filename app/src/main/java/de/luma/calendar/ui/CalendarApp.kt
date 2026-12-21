@@ -65,7 +65,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     onNotifications: () -> Unit, onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onConnectDeviceCalendars: () -> Unit = {}, onAllowNotifications: () -> Unit = onNotifications, onAutoBackup: () -> Unit = {}) {
     val t = texts()
     val locale = t.locale
-    val displayCalendars = remember(state.calendars, state.deviceSources, state.shifts) { state.calendars + state.deviceSources.calendars + ShiftEngine.calendars(state.shifts) }
+    val displayCalendars = LocalCalendars.current
     val holidayKey = with(state.settings) { listOf(holidays, holidayCountry, holidayRegion, importedHolidays, schoolHolidays, schoolCountry, schoolRegion, schoolGroup) }
     val baseEvents = remember(state.events, state.deviceSources, state.holidays, state.school, holidayKey, locale) { state.events + state.deviceSources.events + state.holidays.events(state.settings, locale) + state.school.events(state.settings, locale) }
     var dateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
@@ -254,6 +254,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     }
                 }
                 val haptic = LocalHapticFeedback.current
+                val periodActions = Modifier.semantics { customActions = listOf(-1L to t("Vorheriger Zeitraum"), 1L to t("Nächster Zeitraum")).map { (step, label) -> CustomAccessibilityAction(label) { dateText = move(date, CalendarView.valueOf(view), step, state.settings.weekDays, today).toString(); true } } }
                 val viewSwitch: @Composable (Modifier) -> Unit = { modifier ->
                     SingleChoiceSegmentedButtonRow(modifier) {
                         CalendarView.entries.forEachIndexed { index, mode ->
@@ -277,7 +278,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     }
                 } else {
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton({ jump = true }, (if (compact) Modifier.weight(1f, fill = false) else if (wide) Modifier else Modifier.weight(1f)).semantics { customActions = listOf(-1L to t("Vorheriger Zeitraum"), 1L to t("Nächster Zeitraum")).map { (step, label) -> CustomAccessibilityAction(label) { dateText = move(date, CalendarView.valueOf(view), step, state.settings.weekDays, today).toString(); true } } }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        TextButton({ jump = true }, (if (compact) Modifier.weight(1f, fill = false) else if (wide) Modifier else Modifier.weight(1f)).then(periodActions), contentPadding = PaddingValues(horizontal = 8.dp)) {
                             Text(if (view == CalendarView.YEAR.name) date.year.toString() else if (view == CalendarView.MONTH.name || view == CalendarView.AGENDA.name) date.format(Formats.monthTitle(locale)) else if (view == CalendarView.WEEK.name && state.settings.weekNumbers) t("KW") + " " + weekViewStart(date, state.settings.weekDays, state.settings.mondayFirst).let { if (it.dayOfWeek == DayOfWeek.SUNDAY) it.plusDays(1) else it }.get(WeekFields.ISO.weekOfWeekBasedYear()) + " · " + date.format(Formats.pattern(locale, "yMMM")) else date.format(Formats.mediumDate(locale)),
                                 Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(fontSize = if (compact) 18.sp else 20.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Icon(Icons.Down, null, Modifier.padding(start = 2.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -312,7 +313,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 }
                 if (state.sourcesLoading && state.deviceSources.sources.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (state.deviceSources.unavailable) TextButton({ navigate("sources") }, Modifier.fillMaxWidth()) { Text(t("Einige Gerätekalender sind nicht verfügbar. Verbindungen prüfen.")) }
-                val swipe = Modifier.semantics { customActions = listOf(-1L to t("Vorheriger Zeitraum"), 1L to t("Nächster Zeitraum")).map { (step, label) -> CustomAccessibilityAction(label) { dateText = move(date, CalendarView.valueOf(view), step, state.settings.weekDays, today).toString(); true } } }.pointerInput(view, date, state.settings.swipePaging) {
+                val swipe = periodActions.pointerInput(view, date, state.settings.swipePaging) {
                     if (!state.settings.swipePaging) return@pointerInput
                     var total = 0f
                     detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (kotlin.math.abs(total) > 80.dp.toPx()) dateText = move(date, CalendarView.valueOf(view), if (total < 0) 1 else -1, state.settings.weekDays, today).toString() }) { _, amount -> total += amount }
@@ -325,7 +326,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     }
                     Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                         Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (found.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
+                    CapNotice(found.size)
                     Box(if (page == "search") Modifier else swipe.testTag("agenda-swipe")) { AgendaList(found, today, onOpen = { selected = it }, onAdd = { openEditor(draft(date)) }) }
                 } else {
                     fun moveOccurrence(occurrence: Occurrence, local: LocalDateTime) {
@@ -351,6 +352,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                                 BoxWithConstraints(Modifier.weight(1.5f).fillMaxHeight()) {
                                     val height = maxHeight
                                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                                        CapNotice(occurrences.size)
                                         Box(swipe.testTag("month-swipe")) { MonthGrid(date, start, occurrences, state.settings, today, state.shifts, { dateText = it.toString() }, openDay, height - 8.dp) { dateText = it.toString(); openEditor(draft(it)) } }
                                     }
                                 }
@@ -360,7 +362,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                                     items(day, key = { it.key }) { occurrence -> Box(Modifier.padding(horizontal = 12.dp)) { EventCard(occurrence) { selected = occurrence } } }
                                 }
                             } else LazyColumn(swipe, contentPadding = PaddingValues(bottom = 100.dp)) {
-                                if (occurrences.size >= 10000) item { Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(20.dp)) }
+                                item { CapNotice(occurrences.size) }
                                 item {
                                     androidx.compose.animation.AnimatedContent(month, Modifier.testTag("month-swipe"), transitionSpec = {
                                         val forward = targetState > initialState
@@ -378,20 +380,20 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val count = state.settings.weekDays
                             val start = weekViewStart(date, count, state.settings.mondayFirst)
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, start, count, locale) { displayed(start, start.plusDays(count.toLong())) }
-                            if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            Box(swipe.testTag("week-swipe")) { WeekTimeline(start, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = { prevView = view; dateText = it.toString(); view = CalendarView.DAY.name }, count = count, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, plans = state.shifts, onMove = ::moveOccurrence) }
+                            CapNotice(occurrences.size)
+                            Box(swipe.testTag("week-swipe")) { WeekTimeline(start, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = openDay, count = count, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, plans = state.shifts, onMove = ::moveOccurrence) }
                         }
                         CalendarView.DAY -> {
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, date, locale) { displayed(date, date.plusDays(1)) }
-                            if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
+                            CapNotice(occurrences.size)
                             if (state.settings.dayGrid) Box(swipe.testTag("day-grid")) { WeekTimeline(date, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = {}, count = 1, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, plans = state.shifts, onMove = ::moveOccurrence) }
                             else Box(swipe) { DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) }, state.settings.dayStart, state.shifts) }
                         }
                         CalendarView.YEAR -> {
                             val first = LocalDate.of(date.year, 1, 1)
                             val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { listed(first, first.plusYears(1)) }
-                            if (occurrences.size >= 10000) Text(t("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."))
-                            Box(swipe) { YearGrid(date.year, occurrences, state.settings, today, state.shifts, { model.settings(state.settings.copy(yearLarge = it)) }, { prevView = view; dateText = it.toString(); view = CalendarView.DAY.name }) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
+                            CapNotice(occurrences.size)
+                            Box(swipe) { YearGrid(date.year, occurrences, state.settings, today, state.shifts, { model.settings(state.settings.copy(yearLarge = it)) }, openDay) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
                         }
                         CalendarView.AGENDA -> Unit
                     }
@@ -820,4 +822,8 @@ internal fun weekViewStart(date: LocalDate, count: Int, mondayFirst: Boolean): L
     3 -> date
     5 -> date.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     else -> weekStart(date, mondayFirst)
+}
+
+@Composable private fun CapNotice(size: Int) {
+    if (size >= 10000) Text(texts()("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall)
 }

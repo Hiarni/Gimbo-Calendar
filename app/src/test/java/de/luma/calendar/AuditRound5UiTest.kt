@@ -52,4 +52,14 @@ class AuditRound5UiTest {
         compose.onAllNodesWithContentDescription("Zurück").onLast().performClick()
         await { !exists(hasSetTextAction() and hasText("Zweite Notiz")) }
     }
+
+    @Test fun savingACategoryKeepsAnOpenShiftPlanDraft() {
+        val before = model.state.value
+        model.saveCategory(EventCategory(name = "Prüfkategorie"))
+        await { model.state.value.categoryCompletion > before.categoryCompletion && !model.state.value.busy }
+        Assert.assertEquals(before.shiftCompletion, model.state.value.shiftCompletion)
+        model.saveShiftPlan(ShiftPresets.plan(1, ShiftPresets.models[0], LocalDate.now(), { it }, "Werk"))
+        await { model.state.value.shiftCompletion > before.shiftCompletion && !model.state.value.busy }
+        Assert.assertEquals(before.categoryCompletion + 1, model.state.value.categoryCompletion)
+    }
 }

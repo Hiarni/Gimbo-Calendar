@@ -54,6 +54,7 @@ data class CalendarState(
     val editCompletion: Long = 0,
     val savedWithReminder: Boolean = false,
     val categoryCompletion: Long = 0,
+    val shiftCompletion: Long = 0,
     val taskCompletion: Long = 0,
     val formError: String? = null,
     val shifts: List<ShiftPlan> = emptyList(),
@@ -132,7 +133,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val value = if (plan.id == 0L) plan.copy(id = (current.maxOfOrNull { it.id } ?: 0) + 1) else plan.mergedDays(initial, current.firstOrNull { it.id == plan.id })
         shiftStore.write(ShiftPartner.saved(current, value))
         shiftsChanged()
-        mutableState.update { it.copy(categoryCompletion = it.categoryCompletion + 1) }
+        mutableState.update { it.copy(shiftCompletion = it.shiftCompletion + 1) }
     }
     fun removeShiftPlan(id: Long) = operation { shiftStore.write(shiftStore.read().filterNot { it.id == id }); shiftsChanged() }
     fun setShiftDay(planId: Long, date: java.time.LocalDate, typeId: String?) = setShiftDays(planId, date, date, typeId)

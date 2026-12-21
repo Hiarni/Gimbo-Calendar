@@ -119,7 +119,7 @@ private val extraTypes = listOf("U", "K")
     var dayOf by rememberSaveable { mutableStateOf<Pair<Long, String>?>(null) }
     var shareFailed by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current; val scope = rememberCoroutineScope()
-    CompletionEffect(state.categoryCompletion) { model.shiftDraft.value = null }
+    CompletionEffect(state.shiftCompletion) { model.shiftDraft.value = null }
     var backup by rememberSaveable { mutableStateOf<ArrayList<ShiftPlan>?>(null) }
     var restoring by remember { mutableStateOf(true) }
     LaunchedEffect(draft) {

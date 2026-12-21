@@ -3,8 +3,8 @@
     <LinearLayout android:id="@+id/widget_content" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
         <include layout="@layout/widget_header"/>
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-            <LinearLayout android:id="@+id/widget_days" android:layout_width="0dp" android:layout_weight="1.4" android:layout_height="wrap_content" android:orientation="vertical"/>
-            <LinearLayout android:id="@+id/widget_items" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_marginStart="12dp" android:orientation="vertical"/>
+            <LinearLayout android:id="@+id/widget_column_a" android:layout_width="0dp" android:layout_weight="60" android:layout_height="match_parent" android:orientation="vertical"/>
+            <LinearLayout android:id="@+id/widget_column_b" android:layout_width="0dp" android:layout_weight="40" android:layout_height="match_parent" android:layout_marginStart="12dp" android:orientation="vertical"/>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -36,7 +36,7 @@ val gimboPalette = listOf(0xFF40CCBEL, 0xFFB9A7FFL, 0xFF8D78F0L, 0xFFFF7AB6L, 0x
     if (custom) CustomColorDialog(color, { custom = false }) { onChange(it); custom = false }
 }
 
-@Composable private fun CustomColorDialog(initial: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
+@Composable internal fun CustomColorDialog(initial: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
     val t = texts()
     val hsv = remember(initial) { FloatArray(3).also { android.graphics.Color.colorToHSV(initial.toInt(), it) } }
     var hue by rememberSaveable { mutableFloatStateOf(hsv[0]) }

@@ -28,7 +28,7 @@ import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun TaskManager(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, showTasksRequest: Long = 0, railSlot: MutableState<(@Composable () -> Unit)?>? = null) {
+@Composable fun TaskManager(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, showTasksRequest: Long = 0, railSlot: MutableState<(@Composable () -> Unit)?>? = null, openNote: Pair<Long, Long> = 0L to -1L) {
     val t = texts()
     val context = LocalContext.current
     var tasks by rememberSaveable { mutableStateOf(false) }
@@ -40,6 +40,7 @@ import de.luma.calendar.model.*
     var removing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
     var taskRequestConsumed by rememberSaveable { mutableLongStateOf(0) }
     var consumed by rememberSaveable { mutableLongStateOf(0) }
+    var noteConsumed by rememberSaveable { mutableLongStateOf(0) }
     fun create(kind: NoteKind) {
         if (state.notes.size >= CalendarNote.MAX_COUNT || state.loading || state.calendars.isEmpty()) return
         model.clearNoteError()
@@ -47,6 +48,7 @@ import de.luma.calendar.model.*
     }
     CompletionEffect(state.noteCompletion) { editing = null }
     LaunchedEffect(showTasksRequest) { if (showTasksRequest > taskRequestConsumed) { taskRequestConsumed = showTasksRequest; tasks = true } }
+    LaunchedEffect(openNote, state.loading, state.notes) { if (openNote.first > noteConsumed && !state.loading) { noteConsumed = openNote.first; state.notes.firstOrNull { it.id == openNote.second }?.let { tasks = false; archive = it.archived; editing = it } } }
     LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; tasks = false; create(NoteKind.TEXT) } }
     val tabStates = rememberSaveableStateHolder()
     val viewStates = rememberSaveableStateHolder()

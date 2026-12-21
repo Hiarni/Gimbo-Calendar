@@ -79,9 +79,9 @@ class WidgetSourceJob : android.app.job.JobService() {
 }
 
 internal class WidgetData(val settings: AppSettings, val events: List<Event>, val calendars: List<UserCalendar>, val exceptions: List<EventException>,
-    val tasks: List<CalendarTask>, val categories: List<EventCategory>, val sources: List<DeviceCalendarSource>, val shifts: Boolean, val plans: List<ShiftPlan> = emptyList()) {
+    val tasks: List<CalendarTask>, val categories: List<EventCategory>, val sources: List<DeviceCalendarSource>, val shifts: Boolean, val plans: List<ShiftPlan> = emptyList(), val notes: List<CalendarNote> = emptyList()) {
     fun unavailable(options: WidgetSettings) = sources.any { it.status != SourceStatus.READY && (options.calendars == null || it.calendar.displayId in options.calendars) }
-    val fingerprint: Int by lazy { java.util.Objects.hash(settings, events, calendars, exceptions, tasks, categories, sources.map { it.calendar.displayId to it.status }, plans) }
+    val fingerprint: Int by lazy { java.util.Objects.hash(settings, events, calendars, exceptions, tasks, categories, sources.map { it.calendar.displayId to it.status }, plans, notes) }
 }
 
 object CalendarWidgets {
@@ -93,9 +93,9 @@ object CalendarWidgets {
     private val drawn = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     fun forget(ids: IntArray) = ids.forEach { drawn.remove(it) }
     fun forgetAll() = drawn.clear()
-    internal fun open(context: Context, date: LocalDate, eventId: Long = -1, add: Boolean = false, occurrenceKey: String? = null, page: String? = null): PendingIntent = PendingIntent.getActivity(context, 0,
-        Intent(context, MainActivity::class.java).setData(Uri.parse("luma://widget/$date/$eventId/$add/${Uri.encode(occurrenceKey.orEmpty())}/${page.orEmpty()}"))
-            .putExtra("date", date.toString()).putExtra("eventId", eventId).putExtra("add", add).putExtra("occurrenceKey", occurrenceKey).putExtra("page", page),
+    internal fun open(context: Context, date: LocalDate, eventId: Long = -1, add: Boolean = false, occurrenceKey: String? = null, page: String? = null, noteId: Long = -1): PendingIntent = PendingIntent.getActivity(context, 0,
+        Intent(context, MainActivity::class.java).setData(Uri.parse("luma://widget/$date/$eventId/$add/${Uri.encode(occurrenceKey.orEmpty())}/${page.orEmpty()}/$noteId"))
+            .putExtra("date", date.toString()).putExtra("eventId", eventId).putExtra("add", add).putExtra("occurrenceKey", occurrenceKey).putExtra("page", page).also { if (noteId > 0) it.putExtra("noteId", noteId) },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     internal fun navigate(context: Context, id: Int, amount: Int, week: Boolean = false): PendingIntent = PendingIntent.getBroadcast(context, id,
         Intent(context, WidgetClockReceiver::class.java).setAction(if (week) WEEK else MONTH).setData(Uri.parse("luma://widget-${if (week) "week" else "month"}/$id/$amount"))
@@ -145,6 +145,21 @@ object CalendarWidgets {
         R.drawable.widget_surface_20, R.drawable.widget_surface_24, R.drawable.widget_surface_28, R.drawable.widget_surface_32)
     internal fun surfaceResource(corners: Int) = surfaces[((corners + 2) / 4).coerceIn(0, surfaces.size - 1)]
     internal fun effectiveLayout(options: WidgetSettings, monthProvider: Boolean) = if (options.layout != WidgetLayout.DEFAULT) options.layout else if (monthProvider) WidgetLayout.MONTH_AGENDA else WidgetLayout.AGENDA
+    internal fun columns(options: WidgetSettings, monthProvider: Boolean, width: Int = 0, height: Int = 1): Pair<List<WidgetPart>, List<WidgetPart>> {
+        val (a, b) = options.left?.let { it to options.right } ?: when (effectiveLayout(options, monthProvider)) {
+            WidgetLayout.MONTH -> listOf(WidgetPart.MONTH) to emptyList()
+            WidgetLayout.MONTH_AGENDA -> if (width >= 420 && width * 10 >= height * 14) listOf(WidgetPart.MONTH) to listOf(WidgetPart.EVENTS) else listOf(WidgetPart.MONTH, WidgetPart.EVENTS) to emptyList()
+            WidgetLayout.WEEK -> listOf(WidgetPart.WEEK, WidgetPart.EVENTS) to emptyList()
+            else -> listOf(WidgetPart.EVENTS) to emptyList()
+        }
+        if (b.isEmpty() || width <= 0) return a to b
+        val inner = width - 40
+        val first = inner * ratioOf(options) / 100
+        fun fits(column: List<WidgetPart>, room: Int) = room >= if (column.any { it == WidgetPart.MONTH || it == WidgetPart.WEEK }) 220 else 130
+        return if (fits(a, first) && fits(b, inner - first)) a to b else (a + b) to emptyList()
+    }
+    internal fun partsOf(options: WidgetSettings, monthProvider: Boolean) = columns(options, monthProvider).let { it.first + it.second }
+    internal fun ratioOf(options: WidgetSettings) = if (options.left == null) 60 else listOf(40, 50, 60).minBy { kotlin.math.abs(it - options.ratio) }
     internal fun effectiveShiftStyle(options: WidgetSettings, settings: AppSettings) = if (options.shiftStyle != WidgetShiftStyle.APP) options.shiftStyle else when (settings.shiftStyle) {
         ShiftStyle.CHIP -> WidgetShiftStyle.CHIP; ShiftStyle.TINT -> WidgetShiftStyle.TINT; ShiftStyle.CODE -> WidgetShiftStyle.CODE
     }
@@ -169,12 +184,12 @@ object CalendarWidgets {
         val from = maxOf(shown.min().atDay(1).minusDays(7), until.minusYears(2))
         val settings = SettingsStore(local).read()
         val db = CalendarDatabase.get(context)
-        val snapshot = db.withTransaction { CalendarSnapshot(db.events().all(), db.calendars().all(), db.exceptions().all(), db.tasks().all(), emptyList(), categories = db.categories().all()) }
+        val (snapshot, notes) = db.withTransaction { CalendarSnapshot(db.events().all(), db.calendars().all(), db.exceptions().all(), db.tasks().all(), emptyList(), categories = db.categories().all()) to db.notes().all() }
         val linked = de.luma.calendar.integrations.DeviceCalendarSources.read(context, from, until)
         val plans = ShiftStore(context).read()
         val locale = local.resources.configuration.locales[0]
         val events = snapshot.events + linked.events + HolidayStore(local).read().events(settings, locale) + de.luma.calendar.integrations.SchoolHolidays(local).read(settings).events(settings, locale) + ShiftEngine.events(plans, from, until)
-        return WidgetData(settings, events, snapshot.calendars + linked.calendars + ShiftEngine.calendars(plans), snapshot.exceptions, snapshot.tasks, snapshot.categories, linked.sources, plans.any { it.enabled }, plans)
+        return WidgetData(settings, events, snapshot.calendars + linked.calendars + ShiftEngine.calendars(plans), snapshot.exceptions, snapshot.tasks, snapshot.categories, linked.sources, plans.any { it.enabled }, plans, notes)
     }
 
     suspend fun update(context: Context) = updateMutex.withLock {
@@ -203,7 +218,7 @@ object CalendarWidgets {
         val shared = if (calendar.isNotEmpty() && countdown.isNotEmpty() && combined.min().plusMonths(22) >= combined.max()) load(context, combined) else null
         if (calendar.isNotEmpty()) {
             val data = shared ?: load(context, calendarMonths)
-            val lists = agenda.any { effectiveLayout(store.read(it), false) != WidgetLayout.MONTH } || next.isNotEmpty() || month.any { effectiveLayout(store.read(it), true) != WidgetLayout.MONTH }
+            val lists = agenda.any { WidgetPart.EVENTS in partsOf(store.read(it), false) } || next.any { WidgetPart.EVENTS in partsOf(store.read(it), false) } || month.any { WidgetPart.EVENTS in partsOf(store.read(it), true) }
             if (lists) refresh = nextRefresh(now, EventEngine.occurrences(data.events, today, today.plusDays(1), exceptions = data.exceptions, filterEvent = { !it.allDay && !ShiftEngine.isShift(it) }).map { it.end.toInstant() })
             if (data.settings.theme == ThemeMode.SYSTEM) followsSystem = true
             val base = java.util.Objects.hash(data.fingerprint, today, refresh, appearance)
@@ -213,7 +228,7 @@ object CalendarWidgets {
                 val shown = store.month(id); val week = store.week(id)
                 val unavailable = data.unavailable(options)
                 draw(id, java.util.Objects.hash(base, options, size, shown, week, monthProvider)) {
-                    render(local, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, unavailable, data.categories, options, size, shown, week, data.plans)
+                    render(local, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, unavailable, data.categories, options, size, shown, week, data.plans, data.notes)
                 }
             }
             (agenda + next).forEach { show(it, false) }
@@ -249,14 +264,18 @@ object CalendarWidgets {
         days == 1L -> context.text("Morgen")
         else -> context.text("Noch %1\$s Tage", days)
     }
-    private data class Look(val lightInk: Boolean, val foreground: Int, val background: Int, val accent: Int)
+    private data class Look(val lightInk: Boolean, val foreground: Int, val background: Int, val accent: Int, val weekend: Int, val plainAccent: Boolean)
     private fun look(configuration: Configuration, settings: AppSettings, options: WidgetSettings): Look {
         val appDark = settings.theme == ThemeMode.DARK || settings.theme == ThemeMode.SYSTEM && configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val dark = options.palette == WidgetPalette.DARK || options.palette == WidgetPalette.SYSTEM && appDark
-        val lightInk = options.ink == WidgetInk.LIGHT || options.ink == WidgetInk.AUTO && dark
-        val foreground = if (lightInk) Color.rgb(244, 244, 250) else Color.rgb(32, 32, 42)
-        val background = if (dark) Color.rgb(29, 29, 36) else Color.rgb(248, 247, 250)
-        return Look(lightInk, foreground, background, if (options.opacity < 70 || options.ink != WidgetInk.AUTO) foreground else readableAccent(settings.accent.toInt(), background))
+        val background = options.background?.toInt() ?: if (dark) Color.rgb(29, 29, 36) else Color.rgb(248, 247, 250)
+        val darkSurface = if (options.background != null) Color.luminance(background) < .45f else dark
+        val foreground = options.foregroundColor?.toInt() ?: if (options.ink == WidgetInk.LIGHT || options.ink == WidgetInk.AUTO && darkSurface) Color.rgb(244, 244, 250) else Color.rgb(32, 32, 42)
+        val lightInk = Color.luminance(foreground) > .5f
+        val plain = options.opacity < 70 || options.ink != WidgetInk.AUTO || options.foregroundColor != null
+        val accent = options.accentColor?.toInt() ?: if (plain) foreground else readableAccent(settings.accent.toInt(), background)
+        val weekend = options.weekendColor?.toInt() ?: if (lightInk) Color.rgb(255, 154, 92) else Color.rgb(196, 82, 24)
+        return Look(lightInk, foreground, background, accent, weekend, plain && options.accentColor == null)
     }
     private fun surface(views: RemoteViews, background: Int, options: WidgetSettings) {
         views.setViewVisibility(R.id.widget_surface, if (options.opacity == 0) View.GONE else View.VISIBLE)
@@ -270,6 +289,7 @@ object CalendarWidgets {
         val configuration = context.resources.configuration
         val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, false)
         val (_, foreground, background, accent) = look(configuration, settings, options)
+        val headline = options.headerScale / 100f
         val views = RemoteViews(context.packageName, R.layout.countdown_widget)
         surface(views, background, options)
         val locale = configuration.locales[0]
@@ -282,7 +302,7 @@ object CalendarWidgets {
         val scale = options.textScale / 100f
         val room = (height - pad * 2) / configuration.fontScale
         val big = minOf((room * if (compact) .42f else .3f).coerceIn(14f, 40f), (width - pad * 2) / (.6f * maxOf(6, label.length)) / configuration.fontScale) * scale
-        val small = (big * .45f).coerceIn(11f, 18f)
+        val small = (big / scale * .45f).coerceIn(11f, 18f) * headline
         val density = context.resources.displayMetrics.density
         views.setViewPadding(R.id.widget_content, (pad * density).toInt(), (pad * density).toInt(), (pad * density).toInt(), (pad * density).toInt())
         views.setTextViewText(R.id.countdown_value, label)
@@ -303,20 +323,20 @@ object CalendarWidgets {
 
     internal fun render(context: Context, id: Int, monthProvider: Boolean, settings: AppSettings, events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, tasks: List<CalendarTask>, unavailable: Boolean,
         categories: List<EventCategory> = emptyList(), options: WidgetSettings = WidgetSettingsStore(context).read(id), size: Pair<Int, Int>? = null, shown: YearMonth = WidgetSettingsStore(context).month(id),
-        week: LocalDate = WidgetSettingsStore(context).week(id), plans: List<ShiftPlan> = emptyList()): RemoteViews {
+        week: LocalDate = WidgetSettingsStore(context).week(id), plans: List<ShiftPlan> = emptyList(), notes: List<CalendarNote> = emptyList()): RemoteViews {
         val configuration = context.resources.configuration
         val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider)
-        val (lightInk, foreground, background, accent) = look(configuration, settings, options)
+        val (_, foreground, background, accent, weekend, plainAccent) = look(configuration, settings, options)
         val weekendDays = de.luma.calendar.ui.weekendDays(configuration.locales[0])
-        val weekend = if (lightInk) Color.rgb(255, 154, 92) else Color.rgb(196, 82, 24)
         fun dim(color: Int, alpha: Int) = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
         fun paint(event: Event) = (categories.firstOrNull { it.id == event.categoryId }?.color ?: event.calendarColor(calendars)).toInt()
-        val layout = effectiveLayout(options, monthProvider)
+        val (columnA, columnB) = columns(options, monthProvider, width, height)
+        val parts = columnA + columnB
+        val calendarPart = parts.firstOrNull { it == WidgetPart.MONTH || it == WidgetPart.WEEK }
+        val showMonth = calendarPart == WidgetPart.MONTH
+        val showWeek = calendarPart == WidgetPart.WEEK
+        val listCount = parts.count { it != WidgetPart.MONTH && it != WidgetPart.WEEK }
         val shiftStyle = effectiveShiftStyle(options, settings)
-        val showMonth = layout == WidgetLayout.MONTH || layout == WidgetLayout.MONTH_AGENDA
-        val showWeek = layout == WidgetLayout.WEEK
-        val showEntries = layout != WidgetLayout.MONTH
-        val wide = layout == WidgetLayout.MONTH_AGENDA && width >= 420 && width * 10 >= height * 14
         val today = LocalDate.now()
         val zone = ZoneId.systemDefault()
         fun weekStart(date: LocalDate) = de.luma.calendar.ui.weekStart(date, settings.mondayFirst)
@@ -325,26 +345,32 @@ object CalendarWidgets {
         val locale = configuration.locales[0]
         val time = Formats.time(context, locale)
         val listStart = if (current) today else first
-        val end = if (layout == WidgetLayout.DAY) listStart.plusDays(1) else listStart.plusDays(if (showWeek) 7 else options.horizon.toLong())
-        val upcoming = EventEngine.occurrences(events, listStart, end, exceptions = exceptions, filterEvent = { options.includesEvent(it) && !ShiftEngine.isShift(it) })
-            .filter { !current || it.end.toInstant() > Instant.now() }
-        val views = RemoteViews(context.packageName, if (wide) R.layout.calendar_widget_wide else R.layout.calendar_widget)
+        val legacyDay = options.left == null && effectiveLayout(options, monthProvider) == WidgetLayout.DAY
+        val end = if (legacyDay) listStart.plusDays(1) else listStart.plusDays(if (showWeek) 7 else options.horizon.toLong())
+        val two = columnB.isNotEmpty()
+        val views = RemoteViews(context.packageName, if (!two) R.layout.calendar_widget else when (ratioOf(options)) { 40 -> R.layout.widget_two_40; 50 -> R.layout.widget_two_50; else -> R.layout.widget_two_60 })
         surface(views, background, options)
+        views.removeAllViews(R.id.widget_column_a)
+        if (two) views.removeAllViews(R.id.widget_column_b)
         val density = context.resources.displayMetrics.density
         fun px(dp: Float) = (dp * density).toInt()
+        val font = configuration.fontScale
         val pad = if (height < 240 || width < 200) 8 else if (options.density == WidgetDensity.COMPACT) 10 else 14
-        val scale = options.textScale / 100f * configuration.fontScale
-        val rowHeight = (maxOf(48f, (if (options.density == WidgetDensity.COMPACT) 48 else 54) * options.textScale / 100f) * configuration.fontScale).toInt()
+        val scale = options.textScale / 100f * font
+        val listScale = options.listScale / 100f
+        val headScale = options.headerScale / 100f * font
+        val rowHeight = (maxOf(48f, (if (options.density == WidgetDensity.COMPACT) 48 else 54) * listScale) * font).toInt() + ((options.titleLines - 1) * 18 * listScale * font).toInt()
         val shiftToday = if (options.shifts) events.filter { ShiftEngine.isShift(it) && ShiftEngine.dateOf(it) == today }.joinToString(" · ") {
             it.title + if (it.allDay) "" else " " + LocalDateTime.parse(it.start).format(time) + "–" + LocalDateTime.parse(it.end).format(time)
         } else ""
         val subtitle = if (unavailable) context.text("Gerätekalender prüfen") else if (showMonth) "" else shiftToday
         val showSubtitle = subtitle.isNotEmpty() && (unavailable || height >= 150)
-        val headerHeight = maxOf(34, (26 * scale).toInt()) + if (showSubtitle) (20 * scale).toInt() else 0
+        val headerHeight = maxOf(34, (26 * headScale).toInt()) + if (showSubtitle) (20 * headScale).toInt() else 0
         val showHeader = options.header && (if (showMonth) height >= 190 else height - pad * 2 >= headerHeight + rowHeight)
         views.setViewPadding(R.id.widget_content, px(pad.toFloat()), px(pad.toFloat()), px(pad.toFloat()), px(pad.toFloat()))
         views.setViewVisibility(R.id.widget_header, if (showHeader) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_subtitle, if (showSubtitle) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.widget_title_spacer, if (options.titleAlign == WidgetTitleAlign.CENTER) View.VISIBLE else View.GONE)
         val arrows = options.arrows && (showMonth || showWeek)
         views.setViewVisibility(R.id.widget_prev, if (arrows) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_next, if (arrows) View.VISIBLE else View.GONE)
@@ -359,7 +385,8 @@ object CalendarWidgets {
         views.setContentDescription(R.id.widget_configure, context.text("Widget anpassen"))
         views.setTextColor(R.id.widget_title, accent)
         views.setTextColor(R.id.widget_subtitle, foreground)
-        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 18 * options.textScale / 100f)
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 18 * options.headerScale / 100f)
+        views.setTextViewTextSize(R.id.widget_subtitle, TypedValue.COMPLEX_UNIT_SP, 12 * options.headerScale / 100f)
         val weekTitle = weekStart(week).let { start -> context.text("KW") + " " + start.plusDays(if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()) + " · " + start.format(Formats.numericDay(locale)) + "–" + start.plusDays(6).format(Formats.numericDay(locale)) }
         views.setTextViewText(R.id.widget_title, if (showMonth) first.format(Formats.monthTitle(locale)) else if (showWeek) weekTitle else today.format(Formats.pattern(locale, "MMMMEEEd")))
         views.setTextViewText(R.id.widget_subtitle, subtitle)
@@ -370,9 +397,15 @@ object CalendarWidgets {
         views.setOnClickPendingIntent(R.id.widget_root, open(context, today))
         views.setOnClickPendingIntent(R.id.widget_add, open(context, if (current) today else first, add = true))
         val available = height - pad * 2 - (if (showHeader) headerHeight else 0)
+        val inner = width - pad * 2
+        val widthA = if (two) (inner - 12) * ratioOf(options) / 100 else inner
+        val widthB = inner - 12 - widthA
         var gridHeight = 0
+        var calendarViews: RemoteViews? = null
         var monthTooSmall = false
-        if (showMonth || showWeek) {
+        if (calendarPart != null) {
+            val column = if (calendarPart in columnA) columnA else columnB
+            val alone = column.size == 1
             val start = weekStart(if (showWeek) week else first)
             val rows = if (showWeek) 1 else ((first.lengthOfMonth() + ChronoUnit.DAYS.between(start, first) + 6) / 7).toInt()
             val names = if (options.weekdays) maxOf(16, (16 * scale).toInt()) else 0
@@ -384,33 +417,32 @@ object CalendarWidgets {
             }
             val busiest = if (!showWeek) 0 else (0L..6L).maxOf { offset -> onDay(start.plusDays(offset)).count { shiftStyle == WidgetShiftStyle.CHIP || !ShiftEngine.isShift(it.event) } }
             val space = when {
-                wide || !showEntries -> available
-                showWeek -> minOf(available * 45 / 100, names + ((34 + 16 * minOf(busiest, 5)) * maxOf(1f, scale)).toInt())
-                else -> minOf(maxOf(available * 60 / 100, names + rows * 26), names + rows * 72)
+                alone -> available
+                showWeek -> minOf(available * options.split * 3 / 400, names + ((34 + 16 * minOf(busiest, 5)) * maxOf(1f, scale)).toInt())
+                else -> minOf(maxOf(available * options.split / 100, names + rows * 26), names + rows * 72)
             }
             val cellHeight = (space - names) / rows
             monthTooSmall = cellHeight < 16
             if (!monthTooSmall) {
-                val gridWidth = (if (wide) (width - pad * 2 - 12) * 14 / 24 else width - pad * 2) - if (options.weekNumbers) 18 else 0
+                val gridWidth = (if (calendarPart in columnA) widthA else widthB) - if (options.weekNumbers) 18 else 0
                 val cellWidth = gridWidth / 7f
-                val numberSize = minOf(13f * options.textScale / 100f, cellWidth * .5f / configuration.fontScale, (cellHeight - 4) * .6f / configuration.fontScale)
-                val numberHeight = minOf(cellHeight - 2, (numberSize * configuration.fontScale * 1.35f).toInt() + 2)
+                val numberSize = minOf(13f * options.textScale / 100f, cellWidth * .5f / font, (cellHeight - 4) * .6f / font)
+                val numberHeight = minOf(cellHeight - 2, (numberSize * font * 1.35f).toInt() + 2)
                 val chipSize = maxOf(7.5f, 9f * options.textScale / 100f)
-                val chipHeight = (chipSize * configuration.fontScale * 1.3f).toInt() + 1
+                val chipHeight = (chipSize * font * 1.3f).toInt() + 1
                 val fit = if (options.chips == WidgetChips.DOTS) 0 else (cellHeight - numberHeight - 2) / (chipHeight + 1)
                 val chips = fit >= 1
                 gridHeight = rows * cellHeight + names
-                views.setViewVisibility(R.id.widget_days, View.VISIBLE)
-                views.removeAllViews(R.id.widget_days)
+                val grid = RemoteViews(context.packageName, R.layout.widget_part_days)
                 fun row(dates: List<LocalDate>, header: Boolean): RemoteViews {
                     val rv = RemoteViews(context.packageName, R.layout.widget_week_row)
                     if (options.weekNumbers) {
-                        val week = RemoteViews(context.packageName, R.layout.widget_week_number)
-                        week.setTextViewText(R.id.widget_week_number, if (header) "" else dates.first().plusDays(if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()).toString())
-                        week.setTextColor(R.id.widget_week_number, dim(foreground, 130))
-                        week.setTextViewTextSize(R.id.widget_week_number, TypedValue.COMPLEX_UNIT_SP, minOf(9f * options.textScale / 100f, numberSize))
-                        week.setInt(R.id.widget_week_number, "setHeight", px((if (header) names else if (chips) numberHeight else cellHeight).toFloat()))
-                        rv.addView(R.id.widget_week_row, week)
+                        val number = RemoteViews(context.packageName, R.layout.widget_week_number)
+                        number.setTextViewText(R.id.widget_week_number, if (header) "" else dates.first().plusDays(if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()).toString())
+                        number.setTextColor(R.id.widget_week_number, dim(foreground, 130))
+                        number.setTextViewTextSize(R.id.widget_week_number, TypedValue.COMPLEX_UNIT_SP, minOf(9f * options.textScale / 100f, numberSize))
+                        number.setInt(R.id.widget_week_number, "setHeight", px((if (header) names else if (chips) numberHeight else cellHeight - 12).toFloat()))
+                        rv.addView(R.id.widget_week_row, number)
                     }
                     dates.forEach { date ->
                         val day = RemoteViews(context.packageName, R.layout.widget_day)
@@ -422,6 +454,13 @@ object CalendarWidgets {
                             day.setTextViewTextSize(R.id.widget_day_number, TypedValue.COMPLEX_UNIT_SP, minOf(10.5f * options.textScale / 100f, numberSize))
                             day.setInt(R.id.widget_day_number, "setHeight", px(names.toFloat()))
                             day.setViewVisibility(R.id.widget_day_dots, View.GONE)
+                            rv.addView(R.id.widget_week_row, day)
+                            return@forEach
+                        }
+                        if (outside && !options.outsideDays) {
+                            day.setTextViewText(R.id.widget_day_number, "")
+                            day.setViewVisibility(R.id.widget_day_dots, View.GONE)
+                            day.setInt(R.id.widget_day_column, "setMinimumHeight", px(cellHeight.toFloat()))
                             rv.addView(R.id.widget_week_row, day)
                             return@forEach
                         }
@@ -500,54 +539,127 @@ object CalendarWidgets {
                     }
                     return rv
                 }
-                if (options.weekdays) views.addView(R.id.widget_days, row((0L..6L).map { start.plusDays(it) }, true))
-                repeat(rows) { number -> views.addView(R.id.widget_days, row((0L..6L).map { start.plusDays(number * 7L + it) }, false)) }
+                if (options.weekdays) grid.addView(R.id.widget_days, row((0L..6L).map { start.plusDays(it) }, true))
+                repeat(rows) { number -> grid.addView(R.id.widget_days, row((0L..6L).map { start.plusDays(number * 7L + it) }, false)) }
+                calendarViews = grid
             }
         }
-        val space = available - if (wide) 0 else gridHeight
-        val limit = if (showEntries) minOf(options.entries, (space / rowHeight).coerceIn(1, 15)) else 0
-        data class Entry(val date: LocalDate, val title: String, val detail: String, val color: Int, val intent: PendingIntent, val check: PendingIntent? = null)
-        val rows = upcoming.take(limit).map { o ->
-            val date = o.start.withZoneSameInstant(zone).toLocalDate()
-            val shown = maxOf(date, listStart)
-            val start = if (o.event.allDay) context.text("ganztägig") else o.start.withZoneSameInstant(zone).format(time)
-            val detail = listOf(dayLabel(context, shown, today, locale), start,
-                if (options.calendarNames) o.event.calendarLabel(calendars) { context.text(it) } else "", if (options.locations) o.event.location else "").filter { it.isNotBlank() }.joinToString(" · ")
-            Entry(shown, o.title, detail, paint(o.event), open(context, shown, o.event.id, occurrenceKey = o.key))
-        } + if (options.tasks) tasks.filter { !it.completed && (options.calendars == null || it.calendarId in options.calendars) && (it.due == null || LocalDate.parse(it.due) < end) }.sortedBy { it.due?.let(LocalDate::parse) ?: today }.take(limit).map { task ->
-            val date = task.due?.let(LocalDate::parse) ?: today
-            Entry(date, task.title, context.text(if (date < today) "Überfällig" else "Aufgabe") + if (task.due == null) "" else " · " + dayLabel(context, date, today, locale),
-                (calendars.firstOrNull { it.id == task.calendarId }?.color ?: settings.accent).toInt(), open(context, date, page = "tasks"), complete(context, task))
-        } else emptyList()
-        views.removeAllViews(R.id.widget_items)
-        rows.sortedBy { it.date }.take(limit).forEach { entry ->
+        class Entry(val date: LocalDate?, val title: String, val detail: String, val color: Int, val intent: PendingIntent, val check: PendingIntent? = null)
+        fun entry(value: Entry): RemoteViews {
             val item = RemoteViews(context.packageName, R.layout.widget_event)
             item.setInt(R.id.widget_event_root, "setMinimumHeight", px(rowHeight.toFloat()))
             item.setTextColor(R.id.widget_event_time, accent)
             item.setTextColor(R.id.widget_event_title, foreground)
-            item.setTextViewTextSize(R.id.widget_event_title, TypedValue.COMPLEX_UNIT_SP, 14 * options.textScale / 100f)
-            item.setTextViewTextSize(R.id.widget_event_time, TypedValue.COMPLEX_UNIT_SP, 11 * options.textScale / 100f)
-            item.setInt(R.id.widget_calendar_color, "setColorFilter", entry.color)
-            item.setTextViewText(R.id.widget_event_time, entry.detail)
-            item.setTextViewText(R.id.widget_event_title, entry.title)
-            item.setOnClickPendingIntent(R.id.widget_event_root, entry.intent)
-            if (entry.check != null) {
+            item.setTextViewTextSize(R.id.widget_event_title, TypedValue.COMPLEX_UNIT_SP, 14 * listScale)
+            item.setTextViewTextSize(R.id.widget_event_time, TypedValue.COMPLEX_UNIT_SP, 11 * listScale)
+            item.setInt(R.id.widget_event_title, "setMaxLines", options.titleLines)
+            item.setInt(R.id.widget_calendar_color, "setColorFilter", value.color)
+            item.setTextViewText(R.id.widget_event_time, value.detail)
+            item.setTextViewText(R.id.widget_event_title, value.title)
+            item.setOnClickPendingIntent(R.id.widget_event_root, value.intent)
+            if (value.check != null) {
                 item.setViewVisibility(R.id.widget_event_check, View.VISIBLE)
-                item.setInt(R.id.widget_event_check, "setColorFilter", if (options.opacity < 70 || options.ink != WidgetInk.AUTO) foreground else readableAccent(entry.color or 0xFF000000.toInt(), background))
-                item.setContentDescription(R.id.widget_event_check, context.text("Als erledigt markieren") + ": " + entry.title)
-                item.setOnClickPendingIntent(R.id.widget_event_check, entry.check)
+                item.setInt(R.id.widget_event_check, "setColorFilter", if (plainAccent) foreground else readableAccent(value.color or 0xFF000000.toInt(), background))
+                item.setContentDescription(R.id.widget_event_check, context.text("Als erledigt markieren") + ": " + value.title)
+                item.setOnClickPendingIntent(R.id.widget_event_check, value.check)
             }
-            views.addView(R.id.widget_items, item)
+            return item
         }
-        if (monthTooSmall || rows.isEmpty() && limit > 0) {
-            val item = RemoteViews(context.packageName, R.layout.widget_event)
-            item.setTextViewText(R.id.widget_event_title, context.text(if (monthTooSmall) "Für die Monatsansicht das Widget höher ziehen." else if (unavailable) "Gerätekalender nicht verfügbar" else "Platz für deine Pläne."))
-            item.setTextColor(R.id.widget_event_title, foreground)
-            item.setTextViewText(R.id.widget_event_time, context.text(if (unavailable) "Verbindungen in Gimbo Kalender prüfen" else "Keine Einträge im gewählten Zeitraum"))
-            item.setInt(R.id.widget_event_root, "setMinimumHeight", px(rowHeight.toFloat()))
-            item.setTextColor(R.id.widget_event_time, accent)
-            item.setViewVisibility(R.id.widget_calendar_color, View.INVISIBLE)
-            views.addView(R.id.widget_items, item)
+        fun hint(title: String, detail: String): RemoteViews = RemoteViews(context.packageName, R.layout.widget_event).apply {
+            setTextViewText(R.id.widget_event_title, title); setTextColor(R.id.widget_event_title, foreground)
+            setTextViewText(R.id.widget_event_time, detail); setTextColor(R.id.widget_event_time, accent)
+            setTextViewTextSize(R.id.widget_event_title, TypedValue.COMPLEX_UNIT_SP, 14 * listScale)
+            setTextViewTextSize(R.id.widget_event_time, TypedValue.COMPLEX_UNIT_SP, 11 * listScale)
+            setInt(R.id.widget_event_root, "setMinimumHeight", px(rowHeight.toFloat())); setViewVisibility(R.id.widget_calendar_color, View.INVISIBLE)
+        }
+        val titles = options.sectionTitles && listCount >= 2
+        val titleHeight = if (titles) (20 * listScale * font).toInt() else 0
+        val dayHeight = (22 * listScale * font).toInt()
+        val mixTasks = options.tasks && WidgetPart.TASKS !in parts
+        fun taskEntry(task: CalendarTask, plain: Boolean): Entry {
+            val date = task.due?.let(LocalDate::parse)
+            val label = when {
+                date == null -> context.text(if (plain) "Aufgabe" else "Ohne Datum")
+                date < today -> context.text("Überfällig") + " · " + dayLabel(context, date, today, locale)
+                else -> (if (plain) context.text("Aufgabe") + " · " else "") + dayLabel(context, date, today, locale)
+            }
+            return Entry(date ?: today, task.title, label, (calendars.firstOrNull { it.id == task.calendarId }?.color ?: settings.accent).toInt(), open(context, date ?: today, page = "tasks"), complete(context, task))
+        }
+        fun list(part: WidgetPart, space: Int): RemoteViews {
+            val (layout, container, label) = when (part) {
+                WidgetPart.TASKS -> Triple(R.layout.widget_part_tasks, R.id.widget_tasks, "Aufgaben")
+                WidgetPart.NOTES -> Triple(R.layout.widget_part_notes, R.id.widget_notes, "Notizen")
+                else -> Triple(R.layout.widget_part_items, R.id.widget_items, "Termine")
+            }
+            val section = RemoteViews(context.packageName, layout)
+            if (titles) {
+                section.setViewVisibility(R.id.widget_section_title, View.VISIBLE)
+                section.setTextViewText(R.id.widget_section_title, context.text(label).uppercase(locale))
+                section.setTextColor(R.id.widget_section_title, dim(foreground, 170))
+                section.setTextViewTextSize(R.id.widget_section_title, TypedValue.COMPLEX_UNIT_SP, 11 * listScale)
+            }
+            val room = space - titleHeight
+            val cap = if (part == WidgetPart.EVENTS) options.entries else 15
+            val entries: List<Entry> = when (part) {
+                WidgetPart.TASKS -> tasks.filter { !it.completed && (options.calendars == null || it.calendarId in options.calendars) && (!options.taskDueOnly || it.due != null && LocalDate.parse(it.due) <= today) }
+                    .sortedWith(compareBy({ it.due == null }, { it.due }, { !it.important })).map { taskEntry(it, false) }
+                WidgetPart.NOTES -> notes.filter { !it.archived && (!options.notesPinnedOnly || it.pinned) && (options.calendars == null || it.calendarId in options.calendars) }.map { note ->
+                    val lines = note.body.lines().map(String::trim).filter(String::isNotEmpty)
+                    val title = note.title.ifBlank { lines.firstOrNull() ?: note.items.firstOrNull()?.text.orEmpty() }
+                    val detail = listOfNotNull(if (note.pinned) context.text("Angeheftet") else null,
+                        if (note.kind == NoteKind.CHECKLIST) context.text("%1\$s von %2\$s erledigt", note.items.count { it.checked }, note.items.size)
+                        else (if (note.title.isBlank()) lines.drop(1) else lines).firstOrNull()).joinToString(" · ")
+                    Entry(null, title, detail, note.color.toInt(), open(context, today, page = "tasks", noteId = note.id))
+                }
+                else -> {
+                    val upcoming = EventEngine.occurrences(events, listStart, end, exceptions = exceptions, filterEvent = { options.includesEvent(it) && !ShiftEngine.isShift(it) })
+                        .filter { !current || it.end.toInstant() > Instant.now() }
+                    (upcoming.take(cap).map { o ->
+                        val date = o.start.withZoneSameInstant(zone).toLocalDate()
+                        val shownDay = maxOf(date, listStart)
+                        val start = if (o.event.allDay) context.text("ganztägig") else o.start.withZoneSameInstant(zone).format(time) +
+                            if (options.endTimes) "–" + o.end.withZoneSameInstant(zone).format(time) else ""
+                        val detail = listOf(if (options.dayHeaders) "" else dayLabel(context, shownDay, today, locale), start,
+                            if (options.calendarNames) o.event.calendarLabel(calendars) { context.text(it) } else "", if (options.locations) o.event.location else "").filter { it.isNotBlank() }.joinToString(" · ")
+                        Entry(shownDay, o.title, detail, paint(o.event), open(context, shownDay, o.event.id, occurrenceKey = o.key))
+                    } + if (mixTasks) tasks.filter { !it.completed && (options.calendars == null || it.calendarId in options.calendars) && (it.due == null || LocalDate.parse(it.due) < end) }
+                        .sortedBy { it.due?.let(LocalDate::parse) ?: today }.take(cap).map { taskEntry(it, true) } else emptyList()).sortedBy { it.date }
+                }
+            }
+            var used = 0; var count = 0; var lastDay: LocalDate? = null
+            for (value in entries) {
+                if (count >= cap) break
+                val header = part == WidgetPart.EVENTS && options.dayHeaders && value.date != lastDay
+                val need = rowHeight + if (header) dayHeight else 0
+                if (count > 0 && used + need > room) break
+                if (header) {
+                    val day = RemoteViews(context.packageName, R.layout.widget_list_day)
+                    day.setTextViewText(R.id.widget_list_day, value.date?.let { dayLabel(context, it, today, locale) }.orEmpty())
+                    day.setTextColor(R.id.widget_list_day, dim(foreground, 200))
+                    day.setTextViewTextSize(R.id.widget_list_day, TypedValue.COMPLEX_UNIT_SP, 11 * listScale)
+                    section.addView(container, day); lastDay = value.date
+                }
+                section.addView(container, entry(value)); used += need; count++
+            }
+            if (count == 0) section.addView(container, when (part) {
+                WidgetPart.TASKS -> hint(context.text("Keine offenen Aufgaben"), context.text("Neue Aufgaben legst du in Gimbo Kalender an"))
+                WidgetPart.NOTES -> hint(context.text("Keine Notizen"), context.text("Neue Notizen legst du in Gimbo Kalender an"))
+                else -> hint(context.text(if (unavailable) "Gerätekalender nicht verfügbar" else "Platz für deine Pläne."), context.text(if (unavailable) "Verbindungen in Gimbo Kalender prüfen" else "Keine Einträge im gewählten Zeitraum"))
+            })
+            return section
+        }
+        listOf(R.id.widget_column_a to columnA, R.id.widget_column_b to columnB).forEach { (target, column) ->
+            if (column.isEmpty()) return@forEach
+            val lists = column.filter { it != WidgetPart.MONTH && it != WidgetPart.WEEK }
+            val rest = available - if (calendarPart in column) gridHeight else 0
+            val share = rest / maxOf(1, lists.size)
+            column.forEach { part ->
+                if (part != WidgetPart.MONTH && part != WidgetPart.WEEK && part != lists.first() && share - titleHeight < rowHeight) return@forEach
+                if (part == WidgetPart.MONTH || part == WidgetPart.WEEK) {
+                    calendarViews?.let { views.addView(target, it) }
+                    if (monthTooSmall) views.addView(target, hint(context.text("Für die Monatsansicht das Widget höher ziehen."), context.text("Keine Einträge im gewählten Zeitraum")))
+                } else views.addView(target, list(part, share))
+            }
         }
         return views
     }

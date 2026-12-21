@@ -1,0 +1,10 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/widget_surface" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+    <LinearLayout android:id="@+id/widget_content" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
+        <include layout="@layout/widget_header"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <LinearLayout android:id="@+id/widget_column_a" android:layout_width="0dp" android:layout_weight="50" android:layout_height="match_parent" android:orientation="vertical"/>
+            <LinearLayout android:id="@+id/widget_column_b" android:layout_width="0dp" android:layout_weight="50" android:layout_height="match_parent" android:layout_marginStart="12dp" android:orientation="vertical"/>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

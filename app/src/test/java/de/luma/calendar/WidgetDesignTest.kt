@@ -172,11 +172,12 @@ class WidgetDesignTest {
 
     @Test fun wideWidgetsPlaceListBesideTheMonthAndSmallSizesStillRender() {
         val wide = render(9, WidgetSettings(layout = WidgetLayout.MONTH_AGENDA), size = 640 to 300)
-        val days = wide.findViewById<View>(R.id.widget_days)
-        assertSame(days.parent, wide.findViewById<View>(R.id.widget_items).parent)
-        assertEquals(LinearLayout.HORIZONTAL, (days.parent as LinearLayout).orientation)
+        assertSame(wide.findViewById<View>(R.id.widget_column_a), wide.findViewById<View>(R.id.widget_days).parent)
+        assertSame(wide.findViewById<View>(R.id.widget_column_b), wide.findViewById<View>(R.id.widget_items).parent.parent)
+        assertEquals(LinearLayout.HORIZONTAL, (wide.findViewById<View>(R.id.widget_column_a).parent as LinearLayout).orientation)
         val tall = render(10, WidgetSettings(layout = WidgetLayout.MONTH_AGENDA), size = 340 to 520)
-        assertEquals(LinearLayout.VERTICAL, (tall.findViewById<View>(R.id.widget_days).parent as LinearLayout).orientation)
+        assertNull(tall.findViewById<View>(R.id.widget_column_b))
+        assertSame(tall.findViewById<View>(R.id.widget_column_a), tall.findViewById<View>(R.id.widget_items).parent.parent)
         listOf(160 to 220, 120 to 100, 900 to 900).forEach { size -> WidgetLayout.entries.forEach { layout -> WidgetShiftStyle.entries.forEach { style -> render(11, WidgetSettings(layout = layout, shiftStyle = style, tasks = true), size = size) } } }
     }
 

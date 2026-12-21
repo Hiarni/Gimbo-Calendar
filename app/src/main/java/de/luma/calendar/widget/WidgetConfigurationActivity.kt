@@ -7,11 +7,13 @@ import android.os.Bundle
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,18 +26,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.lifecycleScope
 import de.luma.calendar.data.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
+import de.luma.calendar.ui.CustomColorDialog
 import de.luma.calendar.ui.DatePickerDialog
 import de.luma.calendar.ui.GimboTheme
+import de.luma.calendar.ui.Icons
+import de.luma.calendar.ui.gimboPalette
 import kotlinx.coroutines.*
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 class WidgetConfigurationActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) { super.attachBaseContext(AppLocale.wrap(newBase)) }
@@ -44,23 +54,39 @@ class WidgetConfigurationActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setResult(RESULT_CANCELED)
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(id)
+        val manager = AppWidgetManager.getInstance(this)
+        val info = manager.getAppWidgetInfo(id)
         if (id <= 0 || info?.provider?.packageName != packageName) { finish(); return }
         val monthProvider = CalendarWidgets.isMonthProvider(this, id)
         val countdown = CalendarWidgets.isCountdownProvider(this, id)
         val store = WidgetSettingsStore(this)
         val initial = store.read(id)
+        val live = listOf(AgendaWidget::class.java, MonthWidget::class.java, NextWidget::class.java, CountdownWidget::class.java)
+            .flatMap { manager.getAppWidgetIds(ComponentName(this, it)).toList() }.toSet()
+        val others = store.others(id).filter { it.first in live }.map { (other, value) -> Triple(other, manager.getAppWidgetInfo(other)?.loadLabel(packageManager).orEmpty(), value) }
         setContent {
             val t = texts()
             val data by produceState<WidgetData?>(null) { value = withContext(Dispatchers.IO) { runCatching { CalendarWidgets.load(this@WidgetConfigurationActivity, if (countdown) CalendarWidgets.countdownWindow() else listOf(store.month(id), java.time.YearMonth.from(store.week(id)))) }.getOrElse { CalendarWidgets.load(this@WidgetConfigurationActivity, emptyList()) } } }
             var options by rememberSaveable { mutableStateOf(initial) }
             var tab by rememberSaveable { mutableIntStateOf(0) }
+            var backdrop by rememberSaveable { mutableIntStateOf(0) }
+            var menu by remember { mutableStateOf(false) }
+            var copying by rememberSaveable { mutableStateOf(false) }
             var saving by remember { mutableStateOf(false) }
             var error by remember { mutableStateOf<String?>(null) }
             val calendars = data?.calendars?.filterNot { ShiftEngine.isShiftCalendar(it.id) }
             val upcoming = remember(data) { if (countdown) data?.let { upcoming(it) } else null }
+            fun keepTarget(value: WidgetSettings) = value.copy(countdownEvent = options.countdownEvent, countdownCalendar = options.countdownCalendar, countdownTitle = options.countdownTitle, countdownDate = options.countdownDate)
             GimboTheme(SettingsStore(this).read()) {
-                Scaffold(topBar = { TopAppBar(title = { Text(t("Widget anpassen")) }, navigationIcon = { TextButton({ finish() }, enabled = !saving) { Text(t("Abbrechen")) } }) },
+                Scaffold(topBar = { TopAppBar(title = { Text(t("Widget anpassen")) }, navigationIcon = { TextButton({ finish() }, enabled = !saving) { Text(t("Abbrechen")) } }, actions = {
+                    Box {
+                        IconButton({ menu = true }, Modifier.testTag("widget-menu")) { Icon(Icons.More, t("Mehr")) }
+                        DropdownMenu(menu, { menu = false }) {
+                            if (others.isNotEmpty()) DropdownMenuItem({ Text(t("Von anderem Widget übernehmen")) }, { menu = false; copying = true })
+                            DropdownMenuItem({ Text(t("Alles zurücksetzen")) }, { menu = false; options = keepTarget(WidgetSettings()) })
+                        }
+                    }
+                }) },
                     bottomBar = { Surface { Button({
                         saving = true
                         lifecycleScope.launch {
@@ -74,19 +100,28 @@ class WidgetConfigurationActivity : ComponentActivity() {
                     BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
                         val side = maxWidth > maxHeight && maxWidth >= 600.dp
                         val previewHeight = minOf(maxHeight * .42f, 340.dp)
-                        val preview: @Composable (Modifier) -> Unit = { modifier -> WidgetLivePreview(id, monthProvider, countdown, options, data, modifier) }
+                        val preview: @Composable (Modifier) -> Unit = { modifier ->
+                            Column(modifier) {
+                                WidgetLivePreview(id, monthProvider, countdown, options, data, backdrop, Modifier.weight(1f).fillMaxWidth())
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                                    listOf("Bunt", "Hell", "Dunkel").forEachIndexed { index, label -> FilterChip(backdrop == index, { backdrop = index }, { Text(t(label)) }) }
+                                }
+                            }
+                        }
+                        val labels = if (countdown) listOf("Ziel", "Farben", "Schrift & Form") else listOf("Aufbau", "Inhalt", "Kopfzeile", "Farben", "Schrift & Form", "Kalender")
                         val settings: @Composable (Modifier) -> Unit = { modifier ->
                             Column(modifier.widthIn(max = 1000.dp)) {
-                                PrimaryScrollableTabRow(tab, edgePadding = 12.dp) { (if (countdown) listOf("Ziel", "Darstellung") else listOf("Inhalt", "Kopfzeile", "Darstellung", "Kalender")).forEachIndexed { index, label -> Tab(tab == index, { tab = index }, text = { Text(t(label), maxLines = 1) }) } }
-                                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    if (countdown) when (tab) {
-                                        0 -> target(options, upcoming) { options = it }
-                                        else -> look(options) { options = it }
-                                    } else when (tab) {
-                                        0 -> content(options, monthProvider, data?.shifts == true) { options = it }
-                                        1 -> header(options) { options = it }
-                                        2 -> look(options) { options = it }
-                                        else -> sources(options, calendars, data?.shifts == true) { options = it }
+                                PrimaryScrollableTabRow(tab.coerceIn(0, labels.size - 1), edgePadding = 12.dp) { labels.forEachIndexed { index, label -> Tab(tab == index, { tab = index }, Modifier.testTag("widget-tab-$index"), text = { Text(t(label), maxLines = 1) }) } }
+                                LazyColumn(Modifier.fillMaxSize().testTag("widget-settings"), remember(tab) { LazyListState() }, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    val change: (WidgetSettings) -> Unit = { options = it }
+                                    when (labels[tab.coerceIn(0, labels.size - 1)]) {
+                                        "Ziel" -> target(options, upcoming, change)
+                                        "Aufbau" -> arrangement(options, monthProvider, change)
+                                        "Inhalt" -> content(options, monthProvider, data?.shifts == true, change)
+                                        "Kopfzeile" -> header(options, change)
+                                        "Farben" -> colors(options, countdown, change)
+                                        "Schrift & Form" -> shape(options, countdown, change)
+                                        else -> sources(options, calendars, data?.shifts == true, change)
                                     }
                                     item { Text(t("Diese Auswahl gilt nur für dieses Widget."), style = MaterialTheme.typography.bodySmall) }
                                     if (error != null) item { Text(error!!, color = MaterialTheme.colorScheme.error) }
@@ -94,27 +129,118 @@ class WidgetConfigurationActivity : ComponentActivity() {
                             }
                         }
                         if (side) Row(Modifier.fillMaxSize()) { preview(Modifier.weight(1f).fillMaxHeight()); settings(Modifier.weight(1.2f)) }
-                        else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { preview(Modifier.fillMaxWidth().height(previewHeight)); settings(Modifier.weight(1f)) }
+                        else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { preview(Modifier.fillMaxWidth().height(previewHeight + 48.dp)); settings(Modifier.weight(1f)) }
                     }
                 }
+                if (copying) AlertDialog({ copying = false }, confirmButton = { TextButton({ copying = false }) { Text(t("Abbrechen")) } }, title = { Text(t("Von anderem Widget übernehmen")) }, text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(t("Übernimmt Aufbau, Farben und alle Einstellungen. Das Countdown-Ziel bleibt."), style = MaterialTheme.typography.bodySmall)
+                        others.forEach { (other, label, value) ->
+                            WidgetOption(label.ifBlank { t("Widget") }, describe(value, t), false, raw = true) { options = keepTarget(value); copying = false }
+                        }
+                    }
+                })
             }
         }
     }
 }
 
-private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolean, shifts: Boolean, change: (WidgetSettings) -> Unit) {
-    val layout = CalendarWidgets.effectiveLayout(options, monthProvider)
-    item { WidgetSection("Was zeigt das Widget?") {
-        listOf(WidgetLayout.MONTH_AGENDA to ("Kalender und Termine" to "Monat oben, die nächsten Termine darunter"), WidgetLayout.MONTH to ("Nur Kalender" to "Großer Monat mit farbigen Einträgen"),
-            WidgetLayout.AGENDA to ("Nur Termine" to "Liste der nächsten Termine"), WidgetLayout.WEEK to ("Woche und Termine" to "Die aktuelle Woche, darunter die Termine"),
-            WidgetLayout.DAY to ("Nur heute" to "Die Termine des heutigen Tages")).forEach { (value, text) ->
-            WidgetOption(text.first, text.second, layout == value) { change(options.copy(layout = value)) }
+private fun describe(value: WidgetSettings, t: Texts): String = buildList {
+    value.left?.let { left -> add((left + value.right).joinToString(" · ") { t(it.label) }) } ?: add(t(value.layout.label))
+    add(t("Deckkraft %1\$s %%", value.opacity))
+}.joinToString(" · ")
+
+private val presets: List<Triple<String, String, (WidgetSettings) -> WidgetSettings>> = listOf(
+    Triple("Kalender und Termine", "Monat oben, die nächsten Termine darunter") { it.copy(left = listOf(WidgetPart.MONTH, WidgetPart.EVENTS), right = emptyList(), layout = WidgetLayout.MONTH_AGENDA) },
+    Triple("Kalender neben Terminen", "Monat links, Termine rechts daneben") { it.copy(left = listOf(WidgetPart.MONTH), right = listOf(WidgetPart.EVENTS), ratio = 60, layout = WidgetLayout.MONTH_AGENDA) },
+    Triple("Planer", "Kalender und Termine, daneben Aufgaben und Notizen") { it.copy(left = listOf(WidgetPart.MONTH, WidgetPart.EVENTS), right = listOf(WidgetPart.TASKS, WidgetPart.NOTES), ratio = 60) },
+    Triple("Nur Kalender", "Großer Monat mit farbigen Einträgen") { it.copy(left = listOf(WidgetPart.MONTH), right = emptyList(), layout = WidgetLayout.MONTH) },
+    Triple("Nur Termine", "Liste der nächsten Termine") { it.copy(left = listOf(WidgetPart.EVENTS), right = emptyList(), layout = WidgetLayout.AGENDA) },
+    Triple("Woche und Termine", "Die aktuelle Woche, darunter die Termine") { it.copy(left = listOf(WidgetPart.WEEK, WidgetPart.EVENTS), right = emptyList(), layout = WidgetLayout.WEEK) },
+    Triple("Nur heute", "Die Termine des heutigen Tages") { it.copy(left = listOf(WidgetPart.EVENTS), right = emptyList(), horizon = 1, layout = WidgetLayout.DAY) },
+    Triple("Termine und Aufgaben", "Zwei Spalten: Termine links, Aufgaben rechts") { it.copy(left = listOf(WidgetPart.EVENTS), right = listOf(WidgetPart.TASKS), ratio = 50) },
+    Triple("Woche und Aufgaben", "Die Woche mit Terminen, daneben die Aufgaben") { it.copy(left = listOf(WidgetPart.WEEK, WidgetPart.EVENTS), right = listOf(WidgetPart.TASKS), ratio = 60) },
+    Triple("Aufgaben und Notizen", "Offene Aufgaben, darunter die Notizen") { it.copy(left = listOf(WidgetPart.TASKS, WidgetPart.NOTES), right = emptyList()) },
+    Triple("Nur Notizen", "Angeheftete Notizen zuerst") { it.copy(left = listOf(WidgetPart.NOTES), right = emptyList()) },
+)
+
+private fun WidgetSettings.explicit(monthProvider: Boolean): WidgetSettings = if (left != null) this else CalendarWidgets.columns(this, monthProvider).let { (a, b) ->
+    copy(left = a, right = b, horizon = if (CalendarWidgets.effectiveLayout(this, monthProvider) == WidgetLayout.DAY) 1 else horizon)
+}
+
+private fun LazyListScope.arrangement(options: WidgetSettings, monthProvider: Boolean, change: (WidgetSettings) -> Unit) {
+    val current = CalendarWidgets.columns(options, monthProvider)
+    item { WidgetSection("Vorlagen") {
+        presets.forEach { (label, detail, apply) ->
+            val target = apply(options)
+            val today = label == "Nur heute"
+            WidgetOption(label, detail, current == (target.left.orEmpty() to target.right) && today == (options.horizon == 1)) {
+                val next = apply(options.explicit(monthProvider))
+                change(if (!today && next.horizon == 1) next.copy(horizon = WidgetSettings().horizon) else next)
+            }
         }
     } }
-    if (layout != WidgetLayout.AGENDA && layout != WidgetLayout.DAY) item { WidgetSection("Kalenderansicht") {
+    item { WidgetSection("Bausteine") {
+        val t = texts()
+        Text(t("Wähle für jeden Baustein eine Spalte und ordne ihn mit den Pfeilen. Monat und Woche schließen sich gegenseitig aus."), style = MaterialTheme.typography.bodySmall)
+        val (left, right) = current
+        WidgetPart.entries.forEach { part ->
+            val place = if (part in left) 1 else if (part in right) 2 else 0
+            val column = if (place == 1) left else right
+            fun place(target: Int) {
+                val base = options.explicit(monthProvider)
+                val rival = if (part == WidgetPart.MONTH) WidgetPart.WEEK else if (part == WidgetPart.WEEK) WidgetPart.MONTH else null
+                var a = base.left.orEmpty().filter { it != part && it != rival }
+                var b = base.right.filter { it != part && it != rival }
+                if (target == 1) a = a + part
+                if (target == 2) b = b + part
+                if (a.isEmpty()) { a = b; b = emptyList() }
+                if (a.isNotEmpty()) change(base.copy(left = a, right = b))
+            }
+            fun move(step: Int) {
+                val base = options.explicit(monthProvider)
+                val list = (if (place == 1) base.left.orEmpty() else base.right).toMutableList()
+                val index = list.indexOf(part); val other = index + step
+                if (index < 0 || other !in list.indices) return
+                list[index] = list[other]; list[other] = part
+                change(if (place == 1) base.copy(left = list) else base.copy(right = list))
+            }
+            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(t(part.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        IconButton({ move(-1) }, enabled = place != 0 && column.indexOf(part) > 0) { Icon(Icons.Up, t("Nach oben")) }
+                        IconButton({ move(1) }, enabled = place != 0 && column.indexOf(part) in 0 until column.size - 1) { Icon(Icons.Down, t("Nach unten")) }
+                    }
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("part-${part.name}")) {
+                        listOf("Aus", "Spalte 1", "Spalte 2").forEachIndexed { index, label ->
+                            SegmentedButton(place == index, { place(index) }, SegmentedButtonDefaults.itemShape(index, 3), enabled = index != 0 || left.size + right.size > 1) { Text(t(label), maxLines = 1) }
+                        }
+                    }
+                }
+            }
+        }
+    } }
+    if (current.second.isNotEmpty()) item { WidgetSection("Spalten") {
+        val t = texts()
+        WidgetChoices(listOf(40, 50, 60), CalendarWidgets.ratioOf(options), { t(when (it) { 40 -> "Spalte 1 schmal"; 50 -> "Gleich breit"; else -> "Spalte 1 breit" }) }) { change(options.copy(ratio = it)) }
+        Text(t("Auf schmalen Widgets rücken beide Spalten untereinander."), style = MaterialTheme.typography.bodySmall)
+    } }
+    val calendarColumn = listOf(current.first, current.second).firstOrNull { c -> c.any { it == WidgetPart.MONTH || it == WidgetPart.WEEK } }
+    if (calendarColumn != null && calendarColumn.size > 1) item { WidgetSection("Kalenderhöhe") {
+        val t = texts()
+        WidgetSlider(t("Anteil des Kalenders an der Spalte: %1\$s %%", options.split), options.split, 30..85, 10) { change(options.copy(split = it)) }
+    } }
+}
+
+private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolean, shifts: Boolean, change: (WidgetSettings) -> Unit) {
+    val parts = CalendarWidgets.partsOf(options, monthProvider)
+    val month = WidgetPart.MONTH in parts
+    if (month || WidgetPart.WEEK in parts) item { WidgetSection("Kalenderansicht") {
         WidgetToggle("ISO-Kalenderwochen anzeigen", options.weekNumbers) { change(options.copy(weekNumbers = it)) }
         WidgetToggle("Wochentage anzeigen", options.weekdays) { change(options.copy(weekdays = it)) }
         WidgetToggle("Wochenenden und Feiertage hervorheben", options.weekend) { change(options.copy(weekend = it)) }
+        if (month) WidgetToggle("Tage der Nachbarmonate anzeigen", options.outsideDays) { change(options.copy(outsideDays = it)) }
         val t = texts()
         Text(t("Einträge im Kalender"), style = MaterialTheme.typography.labelLarge)
         WidgetChoices(WidgetChips.entries, options.chips, { t(it.label) }) { change(options.copy(chips = it)) }
@@ -125,15 +251,31 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
         }
         Text(t("Je höher das Widget, desto mehr Einträge passen in einen Tag."), style = MaterialTheme.typography.bodySmall)
     } }
-    if (layout != WidgetLayout.MONTH) item { WidgetSection("Termine und Aufgaben") {
+    if (WidgetPart.EVENTS in parts) item { WidgetSection("Termine") {
         val t = texts()
         WidgetSlider(t.plural("Höchstens %1\$s Einträge", options.entries), options.entries, 1..15, 13) { change(options.copy(entries = it)) }
-        WidgetChoices(listOf(1, 7, 14, 30, 90), options.horizon, { t.plural("%1\$s Tage", it) }) { change(options.copy(horizon = it)) }
-        WidgetToggle("Aufgaben anzeigen", options.tasks) { change(options.copy(tasks = it)) }
-        if (options.tasks) Text(t("Ein Tipp auf den Kreis hakt die Aufgabe direkt im Widget ab."), style = MaterialTheme.typography.bodySmall)
+        if (WidgetPart.WEEK !in parts) WidgetChoices(listOf(1, 7, 14, 30, 90), options.horizon, { t.plural("%1\$s Tage", it) }) { change(options.explicit(monthProvider).copy(horizon = it)) }
+        if (WidgetPart.TASKS !in parts) WidgetToggle("Aufgaben in der Terminliste", options.tasks) { change(options.copy(tasks = it)) }
+        WidgetToggle("Nach Tagen gruppieren", options.dayHeaders) { change(options.copy(dayHeaders = it)) }
+        WidgetToggle("Endzeit anzeigen", options.endTimes) { change(options.copy(endTimes = it)) }
         WidgetToggle("Kalendernamen anzeigen", options.calendarNames) { change(options.copy(calendarNames = it)) }
         WidgetToggle("Orte anzeigen", options.locations) { change(options.copy(locations = it)) }
         Text(t("Die verfügbare Widgethöhe begrenzt die Anzahl zusätzlich."), style = MaterialTheme.typography.bodySmall)
+    } }
+    if (WidgetPart.TASKS in parts || options.tasks) item { WidgetSection("Aufgaben") {
+        val t = texts()
+        if (WidgetPart.TASKS in parts) WidgetToggle("Nur fällige und überfällige", options.taskDueOnly) { change(options.copy(taskDueOnly = it)) }
+        Text(t("Ein Tipp auf den Kreis hakt die Aufgabe direkt im Widget ab."), style = MaterialTheme.typography.bodySmall)
+    } }
+    if (WidgetPart.NOTES in parts) item { WidgetSection("Notizen") {
+        WidgetToggle("Nur angeheftete Notizen", options.notesPinnedOnly) { change(options.copy(notesPinnedOnly = it)) }
+        Text(texts()("Ein Tipp auf eine Notiz öffnet sie in Gimbo Kalender."), style = MaterialTheme.typography.bodySmall)
+    } }
+    if (parts.any { it != WidgetPart.MONTH && it != WidgetPart.WEEK }) item { WidgetSection("Listen") {
+        val t = texts()
+        Text(t("Zeilen pro Titel"), style = MaterialTheme.typography.labelLarge)
+        WidgetChoices(listOf(1, 2, 3), options.titleLines, { it.toString() }) { change(options.copy(titleLines = it)) }
+        if (parts.count { it != WidgetPart.MONTH && it != WidgetPart.WEEK } > 1) WidgetToggle("Überschriften über den Listen", options.sectionTitles) { change(options.copy(sectionTitles = it)) }
     } }
 }
 
@@ -146,31 +288,75 @@ private fun LazyListScope.header(options: WidgetSettings, change: (WidgetSetting
             WidgetToggle("Pfeile zum Blättern", options.arrows) { change(options.copy(arrows = it)) }
             WidgetToggle("Plus für neuen Termin", options.add) { change(options.copy(add = it)) }
             WidgetToggle("Schaltfläche Widget anpassen", options.configure) { change(options.copy(configure = it)) }
+            val t = texts()
+            Text(t("Titel ausrichten"), style = MaterialTheme.typography.labelLarge)
+            WidgetChoices(WidgetTitleAlign.entries, options.titleAlign, { t(it.label) }) { change(options.copy(titleAlign = it)) }
         }
     } }
     item { Text(texts()("Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten."), style = MaterialTheme.typography.bodySmall) }
 }
 
-private fun LazyListScope.look(options: WidgetSettings, change: (WidgetSettings) -> Unit) {
-    item { WidgetSection("Schnellvorlagen") { val t = texts(); WidgetChoices(listOf("Klar", "Glas", "Transparent"), "", { t(it) }) {
-        change(when (it) {
-            "Klar" -> options.copy(opacity = 100, palette = WidgetPalette.SYSTEM, ink = WidgetInk.AUTO, density = WidgetDensity.COMFORTABLE, textScale = 100, corners = 24)
-            "Glas" -> options.copy(opacity = 25, palette = WidgetPalette.DARK, ink = WidgetInk.LIGHT, corners = 28)
-            else -> options.copy(opacity = 0, ink = WidgetInk.LIGHT, density = WidgetDensity.COMPACT)
-        })
-    } } }
-    item { WidgetSection("Farben") {
+private val looks: List<Pair<String, (WidgetSettings) -> WidgetSettings>> = listOf(
+    "Klar" to { it.copy(opacity = 100, palette = WidgetPalette.SYSTEM, ink = WidgetInk.AUTO, background = null, foregroundColor = null, accentColor = null, weekendColor = null, corners = 24) },
+    "Glas" to { it.copy(opacity = 35, palette = WidgetPalette.DARK, ink = WidgetInk.LIGHT, background = 0xFF14141AL, foregroundColor = null, accentColor = null, weekendColor = null, corners = 28) },
+    "Transparent" to { it.copy(opacity = 0, ink = WidgetInk.LIGHT, background = null, foregroundColor = 0xFFFFFFFFL, accentColor = null, weekendColor = null) },
+    "Nacht" to { it.copy(opacity = 100, background = 0xFF000000L, foregroundColor = 0xFFF2F2F7L, accentColor = null, weekendColor = null, ink = WidgetInk.AUTO) },
+    "Papier" to { it.copy(opacity = 100, background = 0xFFFBF7EFL, foregroundColor = 0xFF2B2620L, accentColor = 0xFFB4541EL, weekendColor = 0xFFB4541EL, ink = WidgetInk.AUTO) },
+    "Pastell" to { it.copy(opacity = 92, background = 0xFFEDE7FFL, foregroundColor = 0xFF2E2648L, accentColor = 0xFF6A4FD8L, weekendColor = 0xFFD0487AL, ink = WidgetInk.AUTO) },
+    "Kontrast" to { it.copy(opacity = 100, background = 0xFFFFFFFFL, foregroundColor = 0xFF000000L, accentColor = 0xFF0B57D0L, weekendColor = 0xFFC5221FL, ink = WidgetInk.AUTO) },
+)
+
+private val neutrals = listOf(0xFFFFFFFFL, 0xFFF8F7FAL, 0xFFE9E7EFL, 0xFFBAC1CAL, 0xFF6B6B78L, 0xFF2A2A33L, 0xFF1D1D24L, 0xFF000000L, 0xFF14213DL, 0xFF1F3A2EL, 0xFF3B1F2BL)
+
+private fun LazyListScope.colors(options: WidgetSettings, countdown: Boolean, change: (WidgetSettings) -> Unit) {
+    item { WidgetSection("Schnellvorlagen") { val t = texts(); WidgetChoices(looks.map { it.first }, "", { t(it) }) { name -> change(looks.first { it.first == name }.second(options)) } } }
+    item { WidgetSection("Hintergrund") {
         val t = texts()
-        WidgetChoices(WidgetPalette.entries, options.palette, { t(it.label) }) { change(options.copy(palette = it)) }
-        WidgetChoices(WidgetInk.entries, options.ink, { t(it.label) }) { change(options.copy(ink = it)) }
+        val choice = if (options.background != null) 3 else options.palette.ordinal
+        WidgetChoices(listOf(0, 1, 2, 3), choice, { t(listOf("Wie die App", "Hell", "Dunkel", "Eigene Farbe")[it]) }) {
+            change(if (it == 3) options.copy(background = options.background ?: 0xFF1D1D24L) else options.copy(background = null, palette = WidgetPalette.entries[it]))
+        }
+        if (options.background != null) WidgetColors(options.background, neutrals + gimboPalette, "widget-background") { change(options.copy(background = it)) }
+        WidgetSlider(t("Deckkraft: %1\$s %%", options.opacity), options.opacity, 0..100, 19) { change(options.copy(opacity = it)) }
+        Text(t("0 %% ist ganz durchsichtig, 100 %% zeigt die Farbe voll. Dazwischen scheint das Hintergrundbild durch."), style = MaterialTheme.typography.bodySmall)
+    } }
+    item { WidgetSection("Schrift") {
+        val t = texts()
+        val choice = if (options.foregroundColor != null) 3 else options.ink.ordinal
+        WidgetChoices(listOf(0, 1, 2, 3), choice, { t(listOf("Automatisch", "Helle Schrift", "Dunkle Schrift", "Eigene Farbe")[it]) }) {
+            change(if (it == 3) options.copy(foregroundColor = options.foregroundColor ?: 0xFFFFFFFFL) else options.copy(foregroundColor = null, ink = WidgetInk.entries[it]))
+        }
+        if (options.foregroundColor != null) WidgetColors(options.foregroundColor, neutrals + gimboPalette, "widget-foreground") { change(options.copy(foregroundColor = it)) }
         Text(t("Bei transparentem Hintergrund die Schrift passend zum Hintergrundbild wählen."), style = MaterialTheme.typography.bodySmall)
     } }
-    item { WidgetSection("Form und Größe") {
+    item { WidgetSection("Akzent") {
         val t = texts()
-        WidgetSlider(t("Hintergrunddeckung: %1\$s %%", options.opacity), options.opacity, 0..100, 19) { change(options.copy(opacity = it)) }
-        WidgetSlider(t("Schriftgröße: %1\$s %%", options.textScale), options.textScale, 80..140, 11) { change(options.copy(textScale = it)) }
+        Text(t("Titel, Heute-Markierung, Uhrzeiten und Knöpfe"), style = MaterialTheme.typography.bodySmall)
+        WidgetChoices(listOf(false, true), options.accentColor != null, { t(if (it) "Eigene Farbe" else "Wie die App") }) { change(options.copy(accentColor = if (it) options.accentColor ?: 0xFF40CCBEL else null)) }
+        if (options.accentColor != null) WidgetColors(options.accentColor, gimboPalette + neutrals, "widget-accent") { change(options.copy(accentColor = it)) }
+    } }
+    if (!countdown) item { WidgetSection("Wochenende und Feiertage") {
+        val t = texts()
+        WidgetChoices(listOf(false, true), options.weekendColor != null, { t(if (it) "Eigene Farbe" else "Standard") }) { change(options.copy(weekendColor = if (it) options.weekendColor ?: 0xFFFF7070L else null)) }
+        if (options.weekendColor != null) WidgetColors(options.weekendColor, gimboPalette + neutrals, "widget-weekend") { change(options.copy(weekendColor = it)) }
+    } }
+}
+
+private fun LazyListScope.shape(options: WidgetSettings, countdown: Boolean, change: (WidgetSettings) -> Unit) {
+    item { WidgetSection("Schriftgrößen") {
+        val t = texts()
+        WidgetSlider(t(if (countdown) "Titel: %1\$s %%" else "Kopfzeile: %1\$s %%", options.headerScale), options.headerScale, 70..160, 8) { change(options.copy(headerScale = it)) }
+        WidgetSlider(t(if (countdown) "Zahl: %1\$s %%" else "Kalender: %1\$s %%", options.textScale), options.textScale, 70..160, 8) { change(options.copy(textScale = it)) }
+        if (!countdown) WidgetSlider(t("Listen: %1\$s %%", options.listScale), options.listScale, 70..160, 8) { change(options.copy(listScale = it)) }
+        TextButton({ change(options.copy(textScale = 100, headerScale = 100, listScale = 100)) }) { Text(t("Alle auf 100 %%")) }
+    } }
+    item { WidgetSection("Form") {
+        val t = texts()
         WidgetSlider(t("Runde Ecken: %1\$s", options.corners), options.corners, 0..32, 7) { change(options.copy(corners = it)) }
-        WidgetChoices(WidgetDensity.entries, options.density, { t(it.label) }) { change(options.copy(density = it)) }
+        if (!countdown) {
+            Text(t("Abstände"), style = MaterialTheme.typography.labelLarge)
+            WidgetChoices(WidgetDensity.entries, options.density, { t(it.label) }) { change(options.copy(density = it)) }
+        }
         Text(t("Die Größe stellst du auf dem Startbildschirm durch langes Drücken und Ziehen ein. Der Inhalt passt sich der verfügbaren Breite und Höhe an."), style = MaterialTheme.typography.bodySmall)
     } }
 }
@@ -224,15 +410,17 @@ private fun LazyListScope.target(options: WidgetSettings, upcoming: List<Occurre
     item { Text(texts()("Wiederkehrende Termine wie Geburtstage springen automatisch zum nächsten Termin."), style = MaterialTheme.typography.bodySmall) }
 }
 
-@Composable private fun WidgetLivePreview(id: Int, monthProvider: Boolean, countdown: Boolean, options: WidgetSettings, data: WidgetData?, modifier: Modifier) {
+private val backdrops = listOf(listOf(Color(0xFF486782), Color(0xFF1F2938)), listOf(Color(0xFFF3F0EA), Color(0xFFD9DEE6)), listOf(Color(0xFF101014), Color(0xFF26262E)))
+
+@Composable private fun WidgetLivePreview(id: Int, monthProvider: Boolean, countdown: Boolean, options: WidgetSettings, data: WidgetData?, backdrop: Int, modifier: Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val size = remember(configuration) { CalendarWidgets.size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider) }
-    BoxWithConstraints(modifier.background(Brush.linearGradient(listOf(Color(0xFF486782), Color(0xFF1F2938)))).padding(16.dp), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.background(Brush.linearGradient(backdrops[backdrop.coerceIn(0, 2)])).padding(16.dp).testTag("widget-preview"), contentAlignment = Alignment.Center) {
         if (data == null) CircularProgressIndicator() else {
         val views = remember(options, data, size, configuration) { runCatching {
             if (countdown) CalendarWidgets.renderCountdown(context, id, data.settings, data.events, data.exceptions, options, size)
-            else CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size, plans = data.plans)
+            else CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size, plans = data.plans, notes = data.notes)
         }.getOrNull() }
         val scale = minOf(1f, maxWidth.value / size.first, maxHeight.value / size.second)
         Box(Modifier.size((size.first * scale).dp, (size.second * scale).dp).clip(RoundedCornerShape((options.corners * scale).dp))) {
@@ -245,6 +433,25 @@ private fun LazyListScope.target(options: WidgetSettings, upcoming: List<Occurre
         }
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun WidgetColors(value: Long, swatches: List<Long>, tag: String, select: (Long) -> Unit) {
+    val t = texts()
+    var custom by rememberSaveable { mutableStateOf(false) }
+    FlowRow(Modifier.testTag(tag), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        swatches.distinct().forEach { color ->
+            Surface(onClick = { select(color) }, color = Color(color), shape = CircleShape,
+                border = BorderStroke(if (color == value) 3.dp else 1.dp, if (color == value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.size(38.dp).semantics { contentDescription = t("Farbe %1\$s", "#%06X".format(Locale.ROOT, color and 0xFFFFFF)); selected = color == value }) {}
+        }
+        Surface(onClick = { custom = true }, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            border = BorderStroke(if (value !in swatches) 3.dp else 1.dp, if (value !in swatches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.size(38.dp).semantics { contentDescription = t("Eigene Farbe") }) {
+            Box(Modifier.padding(4.dp).clip(CircleShape).background(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))))
+        }
+    }
+    if (custom) CustomColorDialog(value, { custom = false }) { select(it or 0xFF000000L); custom = false }
 }
 
 @Composable private fun WidgetSection(label: String, raw: Boolean = false, content: @Composable ColumnScope.() -> Unit) {

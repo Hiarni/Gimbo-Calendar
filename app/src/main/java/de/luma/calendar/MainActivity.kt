@@ -24,7 +24,7 @@ import de.luma.calendar.widget.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-data class LaunchTarget(val date: LocalDate = LocalDate.now(), val eventId: Long = -1, val add: Boolean = false, val token: Long = System.nanoTime(), val navigate: Boolean = false, val occurrenceKey: String? = null, val page: String? = null, val sharedTitle: String? = null, val sharedNotes: String? = null, val note: Boolean = false)
+data class LaunchTarget(val date: LocalDate = LocalDate.now(), val eventId: Long = -1, val add: Boolean = false, val token: Long = System.nanoTime(), val navigate: Boolean = false, val occurrenceKey: String? = null, val page: String? = null, val sharedTitle: String? = null, val sharedNotes: String? = null, val note: Boolean = false, val noteId: Long = -1)
 class MainActivity : ComponentActivity() {
     private val model: CalendarViewModel by viewModels { androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(application) }
     private var target by mutableStateOf(LaunchTarget())
@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
         if (token == null && intent.getStringExtra("page") == "settings") de.luma.calendar.ui.settingsRequest.value = intent.getStringExtra("section")?.takeIf { section -> de.luma.calendar.reminders.Notices.Kind.entries.any { it.section == section } }
         target = runCatching { LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")).coerceIn(LocalDate.of(1900, 1, 1), LocalDate.of(2100, 12, 31)) }.getOrDefault(LocalDate.now()),
             intent.getLongExtra("eventId", -1), intent.getBooleanExtra("add", false), token ?: System.nanoTime(),
-            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page") || intent.hasExtra("note"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" || it == "overview" || it == "settings" }, note = intent.getBooleanExtra("note", false)) }
+            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page") || intent.hasExtra("note") || intent.hasExtra("noteId"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" || it == "overview" || it == "settings" }, note = intent.getBooleanExtra("note", false), noteId = intent.getLongExtra("noteId", -1)) }
             .getOrElse { LaunchTarget(token = token ?: System.nanoTime()) }
     }
     private fun receiveShare(intent: Intent) { runCatching {

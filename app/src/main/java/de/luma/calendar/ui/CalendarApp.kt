@@ -95,6 +95,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     fun openTasks() { taskTabRequest++; navigate("tasks") }
     fun back() { pages = pages.dropLast(1).ifEmpty { listOf("calendar") } }
     var noteCreation by rememberSaveable { mutableLongStateOf(0) }
+    var noteOpen by rememberSaveable { mutableStateOf(0L to -1L) }
     var search by rememberSaveable { mutableStateOf("") }
     var activeCategory by rememberSaveable { mutableStateOf<Long?>(null) }
     var activeCalendar by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -149,7 +150,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     LaunchedEffect(target, state.loading, state.holidaysLoaded, state.sourcesLoading, calendarEvents, editor == null, editorDirty) {
         if (!state.loading && state.holidaysLoaded && !state.sourcesLoading && launchConsumed != target.token) {
             if ((target.add || target.eventId != -1L) && editor != null && editorDirty) { replaceDraft = true; return@LaunchedEffect }
-            if (target.navigate) { dateText = target.date.toString(); navigate(if (target.note) "tasks" else target.page ?: "calendar", root = true); if (target.page == "tasks") taskTabRequest++; if (target.note) noteCreation++ }
+            if (target.navigate) { dateText = target.date.toString(); navigate(if (target.note || target.noteId > 0) "tasks" else target.page ?: "calendar", root = true); if (target.noteId > 0) noteOpen = target.token to target.noteId else if (target.page == "tasks") taskTabRequest++; if (target.note) noteCreation++ }
             if (target.add) openEditor(draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) }, shared = target.sharedTitle != null || target.sharedNotes != null)
             if (target.eventId != -1L && !target.add) { editor = null; futurePending = null; resetSeries = null; occurrenceEdit = null }
             if (target.eventId != -1L) selected = EventEngine.occurrences(calendarEvents.filter { it.id == target.eventId }, target.date, target.date.plusDays(1), exceptions = state.exceptions).firstOrNull { target.occurrenceKey == null || it.key == target.occurrenceKey }
@@ -242,7 +243,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
             else if (page == "subscriptions") SubscriptionManager(state, model) { back() }
             else if (page == "templates") TemplateManager(state, model) { back() }
-            else if (page == "tasks") TaskManager(state, model, onNotifications, noteCreation, taskTabRequest, if (wide) railAction else null)
+            else if (page == "tasks") TaskManager(state, model, onNotifications, noteCreation, taskTabRequest, if (wide) railAction else null, noteOpen)
             else if (page == "series") SeriesManager(state, model, { back() }, { event -> openEditor(event) }, { managedSeries = it.id })
             else if (page == "calendars") CalendarManager(state, model) { back() }
             else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onAllowNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onShifts = { navigate("shifts") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onIntegrations = { navigate("integrations") }, onAutoBackup = onAutoBackup, onSubscriptions = { navigate("subscriptions") }, model = model)

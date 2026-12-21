@@ -72,6 +72,9 @@ for qualifier in ('values', 'values-de'):
 if resources['values'].keys() != resources['values-de'].keys(): issues.append('DE/EN resource sets differ')
 if plurals['values'].keys() != plurals['values-de'].keys(): issues.append('DE/EN plural sets differ')
 pattern = re.compile(r'%\d+\$[sd]|%%')
+for qualifier, values in resources.items():
+    for key, text in values.items():
+        if re.search(r'%(?!\d+\$[sd])', re.sub(r'%%', '', text)): issues.append(qualifier + ': ' + key + ': single % breaks getString formatting, write %%')
 for key, text in resources['values'].items():
     if sorted(pattern.findall(text)) != sorted(pattern.findall(resources['values-de'].get(key, ''))): issues.append(key + ': format parameters differ')
 def plural_issues(label, values):

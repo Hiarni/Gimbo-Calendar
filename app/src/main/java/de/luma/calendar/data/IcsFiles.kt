@@ -128,6 +128,17 @@ object IcsFiles {
                 } }
                 return@attempt
             }
+            if (roots.size > 1 && roots.size == group.size) {
+                val taken = mutableSetOf<Triple<String, String, String>>()
+                roots.forEach { c -> attempt(1) {
+                    if (c.one("STATUS")?.value.equals("CANCELLED", true)) return@attempt
+                    val single = readEvent(c, events.size + 1L, calendar(c), floatingZone, untitled).copy(categoryId = category(c))
+                    if (!taken.add(Triple(single.start, single.end, single.title))) return@attempt
+                    events += single
+                    if (!key.startsWith('\u0000')) uids[single.id] = key
+                } }
+                return@attempt
+            }
             require(roots.size == 1) { "ICS enthält doppelte oder fehlende Serienursprünge." }
             val root = roots.single()
             if (root.one("STATUS")?.value.equals("CANCELLED", true)) return@attempt

@@ -162,7 +162,9 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     var name by rememberSaveable { mutableStateOf("") }
     var color by rememberSaveable { mutableLongStateOf(gimboPalette[12]) }
     val local = remember(link) { if (link.isBlank()) null else runCatching { SubscriptionLinks.normalize(link) }.exceptionOrNull()?.message }
-    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(t("Kalender abonnieren")) }, text = {
+    var discard by rememberSaveable { mutableStateOf(false) }
+    if (discard) DiscardChangesDialog(onDiscard = { discard = false; onDismiss() }, onKeep = { discard = false })
+    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { if (!adding) { if (link.trim() != initial.trim() || name.isNotBlank()) discard = true else onDismiss() } }, title = { Text(t("Kalender abonnieren")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(link, { link = it.take(2048); subscriptions.clearDialog() }, Modifier.fillMaxWidth().testTag("subscription-link"), label = { Text(t("Link (https oder webcal)")) },
                 singleLine = true, enabled = !adding, isError = local != null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),

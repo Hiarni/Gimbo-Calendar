@@ -73,4 +73,14 @@ class AuditRound5UiTest {
         await { exists(hasTestTag("shift-plan-1")) }
         await { exists(hasText("Saldo", substring = true)) }
     }
+
+    @Test fun subscriptionDialogAsksBeforeDroppingATypedName() {
+        de.luma.calendar.data.SubscriptionLinks.pending.value = "https://example.org/kalender.ics"
+        await { exists(hasTestTag("subscription-name")) }
+        compose.onNodeWithTag("subscription-name").performTextInput("Team")
+        compose.runOnUiThread { (org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        await { exists(hasText("Änderungen verwerfen?")) }
+        compose.onNodeWithText("Weiter bearbeiten").performClick()
+        await { !exists(hasText("Änderungen verwerfen?")) && exists(hasSetTextAction() and hasText("Team")) }
+    }
 }

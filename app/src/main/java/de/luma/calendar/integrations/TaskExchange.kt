@@ -44,8 +44,10 @@ object TaskExchange {
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES)
         val lines = text.removePrefix("\uFEFF").replace("\r\n", "\n").replace("\r", "\n").replace(Regex("\n[ \t]"), "").lines().filter { it.isNotEmpty() }
         require(lines.firstOrNull() == "BEGIN:VCALENDAR" && lines.lastOrNull() == "END:VCALENDAR") { invalid }
-        val result = mutableListOf<ExchangedTask>(); var p: MutableMap<String, String>? = null; var alarm: MutableMap<String, String>? = null; var reminder: String? = null
+        val result = mutableListOf<ExchangedTask>(); var p: MutableMap<String, String>? = null; var alarm: MutableMap<String, String>? = null; var reminder: String? = null; var zone = false
         for (line in lines.drop(1).dropLast(1)) when {
+            zone -> zone = line != "END:VTIMEZONE"
+            line == "BEGIN:VTIMEZONE" && p == null -> zone = true
             line == "BEGIN:VTODO" -> { require(p == null) { invalid }; p = mutableMapOf(); reminder = null }
             line == "BEGIN:VALARM" -> { require(p != null && alarm == null && reminder == null) { invalid }; alarm = mutableMapOf() }
             line == "END:VALARM" -> {
@@ -77,13 +79,16 @@ object TaskExchange {
                     important = flag?.let { it == "1" } ?: (priority in 1..4), notes = row["DESCRIPTION"]?.let(::unescape)?.take(CalendarTask.MAX_NOTES).orEmpty()).checked()
                 result += ExchangedTask(uid, task, flag != null || priority in 1..9); require(result.size <= 10000); p = null
             }
+            ignored(line) -> Unit
             line.startsWith("BEGIN:") || line.startsWith("END:") -> throw IllegalArgumentException(invalid)
             p != null -> { val colon = line.indexOf(':'); require(colon > 0 && p.put(line.substring(0, colon), line.substring(colon + 1)) == null) { invalid } }
             else -> { require(line.substringBefore(':') in setOf("VERSION", "PRODID", "CALSCALE", "METHOD") && (!line.startsWith("METHOD:") || line == "METHOD:PUBLISH")) { invalid } }
         }
-        require(p == null && alarm == null && lines.count { it == "VERSION:2.0" } == 1 && result.isNotEmpty() && result.map { it.uid }.distinct().size == result.size) { invalid }
+        require(p == null && alarm == null && !zone && lines.count { it == "VERSION:2.0" } == 1 && result.isNotEmpty() && result.map { it.uid }.distinct().size == result.size) { invalid }
         return result
     }
+    private val descriptive = setOf("CATEGORIES", "CLASS", "URL", "LOCATION", "COMMENT", "CONTACT", "GEO", "ORGANIZER", "ATTENDEE", "RELATED-TO", "ATTACH", "RESOURCES")
+    private fun ignored(line: String) = line.substringBefore(':').substringBefore(';').uppercase().let { key -> key.startsWith("X-") && !key.startsWith("X-GIMBO-") || key in descriptive }
     fun ownTaskId(uid: String, namespace: String?): Long? = namespace?.let { Regex(Regex.escape(it) + "-([0-9]{1,18})@luma\\.calendar").matchEntire(uid)?.groupValues?.get(1)?.toLongOrNull() }
     suspend fun preview(db: CalendarDatabase, incoming: List<ExchangedTask>, namespace: String? = null): List<TaskPreview> = db.withTransaction {
         incoming.map { entry ->

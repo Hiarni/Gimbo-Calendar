@@ -48,7 +48,7 @@ val gimboPalette = listOf(0xFF40CCBEL, 0xFFB9A7FFL, 0xFF8D78F0L, 0xFFFF7AB6L, 0x
         hue = h; saturation = s; brightness = b
         hex = "%06X".format(Locale.ROOT, android.graphics.Color.HSVToColor(floatArrayOf(h, s, b)).toLong() and 0xFFFFFF)
     }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Eigene Farbe")) }, text = {
+    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(t("Eigene Farbe")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(Modifier.fillMaxWidth().height(56.dp), color = Color(chosen), shape = RoundedCornerShape(16.dp)) {
                 Box(contentAlignment = Alignment.Center) { Text(t("Farbvorschau"), color = Color(textOnAccent(chosen.toInt()))) }

@@ -28,7 +28,7 @@ import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun TaskManager(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, showTasksRequest: Long = 0) {
+@Composable fun TaskManager(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, showTasksRequest: Long = 0, railSlot: MutableState<(@Composable () -> Unit)?>? = null) {
     val t = texts()
     val context = LocalContext.current
     var tasks by rememberSaveable { mutableStateOf(false) }
@@ -95,7 +95,7 @@ import de.luma.calendar.model.*
             if (notes.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(t(if (query.isBlank() && label == null) (if (archive) "Das Archiv ist leer." else "Noch keine Notizen.") else "Keine passenden Notizen."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else {
                 viewStates.SaveableStateProvider(grid) {
-                    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp)
+                    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)
                     if (grid) LazyVerticalGrid(columns = GridCells.Adaptive(150.dp), modifier = Modifier.weight(1f).testTag("notes-grid"), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(notes, key = { it.id }) { card(it) }
                     } else LazyColumn(Modifier.weight(1f).testTag("notes-list"), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -110,7 +110,22 @@ import de.luma.calendar.model.*
     }
     }
     val canAdd = !state.busy && !state.loading && state.notes.size < CalendarNote.MAX_COUNT
-    Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (railSlot != null) {
+        val label = t(if (tasks) "Neue Aufgabe" else "Neue Notiz")
+        val textLabel = t("Neue Notiz"); val checklistLabel = t("Neue Checkliste")
+        SideEffect { railSlot.value = {
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                FloatingActionButton({ if (tasks) taskCreate++ else menu = true }, Modifier.testTag(if (tasks) "task-add" else "notebook-add").semantics { contentDescription = label },
+                    containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Add, null) }
+                DropdownMenu(menu && !tasks, { menu = false }) {
+                    DropdownMenuItem({ Text(textLabel) }, { menu = false; if (canAdd) create(NoteKind.TEXT) }, Modifier.testTag("notebook-add-text"), leadingIcon = { Icon(Icons.Notes, null) })
+                    DropdownMenuItem({ Text(checklistLabel) }, { menu = false; if (canAdd) create(NoteKind.CHECKLIST) }, Modifier.testTag("notebook-add-checklist"), leadingIcon = { Icon(Icons.Check, null) })
+                }
+            }
+        } }
+        DisposableEffect(railSlot) { onDispose { railSlot.value = null } }
+    } else Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!tasks) SmallFloatingActionButton({ if (canAdd) create(NoteKind.CHECKLIST) }, Modifier.testTag("notebook-add-checklist").semantics { contentDescription = t("Neue Checkliste") },
             containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) { Icon(Icons.Check, null) }
         ExtendedFloatingActionButton({ Text(t(if (tasks) "Neue Aufgabe" else "Neue Notiz")) }, { Icon(Icons.Add, null) }, { if (tasks) taskCreate++ else if (canAdd) create(NoteKind.TEXT) },

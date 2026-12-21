@@ -97,7 +97,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
             }
         }
     }
-    if (templateDialog) AlertDialog(onDismissRequest = { templateDialog = false }, title = { Text(t("Als Vorlage speichern")) }, text = { OutlinedTextField(templateName, { templateName = it.take(60) }, label = { Text(t("Name")) }) },
+    if (templateDialog) AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { templateDialog = false }, title = { Text(t("Als Vorlage speichern")) }, text = { OutlinedTextField(templateName, { templateName = it.take(60) }, label = { Text(t("Name")) }) },
         confirmButton = { TextButton({ onTemplate(templateName); templateDialog = false }, enabled = !busy && templateName.isNotBlank()) { Text(t("Speichern")) } }, dismissButton = { TextButton({ templateDialog = false }) { Text(t("Abbrechen")) } })
     action?.let { selected -> AlertDialog(onDismissRequest = { if (!busy) action = null }, title = { Text(t(when (selected) {
         "skip" -> "Dieses Vorkommen auslassen?"; "restore" -> "Original wiederherstellen?"; else -> if (recurring) "Gesamte Serie entfernen?" else "Termin entfernen?"

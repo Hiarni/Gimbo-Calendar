@@ -44,7 +44,19 @@ class StoreScreenshotsEnglish : StoreScreenshots(true)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StoreScreenshotsLandscape : StoreScreenshots(false, landscape = true)
 
-abstract class StoreScreenshots(private val english: Boolean, private val landscape: Boolean = false) {
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = CalendarApplication::class, qualifiers = "de-rDE-w740dp-h360dp-land-night-420dpi")
+@LooperMode(LooperMode.Mode.PAUSED)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class StoreScreenshotsLandscapeSmall : StoreScreenshots(false, landscape = true, variant = "klein")
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = CalendarApplication::class, qualifiers = "de-rDE-w1280dp-h800dp-land-notnight-240dpi")
+@LooperMode(LooperMode.Mode.PAUSED)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class StoreScreenshotsLandscapeTablet : StoreScreenshots(false, landscape = true, variant = "tablet")
+
+abstract class StoreScreenshots(private val english: Boolean, private val landscape: Boolean = false, private val variant: String = "handy") {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val model get() = ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
     private val output = File(System.getProperty("screenshots.dir") ?: "build/screenshots", if (english) "en" else "de")
@@ -123,12 +135,12 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
 
     @After fun finish() { (compose.activity.application as CalendarApplication).scope.cancel() }
 
-    private fun captureDialog(name: String) {
+    private fun captureDialog(name: String, dir: File = File("build/preview")) {
         settle()
         val window = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
         val shot = Bitmap.createBitmap(window.width, window.height, Bitmap.Config.ARGB_8888)
         compose.runOnUiThread { window.draw(android.graphics.Canvas(shot)) }
-        File("build/preview").apply { mkdirs() }.let { File(it, "$name.png") }.outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        dir.apply { mkdirs() }.let { File(it, "$name.png") }.outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun notebookPreviews() {
@@ -202,16 +214,56 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.runOnUiThread { de.luma.calendar.reminders.Notices.refresh(app) }
     }
 
+    private fun click(tag: String) = compose.onNodeWithTag(tag).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+    private fun back() { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; settle() }
+    private fun notch(dir: File, left: Boolean) {
+        val px = compose.activity.resources.displayMetrics.density
+        val cutout = (32 * px).toInt()
+        val insets = androidx.core.view.WindowInsetsCompat.Builder()
+            .setInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars(), androidx.core.graphics.Insets.of(0, (24 * px).toInt(), 0, 0))
+            .setInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars(), androidx.core.graphics.Insets.of(0, 0, if (left) (48 * px).toInt() else 0, if (left) 0 else (16 * px).toInt()))
+            .setInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout(), androidx.core.graphics.Insets.of(if (left) cutout else 0, 0, if (left) 0 else cutout, 0)).build()
+        val side = if (left) "links" else "rechts"
+        compose.runOnUiThread { androidx.core.view.ViewCompat.dispatchApplyWindowInsets(compose.activity.window.decorView, insets) }
+        click("nav-calendar"); click("view-MONTH"); capture("30-notch-$side-monat", dir)
+        click("nav-tasks"); click("notebook-notes-tab"); capture("31-notch-$side-notizen", dir)
+        click("nav-settings"); capture("32-notch-$side-einstellungen", dir)
+        click("nav-calendar"); click(if (compose.onAllNodesWithTag("rail-create").fetchSemanticsNodes().isNotEmpty()) "rail-create" else "nav-create")
+        compose.runOnUiThread { androidx.core.view.ViewCompat.dispatchApplyWindowInsets(org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView, insets) }
+        captureDialog("33-notch-$side-termin", dir); back()
+    }
+    private fun landscapeTour(dir: File) {
+        click("nav-overview"); capture("01-heute", dir)
+        click("nav-calendar"); click("view-MONTH"); capture("02-monat", dir)
+        click("toggle-filters"); capture("03-monat-filter", dir); click("toggle-filters")
+        model.settings(model.state.value.settings.copy(monthList = false)); await { !model.state.value.settings.monthList }; capture("04-monat-ohne-liste", dir)
+        model.settings(model.state.value.settings.copy(monthList = true)); await { model.state.value.settings.monthList }
+        click("view-WEEK"); capture("05-woche", dir)
+        click("view-DAY"); capture("06-tag", dir)
+        click("nav-agenda"); capture("07-agenda", dir)
+        compose.onAllNodesWithText("Mittagspause").onFirst().performClick(); captureDialog("08-termin-details", dir); back()
+        click("view-YEAR"); capture("09-jahr", dir)
+        model.settings(model.state.value.settings.copy(yearLarge = true)); await { model.state.value.settings.yearLarge }; capture("10-jahr-gross", dir)
+        model.settings(model.state.value.settings.copy(yearLarge = false)); await { !model.state.value.settings.yearLarge }
+        click("view-MONTH")
+        click("nav-search"); compose.onNodeWithText("Titel, Ort oder Notiz suchen").performTextInput("e"); capture("11-suche", dir); back()
+        click(if (compose.onAllNodesWithTag("rail-create").fetchSemanticsNodes().isNotEmpty()) "rail-create" else "nav-create"); captureDialog("12-termin-neu", dir); back()
+        click("nav-tasks"); click("notebook-notes-tab"); capture("13-notizen", dir)
+        compose.onAllNodesWithText("Einkauf").onFirst().performClick(); captureDialog("14-notiz", dir); back()
+        click("notebook-tasks-tab"); capture("15-aufgaben", dir)
+        click("nav-settings"); capture("17-einstellungen", dir)
+        click("settings-group-look"); capture("18-einstellungen-darstellung", dir); click("settings-group-look")
+        model.saveShiftPlan(ShiftPresets.plan(1, ShiftPresets.models[0], today.minusDays(4), { compose.activity.text(it) }, "Team A"))
+        await { !model.state.value.busy && model.state.value.shifts.isNotEmpty() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-shifts")); click("settings-group-shifts"); capture("19-schichtplan", dir)
+        click("nav-calendar"); click("view-MONTH"); capture("20-monat-schichten", dir)
+        click("view-WEEK"); capture("21-woche-schichten", dir)
+        notch(dir, left = true); notch(dir, left = false)
+        click("nav-tasks"); click("notebook-tasks-tab"); click("task-add"); captureDialog("16-aufgabe-neu", dir)
+    }
     @Test fun capture() {
         compose.activity.getSharedPreferences("ui", 0).edit().putBoolean("setup-hidden", true).commit()
-        if (landscape) {
-            val preview = File("build/preview")
-            compose.onNodeWithTag("nav-overview").performClick(); capture("p28-quer-heute", preview)
-            compose.onNodeWithTag("nav-tasks").performClick(); capture("p29-quer-notizen", preview)
-            compose.onNodeWithTag("notebook-tasks-tab").performClick(); capture("p30-quer-aufgaben", preview)
-            compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("view-YEAR").performClick(); capture("p33-quer-jahr", preview)
-            return
-        }
+        if (landscape) { landscapeTour(File("build/preview/quer-$variant")); return }
         capture("01-month")
         compose.onAllNodesWithText(s("Woche", "Week")).onFirst().performClick()
         capture("02-week")

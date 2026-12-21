@@ -55,7 +55,7 @@ import de.luma.calendar.model.*
         var color by rememberSaveable(initial.id) { mutableLongStateOf(initial.color) }
         var discard by rememberSaveable(initial.id) { mutableStateOf(false) }
         val duplicate = state.categories.any { it.id != initial.id && it.name.equals(name.trim(), true) }
-        AlertDialog(onDismissRequest = { if (!state.busy) { if (name != initial.name || color != initial.color) discard = true else editing = null } }, title = { Text(t(if (initial.id == 0L) "Kategorie hinzufügen" else "Kategorie bearbeiten")) }, text = {
+        AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { if (!state.busy) { if (name != initial.name || color != initial.color) discard = true else editing = null } }, title = { Text(t(if (initial.id == 0L) "Kategorie hinzufügen" else "Kategorie bearbeiten")) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 OutlinedTextField(name, { name = it.take(40) }, label = { Text(t("Name")) }, singleLine = true, isError = duplicate)
                 if (duplicate) Text(t("Diese Kategorie gibt es bereits."), color = MaterialTheme.colorScheme.error)

@@ -576,7 +576,7 @@ private val extraTypes = listOf("U", "K")
     if (remindField) {
         val current = LocalTime.parse(plan.remindAt)
         val picker = rememberTimePickerState(current.hour, current.minute, true)
-        AlertDialog(onDismissRequest = { remindField = false }, title = { Text(t("Erinnerung am Vorabend")) }, text = { TimeInput(picker) },
+        AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { remindField = false }, title = { Text(t("Erinnerung am Vorabend")) }, text = { TimeInput(picker) },
             confirmButton = { TextButton({ plan = plan.copy(remindAt = LocalTime.of(picker.hour, picker.minute).toString()); remindField = false }) { Text(t("Übernehmen")) } },
             dismissButton = { TextButton({ remindField = false }) { Text(t("Abbrechen")) } })
     }
@@ -652,7 +652,7 @@ private val extraTypes = listOf("U", "K")
     var timeField by rememberSaveable { mutableStateOf<String?>(null) }
     val used = plan.cycle.contains(initial.id) || plan.breaks.any { initial.id in it.pattern }
     val problem = runCatching { value.checked() }.exceptionOrNull()?.message?.let { t(it) }
-    AlertDialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = value == initial), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
+    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = value == initial, usePlatformDefaultWidth = false), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value.name, { name -> value = value.copy(name = name.take(30), short = if (value.short.isEmpty() || value.short == value.name.take(1).uppercase()) name.take(1).uppercase() else value.short) }, Modifier.weight(1f).testTag("shift-type-name"), label = { Text(t("Name")) }, singleLine = true)
@@ -690,7 +690,7 @@ private val extraTypes = listOf("U", "K")
     timeField?.let { field ->
         val current = LocalTime.parse(if (field == "start") value.start!! else value.end!!)
         val picker = rememberTimePickerState(current.hour, current.minute, true)
-        AlertDialog(onDismissRequest = { timeField = null }, title = { Text(t(if (field == "start") "Beginn" else "Ende")) }, text = { TimeInput(picker) },
+        AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { timeField = null }, title = { Text(t(if (field == "start") "Beginn" else "Ende")) }, text = { TimeInput(picker) },
             confirmButton = { TextButton({ val text = LocalTime.of(picker.hour, picker.minute).toString(); value = if (field == "start") value.copy(start = text) else value.copy(end = text); timeField = null }) { Text(t("Übernehmen")) } },
             dismissButton = { TextButton({ timeField = null }) { Text(t("Abbrechen")) } })
     }
@@ -708,7 +708,7 @@ private val extraTypes = listOf("U", "K")
     val result = value.copy(every = every, days = days)
     val problem = runCatching { plan.copy(breaks = listOf(result)).checked() }.exceptionOrNull()?.message?.let { t(it) }
     val weekdays = (1..7).map { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
-    AlertDialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = result == initial), title = { Text(t("Sonderphase")) }, text = {
+    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = result == initial, usePlatformDefaultWidth = false), title = { Text(t("Sonderphase")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value.name, { value = value.copy(name = it.take(30)) }, Modifier.fillMaxWidth().testTag("shift-break-name"), label = { Text(t("Name")) }, singleLine = true)
             AssistChip({ picking = "first" }, { Text(t("Erstmals ab %1\$s", LocalDate.parse(value.first).pretty(locale))) })

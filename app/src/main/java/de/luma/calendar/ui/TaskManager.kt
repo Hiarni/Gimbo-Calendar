@@ -204,7 +204,7 @@ private val TaskSection.label get() = when (this) {
     val changed = title != task.title || due != task.due || repeat != task.repeat.name || interval != task.interval.toString() || calendar != task.calendarId || reminder != (task.reminderTime != null) ||
         reminderTime != (task.reminderTime ?: "09:00") || important != task.important || notes != task.notes
     val nextWeek = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)).let { if (it == today.plusDays(1)) it.plusWeeks(1) else it }
-    AlertDialog(onDismissRequest = { if (!busy) { if (changed) discard = true else onDismiss() } }, title = { Text(t(if (task.id == 0L) "Neue Aufgabe" else "Aufgabe bearbeiten")) }, text = {
+    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { if (!busy) { if (changed) discard = true else onDismiss() } }, title = { Text(t(if (task.id == 0L) "Neue Aufgabe" else "Aufgabe bearbeiten")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(title, { title = it.take(200) }, Modifier.fillMaxWidth(), label = { Text(t("Titel")) })
             (error ?: saveError)?.let { message -> Text(message, color = MaterialTheme.colorScheme.error) }

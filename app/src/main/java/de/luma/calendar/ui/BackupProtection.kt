@@ -40,7 +40,7 @@ internal fun PasswordDialog(title: String, message: String, confirm: String, rep
         problem = if (repeat) passwordProblem(password, again) else if (password.isEmpty()) "Bitte ein Passwort eingeben." else null
         if (problem == null) onConfirm(password.toCharArray())
     }
-    AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text(title) },
+    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { if (!busy) onDismiss() }, title = { Text(title) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(message, style = MaterialTheme.typography.bodyMedium)
             OutlinedTextField(password, { password = it.take(256); problem = null }, Modifier.fillMaxWidth().testTag("backup-password"), label = { Text(t("Passwort")) }, singleLine = true,

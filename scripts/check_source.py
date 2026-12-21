@@ -117,6 +117,15 @@ for path in sources:
                 if '$' in literal.replace('\\$', ''): continue
                 key = json.loads(literal.replace('\\$', '$'))
                 if key not in keys: issues.append(str(path.relative_to(root)) + ': untranslated UI text: ' + key)
+for path in (package / 'ui').rglob('*.kt'):
+    text = path.read_text(encoding='utf-8')
+    for match in re.finditer(r'\bAlertDialog\(', text):
+        index, depth = match.end(), 1
+        while index < len(text) and depth:
+            depth += {'(': 1, ')': -1}.get(text[index], 0); index += 1
+        body = text[match.start():index]
+        if re.search(r'TextField\(|TimeInput\(|CompactSearch\(', body) and 'fieldDialog()' not in body:
+            issues.append(str(path.relative_to(root)) + ':' + str(text.count('\n', 0, match.start()) + 1) + ': AlertDialog with input field needs Modifier.fieldDialog() and usePlatformDefaultWidth = false (hangs in landscape otherwise)')
 technical_messages = {'baseline', 'cache', 'RANGE', 'VCALENDAR', 'Maximal 10.000 verbundene Vorkommen.'}
 message_pattern = re.compile(r'(?:\b(?:require|check|requireNotNull|checkNotNull)\([^\n]*?\)\s*\{\s*|\berror\(\s*|\b(?:IllegalArgument|IllegalState|Security)Exception\(\s*)("(?:\\.|[^"\\])*")')
 for directory in ('data', 'integrations', 'model'):

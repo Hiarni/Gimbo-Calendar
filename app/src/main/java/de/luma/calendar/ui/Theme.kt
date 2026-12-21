@@ -7,6 +7,9 @@ import androidx.compose.material3.Typography
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -96,3 +99,6 @@ fun lumaColorScheme(settings: AppSettings, dark: Boolean): androidx.compose.mate
         inversePrimary = Color(readableAccent(accentInt, if (dark) 0xFFE8E7EF.toInt() else 0xFF25252D.toInt())),
     )
 }
+
+internal val FieldDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+internal fun Modifier.fieldDialog() = padding(24.dp).widthIn(max = 560.dp)

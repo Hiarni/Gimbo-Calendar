@@ -83,8 +83,9 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BackHandler { close() }
         Surface(Modifier.fillMaxSize()) {
-            Scaffold(topBar = {
-                TopAppBar(title = { Text(if (event.id == 0L) t("Ein neuer Moment.") else t("Termin bearbeiten")) },
+            val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+            Scaffold(contentWindowInsets = safe, topBar = { BoxWithConstraints {
+                TopAppBar(modifier = Modifier.padding(horizontal = ((maxWidth - 760.dp) / 2).coerceAtLeast(0.dp)), windowInsets = safe.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top), title = { Text(if (event.id == 0L) t("Ein neuer Moment.") else t("Termin bearbeiten")) },
                     navigationIcon = { IconButton({ close() }, enabled = !busy) { Icon(Icons.Close, t("Abbrechen")) } },
                     actions = { TextButton(onClick = {
                         try {
@@ -93,8 +94,10 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                             error = null; onSave(value)
                         } catch (e: Exception) { error = t.error(e.message) }
                     }, enabled = !busy) { Text(if (busy) t("Speichert…") else t("Speichern")) } })
-            }) { padding ->
-                LazyColumn(Modifier.padding(padding).imePadding().testTag("event-editor-list"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            } }) { padding ->
+                BoxWithConstraints(Modifier.padding(padding).imePadding()) {
+                val side = ((maxWidth - 720.dp) / 2).coerceAtLeast(20.dp)
+                LazyColumn(Modifier.testTag("event-editor-list"), contentPadding = PaddingValues(horizontal = side, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (event.id == 0L && !external) item { OutlinedButton({ templatePicker = true }, Modifier.testTag("editor-templates")) { Text(t("Vorlage wählen")) } }
                     if (futureOccurrence) item { Text(t("Ab dem gewählten Serientermin. Frühere Vorkommen bleiben erhalten."), color = MaterialTheme.colorScheme.primary) }
                     if (singleOccurrence) item { Text(t("Nur dieses Vorkommen wird geändert. Die übrige Serie bleibt erhalten."), color = MaterialTheme.colorScheme.primary) }
@@ -172,13 +175,14 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                         Text(t("Wiederholungen behalten ihre Uhrzeit in dieser Zeitzone. Beim Sommerzeitwechsel werden nicht vorhandene Uhrzeiten nach vorn verschoben."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                }
             }
         }
         if (customReminder) {
             var amount by rememberSaveable { mutableStateOf("10") }
             var unit by rememberSaveable { mutableIntStateOf(1) }
             val minutes = amount.toIntOrNull()?.toLong()?.times(unit)?.takeIf { it in 0..40320 }?.toInt()
-            AlertDialog(onDismissRequest = { customReminder = false }, title = { Text(t("Eigene Erinnerung")) }, text = {
+            AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { customReminder = false }, title = { Text(t("Eigene Erinnerung")) }, text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(amount, { amount = it.filter(Char::isDigit).take(5) }, singleLine = true, label = { Text(t("Vorlauf")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = minutes == null)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(1 to "Minuten", 60 to "Stunden", 1440 to "Tage").forEach { (value, label) -> FilterChip(unit == value, { unit = value }, { Text(t(label)) }) } }
@@ -225,7 +229,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
         timeField?.let { field ->
             val value = when (field) { "start" -> start; "reminder" -> start.toLocalDate().atTime(LocalTime.parse(reminderClock)); else -> end }
             val time = rememberTimePickerState(value.hour, value.minute, Formats.is24Hour(t.context))
-            AlertDialog(onDismissRequest = { timeField = null }, title = { Text(when (field) { "start" -> t("Beginn"); "reminder" -> t("Erinnerung"); else -> t("Ende") }) },
+            AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { timeField = null }, title = { Text(when (field) { "start" -> t("Beginn"); "reminder" -> t("Erinnerung"); else -> t("Ende") }) },
                 text = { TimeInput(time) }, confirmButton = { TextButton({
                     val chosen = value.toLocalDate().atTime(time.hour, time.minute)
                     if (field == "start") changeStart(chosen) else if (field == "reminder") reminderClock = chosen.toLocalTime().toString() else endText = chosen.toString()
@@ -260,7 +264,7 @@ private fun ZonePicker(current: String, onDismiss: () -> Unit, onSelect: (String
     val locale = t.locale
     var query by remember { mutableStateOf("") }
     val zones = remember(query) { ZoneId.getAvailableZoneIds().sorted().filter { it.contains(query, ignoreCase = true) } }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Zeitzone wählen")) }, text = {
+    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(t("Zeitzone wählen")) }, text = {
         Column {
             OutlinedTextField(query, { query = it }, label = { Text(t("Stadt oder Region suchen")) }, singleLine = true)
             LazyColumn(Modifier.height(300.dp)) { items(zones) { zone -> TextButton({ onSelect(zone) }, Modifier.fillMaxWidth()) { Text(if (zone == current) "✓ $zone" else zone) } } }

@@ -80,7 +80,7 @@ fun HolidaySettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onI
         var query by remember { mutableStateOf("") }
         val codes = (HolidayStore.COUNTRIES + settings.holidayCountry + AppLocale.systemLocale().country).filter { it.length == 2 }
             .sortedBy { countryName(it, t.locale) }.filter { countryName(it, t.locale).contains(query, true) || it.contains(query, true) }
-        AlertDialog(onDismissRequest = { countryPicker = false }, title = { Text(t("Land wählen")) }, text = {
+        AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { countryPicker = false }, title = { Text(t("Land wählen")) }, text = {
             Column {
                 OutlinedTextField(query, { query = it }, label = { Text(t("Suche")) }, singleLine = true)
                 LazyColumn(Modifier.heightIn(max = 320.dp)) { items(codes) { code ->

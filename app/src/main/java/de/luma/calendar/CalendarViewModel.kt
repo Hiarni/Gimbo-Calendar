@@ -258,7 +258,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }; mutableMessages.emit(t("Vorlage gespeichert")) }
     fun deleteTemplate(id: Long) = operation { database.templates().delete(id) }
     fun clearNoteError() { mutableState.update { it.copy(noteError = null) } }
-    fun saveNote(note: CalendarNote) = operation {
+    private fun noteOperation(block: suspend () -> Unit) = operation { try { block() } finally { withContext(NonCancellable) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } } } }
+    fun saveNote(note: CalendarNote) = noteOperation {
         mutableState.update { it.copy(noteError = null) }
         try {
             NoteRepository(database).save(note)
@@ -267,10 +268,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) { mutableState.update { it.copy(noteError = AppLocale.wrap(getApplication()).userError(error.message)) } }
     }
-    fun toggleNoteItem(id: Long, itemId: String) = operation { NoteRepository(database).toggleItem(id, itemId) }
-    fun pinNote(id: Long) = operation { NoteRepository(database).pin(id) }
-    fun archiveNote(id: Long) = operation { NoteRepository(database).archive(id) }
-    fun deleteNote(id: Long) = operation { NoteRepository(database).remove(id) }
+    fun toggleNoteItem(id: Long, itemId: String) = noteOperation { NoteRepository(database).toggleItem(id, itemId) }
+    fun pinNote(id: Long) = noteOperation { NoteRepository(database).pin(id) }
+    fun archiveNote(id: Long) = noteOperation { NoteRepository(database).archive(id) }
+    fun deleteNote(id: Long) = noteOperation { NoteRepository(database).remove(id) }
     fun saveTask(task: CalendarTask, initial: CalendarTask? = null) = formOperation { database.withTransaction {
         val current = if (task.id == 0L || initial == null) null else database.tasks().find(task.id)
         val value = (if (current != null && current != initial) task.mergedWith(initial!!, current) else task).checked()

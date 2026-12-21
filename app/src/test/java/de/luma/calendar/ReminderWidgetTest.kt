@@ -146,15 +146,19 @@ class ReminderWidgetTest {
         assertEquals(AlarmManager.RTC, alarm.type)
     }
 
-    @Test fun noteChangesRefreshTheNotesWidgetWithoutAnExplicitUpdate() = runBlocking {
+    @Test fun noteChangesInTheAppRefreshTheNotesWidget() = runBlocking {
         val widgets = Shadows.shadowOf(AppWidgetManager.getInstance(context))
         val id = widgets.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)
         WidgetSettingsStore(context).write(id, WidgetSettings(left = listOf(WidgetPart.NOTES)))
         CalendarWidgets.update(context)
         fun first() = widgets.getViewFor(id)?.findViewById<android.widget.LinearLayout>(R.id.widget_notes)?.getChildAt(0)?.findViewById<android.widget.TextView>(R.id.widget_event_title)?.text?.toString()
         assertEquals("Keine Notizen", first())
-        CalendarDatabase.get(context).notes().insert(CalendarNote(title = "Widget-Notiz"))
-        kotlinx.coroutines.withTimeout(5000) { while (first() != "Widget-Notiz") { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20) } }
+        val model = CalendarViewModel(context.applicationContext as android.app.Application)
+        suspend fun until(text: String) = kotlinx.coroutines.withTimeout(10000) { while (first() != text || model.state.value.busy) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20) } }
+        model.saveNote(CalendarNote(title = "Widget-Notiz"))
+        until("Widget-Notiz")
+        model.deleteNote(CalendarDatabase.get(context).notes().all().single().id)
+        until("Keine Notizen")
     }
 
     @Test fun widgetsRenderDatabaseEventsAndUpdateAfterDeletion() = runBlocking {

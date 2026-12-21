@@ -50,6 +50,15 @@ class AuditRound5ModelTest {
         Unit
     }
 
+    @Test fun failedCalendarRemovalShowsItsErrorInTheDialog() = kotlinx.coroutines.runBlocking {
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as CalendarApplication
+        val model = CalendarViewModel(app)
+        model.removeCalendar(1, 999)
+        kotlinx.coroutines.withTimeout(30_000) { model.state.first { it.calendarError != null && !it.busy } }
+        app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        Unit
+    }
+
     @Test fun failedSaveWithoutEditorIsReportedAsMessage() = kotlinx.coroutines.runBlocking {
         val app = org.robolectric.RuntimeEnvironment.getApplication() as CalendarApplication
         val model = CalendarViewModel(app)

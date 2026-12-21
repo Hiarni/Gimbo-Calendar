@@ -444,7 +444,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
         mutableMessages.emit(t("Kalender gespeichert"))
     }
-    fun removeCalendar(source: Long, target: Long) = operation {
+    fun removeCalendar(source: Long, target: Long) = calendarOperation {
         calendarRepository.removeAndMove(source, target)
         de.luma.calendar.widget.WidgetSettingsStore(getApplication()).replaceCalendar(source, target)
         val settings = mutableState.value.settings

@@ -26,8 +26,9 @@ fun SeriesManager(state: CalendarState, model: CalendarViewModel, onBack: () -> 
             Text(t("Deine Serien."), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
         Text(t("Auch vollständig ausgelassene oder vergangene Serien bleiben hier erreichbar."), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
+        val subscribed by de.luma.calendar.data.SubscribedCalendars.ids.collectAsState()
         LazyColumn(Modifier.testTag("series-list"), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val series = state.events.filter { it.repeat != Repeat.NONE }
+            val series = ownSeries(state.events, subscribed)
             if (series.isEmpty()) item { Text(t("Noch keine Serien angelegt.")) }
             items(series, key = { it.id }) { event ->
                 Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -72,3 +73,5 @@ fun SeriesExceptions(parent: Event, changes: List<EventException>, busy: Boolean
         confirmButton = { TextButton({ onRestore(start); restoring = null }, enabled = !busy) { Text(t("Wiederherstellen")) } },
         dismissButton = { TextButton({ restoring = null }, enabled = !busy) { Text(t("Abbrechen")) } }) }
 }
+
+internal fun ownSeries(events: List<Event>, subscribed: Set<Long>) = events.filter { it.repeat != Repeat.NONE && it.calendarId !in subscribed }

@@ -62,3 +62,11 @@ class WidgetCopyTest {
         assertEquals(copied, de.luma.calendar.widget.CalendarWidgets.partsOf(explicit, false))
     }
 }
+
+class OwnSeriesTest {
+    @Test fun subscribedSeriesAreNotOfferedForEditing() {
+        val own = Event(id = 1, calendarId = 1, title = "Yoga", start = "2027-01-04T18:00", end = "2027-01-04T19:00", repeat = de.luma.calendar.model.Repeat.WEEKLY)
+        val subscribed = own.copy(id = 2, calendarId = 77, title = "Abo")
+        assertEquals(listOf(own), de.luma.calendar.ui.ownSeries(listOf(own, subscribed), setOf(77L)))
+    }
+}

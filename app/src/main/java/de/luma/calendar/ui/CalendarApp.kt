@@ -760,16 +760,17 @@ internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<Y
 }
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AgendaList(events: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: () -> Unit) {
+internal fun AgendaList(events: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: () -> Unit) {
     val t = texts()
     val locale = t.locale
     if (events.isEmpty()) EmptyAgenda(onAdd) else LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 20.dp, bottom = 100.dp)) {
+        val seen = mutableMapOf<LocalDate, Int>()
         agendaSections(events, ZoneId.systemDefault()).forEachIndexed { run, (month, days) ->
         stickyHeader(key = "month-$month-$run") {
             Text(month.atDay(1).format(Formats.monthTitle(locale)), Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 12.dp, top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }
         days.forEach { (date, items) ->
-            item(key = "day-$date-$run") {
+            item(key = "day-$date-${seen.merge(date, 1, Int::plus)}") {
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     val isToday = date == today
                     Column(Modifier.width(52.dp).padding(top = 6.dp).semantics(mergeDescendants = true) { contentDescription = date.pretty(locale) }, horizontalAlignment = Alignment.CenterHorizontally) {

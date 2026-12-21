@@ -128,7 +128,7 @@ object ShiftExportFiles {
     }, confirmButton = {}, dismissButton = { TextButton(onDismiss) { Text(t("Schließen")) } })
     picking?.let { field ->
         DatePickerDialog(if (field == "from") first else last, { picking = null }) { d ->
-            if (field == "from") { fromText = d.toString(); if (d > LocalDate.parse(untilText)) untilText = d.toString() } else untilText = d.toString()
+            if (field == "from") { fromText = d.toString(); if (d > LocalDate.parse(untilText)) untilText = d.toString() } else { untilText = d.toString(); if (d < LocalDate.parse(fromText)) fromText = d.toString() }
             picking = null
         }
     }

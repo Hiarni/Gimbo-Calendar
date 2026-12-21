@@ -46,7 +46,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     val unrestricted = remember(permissionsRevision) { ReminderScheduler.unrestricted(context) }
     if (privacy) PrivacyInformation { privacy = false }
     if (licenses) OpenSourceLicenses { licenses = false }
-    val update = remember { de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) }
+    val update = de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state)
     var section by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(permissionsRevision) { de.luma.calendar.reminders.Notices.refresh(context) }

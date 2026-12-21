@@ -56,4 +56,11 @@ class AuditRound4UiTest {
         await { true }
         compose.onNodeWithTag("go-today").assertExists()
     }
+
+    @Test fun settingsHeaderShowsAnUpdateFoundWhileSettingsAreOpen() {
+        compose.onNodeWithTag("nav-settings").performClick(); await { true }
+        compose.runOnUiThread { Updater.state = UpdateState.Available(UpdateInfo("9.9.9", "https://example.invalid/a.apk", 1, emptyList())) }
+        try { await { compose.onAllNodesWithText("v9.9.9 available").fetchSemanticsNodes().isNotEmpty() } }
+        finally { compose.runOnUiThread { Updater.state = UpdateState.Idle } }
+    }
 }

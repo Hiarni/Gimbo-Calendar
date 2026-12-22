@@ -18,9 +18,10 @@ class DeviceCalendarConnections(private val context: Context, private val scope:
     private var foreground: Job? = null
     private val shown = MutableStateFlow(false)
     val visible = shown.asStateFlow()
+    private var started = 0
     @Synchronized fun foreground(active: Boolean) {
-        shown.value = active
-        foreground?.cancel(); foreground = null
+        started = maxOf(0, started + if (active) 1 else -1); shown.value = started > 0
+        if (active || started == 0) { foreground?.cancel(); foreground = null }
         if (active) foreground = scope.launch {
             if (DeviceCalendarLinksStore(context).read().isNotEmpty() && registrationChanged()) refresh()
         }

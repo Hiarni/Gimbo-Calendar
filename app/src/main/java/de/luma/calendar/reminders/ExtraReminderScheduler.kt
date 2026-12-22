@@ -31,7 +31,7 @@ object ExtraReminderScheduler {
     }
     internal fun taskKey(task: de.luma.calendar.model.CalendarTask, time: Instant) = ReminderLedger.key("task", task.id, time, "day:${task.due}T${task.reminderTime}")
     suspend fun rebuild(context: Context) = mutex.withLock {
-        val db = CalendarDatabase.get(context); val snapshot = db.withTransaction { Triple(db.events().all(), db.exceptions().all(), db.tasks().all()) to db.integrations().travel() }
+        val db = CalendarDatabase.get(context); val snapshot = db.withTransaction { db.integrations().travel().let { travel -> Triple(if (travel.isEmpty()) emptyList() else db.events().all(), if (travel.isEmpty()) emptyList() else db.exceptions().all(), db.tasks().all()) to travel } }
         val (data, travel) = snapshot; val (events, exceptions, tasks) = data
         val prefs = context.getSharedPreferences("extra-reminders", 0); val previous = prefs.getStringSet("scheduled", emptySet()).orEmpty()
         val alarm = context.getSystemService(AlarmManager::class.java)

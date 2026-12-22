@@ -12,7 +12,7 @@ object ShiftPartner {
     fun plan(plans: List<ShiftPlan>): ShiftPlan? = plans.firstOrNull { it.partner && it.enabled }
 
     fun imported(current: List<ShiftPlan>, added: List<ShiftPlan>): List<ShiftPlan> {
-        var taken = current.any { it.partner }
+        var taken = current.any { it.partner && it.enabled }
         return added.map { plan -> val second = plan.partner && taken; if (plan.partner) taken = true; if (second) plan.copy(enabled = false) else plan }
     }
 

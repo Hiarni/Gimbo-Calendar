@@ -44,6 +44,7 @@ class AuditRound10Test {
         assertEquals("Ben", ShiftPartner.plan(all)?.name)
         assertEquals(listOf("Ben"), all.filter { it.partner && it.enabled }.map { it.name })
         assertEquals(listOf("Anna"), ShiftPartner.imported(emptyList(), listOf(plan(2, "Anna"))).filter { it.enabled }.map { it.name })
+        assertEquals(listOf("Anna"), ShiftPartner.imported(listOf(plan(1, "Ben").copy(enabled = false)), listOf(plan(2, "Anna"))).filter { it.enabled }.map { it.name })
     }
 
     @Test fun englishKeepsTheEnglishRegionEvenWhenGermanComesFirst() {
@@ -67,5 +68,20 @@ class AuditRound10Test {
         assertFalse(de.luma.calendar.Updater.signed(notes(sign(apk, sha, foreign.private)), apk, sha, public))
         assertFalse(de.luma.calendar.Updater.signed(notes("$apk AAAA"), apk, sha, public))
         java.security.KeyFactory.getInstance("EC").generatePublic(java.security.spec.X509EncodedKeySpec(java.util.Base64.getDecoder().decode(de.luma.calendar.Updater.RELEASE_KEY)))
+    }
+
+    @Test fun anUnsignedNewerReleaseIsNotOffered() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val unsigned = de.luma.calendar.UpdateInfo("9.9.9", "https://example.invalid/a.apk", 1, emptyList())
+        val state = de.luma.calendar.Updater.offered(app, unsigned, "2.34.0")
+        assertTrue(state is de.luma.calendar.UpdateState.Failed && state.info == null)
+        assertTrue(de.luma.calendar.Updater.offered(app, unsigned.copy(sha256 = "a".repeat(64)), "2.34.0") is de.luma.calendar.UpdateState.Available)
+        assertEquals(de.luma.calendar.UpdateState.UpToDate, de.luma.calendar.Updater.offered(app, unsigned.copy(version = "2.34.0"), "2.34.0"))
+    }
+
+    @Test fun allDayTemplatesStayAtMidnightWhereDaylightSavingStartsAtMidnight() {
+        val template = EventTemplate(name = "Frei", event = Event(title = "Frei", start = "2026-01-01T00:00", end = "2026-01-02T00:00", allDay = true, zone = "America/Santiago"))
+        val draft = template.draft(LocalDate.of(2026, 9, 6))
+        assertEquals("2026-09-06T00:00" to "2026-09-07T00:00", draft.start to draft.end)
     }
 }

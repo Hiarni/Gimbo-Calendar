@@ -220,6 +220,26 @@ class CalendarSubscriptionTest {
         } finally { restored.close() }
     }
 
+    @Test fun aFeedThatComesBackEmptyOnceKeepsEventsAndDepartureReminders(): Unit = runBlocking {
+        responses += body(first)
+        val id = sync().add("https://example.org/waste.ics", "Abfall", 0xFF51CAA4)
+        val training = db.subscriptions().events(id).first { it.title == "Training" }
+        db.integrations().travel(TravelPlan(training.id, 30))
+        val empty = "BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR"
+        responses += body(empty)
+        assertEquals(0, sync().refresh(id).removed)
+        assertEquals(listOf(training.id), db.integrations().travel().map { it.eventId })
+        assertEquals(SubscriptionRepository.EMPTY, db.subscriptions().find(id)!!.error)
+        responses += body(first)
+        sync().refresh(id)
+        assertEquals(null, db.subscriptions().find(id)!!.error)
+        assertEquals(listOf(training.id), db.integrations().travel().map { it.eventId })
+        responses += body(empty); sync().refresh(id)
+        responses += body(empty)
+        assertTrue(sync().refresh(id).removed > 0)
+        assertTrue(db.subscriptions().events(id).isEmpty())
+    }
+
     @Test fun anOlderBackupWithoutLinksStillKeepsDepartureRemindersOnTheFirstSync(): Unit = runBlocking {
         responses += body(first)
         val id = sync().add("https://example.org/waste.ics", "Abfall", 0xFF51CAA4)

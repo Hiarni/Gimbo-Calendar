@@ -144,6 +144,7 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
     companion object {
         const val REMOVED = "Dieses Abo wurde bereits entfernt."
         const val PARTIAL = "Einige Termine dieses Abos kann die App nicht lesen. Sie fehlen hier."
+        const val EMPTY = "Das Abo kam leer zurück. Die bisherigen Termine bleiben, bis es beim nächsten Abgleich wieder leer ist."
         const val READ_ONLY = "Termine aus Kalender-Abos sind schreibgeschützt. Zum Ändern als eigenen Termin kopieren."
         val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(db: SupportSQLiteDatabase) {

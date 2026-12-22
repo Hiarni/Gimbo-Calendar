@@ -86,13 +86,13 @@ class ExtendedIntegrationsTest {
         val tasks = listOf(CalendarTask(5, "Überprüfung " + "ü".repeat(120), "2028-02-29", repeat = Repeat.YEARLY, reminderTime = "09:30"), CalendarTask(6, "Done", completed = true), CalendarTask(7, "No date"))
         val text = TaskExchange.write(tasks, emptyList(), UUID.randomUUID().toString())
         assertTrue(text.lines().all { it.toByteArray().size <= 75 }); assertTrue(text.contains("BEGIN:VALARM"))
-        val read = TaskExchange.read(text, 1); assertEquals(tasks.map { it.copy(id = 0) }, read.map { it.task })
+        val read = TaskExchange.scan(text, 1).first; assertEquals(tasks.map { it.copy(id = 0) }, read.map { it.task })
         assertEquals(1, TaskExchange.scan(text.replace("FREQ=YEARLY", "FREQ=YEARLY;BYDAY=MO"), 1).second)
         assertEquals(1, TaskExchange.scan(text.replace("ACTION:DISPLAY", "ACTION:EMAIL"), 1).second)
         assertEquals(1, TaskExchange.scan(text.replace("FREQ=YEARLY", "FREQ=YEARLY;FREQ=DAILY"), 1).second)
         assertEquals(2, TaskExchange.scan(text.replace("STATUS:NEEDS-ACTION", "STATUS:IN-PROCESS"), 1).second)
         assertEquals(1, TaskExchange.scan(text.replace("PT9H30M", "PT9H30M0.5S"), 1).second)
-        assertThrows(IllegalArgumentException::class.java) { TaskExchange.read(text.replace("BEGIN:VTODO", "BEGIN:VEVENT"), 1) }
+        assertThrows(IllegalArgumentException::class.java) { TaskExchange.scan(text.replace("BEGIN:VTODO", "BEGIN:VEVENT"), 1).first }
     }
     @Test fun repeatedTaskImportUpdatesUnchangedDataSkipsConflictsAndRejectsStalePreviews() = runBlocking {
         val initial = ExchangedTask("unique@example.test", CalendarTask(title = "Remote", due = "2030-10-01"))

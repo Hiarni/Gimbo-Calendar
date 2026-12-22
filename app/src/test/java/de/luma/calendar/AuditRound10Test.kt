@@ -28,7 +28,7 @@ class AuditRound10Test {
     @Test fun taskImportSkipsEventsInAMixedFile() {
         val text = listOf("BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:e", "DTSTART:20270110T090000Z", "SUMMARY:Termin", "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "END:VALARM", "END:VEVENT",
             "BEGIN:VTODO", "UID:t", "SUMMARY:Einkaufen", "END:VTODO", "BEGIN:VJOURNAL", "UID:j", "SUMMARY:Notiz", "END:VJOURNAL", "END:VCALENDAR").joinToString("\r\n")
-        assertEquals(listOf("Einkaufen"), de.luma.calendar.integrations.TaskExchange.read(text, 1).map { it.task.title })
+        assertEquals(listOf("Einkaufen"), de.luma.calendar.integrations.TaskExchange.scan(text, 1).first.map { it.task.title })
     }
 
     @Test fun aTemplateInsideTheSpringGapGivesASavableEvent() {

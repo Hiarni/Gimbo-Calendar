@@ -39,16 +39,18 @@ object TaskExchange {
         lines += "END:VCALENDAR"
         return lines.joinToString("\r\n") { IcsFiles.fold(it) } + "\r\n"
     }
-    fun read(text: String, calendarId: Long, untitled: String = "Ohne Titel"): List<ExchangedTask> = scan(text, calendarId, untitled).first
     fun scan(text: String, calendarId: Long, untitled: String = "Ohne Titel"): Pair<List<ExchangedTask>, Int> {
         val invalid = "Keine unterstützte Aufgaben-ICS-Datei. Nur VTODO mit Tagesdatum und einfachen Wiederholungen ist erlaubt."
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES)
         val lines = text.removePrefix("\uFEFF").replace("\r\n", "\n").replace("\r", "\n").replace(Regex("\n[ \t]"), "").lines().filter { it.isNotEmpty() }
         require(lines.firstOrNull() == "BEGIN:VCALENDAR" && lines.lastOrNull() == "END:VCALENDAR") { invalid }
         val result = mutableListOf<ExchangedTask>(); var p: MutableMap<String, String>? = null; var alarm: MutableMap<String, String>? = null; var reminder: String? = null; var skip: String? = null
-        var broken = false; var skipped = 0
-        for (line in lines.drop(1).dropLast(1)) try { when {
+        var broken = false; var skipped = 0; var open = false
+        for (line in lines) try { when {
             skip != null -> if (line == "END:$skip") skip = null
+            p == null && line == "BEGIN:VCALENDAR" -> { require(!open) { invalid }; open = true }
+            p == null && line == "END:VCALENDAR" -> { require(open) { invalid }; open = false }
+            !open -> throw IllegalArgumentException(invalid)
             p == null && line.removePrefix("BEGIN:") in setOf("VTIMEZONE", "VEVENT", "VJOURNAL") -> skip = line.removePrefix("BEGIN:")
             line == "BEGIN:VTODO" -> { require(p == null) { invalid }; p = mutableMapOf(); reminder = null }
             line == "BEGIN:VALARM" -> { require(p != null && alarm == null && reminder == null) { invalid }; alarm = mutableMapOf() }
@@ -87,7 +89,7 @@ object TaskExchange {
             p != null -> { val colon = line.indexOf(':'); require(colon > 0 && p.put(line.substring(0, colon), line.substring(colon + 1)) == null) { invalid } }
             else -> { require(line.substringBefore(':') in setOf("VERSION", "PRODID", "CALSCALE", "METHOD") && (!line.startsWith("METHOD:") || line == "METHOD:PUBLISH")) { invalid } }
         } } catch (e: RuntimeException) { if (p == null) throw e; broken = true; alarm = null }
-        require(p == null && alarm == null && skip == null && lines.count { it == "VERSION:2.0" } == 1 && result.isNotEmpty() && result.map { it.uid }.distinct().size == result.size) { invalid }
+        require(!open && p == null && alarm == null && skip == null && lines.count { it == "VERSION:2.0" } == lines.count { it == "BEGIN:VCALENDAR" } && result.isNotEmpty() && result.map { it.uid }.distinct().size == result.size) { invalid }
         return result to skipped
     }
     private val descriptive = setOf("CATEGORIES", "CLASS", "URL", "LOCATION", "COMMENT", "CONTACT", "GEO", "ORGANIZER", "ATTENDEE", "RELATED-TO", "ATTACH", "RESOURCES")

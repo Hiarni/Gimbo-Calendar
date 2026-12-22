@@ -24,12 +24,12 @@ class TaskImportToleranceTest {
         "BEGIN:VTODO", "UID:tb-1", "SUMMARY:Milk", "X-MOZ-GENERATION:1", "CATEGORIES:Shopping", "CATEGORIES;LANGUAGE=de:Einkauf", "CLASS:PUBLIC", "END:VTODO", "END:VCALENDAR").joinToString("\r\n")
 
     @Test fun harmlessExtrasNoLongerRejectTheFile() {
-        assertEquals("Milk", de.luma.calendar.integrations.TaskExchange.read(thunderbird, 1).single().task.title)
+        assertEquals("Milk", de.luma.calendar.integrations.TaskExchange.scan(thunderbird, 1).first.single().task.title)
     }
 
     @Test fun unsupportedContentIsStillRejected() {
-        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { de.luma.calendar.integrations.TaskExchange.read(thunderbird.replace("X-MOZ-GENERATION:1", "X-GIMBO-IMPORTANT:7"), 1) }
-        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { de.luma.calendar.integrations.TaskExchange.read(thunderbird.replace("END:VTIMEZONE\r\n", ""), 1) }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { de.luma.calendar.integrations.TaskExchange.scan(thunderbird.replace("X-MOZ-GENERATION:1", "X-GIMBO-IMPORTANT:7"), 1).first }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { de.luma.calendar.integrations.TaskExchange.scan(thunderbird.replace("END:VTIMEZONE\r\n", ""), 1).first }
     }
 }
 

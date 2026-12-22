@@ -110,7 +110,7 @@ class AuditFixesTest {
         val replace = TaskExchange.preview(db, listOf(changed))
         TaskExchange.apply(db, replace, replace.map { it.incoming.uid }.toSet())
         assertFalse(db.tasks().all().single().important)
-        assertEquals("Ohne Titel", TaskExchange.read(listOf("BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VTODO", "UID:t", "SUMMARY:", "END:VTODO", "END:VCALENDAR").joinToString("\r\n"), 1).single().task.title)
+        assertEquals("Ohne Titel", TaskExchange.scan(listOf("BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VTODO", "UID:t", "SUMMARY:", "END:VTODO", "END:VCALENDAR").joinToString("\r\n"), 1).first.single().task.title)
         db.close()
     }
 

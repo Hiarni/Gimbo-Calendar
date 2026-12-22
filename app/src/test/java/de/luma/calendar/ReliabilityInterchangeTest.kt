@@ -86,10 +86,10 @@ class ReliabilityInterchangeTest {
         val task = CalendarTask(5, "Rent", "2026-03-31", repeat = Repeat.MONTHLY, anchor = "2026-01-31")
         val text = TaskExchange.write(listOf(task), emptyList(), namespace)
         assertTrue(text.contains("DTSTART;VALUE=DATE:20260331")); assertTrue(text.contains("DUE;VALUE=DATE:20260331")); assertTrue(text.contains("X-GIMBO-ANCHOR;VALUE=DATE:20260131"))
-        val read = TaskExchange.read(text, 1).single()
+        val read = TaskExchange.scan(text, 1).first.single()
         assertEquals(task.copy(id = 0), read.task)
         val legacy = text.replace("DTSTART;VALUE=DATE:20260331", "DTSTART;VALUE=DATE:20260131").replace("X-GIMBO-ANCHOR;VALUE=DATE:20260131\r\n", "")
-        assertEquals("2026-01-31", TaskExchange.read(legacy, 1).single().task.anchor)
+        assertEquals("2026-01-31", TaskExchange.scan(legacy, 1).first.single().task.anchor)
         assertEquals(5L, TaskExchange.ownTaskId(read.uid, namespace)); assertNull(TaskExchange.ownTaskId(read.uid, "1d0f4b7e-2c3a-4e5f-8a9b-0c1d2e3f4a5b"))
         assertNull(TaskExchange.ownTaskId("$namespace-event-5@luma.calendar", namespace)); assertNull(TaskExchange.ownTaskId(read.uid, null))
     }
@@ -97,7 +97,7 @@ class ReliabilityInterchangeTest {
         val db = CalendarDatabase.memoryBuilder(context).build()
         try {
             val id = db.tasks().insert(CalendarTask(title = "Report", due = "2030-10-01"))
-            val exported = TaskExchange.read(TaskExchange.write(db.tasks().all(), db.integrations().origins(), namespace), 1)
+            val exported = TaskExchange.scan(TaskExchange.write(db.tasks().all(), db.integrations().origins(), namespace), 1).first
             val plan = TaskExchange.preview(db, exported, namespace)
             assertEquals(TaskChange.UNCHANGED, plan.single().change); assertEquals(id, plan.single().local!!.id)
             TaskExchange.apply(db, plan); assertEquals(1, db.tasks().all().size); assertEquals(id, db.integrations().origin(exported.single().uid)!!.taskId)

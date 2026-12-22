@@ -80,7 +80,7 @@ class TaskPlanningTest {
         assertFalse(legacy.important); assertEquals("", legacy.notes)
         val ics = TaskExchange.write(listOf(task.copy(id = 3)), emptyList(), UUID.randomUUID().toString())
         assertTrue(ics.contains("PRIORITY:1"))
-        assertEquals(task, TaskExchange.read(ics, 1).single().task)
+        assertEquals(task, TaskExchange.scan(ics, 1).first.single().task)
     }
 
     @Test fun conversionThatWouldCutTextIsRefused() {

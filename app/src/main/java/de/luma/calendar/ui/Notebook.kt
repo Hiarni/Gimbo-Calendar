@@ -73,6 +73,7 @@ import de.luma.calendar.model.*
         if (tasks) Box(Modifier.weight(1f)) { TaskList(state, model, onNotifications, taskCreate) }
         else {
             val allLabels = remember(state.notes) { state.notes.flatMap { it.labels }.distinct().sorted() }
+            LaunchedEffect(allLabels, state.loading) { if (!state.loading && label != null && label !in allLabels) label = null }
             val search: @Composable (Modifier) -> Unit = { modifier ->
                 Row(modifier, verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(query, { query = it.take(200) }, Modifier.weight(1f), label = { Text(t("Notizen suchen")) }, singleLine = true, shape = RoundedCornerShape(18.dp), leadingIcon = { Icon(Icons.Search, null) },

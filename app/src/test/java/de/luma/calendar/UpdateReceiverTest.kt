@@ -42,9 +42,12 @@ class UpdateReceiverTest {
 
     @Test fun abortedInstallationReportsFailureAndKeepsTheUpdate() {
         Updater.state = UpdateState.Installing(info)
+        receive(PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("android.content.pm.action.CONFIRM_INSTALL"))
+        Updater.state = UpdateState.Installing(info)
         receive(PackageInstaller.STATUS_FAILURE_ABORTED)
         val state = Updater.state
         assertTrue(state is UpdateState.Failed && state.info == info)
+        org.junit.Assert.assertNull(Shadows.shadowOf(manager).getNotification("luma://notice/update", 2))
     }
 
     @Test fun successLeavesTheStateAlone() {

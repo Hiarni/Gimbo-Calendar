@@ -115,6 +115,7 @@ object Notices {
             .setContentText(context.text("Tippen, um das Update zu installieren.")).setContentIntent(open).setTimeoutAfter(INSTALL_READY_MILLIS).build()
         try { NotificationManagerCompat.from(context).notify(tag(Kind.UPDATE), 2, notification) } catch (_: SecurityException) { }
     }
+    fun installDone(context: Context) = NotificationManagerCompat.from(context).cancel(tag(Kind.UPDATE), 2)
 
     fun clear(context: Context, kind: Kind) {
         if (!prefs(context).contains("sent-${kind.key}")) return

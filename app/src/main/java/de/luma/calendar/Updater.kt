@@ -214,7 +214,7 @@ object Updater {
                     runCatching { ctx.startActivity(confirm) }
                 }
                 PackageInstaller.STATUS_SUCCESS -> Unit
-                else -> state = UpdateState.Failed(AppLocale.wrap(ctx).text("Installation abgebrochen"), infoOf(state))
+                else -> { de.luma.calendar.reminders.Notices.installDone(ctx); state = UpdateState.Failed(AppLocale.wrap(ctx).text("Installation abgebrochen"), infoOf(state)) }
             }
         }
     }

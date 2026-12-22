@@ -405,7 +405,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             if (occurrences == null) Box(swipe.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                             else {
                                 CapNotice(occurrences.occurrences)
-                                Box(swipe) { YearGrid(date.year, occurrences, state.settings, today, state.shifts, { model.settings(state.settings.copy(yearLarge = it)) }, openDay) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
+                                Box(swipe) { YearGrid(date.year, occurrences, state.settings, today, if (activeCategory == null && (activeCalendar == null || ShiftEngine.isShiftCalendar(activeCalendar!!))) state.shifts else emptyList(), { model.settings(state.settings.copy(yearLarge = it)) }, openDay) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
                             }
                         }
                         CalendarView.AGENDA -> Unit

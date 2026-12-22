@@ -91,7 +91,7 @@ object IcsFiles {
             }
         }
         require(stack.isEmpty() && skipped == 0 && objects > 0) { "Ungültige ICS-Datei." }
-        val floatingZone = calendarZones.singleOrNull() ?: deviceZone
+        val floatingZone = calendarZones.singleOrNull()?.takeIf { objects == 1 } ?: deviceZone
         val resolved = mutableMapOf<String, String?>()
         fun resolve(name: String) = resolved.getOrPut(name) { if (runCatching { zoneOf(name) }.isSuccess) null else zones.lastOrNull { z -> z.props.any { it.name == "TZID" && it.value == name } }?.let { customZone(it, name, floatingZone).id } }
         entries.forEach { c -> c.props.replaceAll { p -> p.params["TZID"]?.let(::resolve)?.let { p.copy(params = p.params + ("TZID" to it)) } ?: p } }

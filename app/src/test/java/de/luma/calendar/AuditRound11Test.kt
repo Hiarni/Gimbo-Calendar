@@ -81,6 +81,8 @@ class AuditRound11Test {
         val event = de.luma.calendar.data.IcsFiles.read(text, ZoneId.of("Europe/Vienna")).events.single()
         assertEquals("America/New_York", event.zone); assertEquals("2027-05-10T09:00", event.start)
         assertEquals("Europe/Vienna", de.luma.calendar.data.IcsFiles.read(text.replace("X-WR-TIMEZONE:America/New_York\r\n", ""), ZoneId.of("Europe/Vienna")).events.single().zone)
+        val second = text.replace("X-WR-TIMEZONE:America/New_York\r\n", "").replace("UID:a", "UID:b")
+        assertEquals(listOf("Europe/Vienna", "Europe/Vienna"), de.luma.calendar.data.IcsFiles.read(text + second, ZoneId.of("Europe/Vienna")).events.map { it.zone })
     }
 
     @Test fun aTaskPlannedIntoTheMissingHourBecomesAValidEvent() {

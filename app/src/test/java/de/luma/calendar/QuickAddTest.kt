@@ -60,6 +60,7 @@ class QuickAddTest {
         assertEquals(QuickAdd.Parsed("Training", today, LocalTime.of(18, 10), LocalTime.of(19, 30)), QuickAdd.parse("Training 18.10-19.30 Uhr", today, Locale.GERMAN))
         assertEquals(QuickAdd.Parsed("Workshop", today, LocalTime.of(9, 0), LocalTime.of(17, 0)), QuickAdd.parse("Workshop 9-17 Uhr", today, Locale.GERMAN))
         assertEquals(LocalDate.of(2027, 10, 18), QuickAdd.parse("Urlaub 18.10.-20.10.", today, Locale.GERMAN)!!.date)
+        assertEquals(LocalDate.of(2027, 10, 18), QuickAdd.parse("Urlaub 18.10. bis 20.10", today, Locale.GERMAN)!!.date)
         val (start, end) = de.luma.calendar.ui.quickTimes(today, LocalTime.of(22, 0), java.time.ZoneId.of("Europe/Berlin"), LocalTime.of(2, 0))
         assertEquals(today.atTime(22, 0) to today.plusDays(1).atTime(2, 0), start to end)
     }

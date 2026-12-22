@@ -398,9 +398,13 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         }
                         CalendarView.YEAR -> {
                             val first = LocalDate.of(date.year, 1, 1)
-                            val occurrences = remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { listed(first, first.plusYears(1)) }
-                            CapNotice(occurrences.size)
-                            Box(swipe) { YearGrid(date.year, occurrences, state.settings, today, state.shifts, { model.settings(state.settings.copy(yearLarge = it)) }, openDay) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
+                            val occurrences = if (listLoad(filtered) <= 2000) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { listed(first, first.plusYears(1)) }
+                                else produceState<List<Occurrence>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { value = null; value = withContext(Dispatchers.Default) { listed(first, first.plusYears(1)) } }.value
+                            if (occurrences == null) Box(swipe.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                            else {
+                                CapNotice(occurrences.size)
+                                Box(swipe) { YearGrid(date.year, occurrences, state.settings, today, state.shifts, { model.settings(state.settings.copy(yearLarge = it)) }, openDay) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
+                            }
                         }
                         CalendarView.AGENDA -> Unit
                     }

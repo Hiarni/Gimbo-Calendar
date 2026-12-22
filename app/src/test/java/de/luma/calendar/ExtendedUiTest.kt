@@ -42,6 +42,13 @@ class ExtendedUiTest {
     @After fun cleanup() { if (::scenarioIntent.isInitialized) compose.activity.intent = scenarioIntent; val app=compose.activity.application as CalendarApplication; app.deviceConnections.close(); app.scope.coroutineContext[Job]?.cancel(); runBlocking { db.tasks().all().forEach { db.tasks().delete(it.id) }; db.events().all().forEach { db.events().delete(it.id) }; de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(compose.activity); de.luma.calendar.reminders.ReminderScheduler.rebuild(compose.activity) } }
     private fun send(intent: Intent) { org.robolectric.util.ReflectionHelpers.callInstanceMethod<Void>(compose.activity, "onNewIntent", org.robolectric.util.ReflectionHelpers.ClassParameter.from(Intent::class.java, intent.setClass(compose.activity, MainActivity::class.java))) }
     private fun click(text:String) { compose.onNodeWithText(text).performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick) { it() } }
+    @Test fun largeCalendarYearIsComputedInTheBackgroundAndStillShown() {
+        val today=java.time.LocalDate.now()
+        runBlocking { (1..8).forEach { i -> db.events().insert(de.luma.calendar.model.Event(title="Täglich $i",start="${today}T0$i:00",end="${today}T0$i:30",repeat=de.luma.calendar.model.Repeat.DAILY)) } }
+        await { model.state.value.events.size==8 }
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("view-YEAR").performClick()
+        await { compose.onAllNodesWithTag("year-grid").fetchSemanticsNodes().isNotEmpty() }
+    }
     @Test fun largeCalendarAgendaIsComputedInTheBackgroundAndStillShown() {
         val today=java.time.LocalDate.now()
         runBlocking { (1..600).forEach { i -> val day=today.plusDays((i % 300).toLong()); db.events().insert(de.luma.calendar.model.Event(title="Bulk $i",start="${day}T08:00",end="${day}T09:00")) } }

@@ -44,4 +44,13 @@ class AuditRound11Test {
             assertEquals(2, db.events().all().size); assertEquals(2, db.integrations().attachments().size)
         } finally { db.close() }
     }
+
+    @Test fun anAllDaySeriesDayWithoutMidnightCanBeEditedAlone() {
+        val cairo = java.time.ZoneId.of("Africa/Cairo")
+        val event = Event(id = 3, title = "Ganztägig", start = "2026-04-20T00:00", end = "2026-04-21T00:00", zone = "Africa/Cairo", allDay = true, repeat = Repeat.DAILY)
+        val occurrence = EventEngine.occurrences(listOf(event), java.time.LocalDate.of(2026, 4, 24), java.time.LocalDate.of(2026, 4, 25), cairo).single()
+        val single = occurrence.asSingleEvent()
+        assertEquals("2026-04-24T00:00", single.start); assertEquals("2026-04-25T00:00", single.end)
+        single.checked()
+    }
 }

@@ -67,7 +67,8 @@ data class Occurrence(val event: Event, val start: ZonedDateTime, val end: Zoned
 }
 
 fun Occurrence.asSingleEvent(): Event {
-    val zone = if (event.allDay) start.zone else ZoneId.of(event.zone)
+    if (event.allDay) return event.copy(start = start.toLocalDate().atStartOfDay().toString(), end = end.toLocalDate().atStartOfDay().toString(), repeat = Repeat.NONE, interval = 1, until = null)
+    val zone = ZoneId.of(event.zone)
     return event.copy(start = start.withZoneSameInstant(zone).toLocalDateTime().toString(), end = end.withZoneSameInstant(zone).toLocalDateTime().toString(),
         repeat = Repeat.NONE, interval = 1, until = null)
 }

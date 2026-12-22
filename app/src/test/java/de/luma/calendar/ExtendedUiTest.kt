@@ -61,6 +61,33 @@ class ExtendedUiTest {
         compose.onNodeWithText("Provider edited in UI").performClick(); click("Remove from device calendar"); await { model.state.value.providerEditor?.remove==true }; compose.onNodeWithText("Delete").performClick()
         await { !model.state.value.busy && model.state.value.providerEditor==null && model.state.value.deviceSources.events.isEmpty() }; assertTrue(provider.rows.isEmpty()); assertTrue(runBlocking { db.events().all().isEmpty() })
     }
+    private fun shareProvider() {
+        val source=File(compose.activity.cacheDir,"shared.txt").apply { writeText("Private file from another app") }
+        val provider=object:ContentProvider() {
+            override fun onCreate()=true
+            override fun getType(uri:Uri)="text/plain"
+            override fun query(uri:Uri,p:Array<out String>?,s:String?,a:Array<out String>?,order:String?):Cursor=MatrixCursor(p!!).also { it.addRow(p.map { if(it==OpenableColumns.DISPLAY_NAME) "shared.txt" else source.length() }.toTypedArray<Any?>()) }
+            override fun openFile(uri:Uri,mode:String)=ParcelFileDescriptor.open(source,ParcelFileDescriptor.MODE_READ_ONLY)
+            override fun insert(uri:Uri,v:ContentValues?):Uri?=error("readonly")
+            override fun update(uri:Uri,v:ContentValues?,s:String?,a:Array<out String>?)=error("readonly")
+            override fun delete(uri:Uri,s:String?,a:Array<out String>?)=error("readonly")
+        }
+        provider.attachInfo(compose.activity, android.content.pm.ProviderInfo().apply { authority = "share.documents"; exported = true }); ShadowContentResolver.registerProviderInternal("share.documents",provider)
+    }
+    @Test fun discardingASharedDraftForAReminderDropsTheSharedFile() {
+        shareProvider()
+        val day=java.time.LocalDate.now()
+        val id=runBlocking { db.events().insert(de.luma.calendar.model.Event(title="Dentist",start=day.atTime(15,0).toString(),end=day.atTime(16,0).toString())) }
+        await { model.state.value.events.any { it.id==id } }
+        send(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM,Uri.parse("content://share.documents/file")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        await { model.state.value.sharedFile!=null }; compose.onNodeWithText("The shared file is saved only when you save the event.").assertExists()
+        compose.onNode(hasSetTextAction() and hasText("Title")).performTextInput("Half typed")
+        send(Intent().putExtra("eventId",id).putExtra("date",day.toString()))
+        await { compose.onAllNodesWithTag("replace-draft").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("replace-draft").performClick()
+        await { compose.onAllNodesWithTag("replace-draft").fetchSemanticsNodes().isEmpty() }
+        assertEquals(null,model.state.value.sharedFile)
+    }
     @Test fun sharedDocumentStaysUnsavedUntilUserSavesAndAppearsInEventDetails() {
         val source=File(compose.activity.cacheDir,"shared.txt").apply { writeText("Private file from another app") }
         val provider=object:ContentProvider() {

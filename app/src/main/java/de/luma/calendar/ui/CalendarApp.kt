@@ -415,7 +415,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     }
     }
     if (jump) DatePickerDialog(date, { jump = false }, { dateText = it.toString(); jump = false })
-    if (replaceDraft) DiscardChangesDialog({ replaceDraft = false; editorDirty = false }, { keepDraft() }, "replace-draft")
+    if (replaceDraft) DiscardChangesDialog({ replaceDraft = false; editorDirty = false; if (editorFile != null && model.state.value.sharedFile?.toString() == editorFile) model.cancelSharedFile(); editorFile = null }, { keepDraft() }, "replace-draft")
     selected?.takeIf { ShiftEngine.isShift(it.event) }?.let { original ->
         val plan = state.shifts.firstOrNull { it.id == ShiftEngine.planOf(original.event) }
         if (plan == null) selected = null

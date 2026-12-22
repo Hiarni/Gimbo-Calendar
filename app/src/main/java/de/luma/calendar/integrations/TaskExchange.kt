@@ -44,10 +44,10 @@ object TaskExchange {
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES)
         val lines = text.removePrefix("\uFEFF").replace("\r\n", "\n").replace("\r", "\n").replace(Regex("\n[ \t]"), "").lines().filter { it.isNotEmpty() }
         require(lines.firstOrNull() == "BEGIN:VCALENDAR" && lines.lastOrNull() == "END:VCALENDAR") { invalid }
-        val result = mutableListOf<ExchangedTask>(); var p: MutableMap<String, String>? = null; var alarm: MutableMap<String, String>? = null; var reminder: String? = null; var zone = false
+        val result = mutableListOf<ExchangedTask>(); var p: MutableMap<String, String>? = null; var alarm: MutableMap<String, String>? = null; var reminder: String? = null; var skip: String? = null
         for (line in lines.drop(1).dropLast(1)) when {
-            zone -> zone = line != "END:VTIMEZONE"
-            line == "BEGIN:VTIMEZONE" && p == null -> zone = true
+            skip != null -> if (line == "END:$skip") skip = null
+            p == null && line.removePrefix("BEGIN:") in setOf("VTIMEZONE", "VEVENT", "VJOURNAL") -> skip = line.removePrefix("BEGIN:")
             line == "BEGIN:VTODO" -> { require(p == null) { invalid }; p = mutableMapOf(); reminder = null }
             line == "BEGIN:VALARM" -> { require(p != null && alarm == null && reminder == null) { invalid }; alarm = mutableMapOf() }
             line == "END:VALARM" -> {
@@ -84,7 +84,7 @@ object TaskExchange {
             p != null -> { val colon = line.indexOf(':'); require(colon > 0 && p.put(line.substring(0, colon), line.substring(colon + 1)) == null) { invalid } }
             else -> { require(line.substringBefore(':') in setOf("VERSION", "PRODID", "CALSCALE", "METHOD") && (!line.startsWith("METHOD:") || line == "METHOD:PUBLISH")) { invalid } }
         }
-        require(p == null && alarm == null && !zone && lines.count { it == "VERSION:2.0" } == 1 && result.isNotEmpty() && result.map { it.uid }.distinct().size == result.size) { invalid }
+        require(p == null && alarm == null && skip == null && lines.count { it == "VERSION:2.0" } == 1 && result.isNotEmpty() && result.map { it.uid }.distinct().size == result.size) { invalid }
         return result
     }
     private val descriptive = setOf("CATEGORIES", "CLASS", "URL", "LOCATION", "COMMENT", "CONTACT", "GEO", "ORGANIZER", "ATTENDEE", "RELATED-TO", "ATTACH", "RESOURCES")

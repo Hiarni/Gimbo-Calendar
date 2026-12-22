@@ -133,13 +133,15 @@ object ReminderScheduler {
         val record = Snooze(id, minutes, intent.getLongExtra("start", 0), intent.getStringExtra("occurrenceKey") ?: return, intent.getLongExtra("original", 0), now.plusSeconds(delay * 60L).toEpochMilli(), intent.getStringExtra("day").orEmpty())
         val db = CalendarDatabase.get(context)
         val (events, exceptions) = db.withTransaction { db.events().all() to db.exceptions().all() }
-        if (validSnooze(record, events, exceptions)?.end?.toInstant()?.isAfter(Instant.ofEpochMilli(record.fireAt)) != true) return
+        val end = validSnooze(record, events, exceptions)?.end?.toInstant() ?: return
+        if (!end.isAfter(now.plusSeconds(60))) return
+        val snoozed = record.copy(fireAt = minOf(record.fireAt, end.minusSeconds(60).toEpochMilli()))
         val existing = snoozes(context)
-        val values = existing.filterNot { it.identity == record.identity } + record
+        val values = existing.filterNot { it.identity == snoozed.identity } + snoozed
         if (values.size > 400) return
         writeSnoozes(context, values)
         if (existing.none { it.identity == record.identity }) AlarmBudget.add(context, "events")
-        schedule(context, Instant.ofEpochMilli(record.fireAt), pending(context, id, minutes, Instant.ofEpochMilli(record.start), record.key, record.fireAt))
+        schedule(context, Instant.ofEpochMilli(snoozed.fireAt), pending(context, id, minutes, Instant.ofEpochMilli(snoozed.start), snoozed.key, snoozed.fireAt))
     }
     suspend fun notify(baseContext: Context, id: Long, startMillis: Long, occurrenceKey: String? = null, offset: Int? = null, snoozedAt: Long? = null) = mutex.withLock {
         val context = AppLocale.wrap(baseContext)

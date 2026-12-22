@@ -117,6 +117,19 @@ class NotificationActionsTest {
         assertEquals(1, alarms.scheduledAlarms.count { Shadows.shadowOf(it.operation).savedIntent.getLongExtra("snoozedAt", -1) >= 0 })
     }
 
+    @Test fun oneHourLaterNearTheEndRemindsBeforeTheEndInsteadOfDropping() = runBlocking {
+        val start = Instant.now().plusSeconds(120).atZone(ZoneId.systemDefault()).toLocalDateTime().withNano(0)
+        val id = db.events().insert(Event(title = "Arzt", start = start.toString(), end = start.plusHours(2).toString(), reminderMinutes = 15))
+        val occurrence = EventEngine.occurrences(listOf(db.events().find(id)!!), start.toLocalDate(), start.toLocalDate().plusDays(1)).single()
+        ReminderScheduler.notify(context, id, occurrence.start.toInstant().toEpochMilli(), occurrence.key, 15)
+        val later = Shadows.shadowOf(notifications.getNotification(id.toString(), 1)!!.actions[1].actionIntent).savedIntent
+        db.events().update(db.events().find(id)!!.copy(end = start.plusMinutes(30).toString()))
+        ReminderScheduler.snooze(context, later)
+        val snoozed = alarms.scheduledAlarms.filter { Shadows.shadowOf(it.operation).savedIntent.getLongExtra("snoozedAt", -1) >= 0 }
+        assertEquals(1, snoozed.size)
+        assertEquals(start.plusMinutes(29).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), snoozed.single().triggerAtTime)
+    }
+
     @Test fun shortEventOnlyOffersTenMinutes() = runBlocking {
         val start = Instant.now().plusSeconds(60).atZone(ZoneId.systemDefault()).toLocalDateTime().withNano(0)
         val id = db.events().insert(Event(title = "Kurz", start = start.toString(), end = start.plusMinutes(30).toString(), reminderMinutes = 5))

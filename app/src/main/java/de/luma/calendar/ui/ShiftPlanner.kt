@@ -46,7 +46,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private fun ShiftType.time(): String = if (start == null || end == null || off) "" else "$start–$end"
+@Composable
+private fun ShiftType.time(): String { if (start == null || end == null || off) return ""; val t = texts(); return Formats.timeText(t.context, t.locale, start) + "–" + Formats.timeText(t.context, t.locale, end) }
 @Composable
 private fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60}" else java.text.NumberFormat.getNumberInstance(texts().locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(minutes / 60.0)
 @Composable
@@ -584,7 +585,7 @@ private val extraTypes = listOf("U", "K")
     } }
     if (remindField) {
         val current = LocalTime.parse(plan.remindAt)
-        val picker = rememberTimePickerState(current.hour, current.minute, true)
+        val picker = rememberTimePickerState(current.hour, current.minute, Formats.is24Hour(t.context))
         AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { remindField = false }, title = { Text(t("Erinnerung am Vorabend")) }, text = { TimeInput(picker) },
             confirmButton = { TextButton({ plan = plan.copy(remindAt = LocalTime.of(picker.hour, picker.minute).toString()); remindField = false }) { Text(t("Übernehmen")) } },
             dismissButton = { TextButton({ remindField = false }) { Text(t("Abbrechen")) } })
@@ -684,8 +685,8 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
                 Switch(value.start != null, { value = if (it) value.copy(start = "08:00", end = "16:00") else value.copy(start = null, end = null) })
             }
             if (!value.off && value.start != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip({ timeField = "start" }, { Text(t("Beginn %1\$s", value.start!!)) })
-                AssistChip({ timeField = "end" }, { Text(t("Ende %1\$s", value.end!!)) })
+                AssistChip({ timeField = "start" }, { Text(t("Beginn %1\$s", Formats.timeText(t.context, t.locale, value.start!!))) })
+                AssistChip({ timeField = "end" }, { Text(t("Ende %1\$s", Formats.timeText(t.context, t.locale, value.end!!))) })
             }
             if (value.minutes > 0) Text(t("%1\$s Std.", hours(value.minutes)) + if (value.end!! <= value.start!!) " · " + t("endet am Folgetag") else "", style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -699,7 +700,7 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
     }, confirmButton = { TextButton({ onSave(value.checked()) }, enabled = problem == null, modifier = Modifier.testTag("shift-type-save")) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
     timeField?.let { field ->
         val current = LocalTime.parse(if (field == "start") value.start!! else value.end!!)
-        val picker = rememberTimePickerState(current.hour, current.minute, true)
+        val picker = rememberTimePickerState(current.hour, current.minute, Formats.is24Hour(t.context))
         AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { timeField = null }, title = { Text(t(if (field == "start") "Beginn" else "Ende")) }, text = { TimeInput(picker) },
             confirmButton = { TextButton({ val text = LocalTime.of(picker.hour, picker.minute).toString(); value = if (field == "start") value.copy(start = text) else value.copy(end = text); timeField = null }) { Text(t("Übernehmen")) } },
             dismissButton = { TextButton({ timeField = null }) { Text(t("Abbrechen")) } })

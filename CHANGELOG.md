@@ -12,6 +12,56 @@
 
 </div>
 
+## 2.50.1
+
+- Die Schnelleingabe versteht Datumsangaben wie „5. Mai“, „zum 1. Oktober“ oder „28.-3. Januar“ und lässt „Mo-Fr“ im Titel
+- Erinnerungen folgen jeder Änderung: Geänderte Schichten, erledigte Aufgaben und verschobene Abo-Termine lassen keine alten Meldungen stehen
+- Widgets nutzen den ganzen Platz und schneiden keine Wochen oder Zeilen mehr ab
+- Eingaben in Gerätekalendern, Abos und geteiltem Text bleiben erhalten, wenn Android die App beendet oder du das Handy drehst
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-33.svg" alt="33 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Die Schnelleingabe lässt „vom“, „bis“, „ab“, „gegen“ und Kommas nicht mehr im Titel stehen |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Die Schnelleingabe versteht „5. Mai“, „Do 19:30“ und im Englischen „May 5“ und „5/12“ |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | „Kündigung zum 1. Oktober“ und „Konzert im Zentrum 5. Mai“ landen am richtigen Tag |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | „Morgen Tisch für 31. Dezember reservieren“ landet auf morgen, das Datum bleibt im Titel |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | „Mo-Fr“ und „Sa/So“ bleiben ganz im Titel, statt den letzten Tag zu nehmen |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Zeiträume wie „28.-3. Januar“ und „1.4. bis zum 5.4.“ behalten Anfang und Ende |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Im Englischen werden „Lunch with June 1-2pm“ und „Dinner for 4 May 5“ richtig gelesen |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | „Zeit aufzubrechen“ bleibt stehen, wenn du einen anderen Termin der Serie änderst oder auslässt |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Verschiebt oder entfernt ein Abo einen Termin, verschwindet seine alte Meldung |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Eine über Mitternacht verschobene Aufgabe heißt „Überfällig“ statt „Aufgabe für heute“ |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Änderst du eine Schicht, passt sich ihre Meldung an oder verschwindet; sie nennt jetzt das Datum |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Hakst du eine wiederkehrende Aufgabe in der App ab, schließt sich ihre alte Meldung |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | „Rückgängig“ behält eine auf später gestellte Aufgaben-Erinnerung |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Das Widget „Kalender und Termine“ schneidet bei wenig Höhe keine Wochen mehr ab |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Der Countdown zählt auch bis zu Terminen, die nur alle paar Jahre stattfinden |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Passen nicht alle Listen ins Widget, nutzen die übrigen den ganzen Platz |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Tagesüberschriften und lange Details schneiden die letzte Zeile nicht mehr ab |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Normalschicht und Wechselschichten mit freiem Wochenende beginnen immer am Montag |
+| <picture><img src="https://img.shields.io/badge/Abos-84CC16?style=flat-square" alt="Abos"></picture> | Unvollständig gelesene Abos werden beim nächsten Abgleich ganz neu geladen |
+| <picture><img src="https://img.shields.io/badge/Abos-84CC16?style=flat-square" alt="Abos"></picture> | Nach einem Wechsel der Zeitzone meldet ein Abo ganztägige Termine nicht mehr als geändert |
+| <picture><img src="https://img.shields.io/badge/Abos-84CC16?style=flat-square" alt="Abos"></picture> | Beendet Android die App, bleibt der Dialog zum Abonnieren samt Link offen |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Die Abfrage der Berechtigungen beim ersten Start bleibt beim Drehen sichtbar |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Die Datumsauswahl lässt sich im Querformat bis zur letzten Woche scrollen |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Mit großer Schrift bleiben alle Knöpfe und die Liste der Gerätekalender erreichbar |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Aus einer anderen App geteilter Text geht beim Drehen während des Ladens nicht verloren |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Ein abgebrochener Feiertags-Import stoppt die jährliche Verlängerung nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Zusätzliche oder fehlerhafte Zeilen im Kopf einer ICS-Datei verhindern den Import nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Beim Wechsel des Sicherungsordners gibt die App den Zugriff auf den alten zurück |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Beim Wiederherstellen bleiben Abfahrtserinnerungen auch dann, wenn das Abo schon angelegt ist |
+| <picture><img src="https://img.shields.io/badge/Verbindungen-14B8A6?style=flat-square" alt="Verbindungen"></picture> | Ein neuer Termin im Gerätekalender oder geteilten Kalender beginnt am gewählten Tag statt am Monatsersten |
+| <picture><img src="https://img.shields.io/badge/Verbindungen-14B8A6?style=flat-square" alt="Verbindungen"></picture> | Beendet Android die App, bleibt der getippte Text eines Gerätetermins erhalten |
+| <picture><img src="https://img.shields.io/badge/Datenschutz-64748B?style=flat-square" alt="Datenschutz"></picture> | Der Datenschutztext in der App nennt den automatischen Feiertagsabruf und die tägliche Update-Prüfung |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Das Zeitraster der Tagesansicht zeigt alle ganztägigen Termine |
+
+</details>
+
 ## 2.50.0
 
 - Sichere Updates: Die App installiert nur Versionen mit gültiger Gimbo-Signatur und bietet unsignierte gar nicht erst an

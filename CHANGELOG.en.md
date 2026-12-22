@@ -12,6 +12,56 @@
 
 </div>
 
+## 2.50.1
+
+- Quick entry understands dates such as “May 5”, “Pat Oct 5” or “12/28-1/3” and keeps “Mon-Fri” in the title
+- Reminders follow every change: changed shifts, completed tasks and moved subscription events leave no old notifications behind
+- Widgets use the whole space and no longer cut off weeks or rows
+- Input in device calendars, subscriptions and shared text is kept when Android closes the app or you rotate the phone
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-33.svg" alt="33 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Quick entry no longer leaves “from”, “by”, “around” or commas in the title |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Quick entry understands “May 5”, “5/12”, “Fri 3pm” and in German “5. Mai” |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Words like “Pat” or “chat” before a date no longer hide the date |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | “Gift for Jan 8 tomorrow” is saved for tomorrow and the date stays in the title |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | “Mon-Fri” and “Sat/Sun” stay complete in the title |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Date ranges such as “28/2 - 1/3” keep both ends |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | “Lunch with June 1-2pm” and “Dinner for 4 May 5” are read correctly |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | “Time to leave” stays when you change or skip another event of the series |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | When a subscription moves or removes an event, its old notification disappears |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | A task snoozed past midnight says “Overdue” instead of “Task for today” |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | When you change a shift, its notification updates or disappears; it now shows the date |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Ticking off a repeating task in the app closes its old notification |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | “Undo” keeps a snoozed task reminder |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | The “Calendar and events” widget no longer cuts off weeks when there is little height |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | The countdown also counts to events that only happen every few years |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | If not all lists fit into the widget, the others use the whole space |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Day headings and long details no longer cut off the last row |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Day shift and rotating shifts with free weekends always start on Monday |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-84CC16?style=flat-square" alt="Subscriptions"></picture> | Subscriptions that were read incompletely are fully reloaded at the next sync |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-84CC16?style=flat-square" alt="Subscriptions"></picture> | After a time zone change, a subscription no longer reports all-day events as changed |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-84CC16?style=flat-square" alt="Subscriptions"></picture> | If Android closes the app, the subscribe dialog stays open with its link |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | The permission request on first start stays visible when you rotate the phone |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | The date picker scrolls to the last week in landscape |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | With large text, all buttons and the list of device calendars stay reachable |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Text shared from another app is not lost when you rotate the phone while loading |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | An interrupted holiday import no longer stops the yearly renewal |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Extra or broken lines in the header of an ICS file no longer prevent the import |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | When you change the backup folder, the app gives up access to the old one |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Restoring keeps departure reminders even if the subscription already exists |
+| <picture><img src="https://img.shields.io/badge/Connections-14B8A6?style=flat-square" alt="Connections"></picture> | A new event in a device or shared calendar starts on the selected day instead of the first of the month |
+| <picture><img src="https://img.shields.io/badge/Connections-14B8A6?style=flat-square" alt="Connections"></picture> | If Android closes the app, text typed into a device event is kept |
+| <picture><img src="https://img.shields.io/badge/Privacy-64748B?style=flat-square" alt="Privacy"></picture> | The privacy text in the app mentions the automatic holiday download and the daily update check |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | The time grid in the day view shows all all-day events |
+
+</details>
+
 ## 2.50.0
 
 - Safe updates: the app only installs versions with a valid Gimbo signature and no longer offers unsigned ones

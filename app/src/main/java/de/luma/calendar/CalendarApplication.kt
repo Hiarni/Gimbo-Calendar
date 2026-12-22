@@ -46,7 +46,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
             catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot clean unreferenced attachment copies", error) }
             val pending = mutableSetOf<String>()
             CalendarDatabase.get(this@CalendarApplication).invalidationTracker.createFlow("events", "calendars", "event_exceptions", "tasks", "travel_plans", "event_categories", emitInitialState = false)
-                .onEach { tables -> synchronized(pending) { pending += tables }; if (tables.any { it != "calendars" && it != "event_categories" }) logged("Cannot plan reminder rebuild") { de.luma.calendar.reminders.ReminderRepair.soon(this@CalendarApplication) } }
+                .onEach { tables -> synchronized(pending) { pending += tables; if (tables.any { it != "calendars" && it != "event_categories" }) try { de.luma.calendar.reminders.ReminderRepair.soon(this@CalendarApplication) } catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot plan reminder rebuild", error) } } }
                 .debounce(800)
                 .catch { android.util.Log.e("GimboCalendar", "Cannot observe local events", it) }
                 .collect {
@@ -56,7 +56,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
                         if (changed.any { it in setOf("events", "event_exceptions") }) ReminderScheduler.rebuild(this@CalendarApplication)
                         if (changed.any { it in setOf("events", "event_exceptions", "tasks", "travel_plans") }) de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(this@CalendarApplication)
                         CalendarWidgets.update(this@CalendarApplication)
-                        if (synchronized(pending) { pending.isEmpty() }) de.luma.calendar.reminders.ReminderRepair.done(this@CalendarApplication)
+                        synchronized(pending) { if (pending.isEmpty()) de.luma.calendar.reminders.ReminderRepair.done(this@CalendarApplication) }
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot refresh reminders/widgets", error) }
                 }

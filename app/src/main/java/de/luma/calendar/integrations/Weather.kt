@@ -23,7 +23,6 @@ data class WeatherForecast(val point: WeatherPoint, val date: LocalDate, val zon
 
 class WeatherStore(context: Context, private val request: (String, String?) -> HttpResult) {
     constructor(context: Context) : this(context, { url: String, since: String? -> httpRequest(url, since) })
-    constructor(context: Context, download: (String) -> String) : this(context, { url: String, _: String? -> HttpResult(200, download(url), null, null) })
     private val directory = File(context.filesDir, "weather").apply { mkdirs() }
     private fun file(point: WeatherPoint, date: LocalDate, zone: String) = AtomicFile(File(directory, java.util.UUID.nameUUIDFromBytes("${point.key}/$date/$zone".toByteArray()).toString() + ".json"))
     fun read(point: WeatherPoint, date: LocalDate, zone: String): WeatherForecast? = synchronized(lock) { runCatching {

@@ -64,10 +64,10 @@ class ExtendedIntegrationsTest {
           {"time":"2026-10-12T07:00:00Z","data":{"instant":{"details":{"air_temperature":20.0}}}}
         ]}}"""
         val p = WeatherPoint(48.2082,16.3738); val date = LocalDate.parse("2026-10-11")
-        val forecast = WeatherStore(context) { fixture }.fetch(p, date, "Europe/Vienna")
+        val forecast = WeatherStore(context) { _: String, _: String? -> HttpResult(200, fixture, null, null) }.fetch(p, date, "Europe/Vienna")
         assertEquals(12.5, forecast.minimum, 0.001); assertEquals(18.0, forecast.maximum, 0.001); assertEquals(1.5, forecast.rain!!, 0.001)
         assertNull(WeatherStore.parse(fixture.replace("precipitation_amount", "unknown"), p, date, "Europe/Vienna", Instant.now()).rain)
-        val fail = WeatherStore(context) { throw IOException("offline") }
+        val fail = WeatherStore(context) { _: String, _: String? -> throw IOException("offline") }
         assertThrows(IOException::class.java) { fail.fetch(p, date, "Europe/Vienna") }
         assertEquals(forecast, fail.read(p, date, "Europe/Vienna"))
         assertThrows(IllegalArgumentException::class.java) { WeatherStore.parse(fixture, p, LocalDate.parse("2030-01-01"), "UTC", Instant.now()) }
@@ -124,21 +124,21 @@ class ExtendedIntegrationsTest {
         val id = db.events().insert(event()); val store = AttachmentStore(context,db); val a = store.add(id, Uri.parse("content://test.documents/notes"))
         assertEquals(source.readBytes().toList(), store.file(a.fileId).readBytes().toList())
         db.integrations().travel(TravelPlan(id,30,10)); db.tasks().insert(CalendarTask(title="Alarm task",due="2030-10-01",reminderTime="09:00"))
-        val out = ByteArrayOutputStream(); AttachmentArchive.write(context,out,db); val read = AttachmentArchive.read(ByteArrayInputStream(out.toByteArray()))
+        val out = ByteArrayOutputStream(); AttachmentArchive.write(context,out,db); val read = AttachmentArchive.read(ByteArrayInputStream(out.toByteArray()), java.io.File(System.getProperty("java.io.tmpdir"), "restore-${java.util.UUID.randomUUID()}"))
         val corrupt = ByteArrayOutputStream()
         ZipOutputStream(corrupt).use { z -> ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { input -> while (true) {
             val entry = input.nextEntry ?: break; val bytes = input.readBytes(); z.putNextEntry(ZipEntry(entry.name))
             z.write(if (entry.name.startsWith("attachments/")) "tampered".toByteArray() else bytes); z.closeEntry()
         } } }
-        assertThrows(IllegalArgumentException::class.java) { AttachmentArchive.read(ByteArrayInputStream(corrupt.toByteArray())) }; assertEquals(1,db.events().all().size)
+        assertThrows(IllegalArgumentException::class.java) { AttachmentArchive.read(ByteArrayInputStream(corrupt.toByteArray()), java.io.File(System.getProperty("java.io.tmpdir"), "restore-${java.util.UUID.randomUUID()}")) }; assertEquals(1,db.events().all().size)
         store.restore(read); assertEquals(2,db.events().all().size); assertEquals(2,db.integrations().attachments().size); assertEquals(2,db.integrations().travel().size)
         val imported = db.integrations().attachments().first { it.fileId != a.fileId }; assertTrue(imported.eventId != id); assertEquals(source.readText(),store.file(imported.fileId).readText())
         db.events().delete(id); assertFalse(db.integrations().attachments().any { it.eventId == id }); assertFalse(db.integrations().travel().any { it.eventId == id }); store.collectGarbage(); assertFalse(store.file(a.fileId).exists()); assertTrue(source.exists())
     }
     @Test fun archivesRejectTraversalDuplicatesAndExcessiveEntriesBeforeImport() {
         fun zip(names: List<String>): ByteArray { val out=ByteArrayOutputStream(); ZipOutputStream(out).use { z -> names.forEach { z.putNextEntry(ZipEntry(it)); z.write("{}".toByteArray()); z.closeEntry() } }; return out.toByteArray() }
-        assertThrows(IllegalArgumentException::class.java) { AttachmentArchive.read(ByteArrayInputStream(zip(listOf("../outside")))) }
-        assertThrows(IllegalArgumentException::class.java) { AttachmentArchive.read(ByteArrayInputStream(zip(listOf("attachments/not-a-uuid")))) }
+        assertThrows(IllegalArgumentException::class.java) { AttachmentArchive.read(ByteArrayInputStream(zip(listOf("../outside"))), java.io.File(System.getProperty("java.io.tmpdir"), "restore-${java.util.UUID.randomUUID()}")) }
+        assertThrows(IllegalArgumentException::class.java) { AttachmentArchive.read(ByteArrayInputStream(zip(listOf("attachments/not-a-uuid"))), java.io.File(System.getProperty("java.io.tmpdir"), "restore-${java.util.UUID.randomUUID()}")) }
         assertThrows(IllegalArgumentException::class.java) { AttachmentStore.bounded(ByteArrayInputStream(ByteArray(1025)),1024) }
     }
     @Test fun jsonFivePreservesTaskAlarmsAndTravelAndStillReadsVersionFour() = runBlocking {

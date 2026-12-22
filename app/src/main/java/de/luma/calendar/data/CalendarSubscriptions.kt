@@ -63,7 +63,7 @@ object SubscriptionLinks {
         }
     }
     private fun compact(value: String): String = if (value.length <= 200) value
-        else "#" + de.luma.calendar.model.sha256(value).joinToString("") { "%02x".format(it.toInt() and 255) }
+        else "#" + de.luma.calendar.model.hex(de.luma.calendar.model.sha256(value))
 }
 
 class SubscriptionRepository(private val database: CalendarDatabase) {

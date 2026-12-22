@@ -75,7 +75,7 @@ class Round2StateTest {
         val calendar = DeviceCalendar(7, "Work", "work@example.test", 0xFF9DCBEA, "calendar.test")
         val today = LocalDate.now()
         assertEquals(listOf("Confirmed", "Without status", "Tentative"), DeviceCalendars.snapshot(context.contentResolver, calendar, today, today.plusDays(2)).events.map { it.title })
-        assertEquals(3, DeviceCalendars.connected(context.contentResolver, calendar, today, today.plusDays(2)).size)
+        assertEquals(3, DeviceCalendars.read(context.contentResolver, calendar, today, today.plusDays(2)).first.size)
     }
     @Test fun backgroundSyncIsNotManualAndRespectsTheAccountAutoSyncSetting() {
         val provider = MutableCalendarProvider()

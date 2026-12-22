@@ -24,8 +24,6 @@ object DeviceCalendars {
         return CalendarBackup(listOf(UserCalendar(1, calendar.name.take(60), calendar.color).checked()), events)
     }
 
-    fun connected(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault(), limit: Int = 10000, around: LocalDate = LocalDate.now()): List<Pair<Event, Long>> =
-        read(resolver, calendar, from, until, zone, limit, around).first
     fun read(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault(), limit: Int = 10000, around: LocalDate = LocalDate.now()): Pair<List<Pair<Event, Long>>, Boolean> {
         val split = around.coerceIn(from, until)
         val ahead = if (split < until) instances(resolver, calendar, split, until, zone, true, limit) else emptyList()

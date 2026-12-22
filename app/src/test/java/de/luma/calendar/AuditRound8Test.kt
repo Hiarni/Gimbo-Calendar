@@ -26,7 +26,7 @@ class BackupMissingAttachmentTest {
         db.integrations().attach(EventAttachment(java.util.UUID.randomUUID().toString(), id, "gone.pdf", "application/pdf", 6))
         val out = ByteArrayOutputStream()
         assertEquals(1, AttachmentArchive.write(context, out, db))
-        val read = AttachmentArchive.read(ByteArrayInputStream(out.toByteArray()))
+        val read = AttachmentArchive.read(ByteArrayInputStream(out.toByteArray()), java.io.File(System.getProperty("java.io.tmpdir"), "restore-${java.util.UUID.randomUUID()}"))
         try { assertEquals(0, read.attachments.size) } finally { read.discard() }
     }
 

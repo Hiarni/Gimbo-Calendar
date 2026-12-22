@@ -36,7 +36,7 @@ object AttachmentArchive {
             attachments.forEach { a ->
                 val digest = MessageDigest.getInstance("SHA-256"); zip.putNextEntry(ZipEntry("attachments/${a.fileId}"))
                 val size = store.file(a.fileId).inputStream().use { AttachmentStore.bounded(it, DigestOutputStream(zip, digest), AttachmentStore.MAX_FILE) }
-                zip.closeEntry(); require(size == a.bytes); hashes[a.fileId] = hex(digest.digest())
+                zip.closeEntry(); require(size == a.bytes); hashes[a.fileId] = de.luma.calendar.model.hex(digest.digest())
             }
             val manifest = JSONObject().put("format", "luma-calendar-archive").put("version", 1)
                 .put("attachments", JSONArray().also { array -> attachments.forEach { a -> array.put(JSONObject().put("id", a.fileId).put("eventId", a.eventId).put("name", a.name).put("mime", a.mime).put("bytes", a.bytes).put("sha256", hashes[a.fileId])) } })
@@ -45,7 +45,7 @@ object AttachmentArchive {
         }
         return listed.size - attachments.size
     }
-    fun read(input: InputStream, directory: File = File(System.getProperty("java.io.tmpdir") ?: ".", "restore-${java.util.UUID.randomUUID()}")): Read {
+    fun read(input: InputStream, directory: File): Read {
         check(!directory.exists() && directory.mkdirs()); open += directory.absolutePath
         try { return readInto(input, directory) } catch (error: Throwable) { open.remove(directory.absolutePath); directory.deleteRecursively(); throw error }
     }
@@ -59,7 +59,7 @@ object AttachmentArchive {
             if (name.startsWith("attachments/")) {
                 val digest = MessageDigest.getInstance("SHA-256")
                 val size = File(directory, name.removePrefix("attachments/")).outputStream().use { AttachmentStore.bounded(zip, DigestOutputStream(it, digest), AttachmentStore.MAX_FILE) }
-                stored[name] = size to hex(digest.digest()); total += size
+                stored[name] = size to de.luma.calendar.model.hex(digest.digest()); total += size
             } else {
                 val bytes = AttachmentStore.bounded(zip, when (name) { "manifest.json" -> HolidayStore.MAX_BYTES; "calendar.json" -> CalendarFiles.MAX_BYTES; else -> AttachmentStore.MAX_FILE })
                 files[name] = bytes; total += bytes.size
@@ -83,5 +83,4 @@ object AttachmentArchive {
         require(files.keys == setOf("calendar.json", "manifest.json") && stored.keys == values.map { "attachments/${it.first.fileId}" }.toSet())
         return Read(backup, values, directory)
     }
-    private fun hex(digest: ByteArray) = digest.joinToString("") { "%02x".format(it.toInt() and 255) }
 }

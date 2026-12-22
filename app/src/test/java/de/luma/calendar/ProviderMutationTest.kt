@@ -30,6 +30,14 @@ class ProviderMutationTest {
         val deletion = DeviceCalendarMutations.prepare(context, cal, id, true); DeviceCalendarMutations.write(context, deletion)
         assertEquals(1, provider.rows.size); assertEquals(3, provider.writes)
     }
+    @Test fun zeroLengthAndClockChangeEventsKeepTheirTimesWhenOnlyTheTitleChanges() {
+        val night = Instant.parse("2026-10-25T01:30:00Z")
+        provider.rows += MutableCalendarProvider.Row(80, 7, "Ping", night, night, zone = "Europe/Berlin")
+        val record = DeviceCalendarMutations.prepare(context, provider.calendars.single(), 80)
+        DeviceCalendarMutations.write(context, record, record.draft.copy(title = "Renamed"))
+        val row = provider.rows.single { it.id == 80L }
+        assertEquals("Renamed", row.title); assertEquals(night, row.start); assertEquals(night, row.end); assertEquals("Europe/Berlin", row.zone)
+    }
     @Test fun concurrentRemoteEditFailsAtomicAssertionAndKeepsNewestData() {
         val record = DeviceCalendarMutations.prepare(context, provider.calendars.single(), 70)
         provider.rows[0] = provider.rows[0].copy(notes = "Remote change")

@@ -35,7 +35,7 @@ internal class WritableCalendarProvider : MutableCalendarProvider() {
     }
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
         val id = ContentUris.parseId(uri); val index = rows.indexOfFirst { it.id == id }; if (index < 0) return 0
-        val v = values!!; val old = rows[index]; rows[index] = old.copy(title = v.getAsString(CalendarContract.Events.TITLE), start = Instant.ofEpochMilli(v.getAsLong(CalendarContract.Events.DTSTART)), end = Instant.ofEpochMilli(v.getAsLong(CalendarContract.Events.DTEND)), zone = v.getAsString(CalendarContract.Events.EVENT_TIMEZONE), allDay = v.getAsInteger(CalendarContract.Events.ALL_DAY) == 1, notes = v.getAsString(CalendarContract.Events.DESCRIPTION), location = v.getAsString(CalendarContract.Events.EVENT_LOCATION)); writes++; return 1
+        val v = values!!; val old = rows[index]; rows[index] = old.copy(title = v.getAsString(CalendarContract.Events.TITLE), start = v.getAsLong(CalendarContract.Events.DTSTART)?.let(Instant::ofEpochMilli) ?: old.start, end = v.getAsLong(CalendarContract.Events.DTEND)?.let(Instant::ofEpochMilli) ?: old.end, zone = if (v.containsKey(CalendarContract.Events.EVENT_TIMEZONE)) v.getAsString(CalendarContract.Events.EVENT_TIMEZONE) else old.zone, allDay = v.getAsInteger(CalendarContract.Events.ALL_DAY)?.let { it == 1 } ?: old.allDay, notes = v.getAsString(CalendarContract.Events.DESCRIPTION), location = v.getAsString(CalendarContract.Events.EVENT_LOCATION)); writes++; return 1
     }
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int { val id = ContentUris.parseId(uri); val changed = rows.removeAll { it.id == id }; if (changed) writes++; return if (changed) 1 else 0 }
 }

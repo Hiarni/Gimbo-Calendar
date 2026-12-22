@@ -40,7 +40,8 @@ object DeviceCalendarMutations {
         require(listOf(CalendarContract.Events.RRULE, CalendarContract.Events.RDATE, CalendarContract.Events.EXDATE, CalendarContract.Events.EXRULE).all { values.getAsString(it).isNullOrBlank() } && values.getAsLong(CalendarContract.Events.ORIGINAL_ID) == null && ((values.getAsInteger(CalendarContract.Events.HAS_ATTENDEE_DATA) ?: 0) == 0 || !invitation(context, calendar, eventId))) { "Serien und Einladungen bitte in der ursprünglichen Kalender-App bearbeiten." }
         val allDay = values.getAsInteger(CalendarContract.Events.ALL_DAY) != 0
         var zone = if (allDay) ZoneOffset.UTC else runCatching { ZoneId.of(values.getAsString(CalendarContract.Events.EVENT_TIMEZONE)) }.getOrDefault(ZoneId.systemDefault())
-        val start = Instant.ofEpochMilli(values.getAsLong(CalendarContract.Events.DTSTART)); val end = Instant.ofEpochMilli(values.getAsLong(CalendarContract.Events.DTEND) ?: error("Serien und Einladungen bitte in der ursprünglichen Kalender-App bearbeiten."))
+        val start = Instant.ofEpochMilli(values.getAsLong(CalendarContract.Events.DTSTART)); val stored = Instant.ofEpochMilli(values.getAsLong(CalendarContract.Events.DTEND) ?: error("Serien und Einladungen bitte in der ursprünglichen Kalender-App bearbeiten."))
+        val end = if (stored > start) stored else start.plus(if (allDay) Duration.ofDays(1) else Duration.ofMinutes(1))
         if (!allDay && (start.atZone(zone).toLocalDateTime().atZone(zone).toInstant() != start || end.atZone(zone).toLocalDateTime().atZone(zone).toInstant() != end || end.atZone(zone).toLocalDateTime() <= start.atZone(zone).toLocalDateTime())) zone = ZoneOffset.UTC
         val draft = Event(title = values.getAsString(CalendarContract.Events.TITLE).orEmpty().ifBlank { calendar.name }, start = start.atZone(zone).toLocalDateTime().toString(), end = end.atZone(zone).toLocalDateTime().toString(), zone = zone.id, allDay = allDay,
             location = values.getAsString(CalendarContract.Events.EVENT_LOCATION).orEmpty(), notes = values.getAsString(CalendarContract.Events.DESCRIPTION).orEmpty()).let { if (remove) it else it.checked() }
@@ -64,10 +65,13 @@ object DeviceCalendarMutations {
         else {
             val e = draft.copy(id = 0, calendarId = 1, reminderMinutes = -1).checked(); require(e.repeat == Repeat.NONE)
             val zone = if (e.allDay) ZoneOffset.UTC else ZoneId.of(e.zone)
+            val sameTime = uri != null && e.start == edit.draft.start && e.end == edit.draft.end && e.zone == edit.draft.zone && e.allDay == edit.draft.allDay
             val values = ContentValues().apply {
                 put(CalendarContract.Events.CALENDAR_ID, edit.calendar.id); put(CalendarContract.Events.TITLE, if (e.title == edit.draft.title && edit.baseline?.getAsString(CalendarContract.Events.TITLE).isNullOrBlank() == true) "" else e.title)
-                put(CalendarContract.Events.DTSTART, LocalDateTime.parse(e.start).atZone(zone).toInstant().toEpochMilli()); put(CalendarContract.Events.DTEND, LocalDateTime.parse(e.end).atZone(zone).toInstant().toEpochMilli())
-                put(CalendarContract.Events.EVENT_TIMEZONE, if (zone == ZoneOffset.UTC) "UTC" else zone.id); put(CalendarContract.Events.ALL_DAY, if (e.allDay) 1 else 0)
+                if (!sameTime) {
+                    put(CalendarContract.Events.DTSTART, LocalDateTime.parse(e.start).atZone(zone).toInstant().toEpochMilli()); put(CalendarContract.Events.DTEND, LocalDateTime.parse(e.end).atZone(zone).toInstant().toEpochMilli())
+                    put(CalendarContract.Events.EVENT_TIMEZONE, if (zone == ZoneOffset.UTC) "UTC" else zone.id); put(CalendarContract.Events.ALL_DAY, if (e.allDay) 1 else 0)
+                }
                 put(CalendarContract.Events.EVENT_LOCATION, e.location); put(CalendarContract.Events.DESCRIPTION, e.notes)
             }
             operations += if (uri == null) ContentProviderOperation.newInsert(CalendarContract.Events.CONTENT_URI).withValues(values).build() else ContentProviderOperation.newUpdate(uri).withValues(values).withExpectedCount(1).build()

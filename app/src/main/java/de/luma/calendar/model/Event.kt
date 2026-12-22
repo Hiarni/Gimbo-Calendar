@@ -54,7 +54,7 @@ data class Event(
         require(until == null || LocalDate.parse(until) >= from.toLocalDate()) { "Das Serienende liegt vor dem Beginn." }
         require(until == null || LocalDate.parse(until).year <= 2100) { "Serienende: maximal 2100." }
         require(!allDay || (from.toLocalTime() == LocalTime.MIDNIGHT && to.toLocalTime() == LocalTime.MIDNIGHT))
-        require(location.length <= 1000 && notes.length <= 10000)
+        require(location.length <= 1000 && notes.length <= 10000) { "Ort oder Notizen sind zu lang." }
         return copy(title = title.trim(), location = location.trim(), notes = notes.trim())
     }
 }

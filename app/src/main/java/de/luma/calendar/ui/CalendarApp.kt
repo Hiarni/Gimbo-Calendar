@@ -43,6 +43,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.togetherWith
 import de.luma.calendar.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import de.luma.calendar.model.*
 import de.luma.calendar.i18n.*
 import java.time.*
@@ -322,13 +324,16 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
-                    val found = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) {
+                    val computed by produceState<List<Occurrence>?>(null, filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = withContext(Dispatchers.Default) {
                         if (page == "search") searchOrder(listed(date, date.plusYears(1)) + listed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(date, date.plusYears(1))
+                    } }
+                    val found = computed
+                    if (found == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } else {
+                        Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
+                            Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        CapNotice(found.size)
+                        Box(if (page == "search") Modifier else swipe.testTag("agenda-swipe")) { AgendaList(found, today, onOpen = { selected = it }, onAdd = { openEditor(draft(date)) }) }
                     }
-                    Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
-                        Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    CapNotice(found.size)
-                    Box(if (page == "search") Modifier else swipe.testTag("agenda-swipe")) { AgendaList(found, today, onOpen = { selected = it }, onAdd = { openEditor(draft(date)) }) }
                 } else {
                     fun moveOccurrence(occurrence: Occurrence, local: LocalDateTime) {
                         val parent = state.events.firstOrNull { it.id == occurrence.event.id }
@@ -763,9 +768,10 @@ internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<Y
 internal fun AgendaList(events: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: () -> Unit) {
     val t = texts()
     val locale = t.locale
+    val sections = remember(events) { agendaSections(events, ZoneId.systemDefault()) }
     if (events.isEmpty()) EmptyAgenda(onAdd) else LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 20.dp, bottom = 100.dp)) {
         val seen = mutableMapOf<LocalDate, Int>()
-        agendaSections(events, ZoneId.systemDefault()).forEachIndexed { run, (month, days) ->
+        sections.forEachIndexed { run, (month, days) ->
         stickyHeader(key = "month-$month-$run") {
             Text(month.atDay(1).format(Formats.monthTitle(locale)), Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 12.dp, top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }

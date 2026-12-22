@@ -82,11 +82,12 @@ import java.time.*
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color(textOnAccent(color.toInt())))
                     }
                     PartnerStrip(partner, day)
-                    allDay[day].orEmpty().firstOrNull()?.let { o ->
-                        Text(o.title + if (allDay[day]!!.size > 1) " +${allDay[day]!!.size - 1}" else "", Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
+                    val whole = allDay[day].orEmpty()
+                    if (whole.isNotEmpty()) Column(if (count == 1) Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState()) else Modifier) { (if (count == 1) whole else whole.take(1)).forEach { o ->
+                        Text(o.title + if (count > 1 && whole.size > 1) " +${whole.size - 1}" else "", Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
                             .background(Color(o.event.presentationColor()).copy(alpha = .85f), RoundedCornerShape(4.dp)).clickable(onClickLabel = o.title) { onOpen(o) }.padding(horizontal = 2.dp),
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.sp, color = Color(textOnAccent(o.event.presentationColor().toInt())))
-                    }
+                    } }
                 } }
             }
             HorizontalDivider(color = line)

@@ -50,7 +50,7 @@ import java.time.format.DateTimeFormatter
     if (expanded) {
         if (routeLocation.isNotBlank()) {
             Text(t("Route in Karten-App planen"), style = MaterialTheme.typography.titleSmall)
-            Row {
+            FlowRow {
                 listOf("driving" to "Auto", "transit" to "Öffentlicher Verkehr", "walking" to "Zu Fuß").forEach { (mode, label) ->
                     TextButton({ try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(routeLocation)}&travelmode=$mode"))) } catch (_: android.content.ActivityNotFoundException) { error = t("Keine passende App gefunden.") } }) { Text(t(label)) }
                 }

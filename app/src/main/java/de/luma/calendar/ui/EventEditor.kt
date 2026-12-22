@@ -31,7 +31,7 @@ fun DatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onSelect: (Local
     val state = rememberDatePickerState(initialSelectedDateMillis = safeInitial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), yearRange = 1900..2100)
     androidx.compose.material3.DatePickerDialog(onDismissRequest = onDismiss, confirmButton = {
         TextButton(onClick = { state.selectedDateMillis?.let { onSelect(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } }, enabled = state.selectedDateMillis != null) { Text(t("Übernehmen")) }
-    }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } }) { DatePicker(state) }
+    }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } }) { DatePicker(state, Modifier.verticalScroll(rememberScrollState())) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

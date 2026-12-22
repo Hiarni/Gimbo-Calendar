@@ -125,7 +125,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
                             Text(t("Letzter Versuch %1\$s: %2\$s", time(subscription.checkedAt), t(error)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
                         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Row {
+                        FlowRow {
                             TextButton({ subscriptions.refresh(subscription.calendarId) }, enabled = !working, modifier = Modifier.testTag("subscription-refresh-${subscription.calendarId}")) { Text(t("Jetzt aktualisieren")) }
                             TextButton({ removing = subscription.calendarId }, enabled = !working) { Text(t("Entfernen")) }
                         }

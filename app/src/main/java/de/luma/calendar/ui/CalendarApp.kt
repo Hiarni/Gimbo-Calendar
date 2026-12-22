@@ -276,7 +276,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                         placeholder = { Text(t("Titel, Ort oder Notiz suchen")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true,
                         trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Close, t("Suche leeren")) } }, shape = RoundedCornerShape(18.dp))
-                    Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Jederzeit", "Kommend", "Vergangen").forEachIndexed { index, label -> FilterChip(searchScope == index, { searchScope = index }, { Text(t(label)) }, Modifier.testTag("search-scope-$index")) }
                     }
                 } else {

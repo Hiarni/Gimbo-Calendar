@@ -138,8 +138,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         if (!state.sourcesLoading && selected?.event?.let { it.calendarId < 0 && !ShiftEngine.isShift(it) } == true && state.deviceSources.events.none { it.id == selected?.event?.id }) selected = null
     }
     LaunchedEffect(state.categories) { if (!state.loading && activeCategory != null && state.categories.none { it.id == activeCategory }) activeCategory = null }
-    LaunchedEffect(displayCalendars, state.loading, state.sourcesLoading) {
-        if (!state.loading && !state.sourcesLoading && activeCalendar != null && activeCalendar != 0L && displayCalendars.none { it.id == activeCalendar }) activeCalendar = null
+    LaunchedEffect(displayCalendars, state.loading, state.sourcesLoading, state.shifts) {
+        if (!state.loading && !state.sourcesLoading && calendarFilterGone(activeCalendar, displayCalendars, ShiftEngine.own(state.shifts).isNotEmpty())) activeCalendar = null
     }
     LaunchedEffect(model) { model.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(permissionMessage) { if (permissionMessage != null) { snackbar.showSnackbar(permissionMessage); clearPermission() } }
@@ -839,4 +839,10 @@ internal fun weekViewStart(date: LocalDate, count: Int, mondayFirst: Boolean): L
 
 @Composable private fun CapNotice(size: Int) {
     if (size >= 10000) Text(texts()("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall)
+}
+
+internal fun calendarFilterGone(active: Long?, calendars: List<UserCalendar>, hasShifts: Boolean) = when (active) {
+    null, 0L -> false
+    ShiftEngine.CALENDAR_BASE -> !hasShifts
+    else -> calendars.none { it.id == active }
 }

@@ -78,3 +78,14 @@ class OwnSeriesTest {
         assertEquals(listOf(own), de.luma.calendar.ui.ownSeries(listOf(own, subscribed), setOf(77L)))
     }
 }
+
+class CalendarFilterTest {
+    @Test fun shiftFilterStaysWhilePlansExistAndOtherFiltersGoWithTheirCalendar() {
+        val calendars = listOf(UserCalendar(1, "Privat", 0xFF336699))
+        assertEquals(false, de.luma.calendar.ui.calendarFilterGone(de.luma.calendar.model.ShiftEngine.CALENDAR_BASE, calendars, true))
+        assertEquals(true, de.luma.calendar.ui.calendarFilterGone(de.luma.calendar.model.ShiftEngine.CALENDAR_BASE, calendars, false))
+        assertEquals(false, de.luma.calendar.ui.calendarFilterGone(1, calendars, false))
+        assertEquals(true, de.luma.calendar.ui.calendarFilterGone(2, calendars, false))
+        assertEquals(false, de.luma.calendar.ui.calendarFilterGone(null, calendars, false))
+    }
+}

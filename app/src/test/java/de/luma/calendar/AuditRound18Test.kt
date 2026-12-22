@@ -111,6 +111,7 @@ class AuditRound18QuickAddTest {
         assertEquals(range("Trip", day(2027, 1, 2), day(2027, 1, 4)), us("Trip from Mon 1/2 to 1/4"))
         assertEquals(QuickAdd.Parsed("Add 1/2 to 3/4 cup", today, null), us("Add 1/2 to 3/4 cup"))
         assertEquals("Sat 1/2 marathon", us("Sat 1/2 marathon").title)
+        assertEquals(QuickAdd.Parsed("1/2 of the report", day(2026, 12, 25), null), us("By Friday 1/2 of the report"))
     }
 
     @Test fun leadingWordsLeaveTheTitle() {

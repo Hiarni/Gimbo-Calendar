@@ -79,7 +79,7 @@ object QuickAdd {
             val other = behind?.groupValues?.get(2) ?: ahead?.groupValues?.get(2)
             val sure = link.isNotEmpty() || year.isNotEmpty() || other != null && other !in fractions ||
                 (if (behind != null) behind.groupValues[1] + behind.groupValues[3] else ahead?.groupValues?.get(1).orEmpty()).isNotEmpty() ||
-                Regex("""\b(?:on|by|from|until|till)\s+$weekday$""", RegexOption.IGNORE_CASE).containsMatchIn(prefix)
+                other != null && Regex("""\b(?:on|from)\s+$weekday$""", RegexOption.IGNORE_CASE).containsMatchIn(prefix)
             val fraction = !sure && "$a/$b" in fractions
             if (fraction || runCatching { MonthDay.of(month.toInt(), day.toInt()) }.isFailure) match.value else "$link${day.toInt()}.${month.toInt()}.$year"
         }

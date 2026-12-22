@@ -158,6 +158,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private var holidayJob: kotlinx.coroutines.Job? = null
     private var holidayJobCountry: String? = null
     private val holidayTried = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    fun retryHolidays() { if (mutableState.value.holidaysLoaded) autoHolidays(mutableState.value.settings) }
     private fun autoHolidays(value: AppSettings) {
         if (!value.holidays || !value.holidayAuto || android.os.Build.FINGERPRINT == "robolectric") return
         if (holidayJob?.isActive == true && holidayJobCountry == value.holidayCountry) return
@@ -166,7 +167,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             val year = LocalDate.now().year
             val missing = (year..year + 1).filter { it !in holidayStore.read().years(value.holidayCountry) && holidayTried.add("${value.holidayCountry}-$it") }
             if (missing.isEmpty()) return@logged
-            val loaded = missing.count { runCatching { holidayStore.fetch(value.holidayCountry, it) }.isSuccess }
+            val loaded = missing.count { year -> runCatching { holidayStore.fetch(value.holidayCountry, year) }.onFailure { if (it.message != HolidayStore.NO_YEAR) holidayTried.remove("${value.holidayCountry}-$year") }.isSuccess }
             if (loaded == 0) return@logged
             mutableState.update { it.copy(holidays = holidayStore.read()) }
             CalendarWidgets.update(getApplication())

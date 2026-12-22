@@ -429,6 +429,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             finally { archive?.let { done -> done.discard(); mutableState.update { it.copy(pendingImport = null, pendingArchive = null) } } }
         mutableState.update { it.copy(pendingImport = null, pendingArchive = null) }
         if (backup.shifts.isNotEmpty()) { shiftStore.merge(backup.shifts); shiftsChanged() }
+        if (backup.notes.isNotEmpty()) logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
         mutableMessages.emit(if (backup.notes.isEmpty() && backup.tasks.isEmpty() && backup.templates.isEmpty()) t("%1\$s hinzugefügt", AppLocale.wrap(getApplication()).plural("%1\$s Termine", count)) else t("Hinzugefügt · Termine: %1\$s · Aufgaben: %2\$s · Notizen: %3\$s · Vorlagen: %4\$s", count, backup.tasks.size, backup.notes.size, backup.templates.size))
     }
     fun clearEventError() { mutableState.update { it.copy(eventError = null) } }

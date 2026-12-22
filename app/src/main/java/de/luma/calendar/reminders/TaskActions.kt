@@ -18,7 +18,7 @@ internal object TaskSnoozes {
     }.getOrNull()
     @Synchronized fun all(context: Context): List<Entry> = prefs(context).all.mapNotNull { (key, value) -> parse(key, value) }
     @Synchronized fun get(context: Context, id: Long): Entry? = prefs(context).getString(id.toString(), null)?.let { parse(id.toString(), it) }
-    @Synchronized fun put(context: Context, entry: Entry) { check(prefs(context).edit().putString(entry.id.toString(), "${entry.due}|${entry.original}|${entry.fireAt}|${entry.time}").commit()) }
+    @Synchronized fun put(context: Context, entry: Entry) { if (!prefs(context).edit().putString(entry.id.toString(), "${entry.due}|${entry.original}|${entry.fireAt}|${entry.time}").commit()) android.util.Log.w("GimboCalendar", "Cannot store reminder state") }
     @Synchronized fun remove(context: Context, id: Long) { if (prefs(context).contains(id.toString())) prefs(context).edit().remove(id.toString()).commit() }
     @Synchronized fun retain(context: Context, keep: Set<Long>) {
         val stale = prefs(context).all.keys.filter { key -> key.toLongOrNull()?.let { it in keep } != true }

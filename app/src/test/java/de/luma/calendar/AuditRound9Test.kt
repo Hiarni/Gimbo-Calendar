@@ -51,21 +51,16 @@ class AuditRound9Test {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         val db = CalendarDatabase.get(app)
         db.tasks().insert(CalendarTask(title = "Arzt", due = LocalDate.now().plusDays(1).toString(), reminderTime = "08:00"))
-        val failing = object : android.content.ContextWrapper(app) {
-            override fun getSharedPreferences(name: String?, mode: Int): android.content.SharedPreferences {
-                val real = super.getSharedPreferences(name, mode)
-                if (name != "extra-reminders") return real
-                return java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(android.content.SharedPreferences::class.java)) { _, m, args ->
-                    if (m.name != "edit") m.invoke(real, *(args ?: emptyArray())) else {
-                        val editor = real.edit()
-                        java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(android.content.SharedPreferences.Editor::class.java)) { proxy, e, values ->
-                            if (e.name == "commit") { editor.apply(); false } else e.invoke(editor, *(values ?: emptyArray())).let { if (it === editor) proxy else it }
-                        }
-                    }
-                } as android.content.SharedPreferences
-            }
-        }
+        val failing = failingPrefs(app, "extra-reminders")
         de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(failing)
+        assertTrue(org.robolectric.Shadows.shadowOf(app.getSystemService(android.app.AlarmManager::class.java)).scheduledAlarms.isNotEmpty())
+    }
+
+    @Test fun aFailedSnoozeWriteKeepsEventAlarms() = runBlocking {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val start = java.time.LocalDateTime.now().plusDays(1).withHour(9).withMinute(0).withSecond(0).withNano(0)
+        CalendarDatabase.get(app).events().insert(Event(title = "Zahnarzt", start = start.toString(), end = start.plusHours(1).toString(), reminderMinutes = 30))
+        de.luma.calendar.reminders.ReminderScheduler.rebuild(failingPrefs(app, "event-alarm-state"))
         assertTrue(org.robolectric.Shadows.shadowOf(app.getSystemService(android.app.AlarmManager::class.java)).scheduledAlarms.isNotEmpty())
     }
 
@@ -101,5 +96,20 @@ class AuditRound9Test {
         val backup = de.luma.calendar.data.IcsFiles.read(text, java.time.ZoneId.of("Europe/Vienna"))
         assertEquals(listOf("2027-01-11T00:00"), backup.exceptions.map { it.originalStart })
         assertEquals(0, backup.skipped)
+    }
+
+    private fun failingPrefs(app: android.app.Application, failing: String) = object : android.content.ContextWrapper(app) {
+        override fun getSharedPreferences(name: String?, mode: Int): android.content.SharedPreferences {
+            val real = super.getSharedPreferences(name, mode)
+            if (name != failing) return real
+            return java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(android.content.SharedPreferences::class.java)) { _, m, args ->
+                if (m.name != "edit") m.invoke(real, *(args ?: emptyArray())) else {
+                    val editor = real.edit()
+                    java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(android.content.SharedPreferences.Editor::class.java)) { proxy, e, values ->
+                        if (e.name == "commit") { editor.apply(); false } else e.invoke(editor, *(values ?: emptyArray())).let { if (it === editor) proxy else it }
+                    }
+                }
+            } as android.content.SharedPreferences
+        }
     }
 }

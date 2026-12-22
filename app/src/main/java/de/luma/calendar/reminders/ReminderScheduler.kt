@@ -56,7 +56,7 @@ object ReminderScheduler {
     private fun snoozes(context: Context): List<Snooze> = runCatching {
         JSONArray(preferences(context).getString("snoozes", "[]")).let { a -> require(a.length() <= 400); (0 until a.length()).map { i -> val r = a.getJSONObject(i); Snooze(r.getLong("id"), r.getInt("minutes"), r.getLong("start"), r.getString("key"), r.getLong("original"), r.getLong("fireAt"), r.optString("day")) } }
     }.getOrDefault(emptyList())
-    private fun writeSnoozes(context: Context, values: List<Snooze>) { check(preferences(context).edit().putString("snoozes", JSONArray(values.map { it.json() }).toString()).commit()) }
+    private fun writeSnoozes(context: Context, values: List<Snooze>) { if (!preferences(context).edit().putString("snoozes", JSONArray(values.map { it.json() }).toString()).commit()) android.util.Log.w("GimboCalendar", "Cannot store reminder state") }
     private fun validSnooze(record: Snooze, events: List<Event>, exceptions: List<EventException>): Occurrence? {
         val event = events.firstOrNull { it.id == record.id } ?: return null
         val date = Instant.ofEpochMilli(record.start).atZone(ZoneId.systemDefault()).toLocalDate()

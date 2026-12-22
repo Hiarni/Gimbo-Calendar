@@ -3,6 +3,8 @@ package de.luma.calendar
 import de.luma.calendar.integrations.TaskExchange
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.File
+import java.security.MessageDigest
 
 class AuditRound12Test {
     private fun file(vararg todos: List<String>) = (listOf("BEGIN:VCALENDAR", "VERSION:2.0") + todos.flatMap { listOf("BEGIN:VTODO") + it + "END:VTODO" } + "END:VCALENDAR").joinToString("\r\n")
@@ -20,5 +22,20 @@ class AuditRound12Test {
 
     @Test fun aFileWithOnlyUnsupportedTasksIsStillRejected() {
         assertTrue(runCatching { TaskExchange.scan(file(listOf("UID:b", "SUMMARY:Läuft", "STATUS:IN-PROCESS")), 1) }.isFailure)
+    }
+
+    @Test fun theUpdateFileMustMatchTheSignedHashAndBeANewerBuildOfThisApp() {
+        val file = File.createTempFile("update", ".apk").apply { writeBytes(byteArrayOf(1, 2, 3)); deleteOnExit() }
+        val hash = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+        val app = "dev.hiarni.gimbo.calendar"
+        var parsed = false
+        val archive = { parsed = true; app to 29L }
+        assertNull(Updater.verify(file, hash, archive, app, 28))
+        parsed = false
+        assertEquals("Das Update ist nicht signiert", Updater.verify(file, null, archive, app, 28)); assertFalse(parsed)
+        assertEquals("Das Update ist nicht signiert", Updater.verify(file, "0".repeat(64), archive, app, 28)); assertFalse(parsed)
+        assertEquals("Die Datei ist kein gültiges Update", Updater.verify(file, hash, archive, app, 29))
+        assertEquals("Die Datei ist kein gültiges Update", Updater.verify(file, hash, { "evil.app" to 99L }, app, 28))
+        assertEquals("Die Datei ist kein gültiges Update", Updater.verify(file, hash, { null }, app, 28))
     }
 }

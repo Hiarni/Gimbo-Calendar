@@ -92,17 +92,12 @@ object Updater {
             state = UpdateState.Failed(text(ctx, "Download fehlgeschlagen"), info)
             return
         }
-        if (info.sha256 == null || sha256(file) != info.sha256) {
-            file.delete()
-            state = UpdateState.Failed(text(ctx, "Das Update ist nicht signiert"), info)
-            return
-        }
         val pm = app.packageManager
-        val archive = pm.getPackageArchiveInfo(file.path, 0)
-        val installed = pm.getPackageInfo(app.packageName, 0)
-        if (!isValidUpdate(archive?.packageName, archive?.let(PackageInfoCompat::getLongVersionCode), app.packageName, PackageInfoCompat.getLongVersionCode(installed))) {
+        val problem = verify(file, info.sha256, { pm.getPackageArchiveInfo(file.path, 0)?.let { it.packageName to PackageInfoCompat.getLongVersionCode(it) } },
+            app.packageName, PackageInfoCompat.getLongVersionCode(pm.getPackageInfo(app.packageName, 0)))
+        if (problem != null) {
             file.delete()
-            state = UpdateState.Failed(text(ctx, "Die Datei ist kein gültiges Update"), info)
+            state = UpdateState.Failed(text(ctx, problem), info)
             return
         }
         state = UpdateState.Installing(info)
@@ -129,6 +124,10 @@ object Updater {
             verify(byteArrayOf(0x30, sequence.size.toByte()) + sequence)
         }
     }.getOrDefault(false)
+    internal fun verify(file: File, sha256: String?, archive: () -> Pair<String?, Long?>?, packageName: String, installedVersion: Long): String? = when {
+        sha256 == null || sha256(file) != sha256 -> "Das Update ist nicht signiert"
+        else -> archive().let { if (isValidUpdate(it?.first, it?.second, packageName, installedVersion)) null else "Die Datei ist kein gültiges Update" }
+    }
     fun isValidUpdate(archivePackage: String?, archiveVersion: Long?, packageName: String, installedVersion: Long) =
         archivePackage == packageName && archiveVersion != null && archiveVersion > installedVersion
     private fun keepInDownloads(app: Context, file: File, version: String): android.net.Uri? {

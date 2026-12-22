@@ -45,4 +45,10 @@ class AuditRound10Test {
         assertEquals(listOf("Ben"), all.filter { it.partner && it.enabled }.map { it.name })
         assertEquals(listOf("Anna"), ShiftPartner.imported(emptyList(), listOf(plan(2, "Anna"))).filter { it.enabled }.map { it.name })
     }
+
+    @Test fun englishKeepsTheEnglishRegionEvenWhenGermanComesFirst() {
+        val device = listOf(java.util.Locale.GERMANY, java.util.Locale.UK)
+        assertEquals(java.util.Locale.UK, de.luma.calendar.i18n.AppLocale.firstSupported(device, de.luma.calendar.i18n.AppLanguage.ENGLISH))
+        assertEquals(java.util.Locale.GERMANY, de.luma.calendar.i18n.AppLocale.firstSupported(device))
+    }
 }

@@ -27,10 +27,11 @@ object AppLocale {
 
     fun systemLocale(): Locale = Resources.getSystem().configuration.locales[0]
     fun systemLocales(): List<Locale> = Resources.getSystem().configuration.locales.let { list -> (0 until list.size()).map { list[it] } }
-    fun firstSupported(locales: List<Locale>): Locale = locales.firstOrNull { AppLanguage.fromTag(it.toLanguageTag()) != AppLanguage.SYSTEM } ?: locales.firstOrNull() ?: Locale.ENGLISH
+    fun firstSupported(locales: List<Locale>, selected: AppLanguage = AppLanguage.SYSTEM): Locale = locales.firstOrNull { selected != AppLanguage.SYSTEM && AppLanguage.fromTag(it.toLanguageTag()) == selected }
+        ?: locales.firstOrNull { AppLanguage.fromTag(it.toLanguageTag()) != AppLanguage.SYSTEM } ?: locales.firstOrNull() ?: Locale.ENGLISH
     fun locale(context: Context): Locale {
         val selected = language(context)
-        return resolve(selected, firstSupported(systemLocales()))
+        return resolve(selected, firstSupported(systemLocales(), selected))
     }
     fun resolve(selected: AppLanguage, system: Locale): Locale {
         val supported = AppLanguage.fromTag(system.toLanguageTag())

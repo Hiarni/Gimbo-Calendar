@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -47,7 +48,7 @@ import de.luma.calendar.model.*
 
 @Composable fun TaskImportDialog(state: CalendarState, model: CalendarViewModel) {
     val t = texts(); val plan = state.pendingTasks ?: return
-    var replace by remember(plan) { mutableStateOf(emptySet<String>()) }
+    var replace by rememberSaveable(plan) { mutableStateOf(emptySet<String>()) }
     AlertDialog(onDismissRequest = model::dismissTasks, title = { Text(t("Aufgaben abgleichen")) }, text = {
         androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Text(t("Neue Aufgaben werden hinzugefügt. Unveränderte Aufgaben werden aktualisiert. Lokale Änderungen bleiben erhalten, solange du ihre Übernahme nicht auswählst.")) }

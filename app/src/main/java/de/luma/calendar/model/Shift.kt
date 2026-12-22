@@ -108,6 +108,11 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
         return copy(breaks = breaks.take(i) + earlier + moved.copy(since = reset.start.toString()) + breaks.drop(i + 1))
     }
 
+    fun withFrom(date: LocalDate, today: LocalDate): ShiftPlan {
+        val moved = copy(from = date.toString())
+        return runCatching { moved.referenceDate(today)?.let { r -> positionAt(r)?.let { moved.withPositionAt(r, it) } } }.getOrNull() ?: moved
+    }
+
     fun withType(id: String, translate: (String) -> String): ShiftPlan =
         if (id.isEmpty() || types.any { it.id == id }) this else ShiftPresets.types[id]?.let { copy(types = types + it.copy(name = translate(it.name))) } ?: this
 

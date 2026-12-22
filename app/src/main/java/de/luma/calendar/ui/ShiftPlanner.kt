@@ -596,7 +596,7 @@ private val extraTypes = listOf("U", "K")
     }
     dateField?.let { field ->
         DatePickerDialog(LocalDate.parse(if (field == "from") plan.from else plan.end ?: plan.from), { dateField = null }) { d ->
-            plan = if (field == "from") plan.copy(from = d.toString()) else plan.copy(end = d.toString()); dateField = null
+            plan = if (field == "from") plan.withFrom(d, today) else plan.copy(end = d.toString()); dateField = null
         }
     }
     if (discard) DiscardChangesDialog({ discard = false; onCancel() }, { discard = false })

@@ -1,0 +1,29 @@
+package de.luma.calendar
+
+import de.luma.calendar.model.*
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
+class AuditRound9Test {
+    private fun d(v: String) = LocalDate.parse(v)
+    private fun codes(p: ShiftPlan, from: String, days: Int) = p.days(d(from), d(from).plusDays(days.toLong())).joinToString("") { it.type?.id ?: "." }
+    private fun regiePlan() = ShiftPresets.plan(1, ShiftPresets.models.first(), d("2026-01-01"), { it }).let {
+        it.copy(types = it.types + ShiftPresets.types.getValue("R"), breaks = listOf(ShiftBreak("Regie", "2026-03-02", 3, ShiftEvery.MONTHS, 21, listOf("R", "R", "R", "R", "R", "X", "X"), byWeekday = true, position = 3)))
+    }.checked()
+
+    @Test fun movingValidFromKeepsTheRotationAfterThatDate() {
+        val plan = regiePlan()
+        val before = codes(plan, "2026-04-01", 70)
+        assertNotEquals(before, codes(plan.copy(from = "2026-04-01"), "2026-04-01", 70))
+        assertEquals(before, codes(plan.withFrom(d("2026-04-01"), d("2026-03-30")).checked(), "2026-04-01", 70))
+        assertEquals(before, codes(plan.withFrom(d("2026-04-01"), d("2026-05-10")).checked(), "2026-04-01", 70))
+        val earlier = plan.withFrom(d("2025-12-01"), d("2026-03-30")).checked()
+        assertEquals(codes(plan, "2026-03-30", 60), codes(earlier, "2026-03-30", 60))
+    }
+}

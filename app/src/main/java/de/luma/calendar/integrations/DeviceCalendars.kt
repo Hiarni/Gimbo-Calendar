@@ -24,17 +24,20 @@ object DeviceCalendars {
         return CalendarBackup(listOf(UserCalendar(1, calendar.name.take(60), calendar.color).checked()), events)
     }
 
-    fun connected(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault(), limit: Int = 10000, around: LocalDate = LocalDate.now()): List<Pair<Event, Long>> {
+    fun connected(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault(), limit: Int = 10000, around: LocalDate = LocalDate.now()): List<Pair<Event, Long>> =
+        read(resolver, calendar, from, until, zone, limit, around).first
+    fun read(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault(), limit: Int = 10000, around: LocalDate = LocalDate.now()): Pair<List<Pair<Event, Long>>, Boolean> {
         val split = around.coerceIn(from, until)
         val ahead = if (split < until) instances(resolver, calendar, split, until, zone, true, limit) else emptyList()
         val before = if (from < split && ahead.size < limit) instances(resolver, calendar, from, split, zone, true, limit - ahead.size, newestFirst = true) else emptyList()
+        val capped = ahead.size >= limit || before.size >= limit - ahead.size
         return (before.asReversed() + ahead).map { (event, providerId) ->
             val begin = LocalDateTime.parse(event.start).atZone(ZoneId.of(event.zone)).toInstant().toEpochMilli()
             val key = "${calendar.identity}/$providerId/$begin"
             val hash = java.nio.ByteBuffer.wrap(java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))).long
             val id = -maxOf(2L, hash and (Long.MAX_VALUE - 1))
             event.copy(id = id, calendarId = calendar.displayId) to providerId
-        }.distinctBy { it.first.id }
+        }.distinctBy { it.first.id } to capped
     }
 
     private fun instances(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId, connected: Boolean, limit: Int = 10000, newestFirst: Boolean = false): List<Pair<Event, Long>> {

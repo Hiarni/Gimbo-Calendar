@@ -62,18 +62,27 @@ object DeviceCalendarSources {
         val available = try { DeviceCalendars.list(context.contentResolver) }
             catch (_: SecurityException) { return unavailable(SourceStatus.NO_PERMISSION) }
             catch (_: Exception) { return unavailable(SourceStatus.ERROR) }
-        val events = mutableListOf<Event>(); val origins = mutableMapOf<Long, Long>()
-        val sources = links.mapIndexed { index, link ->
+        class Part(val source: DeviceCalendarSource, val values: List<Pair<Event, Long>> = emptyList(), val share: Int = 0)
+        fun load(current: DeviceCalendar, share: Int): Part = try {
+            val (values, capped) = DeviceCalendars.read(context.contentResolver, current, from, until, limit = share)
+            Part(DeviceCalendarSource(current, SourceStatus.READY, share.takeIf { capped }), values, share)
+        } catch (_: SecurityException) { Part(DeviceCalendarSource(current, SourceStatus.NO_PERMISSION)) }
+        catch (_: Exception) { Part(DeviceCalendarSource(current, SourceStatus.ERROR)) }
+        var used = 0
+        val parts = links.mapIndexed { index, link ->
             val current = available.firstOrNull { it.identity == link.identity }
-            if (current == null) DeviceCalendarSource(link, SourceStatus.MISSING)
-            else try {
-                val share = (10000 - events.size) / (links.size - index)
-                val values = DeviceCalendars.connected(context.contentResolver, current, from, until, limit = share)
-                require(values.none { it.first.id in origins })
-                events += values.map { it.first }; values.forEach { origins[it.first.id] = it.second }
-                DeviceCalendarSource(current, SourceStatus.READY, share.takeIf { values.size >= it })
-            } catch (_: SecurityException) { DeviceCalendarSource(current, SourceStatus.NO_PERMISSION) }
-            catch (_: Exception) { DeviceCalendarSource(current, SourceStatus.ERROR) }
+            if (current == null) Part(DeviceCalendarSource(link, SourceStatus.MISSING))
+            else load(current, (10000 - used) / (links.size - index)).also { used += it.values.size }
+        }.toMutableList()
+        val cappedParts = parts.indices.filter { parts[it].source.cappedAt != null }
+        cappedParts.forEachIndexed { done, i ->
+            val left = 10000 - parts.sumOf { it.values.size }
+            if (left > 0) parts[i] = load(parts[i].source.calendar, parts[i].values.size + left / (cappedParts.size - done))
+        }
+        val events = mutableListOf<Event>(); val origins = mutableMapOf<Long, Long>()
+        val sources = parts.map { part ->
+            if (part.values.any { it.first.id in origins }) DeviceCalendarSource(part.source.calendar, SourceStatus.ERROR)
+            else { events += part.values.map { it.first }; part.values.forEach { origins[it.first.id] = it.second }; part.source }
         }
 
         if (!allowed(context) || sources.any { it.status == SourceStatus.NO_PERMISSION }) return unavailable(SourceStatus.NO_PERMISSION)

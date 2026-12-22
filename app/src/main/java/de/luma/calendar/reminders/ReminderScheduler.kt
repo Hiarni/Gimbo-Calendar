@@ -113,12 +113,12 @@ object ReminderScheduler {
         val identities = chosen.mapNotNull { it.identity }.toSet()
         val exact = precise(context); val stamped = preferences(context).getStringSet("scheduled-at", emptySet()).orEmpty()
         val kept = stamped.filterTo(HashSet()) { it.substringBefore('@') in identities }
-        if (identities != previous || kept.size != stamped.size) check(preferences(context).edit().putStringSet("scheduled", identities).putStringSet("scheduled-at", kept).commit())
+        if (identities != previous || kept.size != stamped.size) { if (!preferences(context).edit().putStringSet("scheduled", identities).putStringSet("scheduled-at", kept).commit()) android.util.Log.w("GimboCalendar", "Cannot store reminder state") }
         (previous - identities).forEach { key -> val parts = key.split('/'); if (parts.size == 2) alarm.cancel(pending(context, parts[0].toLong(), parts[1].toInt())) }
         fun stamp(item: Alarm) = item.identity?.let { "$it@${item.at.toEpochMilli()}@$exact@${item.detail}" }
         val stamps = chosen.mapNotNull(::stamp).toSet()
         chosen.forEach { item -> if (stamp(item)?.takeIf { it in kept && item.at > now.plusSeconds(60) && armedAlready(context, item.identity!!) } == null) item.set() }
-        if (stamps != kept) check(preferences(context).edit().putStringSet("scheduled-at", stamps).commit())
+        if (stamps != kept) { if (!preferences(context).edit().putStringSet("scheduled-at", stamps).commit()) android.util.Log.w("GimboCalendar", "Cannot store reminder state") }
         Notices.reminders(context, identities.isNotEmpty() || retained.isNotEmpty())
     }
     val SNOOZE_DELAYS = listOf(10, 60)

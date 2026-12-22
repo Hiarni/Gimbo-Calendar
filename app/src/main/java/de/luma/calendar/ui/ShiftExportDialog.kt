@@ -91,11 +91,7 @@ object ShiftExportFiles {
     val csvSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { saved(it) }
     val pdfSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { saved(it) }
     fun share() = produce { data ->
-        val file = withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }.resolve(name).apply { writeBytes(data) } }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file)
-        val send = Intent(Intent.ACTION_SEND).setType(if (pdf) "application/pdf" else "text/csv").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "${labels.title} · ${plan.name}").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        send.clipData = ClipData.newRawUri(name, uri)
-        context.startActivity(Intent.createChooser(send, t("Stunden teilen")))
+        shareFile(context, name, if (pdf) "application/pdf" else "text/csv", data, "${labels.title} · ${plan.name}", t("Stunden teilen"))
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Stunden exportieren")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()).testTag("shift-export-dialog"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -132,4 +128,12 @@ object ShiftExportFiles {
             picking = null
         }
     }
+}
+
+internal suspend fun shareFile(context: Context, name: String, mime: String, bytes: ByteArray, subject: String, title: String) {
+    val file = withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }.resolve(name).apply { writeBytes(bytes) } }
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file)
+    val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, subject).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = ClipData.newRawUri(name, uri)
+    context.startActivity(Intent.createChooser(send, title))
 }

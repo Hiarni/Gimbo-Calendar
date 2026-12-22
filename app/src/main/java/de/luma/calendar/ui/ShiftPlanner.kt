@@ -36,11 +36,9 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
-import android.content.ClipData
 import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.stateDescription
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -145,11 +143,7 @@ private val extraTypes = listOf("U", "K")
         try {
             val first = YearMonth.from(today).atDay(1)
             val name = plan.name.filter { it.isLetterOrDigit() || it in " -_" }.trim().ifEmpty { "Shifts" } + ".ics"
-            val file = withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }.resolve(name).apply { writeText(de.luma.calendar.data.ShiftStore.ics(plan, first, first.plusMonths(months)), Charsets.UTF_8) } }
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file)
-            val send = Intent(Intent.ACTION_SEND).setType("text/calendar").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, plan.name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            send.clipData = ClipData.newRawUri(name, uri)
-            context.startActivity(Intent.createChooser(send, t("Schichtplan teilen")))
+            shareFile(context, name, "text/calendar", de.luma.calendar.data.ShiftStore.ics(plan, first, first.plusMonths(months)).toByteArray(Charsets.UTF_8), plan.name, t("Schichtplan teilen"))
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { shareFailed = true }
     }
     Column(Modifier.fillMaxSize()) {
@@ -159,7 +153,7 @@ private val extraTypes = listOf("U", "K")
             if (state.shifts.isNotEmpty() && state.shifts.size < 20) IconButton({ choosing = true }, Modifier.testTag("shift-add-top")) { Icon(Icons.Add, t("Weiteren Schichtplan anlegen")) }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (shareFailed) item { Text(t("Keine passende App gefunden."), color = MaterialTheme.colorScheme.error) }
+            if (shareFailed) item { Text(t("Export fehlgeschlagen."), color = MaterialTheme.colorScheme.error) }
             if (state.shifts.isEmpty()) item {
                 Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

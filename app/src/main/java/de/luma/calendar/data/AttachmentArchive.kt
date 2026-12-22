@@ -25,7 +25,7 @@ object AttachmentArchive {
         val (json, listed) = db.withTransaction {
             val events = db.events().all(); val ids = events.mapIndexed { i, e -> e.id to i + 1L }.toMap()
             val attachments = db.integrations().attachments().map { it.copy(eventId = ids[it.eventId] ?: error("Ungültiger Anhang.")) }
-            CalendarFiles.backup(events, db.calendars().all(), db.exceptions().all(), db.tasks().all(), db.templates().all(), db.integrations().travel(), db.categories().all(), db.notes().all(), db.integrations().origins(), shifts, db.subscriptions().all(), db.subscriptions().links()) to attachments
+            db.backupJson(events, shifts) to attachments
         }
         val attachments = listed.filter { store.file(it.fileId).let { file -> file.isFile && file.length() == it.bytes } }
         require(attachments.size <= 10000 && attachments.sumOf { it.bytes } <= AttachmentStore.MAX_TOTAL)
@@ -85,3 +85,6 @@ object AttachmentArchive {
         return Read(backup, values, directory)
     }
 }
+
+internal suspend fun CalendarDatabase.backupJson(events: List<Event>, shifts: List<de.luma.calendar.model.ShiftPlan>) =
+    CalendarFiles.backup(events, calendars().all(), exceptions().all(), tasks().all(), templates().all(), integrations().travel(), categories().all(), notes().all(), integrations().origins(), shifts, subscriptions().all(), subscriptions().links())

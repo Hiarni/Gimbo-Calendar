@@ -134,7 +134,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     fun draft(day: LocalDate, hour: Int = 9): Event {
-        return newEvent(day, hour, state.calendars.firstOrNull { it.id == activeCalendar && it.id !in de.luma.calendar.data.SubscribedCalendars.ids.value }?.id ?: state.defaultCalendarId())
+        val id = state.calendars.firstOrNull { it.id == activeCalendar && it.id !in de.luma.calendar.data.SubscribedCalendars.ids.value }?.id ?: state.defaultCalendarId()
+        return newEvent(day, hour, id).let { event -> state.calendars.firstOrNull { it.id == id }?.defaultCategory?.let { event.copy(category = it) } ?: event }
     }
     LaunchedEffect(date, page, today) { model.sourceDate(java.time.YearMonth.from(if (page == "overview") today else date).atDay(1)) }
     LaunchedEffect(state.deviceSources) {

@@ -68,13 +68,16 @@ class AttachmentStore(private val context: Context, private val database: Calend
             id
         }
     }
-    suspend fun restore(archive: de.luma.calendar.data.AttachmentArchive.Read, translate: (String) -> String = { it }): Int = mutex.withLock {
-        val created = mutableListOf<EventAttachment>()
+    suspend fun restore(archive: de.luma.calendar.data.AttachmentArchive.Read, translate: (String) -> String = { it }): Pair<Int, Int> = mutex.withLock {
+        val created = mutableListOf<EventAttachment>(); var skipped = 0
         try { database.withTransaction {
             de.luma.calendar.data.CalendarRepository(database).import(archive.backup, translate = translate, onEvents = { eventIds ->
-                val values = archive.attachments.mapNotNull { (a, source) -> eventIds[a.eventId]?.let { a.copy(fileId = UUID.randomUUID().toString(), eventId = it) to source } }
+                val all = archive.attachments.mapNotNull { (a, source) -> eventIds[a.eventId]?.let { a.copy(fileId = UUID.randomUUID().toString(), eventId = it) to source } }
+                var room = MAX_TOTAL - database.integrations().attachments().sumOf { it.bytes }
+                val values = all.filter { (_, source) -> source.length().let { size -> size <= room && run { room -= size; true } } }
+                skipped = all.size - values.size
                 created += values.map { it.first }; saveSources(values, File::length) { source, file -> if (!source.renameTo(file)) source.copyTo(file) }
-            })
+            }) to skipped
         } } catch (error: Exception) { created.forEach { file(it.fileId).delete() }; throw error }
     }
     suspend fun remove(id: String) = mutex.withLock { database.integrations().removeAttachment(id); file(id).delete(); Unit }

@@ -29,4 +29,19 @@ class AuditRound11Test {
             .filter { Shadows.shadowOf(it.operation).savedIntent.getStringExtra("kind") == "travel" }
         assertEquals(listOf(next.toInstant().minusSeconds(2400).toEpochMilli()), travel.map { it.triggerAtTime })
     }
+
+    @Test fun aFullAttachmentStoreStillRestoresTheEventsAndSkipsWhatDoesNotFit() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>(); val db = CalendarDatabase.memoryBuilder(context).build()
+        try {
+            val store = de.luma.calendar.integrations.AttachmentStore(context, db)
+            val owner = db.events().insert(Event(title = "Alt", start = "2026-10-01T09:00", end = "2026-10-01T10:00", zone = "Europe/Vienna"))
+            db.integrations().attach(EventAttachment(java.util.UUID.randomUUID().toString(), owner, "gross.pdf", "application/pdf", de.luma.calendar.integrations.AttachmentStore.MAX_TOTAL - 6))
+            val folder = java.io.File(context.cacheDir, "restore-test").apply { mkdirs() }
+            val files = listOf("a", "b").map { name -> java.io.File(folder, name).apply { writeText("12345") } }
+            val backup = CalendarBackup(listOf(UserCalendar(id = 50, name = "Import", color = 0xFF112233)), listOf(Event(id = 9, calendarId = 50, title = "Import", start = "2026-10-02T09:00", end = "2026-10-02T10:00", zone = "Europe/Vienna")))
+            val archive = de.luma.calendar.data.AttachmentArchive.Read(backup, files.map { EventAttachment(java.util.UUID.randomUUID().toString(), 9, it.name + ".txt", "text/plain", 5) to it })
+            assertEquals(1 to 1, store.restore(archive))
+            assertEquals(2, db.events().all().size); assertEquals(2, db.integrations().attachments().size)
+        } finally { db.close() }
+    }
 }

@@ -1305,4 +1305,5 @@
     <string name="gimbo_93c1c511188f">ZIP backup saved, %1$s missing attachments not included</string>
     <string name="gimbo_c6888ebb59a1">Used in day changes (%1$s)</string>
     <string name="gimbo_23c33ad98223">Location or notes are too long.</string>
+    <string name="gimbo_9ce69433d442">Attachments skipped, storage full: %1$s</string>
 </resources>

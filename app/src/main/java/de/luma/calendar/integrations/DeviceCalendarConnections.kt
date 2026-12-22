@@ -16,7 +16,10 @@ class DeviceCalendarConnections(private val context: Context, private val scope:
     private var registered = false
     private var debounce: Job? = null
     private var foreground: Job? = null
+    private val shown = MutableStateFlow(false)
+    val visible = shown.asStateFlow()
     @Synchronized fun foreground(active: Boolean) {
+        shown.value = active
         foreground?.cancel(); foreground = null
         if (active) foreground = scope.launch {
             if (DeviceCalendarLinksStore(context).read().isNotEmpty() && registrationChanged()) refresh()

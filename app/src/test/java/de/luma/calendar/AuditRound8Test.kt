@@ -53,3 +53,14 @@ class AlarmBudgetStarvedTest {
         assertTrue(budget.starved(context, "events", now))
     }
 }
+
+class SourceReloadTest {
+    @Test fun deviceCalendarsAreReadAgainOnlyWhileTheAppIsShown() {
+        val day = java.time.LocalDate.of(2027, 1, 12)
+        assertTrue(sourceReloadNeeded(null, null, 1L, day, false))
+        assertFalse(sourceReloadNeeded(day, 1L, 2L, day, false))
+        assertTrue(sourceReloadNeeded(day, 1L, 2L, day, true))
+        assertFalse(sourceReloadNeeded(day, 2L, 2L, day.plusMonths(1), true))
+        assertTrue(sourceReloadNeeded(day, 2L, 2L, day.plusMonths(3), true))
+    }
+}

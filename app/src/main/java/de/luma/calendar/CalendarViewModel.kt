@@ -89,9 +89,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             var loaded: LocalDate? = null
             var loadedRevision: Any? = null
-            combine(connections.revision, sourceDate) { revision, date -> revision to date }.collectLatest { (revision, date) ->
-                val previous = loaded
-                if (previous != null && revision == loadedRevision && date >= previous.minusMonths(2) && date <= previous.plusMonths(2)) return@collectLatest
+            combine(connections.revision, sourceDate, connections.visible) { revision, date, visible -> Triple(revision, date, visible) }.collectLatest { (revision, date, visible) ->
+                if (!sourceReloadNeeded(loaded, loadedRevision, revision, date, visible)) return@collectLatest
                 if (date != loaded) mutableState.update { it.copy(sourcesLoading = true) }
                 val from = date.minusYears(1).minusMonths(2).coerceAtLeast(LocalDate.of(1900, 1, 1))
                 val until = date.plusMonths(3).plusYears(1).coerceAtMost(LocalDate.of(2101, 1, 1))
@@ -523,3 +522,6 @@ internal fun sharedFileProblem(context: android.content.Context, uri: Uri): Stri
         ?: runCatching { resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull()
     return if (size != null && size > AttachmentStore.MAX_FILE) "Die Datei ist zu groß." else null
 }
+
+internal fun sourceReloadNeeded(loaded: LocalDate?, loadedRevision: Any?, revision: Any?, date: LocalDate, visible: Boolean) =
+    loaded == null || visible && (revision != loadedRevision || date < loaded.minusMonths(2) || date > loaded.plusMonths(2))

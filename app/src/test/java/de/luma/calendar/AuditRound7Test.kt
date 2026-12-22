@@ -69,7 +69,7 @@ class YearCountTest {
             de.luma.calendar.model.Event(id = 1, title = "Arzt", start = "2027-01-12T09:00", end = "2027-01-12T10:00", zone = zone.id),
             de.luma.calendar.model.Event(id = 2, title = "Neujahr", start = "2027-01-01T00:00", end = "2027-01-02T00:00", allDay = true, category = de.luma.calendar.model.Category.HOLIDAY, zone = zone.id))
         val occurrences = de.luma.calendar.model.EventEngine.occurrences(events, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 2, 1), zone)
-        assertEquals(1, de.luma.calendar.ui.monthCount(de.luma.calendar.ui.countedInYear(occurrences), java.time.YearMonth.of(2027, 1), zone))
+        assertEquals(1, de.luma.calendar.ui.yearData(occurrences, 2027, zone, false).months[0])
     }
 }
 

@@ -327,7 +327,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         return if (page == "search") searchOrder(listed(date, date.plusYears(1)) + listed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(date, date.plusYears(1))
                     }
                     val computed = if (listLoad(filtered) <= 2000) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { compute() }
-                        else produceState<List<Occurrence>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = null; value = withContext(Dispatchers.Default) { compute() } }.value
+                        else listOf<Any?>(date, page, query, searchScope).let { range -> produceState<Pair<Any, List<Occurrence>>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = range to withContext(Dispatchers.Default) { compute() } }.value?.takeIf { it.first == range }?.second }
                     val found = computed
                     if (found == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } else {
                         Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
@@ -398,11 +398,13 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         }
                         CalendarView.YEAR -> {
                             val first = LocalDate.of(date.year, 1, 1)
-                            val occurrences = if (listLoad(filtered) <= 2000) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { listed(first, first.plusYears(1)) }
-                                else produceState<List<Occurrence>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { value = null; value = withContext(Dispatchers.Default) { listed(first, first.plusYears(1)) } }.value
+                            val marked = state.settings.highlightHolidays
+                            fun computeYear() = yearData(listed(first, first.plusYears(1)), first.year, ZoneId.systemDefault(), marked)
+                            val occurrences = if (listLoad(filtered) <= 2000) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists, marked) { computeYear() }
+                                else produceState<Pair<LocalDate, YearData>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists, marked) { value = first to withContext(Dispatchers.Default) { computeYear() } }.value?.takeIf { it.first == first }?.second
                             if (occurrences == null) Box(swipe.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                             else {
-                                CapNotice(occurrences.size)
+                                CapNotice(occurrences.occurrences)
                                 Box(swipe) { YearGrid(date.year, occurrences, state.settings, today, state.shifts, { model.settings(state.settings.copy(yearLarge = it)) }, openDay) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
                             }
                         }
@@ -534,13 +536,11 @@ private fun Modifier.fadeEnd() = graphicsLayer(compositingStrategy = Compositing
 }
 
 @Composable
-private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, plans: List<ShiftPlan>, onLarge: (Boolean) -> Unit, onDay: (LocalDate) -> Unit, onMonth: (LocalDate) -> Unit) {
+private fun YearGrid(year: Int, data: YearData, settings: AppSettings, currentDay: LocalDate, plans: List<ShiftPlan>, onLarge: (Boolean) -> Unit, onDay: (LocalDate) -> Unit, onMonth: (LocalDate) -> Unit) {
     val t = texts()
     val locale = t.locale
-    val zone = ZoneId.systemDefault()
-    val counted = remember(events) { countedInYear(events) }
-    val counts = remember(counted, year) { dayCounts(counted, year, zone) }
-    val holidays = remember(events, year, settings.highlightHolidays) { if (settings.highlightHolidays) busyDays(events.filter { it.event.category == Category.HOLIDAY }, year, zone) else emptySet() }
+    val counts = data.days
+    val holidays = data.holidays
     val shifts = remember(plans, year) { yearShifts(plans, year) }
     val weekend = remember(locale) { weekendDays(locale) }
     val weekdays = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it) }
@@ -559,7 +559,7 @@ private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings,
                 val first = month.atDay(1)
                 val offset = weekOffset(first, settings.mondayFirst)
                 val name = first.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
-                val count = remember(counted, month) { monthCount(counted, month, zone) }
+                val count = data.months[index]
                 val weeks = if (layout.fill) 6 else (offset + month.lengthOfMonth() + 6) / 7
                 Column(Modifier.padding(horizontal = YEAR_PAD)) {
                     Text(name, Modifier.fillMaxWidth().height(YEAR_TITLE).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = name) { onMonth(first) }.testTag("year-month-${index + 1}")
@@ -768,7 +768,13 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
 
 internal fun listLoad(events: List<Event>) = events.sumOf { when (it.repeat) { Repeat.DAILY -> 365; Repeat.WEEKLY -> 52; Repeat.MONTHLY -> 12; else -> 1 }.toInt() }
 internal fun countedInYear(events: List<Occurrence>) = events.filter { !ShiftEngine.isShift(it.event) && it.event.category != Category.HOLIDAY }
-internal fun monthCount(events: List<Occurrence>, month: YearMonth, zone: ZoneId) = events.count { o -> daySpan(o, zone).let { (a, b) -> a <= month.atEndOfMonth() && b >= month.atDay(1) } }
+internal class YearData(val occurrences: Int, val days: Map<LocalDate, Int>, val months: IntArray, val holidays: Set<LocalDate>)
+internal fun yearData(events: List<Occurrence>, year: Int, zone: ZoneId, holidays: Boolean): YearData {
+    val counted = countedInYear(events)
+    val months = IntArray(12)
+    counted.forEach { o -> val (a, b) = daySpan(o, zone); if (a.year <= year && b.year >= year) for (m in (if (a.year < year) 1 else a.monthValue)..(if (b.year > year) 12 else b.monthValue)) months[m - 1]++ }
+    return YearData(events.size, dayCounts(counted, year, zone), months, if (holidays) busyDays(events.filter { it.event.category == Category.HOLIDAY }, year, zone) else emptySet())
+}
 internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<YearMonth, List<Pair<LocalDate, List<Occurrence>>>>> {
     val days = mutableListOf<Pair<LocalDate, MutableList<Occurrence>>>()
     events.forEach { occurrence -> val date = occurrence.start.withZoneSameInstant(zone).toLocalDate(); if (days.lastOrNull()?.first == date) days.last().second += occurrence else days += date to mutableListOf(occurrence) }

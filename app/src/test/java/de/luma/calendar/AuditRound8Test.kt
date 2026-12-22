@@ -209,6 +209,22 @@ class OverdueTaskAlarmTest {
         assertTrue(manager.activeNotifications.any { it.tag == tag })
     }
 
+    @Test fun aDeliveredTaskReminderStaysWhenATimeZoneChangeMovesItIntoTheFuture() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val later = java.time.LocalDateTime.now().plusHours(2)
+        val task = CalendarTask(title = "Anrufen", due = later.toLocalDate().toString(), reminderTime = "%02d:%02d".format(later.hour, later.minute))
+        val id = CalendarDatabase.get(context).tasks().insert(task)
+        val saved = task.copy(id = id)
+        de.luma.calendar.reminders.ReminderLedger.mark(context, listOf(de.luma.calendar.reminders.ExtraReminderScheduler.taskKey(saved, de.luma.calendar.reminders.ExtraReminderScheduler.taskTime(saved)!!.minusSeconds(3 * 3600))))
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel("test", "test", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val tag = de.luma.calendar.reminders.ExtraReminderScheduler.identity("task", id)
+        manager.notify(tag, 1, androidx.core.app.NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.ic_dialog_info).build())
+        de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
+        assertTrue(manager.activeNotifications.any { it.tag == tag })
+    }
+
     @Test fun aShownReminderOfADailyTaskTickedOffInTheAppIsClosed() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Application>()
         org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)

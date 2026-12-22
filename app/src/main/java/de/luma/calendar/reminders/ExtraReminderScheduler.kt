@@ -60,7 +60,7 @@ object ExtraReminderScheduler {
         val armedBefore = prefs.getStringSet("alarms", null) ?: previous
         (armedBefore + current).forEach { uri -> val segments = Uri.parse(uri).pathSegments; if (segments.size == 2 && segments[0] in setOf("task", "travel")) segments[1].toLongOrNull()?.takeIf { it > 0 }?.let { id -> alarm.cancel(pending(context, segments[0], id)) } }
         (previous - alive).forEach { NotificationManagerCompat.from(context).cancel(it, 1) }
-        tasks.filter { task -> taskTime(task)?.let { it > now } == true }.forEach { NotificationManagerCompat.from(context).cancel(identity("task", it.id), 1) }
+        tasks.filter { task -> taskTime(task)?.let { it > now && !ReminderLedger.has(delivered, taskKey(task, it)) } == true }.forEach { NotificationManagerCompat.from(context).cancel(identity("task", it.id), 1) }
         if (!prefs.edit().putStringSet("scheduled", alive).putStringSet("alarms", current).commit()) android.util.Log.w("GimboCalendar", "Cannot store reminder state")
         AlarmBudget.plan(context, "extras", planned) { it.trigger }.forEach(::schedule)
         Notices.reminders(context, planned.isNotEmpty(), "extras")

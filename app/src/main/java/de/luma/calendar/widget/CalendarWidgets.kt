@@ -662,7 +662,7 @@ object CalendarWidgets {
             for (value in entries) {
                 if (count >= cap) break
                 val header = headers && value.date != null && value.date != lastDay
-                val wraps = detailPaint.measureText(value.detail) > px((width - if (value.check != null) 40 else 0).toFloat())
+                val wraps = '\n' in value.detail || detailPaint.measureText(value.detail) > px((width - if (value.check != null) 40 else 0).toFloat())
                 val need = (if (wraps) maxOf(rowHeight, wrappedHeight) else rowHeight) + if (header) dayHeight else 0
                 if (count > 0 && used + need > room) break
                 if (header) {

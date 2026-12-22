@@ -8,7 +8,6 @@ import de.luma.calendar.widget.CalendarWidgets
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
 
 class CalendarApplication : Application(), androidx.work.Configuration.Provider {
@@ -23,16 +22,15 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
         deviceConnections.refresh(widgets = false)
         try { de.luma.calendar.reminders.ReminderRepair.schedule(this) } catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot schedule reminder repair", error) }
         scope.launch {
-            CalendarDatabase.get(this@CalendarApplication).subscriptions().observe().distinctUntilChanged { a, b -> a.map { Triple(it.calendarId, it.error, it.updatedAt) } == b.map { Triple(it.calendarId, it.error, it.updatedAt) } }
-                .catch { android.util.Log.e("GimboCalendar", "Cannot observe subscription problems", it) }
-                .collect { list -> logged("Cannot check subscription problems") { de.luma.calendar.reminders.Notices.subscriptions(this@CalendarApplication, list) } }
-        }
-        scope.launch {
-            CalendarDatabase.get(this@CalendarApplication).subscriptions().observe().distinctUntilChanged { a, b -> a.map { it.calendarId to (it.checkedAt == 0L) } == b.map { it.calendarId to (it.checkedAt == 0L) } }
+            var problems: Any? = null; var schedule: Any? = null
+            CalendarDatabase.get(this@CalendarApplication).subscriptions().observe()
                 .catch { android.util.Log.e("GimboCalendar", "Cannot observe calendar subscriptions", it) }
                 .collect { list ->
-                    de.luma.calendar.data.SubscribedCalendars.ids.value = list.map { it.calendarId }.toSet()
-                    logged("Cannot schedule calendar subscriptions") { de.luma.calendar.integrations.SubscriptionSchedule.configure(this@CalendarApplication, list) }
+                    list.map { Triple(it.calendarId, it.error, it.updatedAt) }.takeIf { it != problems }?.let { problems = it
+                        logged("Cannot check subscription problems") { de.luma.calendar.reminders.Notices.subscriptions(this@CalendarApplication, list) } }
+                    list.map { it.calendarId to (it.checkedAt == 0L) }.takeIf { it != schedule }?.let { schedule = it
+                        de.luma.calendar.data.SubscribedCalendars.ids.value = list.map { it.calendarId }.toSet()
+                        logged("Cannot schedule calendar subscriptions") { de.luma.calendar.integrations.SubscriptionSchedule.configure(this@CalendarApplication, list) } }
                 }
         }
         scope.launch {

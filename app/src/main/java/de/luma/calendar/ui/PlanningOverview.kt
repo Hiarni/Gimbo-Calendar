@@ -42,8 +42,13 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     val day = if (tomorrow) today.plusDays(1) else today
     val suggestion = remember(day, events, minutes) { DayPlan.freeSlot(busyBlocks(events), day, LocalDateTime.now(), minutes) }
     val slot = suggestion ?: LocalTime.of(if (tomorrow) 8 else minOf(23, LocalTime.now().hour + 1), 0)
-    key(day, minutes) {
-        val picker = rememberTimePickerState(slot.hour, slot.minute, Formats.is24Hour(t.context))
+    val picker = rememberTimePickerState(slot.hour, slot.minute, Formats.is24Hour(t.context))
+    var suggested by remember { mutableStateOf(slot) }
+    LaunchedEffect(slot) {
+        if (picker.hour == suggested.hour && picker.minute == suggested.minute) { picker.hour = slot.hour; picker.minute = slot.minute }
+        suggested = slot
+    }
+    run {
         AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(t("„%1\$s“ einplanen", task.title), maxLines = 2, overflow = TextOverflow.Ellipsis) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t(if (suggestion == null) "An diesem Tag ist keine passende Zeit mehr frei. Bitte selbst eine Zeit wählen." else "Legt einen Termin im Kalender an. Vorgeschlagen wird die nächste freie Zeit."), style = MaterialTheme.typography.bodySmall, color = if (suggestion == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)

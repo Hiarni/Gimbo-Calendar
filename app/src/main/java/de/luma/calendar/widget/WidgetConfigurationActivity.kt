@@ -75,7 +75,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
             var saving by remember { mutableStateOf(false) }
             var error by remember { mutableStateOf<String?>(null) }
             val calendars = data?.calendars?.filterNot { ShiftEngine.isShiftCalendar(it.id) }
-            val upcoming = remember(data) { if (countdown) data?.let { upcoming(it) } else null }
+            val upcoming by produceState<List<Occurrence>?>(null, data) { value = if (countdown) data?.let { loaded -> withContext(Dispatchers.Default) { upcoming(loaded) } } else null }
             fun keepTarget(value: WidgetSettings) = value.copy(countdownEvent = options.countdownEvent, countdownCalendar = options.countdownCalendar, countdownTitle = options.countdownTitle, countdownDate = options.countdownDate)
             GimboTheme(SettingsStore(this).read()) {
                 Scaffold(topBar = { TopAppBar(title = { Text(t("Widget anpassen")) }, navigationIcon = { TextButton({ finish() }, enabled = !saving) { Text(t("Abbrechen")) } }, actions = {

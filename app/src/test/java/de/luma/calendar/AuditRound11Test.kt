@@ -5,6 +5,8 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import de.luma.calendar.data.CalendarDatabase
 import de.luma.calendar.model.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -59,5 +61,24 @@ class AuditRound11Test {
         val event = de.luma.calendar.ui.plannedEvent("Steuer", java.time.LocalDateTime.parse("2027-03-28T02:30"), 30, 1, Category.PERSONAL, zone)
         assertEquals("2027-03-28T03:30", event.start); assertEquals("2027-03-28T04:00", event.end)
         event.checked()
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = CalendarApplication::class)
+class AuditRound11ModelTest {
+    @Test fun otherWorkDoesNotLockTheEventEditor() = runBlocking {
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as CalendarApplication
+        val model = CalendarViewModel(app)
+        val seen = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+        val watch = launch(kotlinx.coroutines.Dispatchers.Unconfined) { model.state.collect { seen += it.saving } }
+        model.saveCalendar(UserCalendar(0, "Reise", 0xFF69A1FF))
+        kotlinx.coroutines.withTimeout(30_000) { model.state.first { !it.busy } }
+        assertFalse(true in seen)
+        model.save(Event(title = "Arzt", start = "2027-05-03T09:00", end = "2027-05-03T10:00", zone = "Europe/Vienna", calendarId = 1))
+        assertTrue(model.state.value.saving)
+        kotlinx.coroutines.withTimeout(30_000) { model.state.first { !it.busy && !it.saving } }
+        watch.cancel(); app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        Unit
     }
 }

@@ -35,6 +35,7 @@ data class CalendarState(
     val settings: AppSettings = AppSettings(),
     val loading: Boolean = true,
     val busy: Boolean = false,
+    val saving: Boolean = false,
     val error: String? = null,
     val eventError: String? = null,
     val deviceCalendars: List<de.luma.calendar.integrations.DeviceCalendar>? = null,
@@ -430,14 +431,17 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableMessages.emit((if (backup.notes.isEmpty() && backup.tasks.isEmpty() && backup.templates.isEmpty()) t("%1\$s hinzugefügt", AppLocale.wrap(getApplication()).plural("%1\$s Termine", count)) else t("Hinzugefügt · Termine: %1\$s · Aufgaben: %2\$s · Notizen: %3\$s · Vorlagen: %4\$s", count, backup.tasks.size, backup.notes.size, backup.templates.size)) + if (skipped > 0) " · " + t("Anhänge übersprungen, Speicher voll: %1\$s", skipped) else "")
     }
     fun clearEventError() { mutableState.update { it.copy(eventError = null) } }
+    private val saves = java.util.concurrent.atomic.AtomicInteger()
     private fun eventOperation(block: suspend () -> Unit) {
         clearEventError()
+        saves.incrementAndGet(); mutableState.update { it.copy(saving = true) }
         operation {
             try { block() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 mutableState.update { it.copy(eventError = failure(error)) }
             }
+            finally { saves.decrementAndGet(); mutableState.update { it.copy(saving = saves.get() > 0) } }
         }
     }
     fun clearCalendarError() { mutableState.update { it.copy(calendarError = null) } }

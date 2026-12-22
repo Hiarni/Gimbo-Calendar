@@ -38,4 +38,10 @@ class AuditRound12Test {
         assertEquals("Die Datei ist kein gültiges Update", Updater.verify(file, hash, { "evil.app" to 99L }, app, 28))
         assertEquals("Die Datei ist kein gültiges Update", Updater.verify(file, hash, { null }, app, 28))
     }
+
+    @Test fun anAllDayDurationKeepsMidnightWhereTheDayStartsAtOne() {
+        val text = listOf("BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:x", "DTSTART;VALUE=DATE:20260424", "DURATION:P1D", "SUMMARY:Feiertag", "END:VEVENT", "END:VCALENDAR").joinToString("\r\n")
+        val event = de.luma.calendar.data.IcsFiles.read(text, java.time.ZoneId.of("Africa/Cairo")).events.single()
+        assertEquals("2026-04-24T00:00" to "2026-04-25T00:00", event.start to event.end)
+    }
 }

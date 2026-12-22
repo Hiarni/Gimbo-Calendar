@@ -206,7 +206,7 @@ object IcsFiles {
         val endProperty = c.one("DTEND"); val length = c.one("DURATION")
         require(endProperty == null || length == null) { "Ungültige ICS-Datei." }
         require(endProperty == null || (endProperty.params["VALUE"] == "DATE") == day) { "Ungültige ICS-Datei." }
-        val end = (endProperty?.let { local(it, zone) } ?: length?.let { duration(it.value).let { (days, seconds) -> nominal.atZone(zone).plusDays(days).plusSeconds(seconds).withZoneSameInstant(zone).toLocalDateTime() } } ?: nominal)
+        val end = (endProperty?.let { local(it, zone) } ?: length?.let { duration(it.value).let { (days, seconds) -> if (day) nominal.plusDays(days).plusSeconds(seconds) else nominal.atZone(zone).plusDays(days).plusSeconds(seconds).withZoneSameInstant(zone).toLocalDateTime() } } ?: nominal)
             .let { if (it == nominal) if (day) nominal.plusDays(1) else nominal.plusMinutes(1) else it }
         val reminders = reminders(c, day, parent)
         var event = Event(id = id, title = c.text("SUMMARY").trim().ifBlank { parent?.title ?: untitled }.take(200), start = nominal.toString(), end = end.toString(), zone = zone.id,

@@ -115,7 +115,8 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
 
     fun withFrom(date: LocalDate, today: LocalDate): ShiftPlan {
         val moved = copy(from = date.toString())
-        return runCatching { moved.referenceDate(today)?.let { r -> positionAt(r)?.let { moved.withPositionAt(r, it) } } }.getOrNull() ?: moved
+        val at = if (date > LocalDate.parse(from)) date else today
+        return runCatching { moved.referenceDate(at)?.let { r -> positionAt(r)?.let { moved.withPositionAt(r, it) } } }.getOrNull() ?: moved
     }
 
     fun withType(id: String, translate: (String) -> String): ShiftPlan =

@@ -26,6 +26,7 @@ class AuditRound9Test {
         assertNotEquals(before, codes(plan.copy(from = "2026-04-01"), "2026-04-01", 70))
         assertEquals(before, codes(plan.withFrom(d("2026-04-01"), d("2026-03-30")).checked(), "2026-04-01", 70))
         assertEquals(before, codes(plan.withFrom(d("2026-04-01"), d("2026-05-10")).checked(), "2026-04-01", 70))
+        assertEquals(before, codes(plan.withFrom(d("2026-04-01"), d("2026-07-01")).checked(), "2026-04-01", 70))
         val earlier = plan.withFrom(d("2025-12-01"), d("2026-03-30")).checked()
         assertEquals(codes(plan, "2026-03-30", 60), codes(earlier, "2026-03-30", 60))
     }

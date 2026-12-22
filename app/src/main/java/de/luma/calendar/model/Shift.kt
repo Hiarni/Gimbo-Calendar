@@ -256,7 +256,7 @@ object ShiftCodec {
 }
 
 object ShiftPresets {
-    data class Model(val name: String, val hint: String, val types: List<String>, val cycle: String)
+    data class Model(val name: String, val hint: String, val types: List<String>, val cycle: String, val weekdays: Boolean = false)
 
     val types: Map<String, ShiftType> = listOf(
         ShiftType("F", "Früh", "F", 0xFFF2B33D, "06:00", "14:00"),
@@ -278,21 +278,22 @@ object ShiftPresets {
         Model("Vollkonti 2-2-2-4", "Je 2 Früh, Spät, Nacht, dann 4 frei (10 Tage)", listOf("F", "S", "N", "X"), "FFSSNNXXXX"),
         Model("Vollkonti 2-2-2-2", "Je 2 Früh, Spät, Nacht, dann 2 frei (8 Tage)", listOf("F", "S", "N", "X"), "FFSSNNXX"),
         Model("Vollkonti 3-3-3-3 rückwärts", "Nacht, Spät, Früh, Frei (12 Tage)", listOf("F", "S", "N", "X"), "NNNSSSFFFXXX"),
-        Model("Wechselschicht 2 Wochen", "Woche Früh, Woche Spät, Wochenende frei", listOf("F", "S", "X"), "FFFFFXXSSSSSXX"),
-        Model("Wechselschicht 3 Wochen", "Woche Früh, Spät, Nacht, Wochenende frei", listOf("F", "S", "N", "X"), "FFFFFXXSSSSSXXNNNNNXX"),
+        Model("Wechselschicht 2 Wochen", "Woche Früh, Woche Spät, Wochenende frei", listOf("F", "S", "X"), "FFFFFXXSSSSSXX", weekdays = true),
+        Model("Wechselschicht 3 Wochen", "Woche Früh, Spät, Nacht, Wochenende frei", listOf("F", "S", "N", "X"), "FFFFFXXSSSSSXXNNNNNXX", weekdays = true),
         Model("12 Stunden 2-2-3 (Pitman)", "Tag/Frei im 14-Tage-Wechsel", listOf("T", "X"), "TTXXTTTXXTTXXX"),
         Model("12 Stunden 4 auf 4 ab", "2 Tag, 2 Nacht, 4 frei", listOf("T", "TN", "X"), "TTQQXXXX"),
         Model("24/48 (Feuerwehr, Rettung)", "24 Stunden Dienst, 2 Tage frei", listOf("D", "X"), "DXX"),
         Model("Dauernacht 5/2", "5 Nächte, 2 frei", listOf("N", "X"), "NNNNNXX"),
-        Model("Normalschicht Mo–Fr", "Tagdienst, Wochenende frei", listOf("A", "X"), "AAAAAXX"),
+        Model("Normalschicht Mo–Fr", "Tagdienst, Wochenende frei", listOf("A", "X"), "AAAAAXX", weekdays = true),
         Model("Eigener Zyklus", "Selbst zusammenstellen", listOf("F", "S", "N", "X"), "FX"),
     )
 
     fun cycle(model: Model): List<String> = model.cycle.map { if (it == 'Q') "TN" else it.toString() }
 
-    fun plan(id: Long, model: Model, anchor: LocalDate, translate: (String) -> String, name: String = translate("Mein Schichtplan")): ShiftPlan {
+    fun plan(id: Long, model: Model, from: LocalDate, translate: (String) -> String, name: String = translate("Mein Schichtplan")): ShiftPlan {
         val used = model.types.map { types.getValue(it) }.map { it.copy(name = translate(it.name)) }
-        return ShiftPlan(id, name, used, cycle(model), anchor.toString()).checked()
+        val anchor = if (model.weekdays) from.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)) else from
+        return ShiftPlan(id, name, used, cycle(model), anchor.toString(), from.toString()).checked()
     }
 }
 

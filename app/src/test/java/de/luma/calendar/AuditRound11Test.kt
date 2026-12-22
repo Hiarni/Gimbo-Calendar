@@ -69,6 +69,13 @@ class AuditRound11Test {
         assertEquals("04.03.2026", ShiftExports.rows(export, ShiftExportLabels(), java.util.Locale.GERMANY, de.luma.calendar.data.ShiftExportPdf.dates(java.util.Locale.GERMANY), de.luma.calendar.data.ShiftExportPdf.clock(java.util.Locale.GERMANY, true)).single()[0])
     }
 
+    @Test fun leftoverRestoreFoldersAreRemovedAtStart() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val folder = java.io.File(context.cacheDir, "restore-${java.util.UUID.randomUUID()}").apply { mkdirs(); resolve("anhang").writeText("geheim") }
+        de.luma.calendar.integrations.AttachmentStore.dropDeadTemps(context)
+        assertFalse(folder.exists())
+    }
+
     @Test fun aTaskPlannedIntoTheMissingHourBecomesAValidEvent() {
         val zone = java.time.ZoneId.of("Europe/Vienna")
         val event = de.luma.calendar.ui.plannedEvent("Steuer", java.time.LocalDateTime.parse("2027-03-28T02:30"), 30, 1, Category.PERSONAL, zone)

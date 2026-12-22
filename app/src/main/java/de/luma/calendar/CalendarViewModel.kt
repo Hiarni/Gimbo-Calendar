@@ -505,6 +505,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         return (try { resolver.openOutputStream(uri, "wt") } catch (_: IllegalArgumentException) { null } catch (_: java.io.FileNotFoundException) { null } ?: resolver.openOutputStream(uri, "w")) ?: error("Datei kann nicht geöffnet werden.")
     }
     private val operations = kotlinx.coroutines.sync.Mutex()
+    override fun onCleared() {
+        val scope = (getApplication<Application>() as? CalendarApplication)?.scope
+        if (scope == null) mutableState.value.pendingArchive?.discard() else scope.launch { operations.withLock { mutableState.value.pendingArchive?.discard() } }
+        super.onCleared()
+    }
     private val queued = java.util.concurrent.atomic.AtomicInteger()
     private fun operation(durable: Boolean = false, block: suspend () -> Unit) {
         queued.incrementAndGet()

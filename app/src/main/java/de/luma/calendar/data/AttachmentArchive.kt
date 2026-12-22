@@ -46,7 +46,8 @@ object AttachmentArchive {
         return listed.size - attachments.size
     }
     fun read(input: InputStream, directory: File): Read {
-        check(!directory.exists() && directory.mkdirs()); open += directory.absolutePath
+        open += directory.absolutePath
+        if (directory.exists() || !directory.mkdirs()) { open.remove(directory.absolutePath); throw IllegalStateException("Cannot create $directory") }
         try { return readInto(input, directory) } catch (error: Throwable) { open.remove(directory.absolutePath); directory.deleteRecursively(); throw error }
     }
     private fun readInto(input: InputStream, directory: File): Read {

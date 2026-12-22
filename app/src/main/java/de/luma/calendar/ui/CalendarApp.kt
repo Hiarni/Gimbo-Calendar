@@ -137,7 +137,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         val id = state.calendars.firstOrNull { it.id == activeCalendar && it.id !in de.luma.calendar.data.SubscribedCalendars.ids.value }?.id ?: state.defaultCalendarId()
         return newEvent(day, hour, id).let { event -> state.calendars.firstOrNull { it.id == id }?.defaultCategory?.let { event.copy(category = it) } ?: event }
     }
-    LaunchedEffect(date, page, today) { model.sourceDate(java.time.YearMonth.from(if (page == "overview") today else date).atDay(1)) }
+    LaunchedEffect(date, page, today) { model.sourceDate(java.time.YearMonth.from(if (page == "overview" || page == "search") today else date).atDay(1)) }
     LaunchedEffect(state.deviceSources) {
         if (!state.sourcesLoading && selected?.event?.let { it.calendarId < 0 && !ShiftEngine.isShift(it) } == true && state.deviceSources.events.none { it.id == selected?.event?.id }) selected = null
     }
@@ -324,14 +324,15 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
+                    val from = if (page == "search") today else date
                     fun compute(): List<Occurrence> {
-                        return if (page == "search") searchOrder(listed(date, date.plusYears(1)) + listed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(date, date.plusYears(1))
+                        return if (page == "search") searchOrder(listed(from, from.plusYears(1)) + listed(from.minusYears(1), from), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(from, from.plusYears(1))
                     }
-                    val computed = if (listLoad(filtered) <= 2000) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { compute() }
-                        else listOf<Any?>(date, page, query, searchScope, activeCalendar, activeCategory, state.settings.shiftsInLists, locale).let { range -> produceState<Pair<Any, List<Occurrence>>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = range to withContext(Dispatchers.Default) { compute() } }.value?.takeIf { it.first == range }?.second }
+                    val computed = if (listLoad(filtered) <= 2000) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, from, page, locale, searchScope, state.settings.shiftsInLists) { compute() }
+                        else listOf<Any?>(from, page, query, searchScope, activeCalendar, activeCategory, state.settings.shiftsInLists, locale).let { range -> produceState<Pair<Any, List<Occurrence>>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, from, page, locale, searchScope, state.settings.shiftsInLists) { value = range to withContext(Dispatchers.Default) { compute() } }.value?.takeIf { it.first == range }?.second }
                     val found = computed
                     if (found == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } else {
-                        Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
+                        Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", from.minusYears(1).year, from.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                             Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         CapNotice(found.size)
                         Box(if (page == "search") Modifier else swipe.testTag("agenda-swipe")) { AgendaList(found, today, onOpen = { selected = it }, onAdd = { openEditor(draft(date)) }) }

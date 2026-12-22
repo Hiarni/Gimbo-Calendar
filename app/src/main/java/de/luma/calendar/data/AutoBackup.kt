@@ -26,17 +26,20 @@ object AutoBackup {
 
     fun enable(context: Context, tree: Uri) {
         context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        folder(context)?.takeIf { it != tree }?.let { release(context, it) }
         prefs(context).edit().putString("folder", tree.toString()).apply()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, PeriodicWorkRequestBuilder<AutoBackupWorker>(7, TimeUnit.DAYS).setInitialDelay(7, TimeUnit.DAYS).build())
     }
 
     fun disable(context: Context) {
-        folder(context)?.let { runCatching { context.contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } }
+        folder(context)?.let { release(context, it) }
         prefs(context).edit().remove("folder").remove("failed").apply()
         de.luma.calendar.reminders.Notices.backup(context, false)
         AutoBackupKey.clear(context)
         try { WorkManager.getInstance(context).cancelUniqueWork(WORK) } catch (_: IllegalStateException) { }
     }
+
+    private fun release(context: Context, tree: Uri) = runCatching { context.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
 
     fun now(context: Context) { WorkManager.getInstance(context).enqueueUniqueWork("$WORK-now", androidx.work.ExistingWorkPolicy.KEEP, androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>().build()) }
 

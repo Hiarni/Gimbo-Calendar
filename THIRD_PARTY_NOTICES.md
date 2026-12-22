@@ -35,7 +35,7 @@ Not part of the app. · Nicht Teil der App.
 
 ## Online data sources · Online-Datenquellen
 
-Only used when requested in the app. · Nur auf ausdrücklichen Abruf in der App.
+Only used when requested in the app; with public holidays turned on, Nager.Date is also used automatically. · Nur auf ausdrücklichen Abruf in der App; bei eingeschalteten Feiertagen wird Nager.Date auch automatisch genutzt.
 
 | Service | Purpose | Licence / terms |
 |---|---|---|

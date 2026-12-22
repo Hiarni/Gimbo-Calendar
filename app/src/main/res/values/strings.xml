@@ -459,7 +459,6 @@
     <string name="next_0d6609825b">Your events, tasks and attachment copies stay privately on your device. No Gimbo account or server. Uninstalling removes local data; files you deliberately export remain.</string>
     <string name="next_4f789d8285">JSON, ZIP and ICS are unencrypted. Only ZIP includes attachment files. Choose the destination carefully; Android app backup is disabled.</string>
     <string name="next_49298502a9">Calendar, contacts and approximate location require optional permissions. Your Android account provider syncs account calendars and edits. Attachments are copied only from selected files.</string>
-    <string name="next_b92404753c">On explicit request: Nager receives country and year; OpenHolidays also receives region and school group; Nominatim receives your search place and language; MET Norway receives weather coordinates. Providers also see your IP address and technical request data. Your contacts, attachments and complete event texts are not sent automatically.</string>
     <string name="next_d00206222c">Remove weather and place-search caches in Connections &amp; extensions. Maps, meeting links and sharing open external apps with the selected content; their privacy policies apply.</string>
     <string name="next_0c337cc464">Data sources: OpenHolidays and OpenStreetMap · ODbL 1.0; MET Norway · CC BY 4.0. Gimbo summarises weather values.</string>
     <string name="next_8e0b955942">OpenHolidays: source and licence</string>
@@ -1115,7 +1114,6 @@
     <string name="gimbo_2f5c64be11bf">Complete “%1$s”</string>
     <string name="gimbo_9b50ada1afa8">There is no suitable free time left on this day. Please choose a time yourself.</string>
     <string name="gimbo_8e81e990d827">until %1$s</string>
-    <string name="gimbo_fdff8372b1b8">Update check: when opened, the app asks GitHub for the latest version (can be turned off under Update &amp; info). GitHub sees your IP address and technical request data.</string>
     <string name="gimbo_61ad75316ae5">Subscription added · %1$s</string>
     <string name="gimbo_690fbf9641bf">Subscription is up to date</string>
     <string name="gimbo_509222989bd2">Subscription updated · new: %1$s · changed: %2$s · removed: %3$s</string>
@@ -1309,4 +1307,6 @@
     <string name="gimbo_e2b2a94db194">Tap the title to return to the current month or week. The gear in the header opens these settings again. If the widget is too small for the header, tapping an empty spot opens them.</string>
     <string name="gimbo_5bb7143327fd">The subscription came back empty. The existing events stay until it is still empty after more than an hour.</string>
     <string name="gimbo_ce00e736bb58">Make the widget taller to show the week.</string>
+    <string name="gimbo_a1c20cf372a8">Nager receives country and year. When public holidays are on, the app loads this and next year by itself (can be turned off). Only on explicit request: OpenHolidays receives country, year, region and school group; Nominatim receives your search place and language; MET Norway receives weather coordinates. Providers also see your IP address and technical request data. Your contacts, attachments and complete event texts are not sent automatically.</string>
+    <string name="gimbo_e56111e361a1">Update check: when opened and once a day in the background, the app asks GitHub for the latest version (can be turned off under Update &amp; info). GitHub sees your IP address and technical request data.</string>
 </resources>

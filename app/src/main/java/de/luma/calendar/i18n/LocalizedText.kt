@@ -628,7 +628,6 @@ object LocalizedText {
         "Deine Termine, Aufgaben und Anhangkopien liegen privat auf dem Gerät. Kein Gimbo Kalender-Konto oder eigener Server. Deinstallation löscht lokale Daten; bewusst exportierte Dateien bleiben bestehen." to R.string.next_0d6609825b,
         "JSON, ZIP und ICS sind unverschlüsselt. Nur ZIP enthält Anhangdateien. Wähle den Speicherort bewusst; Android-Appbackup ist deaktiviert." to R.string.next_4f789d8285,
         "Kalender, Kontakte und ungefährer Standort benötigen freiwillige Freigaben. Kontokalender und ihre Änderungen synchronisiert der Android-Anbieter. Anhänge werden nur aus gewählten Dateien kopiert." to R.string.next_49298502a9,
-        "Auf bewussten Abruf: Nager erhält Land und Jahr, OpenHolidays zusätzlich Region und Schulgruppe, Nominatim den Suchort und die Sprache, MET Norway Wetterkoordinaten. Anbieter sehen auch IP-Adresse und technische Anfragedaten. Keine automatische Übertragung deiner Kontakte, Anhänge oder gesamten Termintexte." to R.string.next_b92404753c,
         "Wetter- und Ortssuchcache kannst du in Verbindungen & Erweiterungen entfernen. Karten, Besprechungslinks und Teilen öffnen externe Apps mit dem gewählten Inhalt; dort gelten deren Datenschutzregeln." to R.string.next_d00206222c,
         "Datenquellen: OpenHolidays und OpenStreetMap · ODbL 1.0; MET Norway · CC BY 4.0. Gimbo fasst Wetterwerte zusammen." to R.string.next_0c337cc464,
         "OpenHolidays: Quelle und Lizenz" to R.string.next_8e0b955942,
@@ -1041,7 +1040,6 @@ object LocalizedText {
         "„%1\$s“ erledigen" to R.string.gimbo_2f5c64be11bf,
         "An diesem Tag ist keine passende Zeit mehr frei. Bitte selbst eine Zeit wählen." to R.string.gimbo_9b50ada1afa8,
         "bis %1\$s" to R.string.gimbo_8e81e990d827,
-        "Update-Prüfung: Beim Öffnen fragt die App bei GitHub nach der neuesten Version (abschaltbar unter Update & Info). GitHub sieht dabei IP-Adresse und technische Anfragedaten." to R.string.gimbo_fdff8372b1b8,
         "Abo hinzugefügt · %1\$s" to R.string.gimbo_61ad75316ae5,
         "Abo ist aktuell" to R.string.gimbo_690fbf9641bf,
         "Abo aktualisiert · neu: %1\$s · geändert: %2\$s · entfernt: %3\$s" to R.string.gimbo_509222989bd2,
@@ -1235,6 +1233,8 @@ object LocalizedText {
         "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder. Ist das Widget für die Kopfzeile zu klein, öffnet ein Tipp auf eine freie Stelle sie." to R.string.gimbo_e2b2a94db194,
         "Das Abo kam leer zurück. Die bisherigen Termine bleiben, bis es auch nach über einer Stunde noch leer ist." to R.string.gimbo_5bb7143327fd,
         "Für die Wochenansicht das Widget höher ziehen." to R.string.gimbo_ce00e736bb58,
+        "Nager erhält Land und Jahr. Sind Feiertage eingeschaltet, lädt die App dieses und nächstes Jahr selbst (abschaltbar). Nur auf bewussten Abruf: OpenHolidays erhält Land, Jahr, Region und Schulgruppe, Nominatim den Suchort und die Sprache, MET Norway Wetterkoordinaten. Anbieter sehen auch IP-Adresse und technische Anfragedaten. Keine automatische Übertragung deiner Kontakte, Anhänge oder gesamten Termintexte." to R.string.gimbo_a1c20cf372a8,
+        "Update-Prüfung: Beim Öffnen und einmal am Tag im Hintergrund fragt die App bei GitHub nach der neuesten Version (abschaltbar unter Update & Info). GitHub sieht dabei IP-Adresse und technische Anfragedaten." to R.string.gimbo_e56111e361a1,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

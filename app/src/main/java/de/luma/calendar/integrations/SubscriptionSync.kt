@@ -121,8 +121,10 @@ class SubscriptionSync(private val context: Context, private val database: Calen
             val fetched = withContext(Dispatchers.IO) { fetcher.fetch(subscription.url, subscription.etag, subscription.modified) }
             val body = fetched.body ?: return SubscriptionRepository.Changes().also { repository.checked(calendarId, now, subscription.error?.takeIf { it == SubscriptionRepository.PARTIAL }) }
             val (_, feed) = parse(body)
-            if (feed.events.isEmpty() && subscription.error != SubscriptionRepository.EMPTY && database.subscriptions().events(calendarId).isNotEmpty())
-                return SubscriptionRepository.Changes().also { repository.checked(calendarId, now, SubscriptionRepository.EMPTY) }
+            if (feed.events.isEmpty() && database.subscriptions().events(calendarId).isNotEmpty()) {
+                if (subscription.error != SubscriptionRepository.EMPTY) return SubscriptionRepository.Changes(empty = true).also { repository.checked(calendarId, now, SubscriptionRepository.EMPTY) }
+                if (now - subscription.checkedAt in 0 until 3_600_000L) return SubscriptionRepository.Changes(empty = true)
+            }
             return repository.replace(calendarId, feed) { it.copy(etag = fetched.etag, modified = fetched.modified, updatedAt = now, checkedAt = now, error = SubscriptionRepository.PARTIAL.takeIf { feed.skipped > 0 }) }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) {

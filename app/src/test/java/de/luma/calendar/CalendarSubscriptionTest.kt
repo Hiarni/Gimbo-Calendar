@@ -234,8 +234,11 @@ class CalendarSubscriptionTest {
         sync().refresh(id)
         assertEquals(null, db.subscriptions().find(id)!!.error)
         assertEquals(listOf(training.id), db.integrations().travel().map { it.eventId })
-        responses += body(empty); sync().refresh(id)
-        responses += body(empty)
+        responses += body(empty); assertTrue(sync().refresh(id).empty)
+        responses += body(empty); now += 30 * 60_000L
+        assertTrue(sync().refresh(id).empty)
+        assertEquals(listOf(training.id), db.integrations().travel().map { it.eventId })
+        responses += body(empty); now += 31 * 60_000L
         assertTrue(sync().refresh(id).removed > 0)
         assertTrue(db.subscriptions().events(id).isEmpty())
     }

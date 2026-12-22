@@ -59,7 +59,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     }
     fun refresh(id: Long) = run(id) {
         val changes = sync.refresh(id)
-        message.value = if (changes.added + changes.changed + changes.removed == 0) context().text("Abo ist aktuell")
+        message.value = if (changes.empty) context().text(de.luma.calendar.data.SubscriptionRepository.EMPTY) else if (changes.added + changes.changed + changes.removed == 0) context().text("Abo ist aktuell")
             else context().text("Abo aktualisiert · neu: %1\$s · geändert: %2\$s · entfernt: %3\$s", changes.added, changes.changed, changes.removed)
     }
     fun remove(id: Long, model: CalendarViewModel) = run(id) {

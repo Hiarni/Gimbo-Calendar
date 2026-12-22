@@ -1233,7 +1233,7 @@ object LocalizedText {
         "Anhänge übersprungen, Speicher voll: %1\$s" to R.string.gimbo_9ce69433d442,
         "%1\$s in 7 Tagen" to R.string.gimbo_b6a4afeb653a,
         "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder. Ist das Widget für die Kopfzeile zu klein, öffnet ein Tipp auf eine freie Stelle sie." to R.string.gimbo_e2b2a94db194,
-        "Das Abo kam leer zurück. Die bisherigen Termine bleiben, bis es beim nächsten Abgleich wieder leer ist." to R.string.gimbo_5bb7143327fd,
+        "Das Abo kam leer zurück. Die bisherigen Termine bleiben, bis es auch nach über einer Stunde noch leer ist." to R.string.gimbo_5bb7143327fd,
         "Für die Wochenansicht das Widget höher ziehen." to R.string.gimbo_ce00e736bb58,
     )
 }

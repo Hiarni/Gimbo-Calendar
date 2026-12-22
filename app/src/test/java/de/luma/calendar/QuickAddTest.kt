@@ -1,6 +1,7 @@
 package de.luma.calendar
 
 import de.luma.calendar.model.QuickAdd
+import de.luma.calendar.model.TaskQuickAdd
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -97,6 +98,23 @@ class QuickAddTest {
         assertEquals(spring.atTime(3, 0) to spring.atTime(4, 0), de.luma.calendar.ui.quickTimes(spring, LocalTime.of(2, 0), berlin, LocalTime.of(3, 0)))
         assertEquals(spring.atTime(3, 15) to spring.atTime(4, 15), de.luma.calendar.ui.quickTimes(spring, LocalTime.of(2, 15), berlin, LocalTime.of(3, 0)))
         assertEquals(today.atTime(14, 0) to today.atTime(15, 0), de.luma.calendar.ui.quickTimes(today, LocalTime.of(14, 0), berlin, LocalTime.of(14, 0)))
+    }
+
+    @Test fun dateRangesStayWithinAYearAndSameDayOrAmFormsWork() {
+        assertEquals(QuickAdd.Parsed("Urlaub", LocalDate.of(2027, 10, 20), null), QuickAdd.parse("Urlaub 20.10.-18.10.", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Projekt", LocalDate.of(2027, 3, 1), null), QuickAdd.parse("Projekt 1.3.2027-1.3.2028", today, Locale.GERMAN))
+        assertEquals(LocalDate.of(2028, 2, 29), QuickAdd.parse("Projekt 1.3.2027-29.2.2028", today, Locale.GERMAN)!!.endDate)
+        assertEquals(QuickAdd.Parsed("Urlaub", LocalDate.of(2027, 10, 18), null, null, LocalDate.of(2027, 10, 18)), QuickAdd.parse("Urlaub 18.10.-18.10.", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Urlaub", LocalDate.of(2027, 10, 5), null, null, LocalDate.of(2027, 10, 7)), QuickAdd.parse("Urlaub am 5.10 - 7.10", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Messe", LocalDate.of(2027, 10, 18), LocalTime.of(9, 0), LocalTime.of(17, 0), LocalDate.of(2027, 10, 20)), QuickAdd.parse("Messe 18.10.-20.10. 9-17 Uhr", today, Locale.GERMAN))
+        val day = LocalDate.of(2027, 10, 18)
+        assertEquals(day.atTime(9, 0) to day.plusDays(2).atTime(17, 0), de.luma.calendar.ui.quickTimes(day, LocalTime.of(9, 0), java.time.ZoneId.of("Europe/Berlin"), LocalTime.of(17, 0), day.plusDays(2)))
+        assertEquals("2027-10-20", TaskQuickAdd.parse("Hausarbeit 18.10.-20.10.", today, Locale.GERMAN, 1)!!.due)
+    }
+
+    @Test fun hourSuffixLosesOnlyToExplicitTimesAndAmOnTheEndFlipsTheStart() {
+        assertEquals(LocalTime.of(7, 0), QuickAdd.parse("Abfahrt 7h, Strecke 12.45 km", today, Locale.GERMAN)!!.time)
+        assertEquals(QuickAdd.Parsed("Party", today, LocalTime.of(23, 0), LocalTime.of(1, 0)), QuickAdd.parse("Party 11-1am", today, Locale.ENGLISH))
     }
 
     @Test fun keepsNumbersThatAreNoTimeAndRejectsEmpty() {

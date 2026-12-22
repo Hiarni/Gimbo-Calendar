@@ -14,7 +14,7 @@ object QuickAdd {
     private fun time(german: Boolean) = Regex("""(?:\b(?:um|at)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
     private const val TO = """(?:\s*[-–]\s*|\s+(?:bis|to|till|until)\s+)"""
     private fun range(german: Boolean) = Regex("""(?:\b(?:um|von|at|from)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?(?:\s*(uhr|h|am|pm))?$TO([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
-    private fun date(german: Boolean) = Regex("""(?<!(?:um|at)\s)(?<!\d[:.]\d{2}(?:\s{0,3}[-–]\s{0,3}|\s{1,3}(?:bis|to|till|until)\s{1,3}))\b(?:am\s+|on\s+)?(\d{1,2})\.(\d{1,2})\.?(\d{4}|\d{2})?(?!\d)(?!(?<=\d)$TO\d{1,2}(?:[:.]\d{2}(?![.\d])|\s*(?:uhr|h|[ap]m)\b))(?!\s*(?:uhr|h)(?!\p{L}))(?![ap]m\b)${if (german) "" else "(?!\\s+[ap]m\\b)"}""", RegexOption.IGNORE_CASE)
+    private fun date(german: Boolean) = Regex("""(?<!(?:um|at)\s)\b(?:am\s+|on\s+)?(\d{1,2})\.(\d{1,2})\.?(\d{4}|\d{2})?(?!\d)(?!\s*(?:uhr|h)(?!\p{L}))(?![ap]m\b)${if (german) "" else "(?!\\s+[ap]m\\b)"}""", RegexOption.IGNORE_CASE)
 
     fun parse(text: String, today: LocalDate, locale: Locale = Locale.getDefault(), allowEmpty: Boolean = false): Parsed? = scan(text, today, locale, allowEmpty)?.first
 
@@ -25,13 +25,16 @@ object QuickAdd {
         var lastDay: LocalDate? = null
         val german = locale.language == "de"
         fun strong(match: MatchResult) = match.value.endsWith(".") || match.groupValues[3].isNotEmpty() || Regex("""^(am|on)\s""", RegexOption.IGNORE_CASE).containsMatchIn(match.value)
-        date(german).findAll(rest).filter { german || strong(it) }.mapNotNull { match -> resolve(match, today)?.let { match to it } }
+        fun timeRange(match: MatchResult) = !Regex("""^(am|on)\s""", RegexOption.IGNORE_CASE).containsMatchIn(match.value) && (
+            match.value.last().isDigit() && Regex("""^$TO\d{1,2}(?:[:.]\d{2}(?![.\d])|\s*(?:uhr|h|[ap]m)\b)""", RegexOption.IGNORE_CASE).containsMatchIn(rest.substring(match.range.last + 1)) ||
+            Regex("""\d[:.]\d{2}(?:\s{0,3}[-–]\s{0,3}|\s{1,3}(?:bis|to|till|until)\s{1,3})$""", RegexOption.IGNORE_CASE).containsMatchIn(rest.substring(0, match.range.first)))
+        date(german).findAll(rest).filter { (german || strong(it)) && !timeRange(it) }.mapNotNull { match -> resolve(match, today)?.let { match to it } }
             .toList().let { found -> found.firstOrNull { (match) -> strong(match) } ?: found.firstOrNull() }?.let { (match, found) ->
             day = found
             val next = Regex("""^$TO(\d{1,2})\.(\d{1,2})\.?(\d{4}|\d{2})?(?!\d)""", RegexOption.IGNORE_CASE).find(rest.substring(match.range.last + 1))
-            val end = next?.let { resolve(it, found) }?.takeIf { it > found && it <= found.plusYears(1) }
-            if (end != null) lastDay = end
-            rest = rest.replaceRange(match.range.first, match.range.last + 1 + if (end != null) next?.value?.length ?: 0 else 0, " \u0001 ")
+            val second = next?.let { resolve(it, found) }
+            lastDay = second?.takeIf { it >= found && java.time.temporal.ChronoUnit.DAYS.between(found, it) < 366 && (next.groupValues[3].isNotEmpty() || it.year == found.year || it.monthValue < found.monthValue) }
+            rest = rest.replaceRange(match.range.first, match.range.last + 1 + if (second != null) next.value.length else 0, " \u0001 ")
         }
         val dated = day
         if (dated != null) {
@@ -50,13 +53,13 @@ object QuickAdd {
             val flips = g[1].toInt() % 12 > g[4].toInt() % 12
             val other = mapOf("am" to "pm", "pm" to "am")
             val last = g[6].lowercase().ifEmpty { g[3].lowercase().let { if (flips) other[it] ?: it else it } }
-            val first = g[3].lowercase().ifEmpty { if (last == "pm" && flips) "am" else last }
+            val first = g[3].lowercase().ifEmpty { if (flips) other[last] ?: last else last }
             at = LocalTime.of(hour(g[1].toInt(), first), g[2].toIntOrNull() ?: 0)
             until = LocalTime.of(hour(g[4].toInt(), last), g[5].toIntOrNull() ?: 0).takeIf { it != at }
             rest = rest.replaceRange(match.range, " ")
         }
         if (at == null) time(german).findAll(rest).filter { it.groupValues[2].isNotEmpty() || it.groupValues[3].isNotEmpty() || Regex("""\b(um|at)\s""", RegexOption.IGNORE_CASE).containsMatchIn(it.value) }.toList()
-            .let { found -> found.firstOrNull { !it.groupValues[3].equals("h", true) || Regex("""\b(um|at)\s""", RegexOption.IGNORE_CASE).containsMatchIn(it.value) } ?: found.firstOrNull() }?.let { match ->
+            .let { found -> found.firstOrNull { it.groupValues[3].lowercase() in setOf("uhr", "am", "pm") || Regex("""\b(um|at)\s""", RegexOption.IGNORE_CASE).containsMatchIn(it.value) } ?: found.firstOrNull() }?.let { match ->
             at = LocalTime.of(hour(match.groupValues[1].toInt(), match.groupValues[3].lowercase()), match.groupValues[2].toIntOrNull() ?: 0)
             rest = rest.replaceRange(match.range, " ")
         }

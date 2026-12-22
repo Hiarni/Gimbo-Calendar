@@ -54,7 +54,7 @@ object TaskQuickAdd {
         val raw = text.trim().take(200)
         val important = raw.startsWith("!") || raw.endsWith("!")
         val (parsed, dated) = QuickAdd.scan(raw.trim('!', ' '), today, locale) ?: return null
-        val due = parsed.date.takeIf { dated || parsed.time != null }
+        val due = (parsed.endDate ?: parsed.date).takeIf { dated || parsed.time != null }
         return CalendarTask(title = parsed.title, due = due?.toString(), important = important, calendarId = calendarId,
             reminderTime = parsed.time?.takeIf { due != null }?.let { "%02d:%02d".format(java.util.Locale.ROOT, it.hour, it.minute) })
     }

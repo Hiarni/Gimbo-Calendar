@@ -67,8 +67,8 @@ class GimboUiTest {
         await { !model.state.value.sourcesLoading }
         compose.onNodeWithTag("planning-overview").assertExists()
         compose.onNodeWithText("Your week at a glance").assertIsDisplayed()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("1 this week"))
-        compose.onNodeWithText("1 this week").assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("1 in the next 7 days"))
+        compose.onNodeWithText("1 in the next 7 days").assertIsDisplayed()
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-connect"))

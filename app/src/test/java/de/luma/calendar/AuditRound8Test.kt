@@ -141,3 +141,12 @@ class IcsExclusionTest {
         assertEquals(1, backup.skipped)
     }
 }
+
+class QuickAddYearTest {
+    @Test fun twoDigitYearsPickTheNearestCenturyAndThreeDigitsAreNotAYear() {
+        val today = java.time.LocalDate.of(2026, 12, 22)
+        assertEquals(java.time.LocalDate.of(1985, 3, 4), QuickAdd.parse("Geburtstag Anna 4.3.85", today, java.util.Locale.GERMAN)!!.date)
+        assertEquals(java.time.LocalDate.of(2027, 3, 4), QuickAdd.parse("Termin 4.3.27", today, java.util.Locale.GERMAN)!!.date)
+        assertNotEquals(java.time.LocalDate.of(2123, 3, 4), QuickAdd.parse("Termin 4.3.123", today, java.util.Locale.GERMAN)?.date)
+    }
+}

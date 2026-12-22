@@ -49,7 +49,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | Bereich | Was es tut |
 | :--- | :--- |
 | **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche, Blättern per Wischen, Zoom mit zwei Fingern; Jahresübersicht mit Terminfarben und Schichtstrichen |
-| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“), Vorlagen, Serien, Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
+| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“, „Urlaub 18.10.-20.10.“, „Messe 9-17 Uhr“), Vorlagen, Serien, Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
 | **Notizen & Aufgaben** | Text und Checklisten, Etiketten, Archiv; Aufgaben mit Fälligkeit, Stern und Notiz, Wischen zum Erledigen |
 | **Widgets** | Monat, Woche, Tag, Agenda, Nächster Termin und Countdown; Bausteine in zwei Spalten, freie Farben samt Deckkraft, getrennte Schriftgrößen |
 | **Extras** | Feiertage für 43 Länder, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
@@ -68,7 +68,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 - Erinnerungen kommen auch im Tiefschlaf, nach Neustart, Zeitumstellung und Zeitzonenwechsel.
 - Braucht etwas Aufmerksamkeit (Update, fehlgeschlagene Sicherung, gestörtes Abo, abgeschaltete genaue Alarme), zeigt ein Punkt am Zahnrad und an der Einstellung, wo, auf Wunsch auch als leise Benachrichtigung.
 - Unlesbare oder fremde Daten werden beim Import abgelehnt oder als Kopie aufbewahrt, nie still verworfen.
-- Updates sind mit dem Gimbo-Schlüssel signiert, Android prüft die Signatur vor der Installation. Über 400 automatische Tests laufen bei jeder Änderung.
+- Updates sind mit dem Gimbo-Schlüssel signiert: Die App installiert nur Versionen mit gültiger Gimbo-Signatur, Android prüft zusätzlich vor der Installation. Über 600 automatische Tests laufen bei jeder Änderung.
 - Kein Konto, keine Werbung, keine Telemetrie. Die App spricht nur mit GitHub (Updates) und, wenn eingeschaltet, mit Nager.Date (Feiertage), OpenHolidays (Schulferien), OpenStreetMap Nominatim (Ortssuche), MET Norway (Wetter) und den Adressen abonnierter Kalender.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Kalender"></p>

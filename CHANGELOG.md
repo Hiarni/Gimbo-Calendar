@@ -12,6 +12,185 @@
 
 </div>
 
+## 2.50.0
+
+- Sichere Updates: Die App installiert nur Versionen mit gültiger Gimbo-Signatur und bietet unsignierte gar nicht erst an
+- Die Schnelleingabe versteht Zeiträume wie „Urlaub 18.10.-20.10.“ und Zeitspannen wie „14-15 Uhr“ oder „11-1am“ und zeigt das Ende in der Vorschau
+- Erinnerungen kommen zuverlässiger: bei vollem Speicher, nach einem Zeitzonenwechsel, nach dem Beenden der App und unter Android 12
+- Import, Abos und Sicherung verlieren nichts mehr durch kaputte Zeilen, leere Abos, doppelte UIDs oder fehlende Anhänge
+- Große Kalender bleiben flüssig, Widgets laden seltener und passen auch unter Android 10/11 und nach dem Drehen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-161.svg" alt="161 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Liegt die App beim Download-Ende im Hintergrund, kommt die Installationsbestätigung als Benachrichtigung |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Updates installieren sich ohne erneute Rückfrage |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Ein abgebrochener alter Installationsversuch stoppt das laufende Update nicht mehr, echte Fehler heißen nicht mehr „abgebrochen“ |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Updates werden nur mit gültiger Gimbo-Release-Signatur installiert |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Unsignierte Versionen werden gar nicht erst angeboten |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Nach einer fehlgeschlagenen Prüfung wird beim nächsten Öffnen wieder geprüft |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Nach dem Update verschwindet auch der Hinweis auf die neue Version |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | „1 Std. später“ kurz vor Terminende erinnert noch vor dem Ende |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Viele Aufgaben-Erinnerungen verdrängen keine Termin-Erinnerungen mehr |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Ganztags-Erinnerungen kommen nach einer Reise über Zeitzonen nicht doppelt |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Erinnerungen bleiben, wenn der Speicher voll ist |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Bei vollem Speicher bleiben Termin-Erinnerungen und „Später“ erhalten |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Erinnerungen aus Abos werden direkt nach dem Abgleich geplant |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Android 12: Erinnerungen kommen wieder, auch nach Entzug von „Alarme & Erinnerungen“ |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Erinnerungen werden auch geplant, wenn die App direkt nach dem Speichern beendet wird |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Verschobene oder in der App erledigte Termine und Aufgaben schließen ihre angezeigte Erinnerung |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Bearbeiten einer Serie schließt nur noch die betroffene Erinnerung, verschobene Termine auch die Abfahrtserinnerung |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Eine schon gezeigte Aufgaben-Erinnerung bleibt nach einem Zeitzonenwechsel stehen |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Zeitbereiche wie „14-15 Uhr“ beginnen mit der ersten Uhrzeit |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Uhrzeiten wie „9.05am“ werden nicht mehr als Datum gelesen |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Wochentag oder „morgen“ bleibt neben einem Datum nicht mehr im Titel |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Zeitspannen mit „bis“/„to“ und am/pm auf beiden Seiten werden erkannt, das Ende wird übernommen, „11-12pm“ beginnt um 11 Uhr |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Wochentage und „morgen“ fallen nur direkt neben dem Datum aus dem Titel („Black Friday Sale“ bleibt) |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | „18.10-19.30 Uhr“ ist eine Zeitspanne, kein Datum |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | „Urlaub 18.10.-20.10.“ wird ein ganztägiger Eintrag über alle Tage statt eines Termins um 20:10 |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Zeitspannen wie „7.12-8 Uhr“ oder „9.00-10.05“ werden nicht mehr als Datum gelesen |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | am/pm am Beginn gilt auch fürs Ende („12pm-1“ endet um 13:00) |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Ende liegt nie vor dem Beginn, auch am Tag der Zeitumstellung |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Vorschau zeigt das Ende und versteht Eingaben ohne Titel |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Englisch: Dezimalzahlen wie „10.5 miles“ sind kein Datum mehr |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Rückwärts eingegebene Bereiche wie „20.10.-18.10.“ werden kein Jahres-Eintrag, „18.10.-18.10.“ wird ein ganzer Tag |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | „Messe 18.10.-20.10. 9-17 Uhr“ läuft über alle Tage bis 17 Uhr am letzten Tag |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | „Party 11-1am“ beginnt um 23 Uhr, „7h“ bleibt neben Kommazahlen die Uhrzeit |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | „Zahnarzt 15.5. - 10.05 Uhr“ behält die Uhrzeit, „Wandern 3h ab 9:30“ beginnt um 9:30 |
+| <picture><img src="https://img.shields.io/badge/Termine_%26_Vorlagen-6366F1?style=flat-square" alt="Termine & Vorlagen"></picture> | Vorlagen am Tag der Zeitumstellung ergeben eine speicherbare Uhrzeit |
+| <picture><img src="https://img.shields.io/badge/Termine_%26_Vorlagen-6366F1?style=flat-square" alt="Termine & Vorlagen"></picture> | Ganztägige Vorlagen bleiben auch bei Zeitumstellung um Mitternacht ganztägig am richtigen Tag |
+| <picture><img src="https://img.shields.io/badge/Termine_%26_Vorlagen-6366F1?style=flat-square" alt="Termine & Vorlagen"></picture> | Ganztägige Serientermine an Tagen ohne Mitternacht lassen sich einzeln bearbeiten |
+| <picture><img src="https://img.shields.io/badge/Termine_%26_Vorlagen-6366F1?style=flat-square" alt="Termine & Vorlagen"></picture> | Duplikate und Vorlagen behalten Kategorie und Geburtsjahr |
+| <picture><img src="https://img.shields.io/badge/Termine_%26_Vorlagen-6366F1?style=flat-square" alt="Termine & Vorlagen"></picture> | Lange Exporte sperren den Termin-Editor nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Termine_%26_Vorlagen-6366F1?style=flat-square" alt="Termine & Vorlagen"></picture> | Fertige Vorlage mit Uhrzeit verschiebt den Termin nicht mehr um ein bis zwei Stunden |
+| <picture><img src="https://img.shields.io/badge/Termine_%26_Vorlagen-6366F1?style=flat-square" alt="Termine & Vorlagen"></picture> | Der Alters-Hinweis bei Geburtstagen rechnet ab dem nächsten Geburtstag |
+| <picture><img src="https://img.shields.io/badge/Termine_%26_Vorlagen-6366F1?style=flat-square" alt="Termine & Vorlagen"></picture> | Ein offener Editor für Gerätekalender-Termine öffnet sich nach dem Beenden durch Android wieder |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Ein wiederhergestellter neuer Schichtplan überschreibt keinen inzwischen importierten Plan |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Der Schalter „Im Kalender anzeigen“ meldet Speicherfehler |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | „Mein Tag“ zeigt nur eigene Schichten, nicht den Partnerplan |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Ein gelöschter Schichtplan blockiert die Erinnerung eines neuen Plans nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Ein Schichttyp mit Tagesänderungen lässt sich nicht mehr versehentlich entfernen |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Schichtzeiten folgen der 12- oder 24-Stunden-Einstellung |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | „Gilt ab“ verschieben behält die Schichtfolge, auch bei Sonderphasen |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Sonderphasen-Dialog prüft nur die Phase selbst |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Fehlgeschlagenes Teilen eines Schichtplans meldet „Export fehlgeschlagen“ |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | „Gilt ab“ nach hinten verschieben behält die Schichtfolge auch vor einer späteren Sonderphase |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Ein importierter zweiter Partnerplan verdrängt den bisherigen nicht |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | PDF-Schichtexport mit Datum und Uhrzeit nach Sprache und 12/24 Stunden |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | PDF-Schichtexport schneidet 12-Stunden-Zeiten nicht mehr ab |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | „Heute“ im Schichtplaner springt nach Mitternacht weiter |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Soll-Stunden nehmen nur noch gültige Zahlen an statt still 0 oder 1,6 zu speichern |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Die Serienverwaltung bietet schreibgeschützte Abo-Serien nicht mehr zum Bearbeiten an |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Der Filter „Schichten“ bleibt beim Blättern erhalten |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Das Monatsraster folgt einem Zeitzonenwechsel ohne Neustart |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | „Diesen und folgende ändern“ nimmt die Anhänge in den neuen Serienteil mit |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Alle Ansichten und Schichtzeiten folgen einem Zeitzonenwechsel beim Zurückkehren |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Ein Termin in der ausgelassenen Stunde der Sommerzeit rückt auf eine gültige Uhrzeit |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Jahresansicht: der Monatszähler zählt wie die Tage keine Feiertage und Schichten mit |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Der Zoom in der Jahresansicht setzt keine Einstellungen mehr zurück |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | „Mein Tag“ nennt den Plan nicht wegen eines Partnerplans |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Jahresansicht zeigt Schichten nur, wenn der Filter sie zulässt |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Datumsangaben überall im selben Format |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Bei Filterwechsel zeigen große Kalender keinen alten Inhalt |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Übersicht zählt ehrlich „in 7 Tagen“ |
+| <picture><img src="https://img.shields.io/badge/Ansichten-E5A00D?style=flat-square" alt="Ansichten"></picture> | Kommende und vergangene Treffer erscheinen auch nach dem Blättern in andere Jahre |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Aufgaben- und Notizfilter springen zurück, wenn ihr Kalender oder Etikett verschwindet |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | „Zeit einplanen“ behält eine selbst gewählte Uhrzeit |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Aufgaben-Import behält die Auswahl beim Drehen |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Aufgaben-Uhrzeiten folgen der 12- oder 24-Stunden-Einstellung |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | „Zeit einplanen“ klappt auch in der Umstellungsstunde |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Aufgaben-Import überspringt nicht unterstützte Aufgaben statt die ganze Datei abzulehnen |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Aufgaben-Import liest Dateien mit mehreren Kalender-Blöcken |
+| <picture><img src="https://img.shields.io/badge/Aufgaben_%26_Notizen-10B981?style=flat-square" alt="Aufgaben & Notizen"></picture> | Aufgaben mit Datumsbereich sind am letzten Tag fällig |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Die Widget-Liste zeigt im geblätterten Monat auch spätere Termine aus Gerätekalendern |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | „Von anderem Widget übernehmen“ behält den Aufbau älterer Widgets bei |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Die Widget-Vorschau ruckelt beim Ziehen der Regler nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Weit zurückgeblätterte Widget-Monate zeigen wieder ihre Schichten und Gerätetermine |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | „Von anderem Widget übernehmen“ behält bei alten Widgets die Anordnung nebeneinander |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Aufgaben in der Terminliste zeigen nur den gezeigten Zeitraum und verdrängen keine Termine |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Die Wahl der Tage lässt breite Monats-Widgets nebeneinander |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Schicht-Schalter im Widget nur bei eigenen Schichtplänen |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Widgets mit einer Zeile Höhe werden nicht mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Gerätekalender-Änderung lädt Widgets nur einmal |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Notiz-Widgets nach Wiederherstellung aktuell |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Countdown-Widget einrichten ruckelt nicht mehr bei großen Kalendern |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Android 10/11: abgelaufener Countdown öffnet die Einrichtung, Kopfzeile und Zahnrad bleiben sichtbar |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Android 10/11: kleine Widgets zeigen ihren Inhalt statt nur die Kopfzeile |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Android 10/11: Tipp auf den Countdown-Titel öffnet die Einstellungen |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Android 10/11: ein Tipp auf ein kleines Widget ohne Kopfzeile öffnet seine Einstellungen |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Widgets passen nach dem Drehen des Startbildschirms ihr Layout richtig an |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Beim Start werden Widgets einmal statt mehrfach geladen |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Zurück oder Drehen während des Speicherns der Widget-Einstellungen bricht das Neuzeichnen nicht mehr ab |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Große Monats-Widgets bleiben mit langen Titeln und vollen Tagen zuverlässig |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Eine geänderte Systemschriftgröße zeichnet die Widgets sofort neu |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Flache Monats-Widgets schneiden die Tageszahlen nicht mehr ab |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Flache Monats- und Wochen-Widgets zeigen wieder alle Wochen und die Woche statt eines Hinweises |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Laufende mehrtägige Termine zeigen in der Widget-Liste „ganztägig“ oder „bis …“ statt der alten Startzeit |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Der Tageswechsel im Widget kommt pünktlich um Mitternacht, wenn genaue Wecker erlaubt sind |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Termine mit kurzer Zeitzone wie EST gehen beim Export und Wiedereinlesen nicht mehr verloren |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Aufgaben aus Thunderbird und anderen Programmen lassen sich trotz Zusatzangaben importieren |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Der Feiertags-Import meldet Feiertage, die er nicht lesen konnte |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Große verbundene Gerätekalender behalten die nahe Zukunft, teilen sich die Grenze und zeigen eine Kürzung an |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | ICS-Dateien mit mehreren Kalenderblöcken werden gelesen, Serien über 2100 werden gekürzt statt verworfen |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Ein abgelehnter Feiertags-Import lässt den bisherigen bestehen |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Der automatische Feiertagsabruf versucht es nach einem Fehlschlag ohne Netz erneut |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Kontakt-Geburtstage mit und ohne Jahr erscheinen nur einmal, mit Alter |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Gerätekalender teilen sich die 10.000er-Grenze fair und zeigen „gekürzt“ auch für die Vergangenheit |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Gerätetermine ohne Dauer lassen sich bearbeiten, eine Titeländerung lässt die Zeit unverändert |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | ICS: eine überlange Ausnahmeliste überspringt nur diese Serie, Ausnahmen nur mit Datum greifen |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Gerätekalender laden weiter nach, auch wenn eine geteilte Datei ein zweites Fenster geöffnet hat |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Ausnahmen bei ganztägigen Serien aus ICS-Dateien werden richtig übernommen |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Aufgaben-Import übernimmt geleerte Notizen und entfernte Sterne |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | ICS-Serienausnahmen mit abweichendem Datumstyp werden übernommen |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Eine kaputte Zeile in einem Termin verwirft nicht mehr die ganze ICS-Datei oder das Abo |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Aufgaben-Import übernimmt Aufgaben auch aus Dateien mit Terminen |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Hinweis auf nicht erreichbare Abos kommt zuverlässig |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Nach dem Abo-Abgleich werden auch Abfahrts-Erinnerungen neu geplant |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | ICS-Dateien und Abos beachten die Kalender-Zeitzone (X-WR-TIMEZONE) |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Ganztägige ICS-Termine mit Dauer bleiben an Tagen ohne Mitternacht lesbar |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Einzeltermin ohne Kategorie bekommt nach Export und Import nicht die Serienkategorie |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Android 11+: Abgleich von Google- und Exchange-Kalendern wird erkannt |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Serien mit gleicher UID behalten beim ICS-Import ihre ausgelassenen Termine |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Eine doppelt enthaltene Serie mit Ausnahme wird einmal gelesen statt ganz verworfen |
+| <picture><img src="https://img.shields.io/badge/Abos-84CC16?style=flat-square" alt="Abos"></picture> | Ältere Sicherungen behalten beim ersten Abgleich Abfahrtserinnerungen und Anhänge |
+| <picture><img src="https://img.shields.io/badge/Abos-84CC16?style=flat-square" alt="Abos"></picture> | Ein Abo-Kalender, der einmal leer zurückkommt, löscht keine Termine und Abfahrtserinnerungen mehr |
+| <picture><img src="https://img.shields.io/badge/Abos-84CC16?style=flat-square" alt="Abos"></picture> | Ein leer zurückkommendes Abo löscht erst nach über einer Stunde und sagt das, statt „aktuell“ zu melden |
+| <picture><img src="https://img.shields.io/badge/Abos-84CC16?style=flat-square" alt="Abos"></picture> | Abholtermine mit gleicher UID behalten ihre Abfahrtserinnerungen, wenn frühere Termine wegfallen |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Fehlt der Sicherungsschlüssel, nennen auch die Einstellungen das Passwort statt des Ordners |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Export, Sicherung und „Kalender entfernen“ laufen zu Ende, auch wenn man die App gleich verlässt |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Ein fehlender Anhang bricht die Sicherung nicht mehr ab, die App meldet ihn |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Die Auto-Sicherung hinterlässt bei Abbruch keine kaputte Datei mehr |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Abgebrochene Auto-Sicherungen lassen keine Kopie im Zwischenspeicher zurück |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Zweite Auto-Sicherung am selben Tag behält ihre Datei |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Volle Anhang-Ablage bricht die Wiederherstellung nicht mehr ab, übersprungene Anhänge werden gemeldet |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Entschlüsselte Anhänge einer Wiederherstellung werden sofort aufgeräumt |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Automatische Sicherung schreibt auch bei Anbietern ohne Überschreib-Modus |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Sicherungen lassen sich wieder einlesen, wenn ein Abo-Termin mit Abfahrtserinnerung ganztägig wurde |
+| <picture><img src="https://img.shields.io/badge/Sicherung-14B8A6?style=flat-square" alt="Sicherung"></picture> | Abo-Termine behalten nach dem Wiederherstellen ihre Abfahrtserinnerungen |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Suche und Agenda bleiben bei sehr großen Kalendern flüssig |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Der Schicht-Tagesdialog öffnet ohne erneutes Lesen der Feiertage |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Gerätekalender werden im Hintergrund nicht mehr ständig neu gelesen |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Überfällige Aufgaben belegen keine Wecker, Erinnerungen zeichnen Widgets nicht unnötig neu |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Jahresansicht rechnet große Kalender im Hintergrund |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Große Kalender: Agenda, Suche und Jahr behalten Liste und Position, Jahr rechnet im Hintergrund |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Widgets laden nicht mehr doppelt |
+| <picture><img src="https://img.shields.io/badge/Tempo_%26_Akku-8B5CF6?style=flat-square" alt="Tempo & Akku"></picture> | Rückkehr in die App liest Gerätekalender nur bei Fehlern neu |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Systemsprache nimmt die erste Gerätesprache, die die App kann, die Uhrzeit folgt der Geräteeinstellung |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Die Berechtigungs-Einrichtung läuft nach dem Drehen weiter |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Eine verworfene geteilte Datei hängt nicht mehr am nächsten Termin |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Schnelleingabe: „4.3.85“ wird 1985, nicht 2085 |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Schnelleingabe in der Sommerzeit-Lücke ergibt eine speicherbare Zeit |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Schnelleingabe: auch das Ende landet nicht in der Sommerzeit-Lücke |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Weitere Uhrzeiten folgen der 12/24-Stunden-Einstellung |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Englisch übernimmt die englische Region des Geräts |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Android 10–12: kein Absturz mehr bei fehlerhaften Aufrufen anderer Apps |
+
+</details>
+
 ## 2.34.0
 
 - Widgets frei zusammenstellen: Monat oder Woche, Termine, Aufgaben und Notizen in einer oder zwei Spalten, beliebig geordnet

@@ -49,7 +49,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 | Area | What it does |
 | :--- | :--- |
 | **Views** | Today, year, month, week, day, agenda and search, swipe to page, pinch to zoom; year overview with event shading and shift stripes |
-| **Events** | Quick entry ("dentist tomorrow 10am"), templates, recurring events, categories, birthdays with age, up to five reminders, snooze right from the notification |
+| **Events** | Quick entry ("dentist tomorrow 10am", "call 2-3pm", "brunch 11-1pm"), templates, recurring events, categories, birthdays with age, up to five reminders, snooze right from the notification |
 | **Notes & tasks** | Text and checklists, labels, archive; tasks with due date, star and note, swipe to complete |
 | **Widgets** | Month, week, day, agenda, next event and countdown; blocks in two columns, free colours with opacity, separate font sizes |
 | **Extras** | Public holidays for 43 countries, school holidays, weather, attachments and travel planning, each optional |
@@ -68,7 +68,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 - Reminders arrive even in deep sleep, after a restart, a clock change or a time zone change.
 - When something needs attention (an update, a failed backup, a broken subscription, exact alarms switched off), a dot on the gear and on the setting shows where, and a quiet notification if you like.
 - Unreadable or foreign data is rejected on import or kept as a copy, never silently dropped.
-- Updates are signed with the Gimbo key, and Android checks the signature before installing. More than 400 automated tests run on every change.
+- Updates are signed with the Gimbo key: the app only installs versions with a valid Gimbo signature, and Android checks again before installing. More than 600 automated tests run on every change.
 - No account, no ads, no telemetry. The app only talks to GitHub (updates) and, when turned on, Nager.Date (public holidays), OpenHolidays (school holidays), OpenStreetMap Nominatim (place search), MET Norway (weather) and the addresses of subscribed calendars.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Calendar"></p>

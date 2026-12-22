@@ -266,6 +266,9 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         if (landscape) { landscapeTour(File("build/preview/quer-$variant")); return }
         capture("01-month")
         compose.onAllNodesWithText(s("Woche", "Week")).onFirst().performClick()
+        compose.waitForIdle()
+        val events = androidx.compose.ui.test.SemanticsMatcher("week event") { androidx.compose.ui.semantics.SemanticsProperties.TestTag in it.config && it.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag].startsWith("week-event-") }
+        compose.onAllNodes(events).fetchSemanticsNodes().minByOrNull { it.boundsInRoot.top }?.let { first -> compose.onNode(androidx.compose.ui.test.SemanticsMatcher("first") { it.id == first.id }).performScrollTo() }
         capture("02-week")
         compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         capture("03-agenda")

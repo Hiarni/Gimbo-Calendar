@@ -12,6 +12,185 @@
 
 </div>
 
+## 2.50.0
+
+- Safe updates: the app only installs versions with a valid Gimbo signature and no longer offers unsigned ones
+- Quick entry understands date ranges and time spans like "2-3pm" or "11-1pm", and shows the end in the preview
+- Reminders arrive more reliably: with full storage, after a time zone change, after the app was closed and on Android 12
+- Import, subscriptions and backup no longer lose data to broken lines, empty subscriptions, duplicate UIDs or missing attachments
+- Large calendars stay smooth, widgets load less often and fit on Android 10/11 and after rotating
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-161.svg" alt="161 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | If the app is in the background when the download ends, the install confirmation arrives as a notification |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Updates install without asking again |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | An abandoned earlier install no longer stops the running update, real failures are no longer called "cancelled" |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Updates are installed only with a valid Gimbo release signature |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Unsigned versions aren't offered at all |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | After a failed check, the next start checks again |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | After updating, the new-version notice disappears too |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | "1 hour later" shortly before the end still reminds before the end |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Many task reminders no longer push out event reminders |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | All-day reminders do not repeat after travelling across time zones |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Reminders stay when storage is full |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | With full storage, event reminders and snooze keep working |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Reminders from subscriptions are scheduled right after syncing |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Android 12: reminders resume even after "Alarms & reminders" was revoked |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Reminders are scheduled even if the app is closed right after saving |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Moved or completed events and tasks close their shown reminder |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Editing a series only closes the affected reminder, moved events also close the departure reminder |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | A task reminder already shown stays after a time zone change |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Time ranges like "2-3pm" start at the first time |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Times like "9.05am" are no longer read as a date |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | A weekday or "tomorrow" next to a date no longer stays in the title |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Ranges with "to"/"bis" and am/pm on both sides are recognised, the end time is kept, "11-12pm" starts at 11 am |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Weekdays and "tomorrow" leave the title only right next to the date ("Black Friday Sale" stays) |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | "18.10-19.30" is a time range, not a date |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | "Holiday 18.10.-20.10." becomes an all-day entry across all days instead of an event at 20:10 |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Time ranges such as "7.12-8" or "9.00-10.05" are no longer read as a date |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | am/pm on the start also applies to the end ("12pm-1" ends at 1 pm) |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | The end never lies before the start, also on the day the clocks change |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Preview shows the end and understands entries without a title |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | English: decimals such as "10.5 miles" are no longer a date |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Reversed ranges such as "20.10.-18.10." no longer become a year-long entry, "18.10.-18.10." becomes one full day |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | "Fair 18.10.-20.10. 9-5pm" runs across all days until 5 pm on the last day |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | "Party 11-1am" starts at 11 pm, "7h" stays the time next to decimals |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | "Dentist 15.5. - 10.05" keeps the time, "Hike 3h from 9:30" starts at 9:30 |
+| <picture><img src="https://img.shields.io/badge/Events_%26_templates-6366F1?style=flat-square" alt="Events & templates"></picture> | Templates on the DST change day give a savable time |
+| <picture><img src="https://img.shields.io/badge/Events_%26_templates-6366F1?style=flat-square" alt="Events & templates"></picture> | All-day templates stay on the right day when DST starts at midnight |
+| <picture><img src="https://img.shields.io/badge/Events_%26_templates-6366F1?style=flat-square" alt="Events & templates"></picture> | All-day series dates on days without midnight can be edited on their own |
+| <picture><img src="https://img.shields.io/badge/Events_%26_templates-6366F1?style=flat-square" alt="Events & templates"></picture> | Duplicates and templates keep their category and birth year |
+| <picture><img src="https://img.shields.io/badge/Events_%26_templates-6366F1?style=flat-square" alt="Events & templates"></picture> | Long exports no longer lock the event editor |
+| <picture><img src="https://img.shields.io/badge/Events_%26_templates-6366F1?style=flat-square" alt="Events & templates"></picture> | Timed built-in templates no longer shift the event by one or two hours |
+| <picture><img src="https://img.shields.io/badge/Events_%26_templates-6366F1?style=flat-square" alt="Events & templates"></picture> | The birthday age hint counts from the next birthday |
+| <picture><img src="https://img.shields.io/badge/Events_%26_templates-6366F1?style=flat-square" alt="Events & templates"></picture> | An open device calendar event editor reopens after Android closed the app |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A restored new shift plan no longer overwrites a plan imported in the meantime |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | The "Show in calendar" switch reports save errors |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | "My day" shows only your own shifts, not the partner plan |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A deleted shift plan no longer blocks the reminder of a new plan |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A shift type used in day changes can no longer be removed by accident |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Shift times follow the 12 or 24 hour setting |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Moving "valid from" keeps the shift rotation, also with special phases |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Special phase dialog checks only the phase |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A failed shift plan share says "Export failed" |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Moving "valid from" later keeps the rotation even before a later special phase |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | An imported second partner plan doesn't replace the current one |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | PDF shift export uses the language's date format and the 12/24-hour setting |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | PDF shift export no longer cuts off 12-hour times |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | "Today" in the shift planner moves on after midnight |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Target hours only accept valid numbers instead of silently saving 0 or 1.6 |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Series management no longer offers read-only subscribed series for editing |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | The "Shifts" filter stays on while browsing |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | The month grid follows a time zone change without restart |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | "This and following" carries attachments into the new part of the series |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | All views and shift times follow a time zone change when you return |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | An event in the skipped daylight-saving hour moves to a valid time |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Year view: the month count leaves out holidays and shifts like the days |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Zooming the year view no longer resets settings |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | "My day" no longer names the plan because of a partner plan |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Year view shows shifts only when the filter allows them |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Dates in the same format everywhere |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Large calendars show no stale content after a filter change |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Overview honestly counts "in the next 7 days" |
+| <picture><img src="https://img.shields.io/badge/Views-E5A00D?style=flat-square" alt="Views"></picture> | Upcoming and past results appear even after browsing to other years |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Task and note filters reset when their calendar or label disappears |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | "Plan time" keeps a time you picked yourself |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Task import keeps the selection when rotating |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Task times follow the 12 or 24 hour setting |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | "Schedule time" also works in the DST hour |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Task import skips unsupported tasks instead of rejecting the whole file |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Task import reads files with several calendar blocks |
+| <picture><img src="https://img.shields.io/badge/Tasks_%26_notes-10B981?style=flat-square" alt="Tasks & notes"></picture> | Tasks with a date range are due on the last day |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | The widget list shows later device calendar events in a flipped month |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | "Copy from another widget" keeps the layout of older widgets |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | The widget preview no longer stutters while dragging sliders |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Widget months flipped far back show their shifts and device events again |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | "Copy from another widget" keeps the side-by-side layout of older widgets |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Tasks in the event list show only the shown period and no longer push out events |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Choosing the days keeps wide month widgets side by side |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Shift options in widgets only with your own shift plans |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | One-row widgets are no longer cut off |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Device calendar changes reload widgets only once |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Notes widgets update after a restore |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Setting up the countdown widget no longer stutters with large calendars |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Android 10/11: a passed countdown opens its settings, header and gear stay visible |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Android 10/11: small widgets show their content instead of only the header |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Android 10/11: tapping the countdown title opens its settings |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Android 10/11: tapping a small widget without header opens its settings |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Widgets show the right layout after the home screen rotates |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Widgets load once instead of several times at start |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Going back or rotating while widget settings save no longer stops the redraw |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Large month widgets stay reliable with long titles and busy days |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Changing the system font size redraws widgets at once |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Flat month widgets no longer cut off day numbers |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Flat month and week widgets show every week again, and the week instead of a hint |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Running multi-day events show "all day" or "until …" in the widget list instead of the old start time |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | The widget's day change arrives right at midnight when exact alarms are allowed |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Events with a short time zone like EST are no longer lost on export and re-import |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Tasks from Thunderbird and other apps can be imported despite extra properties |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | The holiday import reports holidays it could not read |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Large connected device calendars keep the near future, share the limit and show when they are trimmed |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | ICS files with several calendar blocks are read, series beyond 2100 are cut instead of dropped |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | A rejected holiday import keeps the previous one |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Automatic holiday download retries after a failure without network |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Contact birthdays with and without year appear only once, with age |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Device calendars share the 10,000 limit fairly and show "shortened" for the past too |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Device events without duration can be edited, a title change keeps the time |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | ICS: an overlong exception list skips only that series, date-only exceptions apply |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Device calendars keep reloading even when a shared file opened a second window |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Exceptions of all-day series from ICS files are imported correctly |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Task import applies cleared notes and removed stars |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | ICS series exceptions with a different date type are imported |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | A broken line inside an event no longer rejects the whole ICS file or subscription |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Task import takes tasks from files that also contain events |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | The unreachable-subscription notice shows reliably |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Departure reminders are rescheduled after a subscription sync |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | ICS files and subscriptions respect the calendar time zone (X-WR-TIMEZONE) |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | All-day ICS events with a duration stay readable on days without midnight |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | An occurrence without category no longer gets the series category after export and import |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Android 11+: sync of Google and Exchange calendars is detected |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Series sharing one UID keep their cancelled dates on ICS import |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | A series listed twice with an exception is read once instead of being dropped |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-84CC16?style=flat-square" alt="Subscriptions"></picture> | Older backups keep departure reminders and attachments on the first sync |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-84CC16?style=flat-square" alt="Subscriptions"></picture> | A subscription that comes back empty once no longer deletes events and departure reminders |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-84CC16?style=flat-square" alt="Subscriptions"></picture> | A subscription that comes back empty only clears after more than an hour and says so instead of "up to date" |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-84CC16?style=flat-square" alt="Subscriptions"></picture> | Pickup dates sharing one UID keep their departure reminders when earlier dates drop out |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | If the backup key is missing, settings also ask for the password instead of the folder |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Export, backup and "Remove calendar" finish even if you leave the app right away |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | A missing attachment no longer stops the backup, the app reports it |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | An interrupted auto backup no longer leaves a broken file |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Interrupted auto backups leave no copy in the cache |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | A second auto backup on the same day keeps its file |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | A full attachment store no longer aborts a restore; skipped attachments are reported |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Decrypted attachments from a restore are cleaned up right away |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Auto backup also writes to providers without truncate mode |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Backups restore again when a subscribed event with a departure reminder became all-day |
+| <picture><img src="https://img.shields.io/badge/Backup-14B8A6?style=flat-square" alt="Backup"></picture> | Subscription events keep their departure reminders after a restore |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Search and agenda stay smooth with very large calendars |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | The shift day dialog opens without reading holidays again |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Device calendars are no longer reread constantly in the background |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Overdue tasks hold no alarms, reminders no longer redraw widgets needlessly |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Year view computes large calendars in the background |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Large calendars: agenda, search and year keep their list and position, year computes in the background |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Widgets no longer reload twice |
+| <picture><img src="https://img.shields.io/badge/Speed_%26_battery-8B5CF6?style=flat-square" alt="Speed & battery"></picture> | Returning to the app rereads device calendars only after errors |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | System language uses the first device language the app supports, the clock follows the device setting |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Permission setup continues after rotating |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | A discarded shared file no longer sticks to the next event |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Quick add: "4.3.85" becomes 1985, not 2085 |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Quick add inside the DST gap gives a savable time |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Quick add: the end no longer lands in the DST gap either |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | More times follow the 12/24 hour setting |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | English uses the device's English region |
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Android 10–12: no more crash on malformed calls from other apps |
+
+</details>
+
 ## 2.34.0
 
 - Build widgets your way: month or week, events, tasks and notes in one or two columns, in any order

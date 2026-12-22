@@ -719,6 +719,7 @@
     <string name="gimbo_c378b3b23c5b">Keine Verbindung zu GitHub</string>
     <string name="gimbo_08b6fdaa3c57">Download fehlgeschlagen</string>
     <string name="gimbo_46a57fbe3a5d">Die Datei ist kein gültiges Update</string>
+    <string name="gimbo_dc65d107efd7">Das Update ist nicht signiert</string>
     <string name="gimbo_a9c2a1b607fd">Installation fehlgeschlagen</string>
     <string name="gimbo_efd28e761e57">Installation abgebrochen</string>
     <string name="gimbo_ffd1716d7435">Wöchentlich automatisch sichern (ZIP mit Anhängen)</string>

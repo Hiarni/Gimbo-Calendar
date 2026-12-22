@@ -17,7 +17,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class UpdateInfo(val version: String, val url: String, val size: Long, val notes: List<Pair<String, String>>)
+data class UpdateInfo(val version: String, val url: String, val size: Long, val notes: List<Pair<String, String>>, val sha256: String? = null)
 
 sealed interface UpdateState {
     data object Idle : UpdateState
@@ -33,6 +33,7 @@ object Updater {
     private const val API = "https://api.github.com/repos/Hiarni/Gimbo-Calendar/releases/latest"
     private const val EVERY = 3 * 60 * 60 * 1000L
     private const val ACTION = "de.luma.calendar.UPDATE"
+    const val RELEASE_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg=="
 
     var state by mutableStateOf<UpdateState>(UpdateState.Idle)
         internal set
@@ -87,6 +88,11 @@ object Updater {
             state = UpdateState.Failed(text(ctx, "Download fehlgeschlagen"), info)
             return
         }
+        if (info.sha256 == null || sha256(file) != info.sha256) {
+            file.delete()
+            state = UpdateState.Failed(text(ctx, "Das Update ist nicht signiert"), info)
+            return
+        }
         val pm = app.packageManager
         val archive = pm.getPackageArchiveInfo(file.path, 0)
         val installed = pm.getPackageInfo(app.packageName, 0)
@@ -101,6 +107,24 @@ object Updater {
         kept?.let { uri -> runCatching { if (committed) app.contentResolver.update(uri, android.content.ContentValues().apply { put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) else app.contentResolver.delete(uri, null, null) } }
         file.delete()
     }
+    private fun sha256(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input -> val buf = ByteArray(64 * 1024); while (true) { val n = input.read(buf); if (n < 0) break; digest.update(buf, 0, n) } }
+        return de.luma.calendar.model.hex(digest.digest())
+    }
+    fun signed(notes: String, name: String, sha: String, key: String = RELEASE_KEY): Boolean = runCatching {
+        val match = Regex("^${Regex.escape(name)} ([A-Za-z0-9+/]+={0,2})\\s*$", RegexOption.MULTILINE).find(notes) ?: return false
+        val raw = java.util.Base64.getDecoder().decode(match.groupValues[1])
+        if (raw.size != 64) return false
+        fun int(b: ByteArray): ByteArray { var i = 0; while (i < b.size - 1 && b[i] == 0.toByte()) i++; val v = b.copyOfRange(i, b.size); return if (v[0] < 0) byteArrayOf(0) + v else v }
+        val r = int(raw.copyOfRange(0, 32)); val s = int(raw.copyOfRange(32, 64))
+        val sequence = byteArrayOf(2, r.size.toByte()) + r + byteArrayOf(2, s.size.toByte()) + s
+        java.security.Signature.getInstance("SHA256withECDSA").run {
+            initVerify(java.security.KeyFactory.getInstance("EC").generatePublic(java.security.spec.X509EncodedKeySpec(java.util.Base64.getDecoder().decode(key))))
+            update("$name\n${sha.lowercase()}".toByteArray())
+            verify(byteArrayOf(0x30, sequence.size.toByte()) + sequence)
+        }
+    }.getOrDefault(false)
     fun isValidUpdate(archivePackage: String?, archiveVersion: Long?, packageName: String, installedVersion: Long) =
         archivePackage == packageName && archiveVersion != null && archiveVersion > installedVersion
     private fun keepInDownloads(app: Context, file: File, version: String): android.net.Uri? {
@@ -129,10 +153,14 @@ object Updater {
             val root = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             if (root.optBoolean("draft") || root.optBoolean("prerelease")) return null
             val assets = root.optJSONArray("assets") ?: return null
-            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name").endsWith(".apk") } ?: return null
+            val version = root.getString("tag_name").removePrefix("v")
+            val name = "Gimbo-Calendar-$version.apk"
+            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name") == name } ?: return null
             val url = apk.getString("browser_download_url")
             kotlin.check(url.startsWith("https://")) { "url" }
-            return UpdateInfo(root.getString("tag_name").removePrefix("v"), url, apk.optLong("size"), notes(root.optString("body")))
+            val sha = apk.optString("digest").removePrefix("sha256:").lowercase().takeIf { it.length == 64 }
+            val body = root.optString("body")
+            return UpdateInfo(version, url, apk.optLong("size"), notes(body), sha?.takeIf { signed(body, name, it) })
         } finally {
             c.disconnect()
         }

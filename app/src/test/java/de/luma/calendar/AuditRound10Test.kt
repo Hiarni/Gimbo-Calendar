@@ -51,4 +51,21 @@ class AuditRound10Test {
         assertEquals(java.util.Locale.UK, de.luma.calendar.i18n.AppLocale.firstSupported(device, de.luma.calendar.i18n.AppLanguage.ENGLISH))
         assertEquals(java.util.Locale.GERMANY, de.luma.calendar.i18n.AppLocale.firstSupported(device))
     }
+
+    @Test fun updatesNeedAReleaseSignatureOverExactlyThisPackage() {
+        val keys = java.security.KeyPairGenerator.getInstance("EC").apply { initialize(java.security.spec.ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+        val public = java.util.Base64.getEncoder().encodeToString(keys.public.encoded)
+        fun sign(name: String, sha: String, key: java.security.PrivateKey = keys.private) = "$name " + java.util.Base64.getEncoder().encodeToString(
+            java.security.Signature.getInstance("SHA256withECDSAinP1363Format").run { initSign(key); update("$name\n$sha".toByteArray()); sign() })
+        fun notes(line: String) = "- Neu · New\n\n<!-- gimbo-signature\n$line\n-->\n"
+        val apk = "Gimbo-Calendar-9.9.9.apk"; val sha = "a".repeat(64)
+        repeat(20) { assertTrue(de.luma.calendar.Updater.signed(notes(sign(apk, sha)), apk, sha, public)) }
+        assertFalse(de.luma.calendar.Updater.signed("- Neu · New", apk, sha, public))
+        assertFalse(de.luma.calendar.Updater.signed(notes(sign(apk, "b".repeat(64))), apk, sha, public))
+        assertFalse(de.luma.calendar.Updater.signed(notes(sign("Gimbo-Calendar-9.9.8.apk", sha)).replace("9.9.8", "9.9.9"), apk, sha, public))
+        val foreign = java.security.KeyPairGenerator.getInstance("EC").apply { initialize(java.security.spec.ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+        assertFalse(de.luma.calendar.Updater.signed(notes(sign(apk, sha, foreign.private)), apk, sha, public))
+        assertFalse(de.luma.calendar.Updater.signed(notes("$apk AAAA"), apk, sha, public))
+        java.security.KeyFactory.getInstance("EC").generatePublic(java.security.spec.X509EncodedKeySpec(java.util.Base64.getDecoder().decode(de.luma.calendar.Updater.RELEASE_KEY)))
+    }
 }

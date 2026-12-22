@@ -671,6 +671,7 @@ object LocalizedText {
         "Keine Verbindung zu GitHub" to R.string.gimbo_c378b3b23c5b,
         "Download fehlgeschlagen" to R.string.gimbo_08b6fdaa3c57,
         "Die Datei ist kein gültiges Update" to R.string.gimbo_46a57fbe3a5d,
+        "Das Update ist nicht signiert" to R.string.gimbo_dc65d107efd7,
         "Installation fehlgeschlagen" to R.string.gimbo_a9c2a1b607fd,
         "Installation abgebrochen" to R.string.gimbo_efd28e761e57,
         "Wöchentlich automatisch sichern (ZIP mit Anhängen)" to R.string.gimbo_ffd1716d7435,

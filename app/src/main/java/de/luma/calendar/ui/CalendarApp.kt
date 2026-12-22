@@ -325,9 +325,11 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
-                    val computed by produceState<List<Occurrence>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = withContext(Dispatchers.Default) {
-                        if (page == "search") searchOrder(listed(date, date.plusYears(1)) + listed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(date, date.plusYears(1))
-                    } }
+                    fun compute(): List<Occurrence> {
+                        return if (page == "search") searchOrder(listed(date, date.plusYears(1)) + listed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(date, date.plusYears(1))
+                    }
+                    val computed = if (filtered.size <= 500) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { compute() }
+                        else produceState<List<Occurrence>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = withContext(Dispatchers.Default) { compute() } }.value
                     val found = computed
                     if (found == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } else {
                         Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),

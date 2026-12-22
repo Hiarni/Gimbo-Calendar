@@ -44,11 +44,20 @@ internal suspend fun rebuildAll(context: Context) {
 }
 
 class ReminderRepairWorker(context: Context, parameters: androidx.work.WorkerParameters) : androidx.work.CoroutineWorker(context, parameters) {
-    override suspend fun doWork(): androidx.work.ListenableWorker.Result { rebuildAll(applicationContext); return androidx.work.ListenableWorker.Result.success() }
+    override suspend fun doWork(): androidx.work.ListenableWorker.Result {
+        rebuildAll(applicationContext)
+        logged("Cannot update widgets") { CalendarWidgets.update(applicationContext) }
+        return androidx.work.ListenableWorker.Result.success()
+    }
 }
 
 object ReminderRepair {
     private const val WORK = "reminder-repair"
+    const val SOON = "reminder-rebuild"
+    fun soon(context: Context) {
+        val work = try { androidx.work.WorkManager.getInstance(context) } catch (_: IllegalStateException) { return }
+        work.enqueueUniqueWork(SOON, androidx.work.ExistingWorkPolicy.REPLACE, androidx.work.OneTimeWorkRequestBuilder<ReminderRepairWorker>().setInitialDelay(10, java.util.concurrent.TimeUnit.SECONDS).build())
+    }
     fun schedule(context: Context, sdk: Int = android.os.Build.VERSION.SDK_INT) {
         val prefs = context.getSharedPreferences("maintenance", Context.MODE_PRIVATE); val wanted = sdk in 31..32
         if (!wanted && !prefs.getBoolean(WORK, false)) return

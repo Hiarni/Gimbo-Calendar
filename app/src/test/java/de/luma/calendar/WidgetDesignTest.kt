@@ -224,10 +224,10 @@ class WidgetDesignTest {
     @Test fun runningMultiDayEventsShowNoStaleStartTime() {
         val today = LocalDate.now()
         val events = listOf(Event(id = 1, title = "Tagung", start = today.minusDays(1).atTime(9, 0).toString(), end = today.plusDays(1).atTime(17, 0).toString(), calendarId = 1),
-            Event(id = 2, title = "Nachtdienst", start = today.minusDays(1).atTime(22, 0).toString(), end = today.atTime(23, 30).toString(), calendarId = 1))
+            Event(id = 2, title = "Nachtdienst", start = today.minusDays(1).atTime(22, 0).toString(), end = today.atTime(23, 59).toString(), calendarId = 1))
         val view = CalendarWidgets.render(context, 33, false, AppSettings(theme = ThemeMode.DARK), events, UserCalendar.defaults(), emptyList(), emptyList(), false,
             options = WidgetSettings(layout = WidgetLayout.AGENDA, calendarNames = false), size = 340 to 420).apply(context, FrameLayout(context))
-        assertEquals(setOf("Heute · ganztägig", "Heute · bis 23:30"), texts(view, R.id.widget_event_time).toSet())
+        assertEquals(setOf("Heute · ganztägig", "Heute · bis 23:59"), texts(view, R.id.widget_event_time).toSet())
     }
 
     @Test fun agendaShowsTheDateAsTitleAndRelativeDays() {

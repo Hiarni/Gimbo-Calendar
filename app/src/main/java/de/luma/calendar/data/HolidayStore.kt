@@ -39,17 +39,16 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         val entries = singles + recurring.map { o -> Holiday("import/${o.key}", o.start.toLocalDate(), o.end.toLocalDate(), o.event.title, imported = true) }
 
         require(entries.isNotEmpty() && entries.size <= 10000) { "Keine Feiertage in dieser Datei." }
-        write("import.json", entries)
-        java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete()
-        if (recurring.isNotEmpty()) { AtomicFile(java.io.File(directory, "import.ics")).writeText(text); java.io.File(directory, "import.year").writeText(from.plusYears(1).year.toString()) }
+        val bytes = bytes(entries); val source = java.io.File(directory, "import.ics"); val stamp = java.io.File(directory, "import.year")
+        stamp.delete()
+        if (recurring.isNotEmpty()) AtomicFile(source).writeText(text) else source.delete()
+        AtomicFile(java.io.File(directory, "import.json")).writeBytes(bytes)
+        if (recurring.isNotEmpty()) stamp.writeText(from.plusYears(1).year.toString())
         backup.skipped
     }
     fun removeImport() = synchronized(storageLock) { AtomicFile(java.io.File(directory, "import.json")).delete(); java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete() }
-    private fun write(name: String, holidays: List<Holiday>) = synchronized(storageLock) {
-        val bytes = encode(holidays).toByteArray(Charsets.UTF_8)
-        require(bytes.size <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." }
-        AtomicFile(java.io.File(directory, name)).writeBytes(bytes)
-    }
+    private fun bytes(holidays: List<Holiday>) = encode(holidays).toByteArray(Charsets.UTF_8).also { require(it.size <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." } }
+    private fun write(name: String, holidays: List<Holiday>) = synchronized(storageLock) { AtomicFile(java.io.File(directory, name)).writeBytes(bytes(holidays)) }
     companion object {
         private val storageLock = Any()
         const val MAX_BYTES = 2 * 1024 * 1024

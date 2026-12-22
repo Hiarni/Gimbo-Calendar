@@ -62,3 +62,14 @@ class AuditRound15Test {
         (context as CalendarApplication).scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
 }
+
+class BirthdayAgeHintTest {
+    @Test fun importedBirthdaysShowTheAgeAtTheNextBirthday() {
+        val today = LocalDate.parse("2026-12-22")
+        assertEquals(37, de.luma.calendar.ui.nextAge(LocalDate.parse("1990-05-12"), 1990, today))
+        assertEquals(36, de.luma.calendar.ui.nextAge(LocalDate.parse("1990-12-30"), 1990, today))
+        assertEquals(31, de.luma.calendar.ui.nextAge(LocalDate.parse("2030-03-01"), 1999, today))
+        assertNull(de.luma.calendar.ui.nextAge(LocalDate.parse("2026-12-30"), 2027, today))
+        assertNull(de.luma.calendar.ui.nextAge(LocalDate.parse("2026-12-30"), 1800, today))
+    }
+}

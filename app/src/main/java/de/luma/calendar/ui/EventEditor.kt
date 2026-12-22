@@ -126,7 +126,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                     }
                     if (!external && kind == Category.BIRTHDAY) item {
                         OutlinedTextField(birthYear, { birthYear = it.filter(Char::isDigit).take(4) }, Modifier.fillMaxWidth().testTag("editor-birth-year"), label = { Text(t("Geburtsjahr (optional)")) },
-                            supportingText = { Text(birthYear.toIntOrNull()?.takeIf { it in 1900..start.year }?.let { t("Wird %1\$s", start.year - it) } ?: t("Dann steht das Alter neben dem Namen.")) },
+                            supportingText = { Text(birthYear.toIntOrNull()?.let { nextAge(start.toLocalDate(), it) }?.let { t("Wird %1\$s", it) } ?: t("Dann steht das Alter neben dem Namen.")) },
                             singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), shape = RoundedCornerShape(16.dp))
                     }
                     if (!external) item {
@@ -275,4 +275,10 @@ internal fun TimeDialog(title: String, initial: LocalTime, onDismiss: () -> Unit
     val picker = rememberTimePickerState(initial.hour, initial.minute, Formats.is24Hour(t.context))
     AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(title) }, text = { TimeInput(picker) },
         confirmButton = { TextButton({ onPick(LocalTime.of(picker.hour, picker.minute)) }) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
+}
+
+internal fun nextAge(start: LocalDate, birthYear: Int, today: LocalDate = LocalDate.now()): Int? {
+    val day = java.time.MonthDay.from(start)
+    val next = if (day.atYear(today.year) < today) today.year + 1 else today.year
+    return (maxOf(next, start.year) - birthYear).takeIf { birthYear >= 1900 && it in 1..150 }
 }

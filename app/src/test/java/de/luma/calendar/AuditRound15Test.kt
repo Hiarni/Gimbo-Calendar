@@ -32,6 +32,7 @@ class AuditRound15Test {
                 Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20)
             }
         }
+        kotlinx.coroutines.withTimeout(15000) { while (queued()) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20) } }
         (context as CalendarApplication).scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
 

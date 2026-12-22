@@ -58,6 +58,7 @@ object ReminderRepair {
         val work = try { androidx.work.WorkManager.getInstance(context) } catch (_: IllegalStateException) { return }
         work.enqueueUniqueWork(SOON, androidx.work.ExistingWorkPolicy.REPLACE, androidx.work.OneTimeWorkRequestBuilder<ReminderRepairWorker>().setInitialDelay(10, java.util.concurrent.TimeUnit.SECONDS).build())
     }
+    fun done(context: Context) { try { androidx.work.WorkManager.getInstance(context).cancelUniqueWork(SOON) } catch (_: IllegalStateException) { } }
     fun schedule(context: Context, sdk: Int = android.os.Build.VERSION.SDK_INT) {
         val prefs = context.getSharedPreferences("maintenance", Context.MODE_PRIVATE); val wanted = sdk in 31..32
         if (!wanted && !prefs.getBoolean(WORK, false)) return

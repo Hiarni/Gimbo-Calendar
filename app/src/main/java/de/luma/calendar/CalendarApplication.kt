@@ -56,6 +56,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
                         if (changed.any { it in setOf("events", "event_exceptions") }) ReminderScheduler.rebuild(this@CalendarApplication)
                         if (changed.any { it in setOf("events", "event_exceptions", "tasks", "travel_plans") }) de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(this@CalendarApplication)
                         CalendarWidgets.update(this@CalendarApplication)
+                        if (synchronized(pending) { pending.isEmpty() }) de.luma.calendar.reminders.ReminderRepair.done(this@CalendarApplication)
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot refresh reminders/widgets", error) }
                 }

@@ -639,8 +639,13 @@ object CalendarWidgets {
                     (upcoming.take(cap).map { o ->
                         val date = o.start.withZoneSameInstant(zone).toLocalDate()
                         val shownDay = maxOf(date, listStart)
-                        val start = if (o.event.allDay) context.text("ganztägig") else o.start.withZoneSameInstant(zone).format(time) +
-                            if (options.endTimes) "–" + o.end.withZoneSameInstant(zone).format(time) else ""
+                        val ends = o.end.withZoneSameInstant(zone)
+                        val start = when {
+                            o.event.allDay -> context.text("ganztägig")
+                            date == shownDay -> o.start.withZoneSameInstant(zone).format(time) + if (options.endTimes) "–" + ends.format(time) else ""
+                            ends.toLocalDate() > shownDay -> context.text("ganztägig")
+                            else -> context.text("bis %1\$s", ends.format(time))
+                        }
                         val detail = listOf(if (options.dayHeaders) "" else dayLabel(context, shownDay, today, locale), start,
                             if (options.calendarNames) o.event.calendarLabel(calendars) { context.text(it) } else "", if (options.locations) o.event.location else "").filter { it.isNotBlank() }.joinToString(" · ")
                         Entry(shownDay, o.title, detail, paint(o.event), open(context, shownDay, o.event.id, occurrenceKey = o.key))

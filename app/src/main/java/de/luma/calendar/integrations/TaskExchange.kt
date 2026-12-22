@@ -87,7 +87,7 @@ object TaskExchange {
             ignored(line) -> Unit
             line.startsWith("BEGIN:") || line.startsWith("END:") -> throw IllegalArgumentException(invalid)
             p != null -> { val colon = line.indexOf(':'); require(colon > 0 && p.put(line.substring(0, colon), line.substring(colon + 1)) == null) { invalid } }
-            else -> { require(line.substringBefore(':') in setOf("VERSION", "PRODID", "CALSCALE", "METHOD") && (!line.startsWith("METHOD:") || line == "METHOD:PUBLISH")) { invalid } }
+            else -> { require(!line.startsWith("METHOD:") || line == "METHOD:PUBLISH") { invalid } }
         } } catch (e: RuntimeException) { if (p == null) throw e; broken = true; alarm = null }
         require(!open && p == null && alarm == null && skip == null && lines.count { it == "VERSION:2.0" } == lines.count { it == "BEGIN:VCALENDAR" } && result.isNotEmpty() && result.map { it.uid }.distinct().size == result.size) { invalid }
         return result to skipped

@@ -60,7 +60,7 @@ object IcsFiles {
         val zones = mutableListOf<TimeZoneBlock>()
         lines.forEach { line ->
             if (skipped > 0) { when (line.substringBefore(':').uppercase()) { "BEGIN" -> skipped++; "END" -> skipped-- }; return@forEach }
-            val p = runCatching { property(line) }.getOrElse { if (stack.lastOrNull() in setOf("VEVENT", "VALARM")) return@forEach else throw it }
+            val p = runCatching { property(line) }.getOrElse { if (stack.lastOrNull() in setOf("VCALENDAR", "VEVENT", "VALARM")) return@forEach else throw it }
             when (p.name) {
                 "BEGIN" -> {
                     val type = p.value.uppercase()

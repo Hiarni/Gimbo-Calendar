@@ -90,4 +90,14 @@ class AuditRound9Test {
         assertEquals(java.time.LocalDateTime.parse("2027-03-28T04:30"), end)
         assertEquals(java.time.LocalDateTime.parse("2027-03-28T10:00") to java.time.LocalDateTime.parse("2027-03-28T11:00"), de.luma.calendar.ui.quickTimes(d("2027-03-28"), java.time.LocalTime.of(10, 0), java.time.ZoneId.of("Europe/Berlin")))
     }
+
+    @Test fun aDateTimeRecurrenceIdOnAnAllDaySeriesCancelsThatDay() {
+        val text = listOf("BEGIN:VCALENDAR", "VERSION:2.0",
+            "BEGIN:VEVENT", "UID:week", "SUMMARY:Sport", "DTSTART;VALUE=DATE:20270104", "DTEND;VALUE=DATE:20270105", "RRULE:FREQ=WEEKLY;COUNT=4", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:week", "RECURRENCE-ID:20270111T000000", "STATUS:CANCELLED", "SUMMARY:Sport", "DTSTART;VALUE=DATE:20270111", "DTEND;VALUE=DATE:20270112", "END:VEVENT",
+            "END:VCALENDAR").joinToString("\r\n")
+        val backup = de.luma.calendar.data.IcsFiles.read(text, java.time.ZoneId.of("Europe/Vienna"))
+        assertEquals(listOf("2027-01-11T00:00"), backup.exceptions.map { it.originalStart })
+        assertEquals(0, backup.skipped)
+    }
 }

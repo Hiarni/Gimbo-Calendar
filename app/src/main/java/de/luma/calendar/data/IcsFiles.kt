@@ -160,7 +160,7 @@ object IcsFiles {
             group.filter { it !== root }.forEach { c -> attempt(1) {
                 val rec = c.one("RECURRENCE-ID")!!
                 require("RANGE" !in rec.params) { "Diese ICS-Funktion wird noch nicht unterstützt." }
-                val original = originalDate(rec, event)
+                val original = exclusion(rec, event)
                 require(original !in seen) { "Ungültige Serienausnahme." }
                 val replacement = if (c.one("STATUS")?.value.equals("CANCELLED", true)) null else readEvent(c, event.id,
                     if (c.one("X-LUMA-CALENDAR-ID") == null) event.calendarId else calendar(c), ZoneId.of(event.zone), untitled, event).copy(categoryId = category(c, event.categoryId))

@@ -64,6 +64,13 @@ class AuditRound9Test {
         assertTrue(org.robolectric.Shadows.shadowOf(app.getSystemService(android.app.AlarmManager::class.java)).scheduledAlarms.isNotEmpty())
     }
 
+    @Test fun aBrokenLineInsideAnEventKeepsTheRestOfTheFile() {
+        val text = listOf("BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:a", "DTSTART:20270110T090000Z", "DTEND:20270110T100000Z", "SUMMARY:Training",
+            "DESCRIPTION:Bitte mitbringen", "Turnschuhe", "END:VEVENT", "BEGIN:VEVENT", "UID:b", "DTSTART:20270111T090000Z", "DTEND:20270111T100000Z", "SUMMARY:Spiel", "END:VEVENT", "END:VCALENDAR").joinToString("\r\n")
+        val backup = de.luma.calendar.data.IcsFiles.read(text, java.time.ZoneId.of("Europe/Vienna"))
+        assertEquals(listOf("Training", "Spiel"), backup.events.map { it.title })
+    }
+
     @Test fun theWidgetJobWatchesCalendarChangesToo() {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         de.luma.calendar.widget.CalendarWidgets.watchSources(app, true, renew = true)

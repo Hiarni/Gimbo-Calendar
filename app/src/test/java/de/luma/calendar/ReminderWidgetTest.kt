@@ -131,10 +131,19 @@ class ReminderWidgetTest {
         val waiting = launch(kotlinx.coroutines.Dispatchers.Default) { CalendarWidgets.update(context) }
         waiting.cancel(); waiting.join()
         CalendarDatabase.get(context).events().all().forEach { CalendarDatabase.get(context).events().delete(it.id) }
+        repeat(20) {
+            val running = async(kotlinx.coroutines.Dispatchers.Default) { CalendarWidgets.update(context) }
+            CalendarDatabase.get(context).events().insert(futureEvent().copy(title = "Neu $it"))
+            CalendarWidgets.update(context)
+            assertEquals("Neu $it", widgets.getViewFor(id).findViewById<android.widget.LinearLayout>(R.id.widget_items).getChildAt(0).findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
+            running.await()
+            CalendarDatabase.get(context).events().all().forEach { e -> CalendarDatabase.get(context).events().delete(e.id) }
+        }
         CalendarWidgets.update(context)
         assertEquals("Platz für deine Pläne.", widgets.getViewFor(id).findViewById<android.widget.LinearLayout>(R.id.widget_items).getChildAt(0).findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
     }
 
+    @Config(sdk = [29, 35])
     @Test fun aRotatedHomeScreenShowsTheLayoutForItsOwnOrientation() = runBlocking {
         val widgets = Shadows.shadowOf(AppWidgetManager.getInstance(context))
         val id = widgets.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)

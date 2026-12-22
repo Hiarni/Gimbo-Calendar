@@ -33,8 +33,8 @@ class RescheduleReceiver : BroadcastReceiver() {
 }
 
 internal fun BroadcastReceiver.launchAsync(context: Context, block: suspend () -> Unit) {
-    val result = goAsync()
-    (context.applicationContext as CalendarApplication).scope.launch { try { block() } finally { result.finish() } }
+    val result: BroadcastReceiver.PendingResult? = goAsync()
+    (context.applicationContext as CalendarApplication).scope.launch { try { block() } finally { result?.finish() } }
 }
 
 internal suspend fun rebuildAll(context: Context) {
@@ -50,8 +50,11 @@ class ReminderRepairWorker(context: Context, parameters: androidx.work.WorkerPar
 object ReminderRepair {
     private const val WORK = "reminder-repair"
     fun schedule(context: Context, sdk: Int = android.os.Build.VERSION.SDK_INT) {
+        val prefs = context.getSharedPreferences("maintenance", Context.MODE_PRIVATE); val wanted = sdk in 31..32
+        if (!wanted && !prefs.getBoolean(WORK, false)) return
         val work = try { androidx.work.WorkManager.getInstance(context) } catch (_: IllegalStateException) { return }
-        if (sdk !in 31..32) { work.cancelUniqueWork(WORK); return }
-        work.enqueueUniquePeriodicWork(WORK, androidx.work.ExistingPeriodicWorkPolicy.KEEP, androidx.work.PeriodicWorkRequestBuilder<ReminderRepairWorker>(1, java.util.concurrent.TimeUnit.DAYS).build())
+        if (wanted) work.enqueueUniquePeriodicWork(WORK, androidx.work.ExistingPeriodicWorkPolicy.KEEP, androidx.work.PeriodicWorkRequestBuilder<ReminderRepairWorker>(1, java.util.concurrent.TimeUnit.DAYS).build())
+        else work.cancelUniqueWork(WORK)
+        prefs.edit().putBoolean(WORK, wanted).apply()
     }
 }

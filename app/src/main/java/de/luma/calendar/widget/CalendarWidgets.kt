@@ -1,5 +1,6 @@
 package de.luma.calendar.widget
 
+import de.luma.calendar.reminders.launchAsync
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.*
@@ -33,12 +34,7 @@ open class CalendarWidget : AppWidgetProvider() {
     override fun onDisabled(context: Context) = refresh(context)
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) { CalendarWidgets.forget(ids); refresh(context) }
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) { CalendarWidgets.forget(intArrayOf(id)); refresh(context) }
-    private fun refresh(context: Context) {
-        val result = goAsync()
-        (context.applicationContext as CalendarApplication).scope.launch {
-            try { logged("Cannot update widgets") { CalendarWidgets.update(context) } } finally { result?.finish() }
-        }
-    }
+    private fun refresh(context: Context) = launchAsync(context) { logged("Cannot update widgets") { CalendarWidgets.update(context) } }
 }
 class WidgetClockReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -51,14 +47,11 @@ class WidgetClockReceiver : BroadcastReceiver() {
             null -> Unit
             else -> return
         }
-        val result = goAsync()
-        (context.applicationContext as CalendarApplication).scope.launch {
-            try {
-                logged("Cannot update widgets") {
-                    if (intent.action == CalendarWidgets.TASK) CalendarWidgets.completeTask(context, intent.getLongExtra("task", 0), intent.getStringExtra("due"))
-                    else CalendarWidgets.update(context)
-                }
-            } finally { result?.finish() }
+        launchAsync(context) {
+            logged("Cannot update widgets") {
+                if (intent.action == CalendarWidgets.TASK) CalendarWidgets.completeTask(context, intent.getLongExtra("task", 0), intent.getStringExtra("due"))
+                else CalendarWidgets.update(context)
+            }
         }
     }
 }

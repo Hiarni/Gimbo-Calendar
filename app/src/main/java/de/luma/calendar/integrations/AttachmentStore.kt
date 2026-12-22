@@ -60,7 +60,11 @@ class AttachmentStore(private val context: Context, private val database: Calend
     suspend fun saveFuture(parent: de.luma.calendar.model.Event, originalStart: String, event: de.luma.calendar.model.Event): Long = mutex.withLock {
         database.withTransaction {
             val id = de.luma.calendar.data.EventRepository(database).saveFuture(parent, originalStart, event)
-            if (id != parent.id) saveSources(database.integrations().attachments().filter { it.eventId == parent.id }.map { it.copy(fileId = UUID.randomUUID().toString(), eventId = id) to file(it.fileId) }, { it.length() }) { source, file -> source.copyTo(file) }
+            if (id != parent.id) {
+                val all = database.integrations().attachments()
+                val copies = all.filter { it.eventId == parent.id && file(it.fileId).length() == it.bytes }.map { it.copy(fileId = UUID.randomUUID().toString(), eventId = id) to file(it.fileId) }
+                if (all.sumOf { it.bytes } + copies.sumOf { it.first.bytes } <= MAX_TOTAL) saveSources(copies, { it.length() }) { source, file -> source.copyTo(file) }
+            }
             id
         }
     }

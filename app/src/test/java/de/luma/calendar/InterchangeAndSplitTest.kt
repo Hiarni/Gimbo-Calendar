@@ -47,6 +47,14 @@ class InterchangeAndSplitTest {
         assertEquals("agenda", store.file(copy.fileId).readText())
         assertEquals(1, db.integrations().attachments().count { it.eventId == p.id })
     }
+    @Test fun splitStillWorksWhenAnAttachmentFileIsMissing() = runBlocking {
+        val p = parent()
+        val store = de.luma.calendar.integrations.AttachmentStore(ApplicationProvider.getApplicationContext(), db)
+        db.integrations().attach(EventAttachment(java.util.UUID.randomUUID().toString(), p.id, "gone.txt", "text/plain", 6))
+        val id = store.saveFuture(p, "2026-10-08T09:00", p.futureDraft("2026-10-08T09:00").copy(title = "Later"))
+        assertNotEquals(p.id, id)
+        assertEquals(0, db.integrations().attachments().count { it.eventId == id })
+    }
     @Test fun splitRhythmChangeResetsOnlyFutureAndUsesOriginalDateForMovedException() = runBlocking {
         val p = parent()
         repo.exception(p, "2026-10-01T09:00", p.copy(start = "2026-11-01T14:00", end = "2026-11-01T15:00", repeat = Repeat.NONE))

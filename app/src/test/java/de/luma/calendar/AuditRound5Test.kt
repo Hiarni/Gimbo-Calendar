@@ -25,6 +25,18 @@ class AuditRound5Test {
         assertEquals(3, SubscriptionLinks.keys(feed).values.distinct().size)
     }
 
+    @Test fun seriesSharingOneUidKeepTheirOwnCancelledDates() {
+        val text = ics(listOf("UID:1", "DTSTART:20261006T090000Z", "DTEND:20261006T100000Z", "SUMMARY:Erster", "RRULE:FREQ=WEEKLY;COUNT=4", "EXDATE:20261013T090000Z"),
+            listOf("UID:1", "DTSTART:20261007T090000Z", "DTEND:20261007T100000Z", "SUMMARY:Zweiter", "RRULE:FREQ=WEEKLY;COUNT=4", "EXDATE:20261021T090000Z"))
+        val feed = IcsFiles.read(text)
+        val first = feed.events.single { it.title == "Erster" }; val second = feed.events.single { it.title == "Zweiter" }
+        assertEquals(1, feed.exceptions.count { it.eventId == first.id && it.replacement == null })
+        assertEquals(1, feed.exceptions.count { it.eventId == second.id && it.replacement == null })
+        val zone = java.time.ZoneOffset.UTC
+        val shown = de.luma.calendar.model.EventEngine.occurrences(feed.events, java.time.LocalDate.parse("2026-10-01"), java.time.LocalDate.parse("2026-11-30"), zone, feed.exceptions)
+        assertEquals(6, shown.size)
+    }
+
     @Test fun searchKeepsUpcomingBeforePastWithoutMergingDistantDays() {
         val zone = java.time.ZoneId.of("Europe/Vienna")
         fun at(day: String, hour: Int, title: String) = de.luma.calendar.model.EventEngine.occurrences(listOf(de.luma.calendar.model.Event(id = hour.toLong() + day.takeLast(2).toLong() * 100, title = title,

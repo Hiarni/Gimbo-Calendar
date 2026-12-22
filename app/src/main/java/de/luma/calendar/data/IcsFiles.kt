@@ -143,7 +143,7 @@ object IcsFiles {
                     if (c.one("STATUS")?.value.equals("CANCELLED", true)) return@attempt
                     val single = readEvent(c, events.size + 1L, calendar(c), floatingZone, untitled).copy(categoryId = category(c))
                     if (!taken.add(Triple(single.start, single.end, single.title))) return@attempt
-                    events += single
+                    events += single; changes += excluded(c, single)
                     if (!key.startsWith('\u0000')) uids[single.id] = key
                 } }
                 return@attempt
@@ -152,13 +152,7 @@ object IcsFiles {
             val root = roots.single()
             if (root.one("STATUS")?.value.equals("CANCELLED", true)) return@attempt
             val event = readEvent(root, events.size + 1L, calendar(root), floatingZone, untitled).copy(categoryId = category(root))
-            val own = mutableListOf<EventException>()
-            root.props.filter { it.name == "EXDATE" }.forEach { p ->
-                p.value.split(',').forEach { date ->
-                    val original = date.trim().takeIf(String::isNotEmpty)?.let { runCatching { exclusion(p.copy(value = it), event) }.getOrNull() }
-                    if (original != null) runCatching { EventException(event.id, original).checked(event) }.getOrNull()?.let { change -> if (own.none { it.originalStart == change.originalStart }) own += change }
-                }
-            }
+            val own = excluded(root, event).toMutableList()
             val seen = mutableSetOf<String>()
             group.filter { it !== root }.forEach { c -> attempt(1) {
                 val rec = c.one("RECURRENCE-ID")!!
@@ -263,6 +257,17 @@ object IcsFiles {
         require(values.all { it in 0..40320 }) { "Diese ICS-Erinnerung wird noch nicht unterstützt." }
         return clock to values
     }
+    private fun excluded(root: Component, event: Event): List<EventException> {
+        val own = mutableListOf<EventException>()
+        root.props.filter { it.name == "EXDATE" }.forEach { p ->
+            p.value.split(',').forEach { date ->
+                val original = date.trim().takeIf(String::isNotEmpty)?.let { runCatching { exclusion(p.copy(value = it), event) }.getOrNull() }
+                if (original != null) runCatching { EventException(event.id, original).checked(event) }.getOrNull()?.let { change -> if (own.none { it.originalStart == change.originalStart }) own += change }
+            }
+        }
+        return own
+    }
+
     private fun exclusion(p: Property, parent: Event): String =
         if (p.params["VALUE"] == "DATE" && !parent.allDay) LocalDate.parse(p.value.take(8), java.time.format.DateTimeFormatter.BASIC_ISO_DATE).atTime(LocalDateTime.parse(parent.start).toLocalTime()).toString()
         else if (p.params["VALUE"] != "DATE" && parent.allDay) LocalDate.parse(p.value.take(8), java.time.format.DateTimeFormatter.BASIC_ISO_DATE).atStartOfDay().toString()

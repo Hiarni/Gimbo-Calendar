@@ -208,6 +208,22 @@ class OverdueTaskAlarmTest {
         de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
         assertTrue(manager.activeNotifications.any { it.tag == tag })
     }
+
+    @Test fun aShownReminderOfADailyTaskTickedOffInTheAppIsClosed() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val tasks = CalendarDatabase.get(context).tasks()
+        val today = java.time.LocalDate.now()
+        val id = tasks.insert(CalendarTask(title = "Tabletten", due = today.minusDays(1).toString(), reminderTime = "08:00", repeat = de.luma.calendar.model.Repeat.DAILY))
+        de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel("test", "test", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val tag = de.luma.calendar.reminders.ExtraReminderScheduler.identity("task", id)
+        manager.notify(tag, 1, androidx.core.app.NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.ic_dialog_info).build())
+        tasks.update(tasks.find(id)!!.copy(due = today.plusDays(1).toString()))
+        de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
+        assertFalse(manager.activeNotifications.any { it.tag == tag })
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

@@ -314,27 +314,32 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     fun deleteTask(task: CalendarTask) = operation { database.integrations().originOf(task.id)?.let { removedOrigins[task.id] = it }; database.tasks().delete(task.id) }
     fun save(event: Event, inline: Boolean = true) = if (inline) eventOperation { saveEvent(event) } else operation { saveEvent(event) }
+    private fun dismissReminder(id: Long) { if (id > 0) androidx.core.app.NotificationManagerCompat.from(getApplication()).cancel(id.toString(), 1) }
     private suspend fun saveEvent(event: Event) {
         require(event.id >= 0 && event.category != Category.HOLIDAY) { "Ungültige Feiertagsdaten." }
         val checked = event.checked()
         val share = mutableState.value.sharedFile
         if (share != null && checked.id == 0L) de.luma.calendar.integrations.AttachmentStore(getApplication()).createFromShare(checked, share) else eventRepository.save(checked)
+        dismissReminder(checked.id)
         mutableState.update { it.copy(sharedFile = null) }
         mutableState.update { it.copy(editCompletion = it.editCompletion + 1, savedWithReminder = checked.reminderOffsets.isNotEmpty()) }
         mutableMessages.emit(if (event.id == 0L) t("Termin angelegt") else t("Termin aktualisiert"))
     }
     fun saveOccurrence(parent: Event, originalStart: String, event: Event) = eventOperation {
         eventRepository.exception(parent, originalStart, event)
+        dismissReminder(parent.id)
         finishOccurrenceEdit(event.reminderOffsets.isNotEmpty())
         mutableMessages.emit(t("Einzeltermin gespeichert"))
     }
     fun saveFuture(parent: Event, originalStart: String, event: Event) = eventOperation {
         de.luma.calendar.integrations.AttachmentStore(getApplication()).saveFuture(parent, originalStart, event)
+        dismissReminder(parent.id)
         finishOccurrenceEdit(event.reminderOffsets.isNotEmpty())
         mutableMessages.emit(t("Serie ab diesem Termin gespeichert"))
     }
     fun skipOccurrence(parent: Event, originalStart: String) = operation {
         eventRepository.exception(parent, originalStart, null)
+        dismissReminder(parent.id)
         finishOccurrenceEdit(false)
         mutableMessages.emit(t("Dieses Vorkommen wurde ausgelassen."))
     }

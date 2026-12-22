@@ -317,9 +317,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private fun dismissReminder(id: Long, affects: (String?) -> Boolean = { true }) {
         if (id <= 0) return
         val manager = getApplication<Application>().getSystemService(android.app.NotificationManager::class.java)
-        val shown = runCatching { manager.activeNotifications.filter { it.tag == id.toString() && it.id == 1 } }.getOrDefault(emptyList())
-        if (shown.any { affects(it.notification.extras.getString(de.luma.calendar.reminders.ReminderScheduler.ORIGINAL_START)) }) manager.cancel(id.toString(), 1)
-        manager.cancel(de.luma.calendar.reminders.ExtraReminderScheduler.identity("travel", id), 1)
+        val tags = setOf(id.toString(), de.luma.calendar.reminders.ExtraReminderScheduler.identity("travel", id))
+        val shown = runCatching { manager.activeNotifications.filter { it.tag in tags && it.id == 1 } }.getOrDefault(emptyList())
+        shown.filter { affects(it.notification.extras.getString(de.luma.calendar.reminders.ReminderScheduler.ORIGINAL_START)) }.forEach { manager.cancel(it.tag, 1) }
     }
     private fun Event.timing() = listOf(start, end, zone, allDay, repeat, interval, until, reminderOffsets, allDayReminderTime)
     private suspend fun saveEvent(event: Event) {

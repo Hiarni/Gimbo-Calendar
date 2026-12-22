@@ -59,6 +59,7 @@ object ExtraReminderScheduler {
         val current = planned.map { identity(it.kind, it.id) }.toSet()
         val armedBefore = prefs.getStringSet("alarms", null) ?: previous
         (armedBefore + current).forEach { uri -> val segments = Uri.parse(uri).pathSegments; if (segments.size == 2 && segments[0] in setOf("task", "travel")) segments[1].toLongOrNull()?.takeIf { it > 0 }?.let { id -> alarm.cancel(pending(context, segments[0], id)) } }
+        ReminderScheduler.dismissMoved(context, events, exceptions.groupBy { it.eventId }, identity("travel", 1).dropLast(1))
         (previous - alive).forEach { NotificationManagerCompat.from(context).cancel(it, 1) }
         tasks.filter { task -> taskTime(task)?.let { it > now && !ReminderLedger.has(delivered, taskKey(task, it)) } == true }.forEach { NotificationManagerCompat.from(context).cancel(identity("task", it.id), 1) }
         if (!prefs.edit().putStringSet("scheduled", alive).putStringSet("alarms", current).commit()) android.util.Log.w("GimboCalendar", "Cannot store reminder state")
@@ -69,7 +70,7 @@ object ExtraReminderScheduler {
     suspend fun notify(base: Context, kind: String, id: Long, start: Instant, key: String?): Unit = mutex.withLock {
         if (kind !in setOf("task", "travel") || id <= 0) return
         val context = AppLocale.wrap(base)
-        val db = CalendarDatabase.get(context); val now = Instant.now(); var date: LocalDate; val title: String; val body: String; val open: Intent; var actions = emptyList<Pair<String, PendingIntent>>(); var details = ""
+        val db = CalendarDatabase.get(context); val now = Instant.now(); var date: LocalDate; val title: String; val body: String; val open: Intent; var actions = emptyList<Pair<String, PendingIntent>>(); var details = ""; var marks: android.os.Bundle? = null
         if (kind == "task") {
             val task = db.tasks().find(id) ?: return; val expected = taskTime(task) ?: return
             if (expected != start) return
@@ -83,7 +84,7 @@ object ExtraReminderScheduler {
                 val delivery = taskKey(task, expected); if (ReminderLedger.has(ReminderLedger.delivered(context), delivery)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
             }
             actions = listOf(context.text("Erledigt") to TaskActions.intent(context, TaskActions.DONE, task, expected), context.text("Später") to TaskActions.intent(context, TaskActions.LATER, task, expected))
-            title = task.title; body = context.text("Aufgabe für heute"); date = LocalDate.parse(task.due); details = task.notes.trim()
+            title = task.title; date = LocalDate.parse(task.due); body = context.text(if (date < now.atZone(ZoneId.systemDefault()).toLocalDate()) "Überfällig" else "Aufgabe für heute"); details = task.notes.trim()
             open = Intent(context, MainActivity::class.java).putExtra("page", "tasks").putExtra("date", date.toString())
         } else {
             val (event, plan, changes) = db.withTransaction { Triple(db.events().find(id), db.integrations().travel().firstOrNull { it.eventId == id }, db.exceptions().forEvent(id)) }
@@ -93,13 +94,14 @@ object ExtraReminderScheduler {
             val expected = start.minusSeconds((plan.minutes + plan.buffer) * 60L)
             if (expected > now.plusSeconds(60) || o.start.toInstant() <= now) return
             val delivery = ReminderLedger.key("travel", id, expected, o.key); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
-            title = context.text("Zeit aufzubrechen · %1\$s", o.event.title); body = context.text("Fahrzeit %1\$s Min. + Puffer %2\$s Min.", plan.minutes, plan.buffer)
+            title = context.text("Zeit aufzubrechen · %1\$s", o.event.title); body = context.text("Fahrzeit %1\$s Min. + Puffer %2\$s Min.", plan.minutes, plan.buffer); marks = ReminderScheduler.marks(o)
             open = Intent(context, MainActivity::class.java).putExtra("date", date.toString()).putExtra("eventId", id).putExtra("occurrenceKey", o.key)
         }
         if (!ReminderScheduler.notificationsAllowed(context)) return
         val channel = if (kind == "task") TASKS else DEPARTURES
         val target = PendingIntent.getActivity(context, 0, open.setData(Uri.parse(identity(kind, id) + "/open/${start.toEpochMilli()}")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = Notices.builder(context, channel, NotificationCompat.CATEGORY_REMINDER).setContentTitle(title).setContentText(body).setContentIntent(target)
+        marks?.let(builder::addExtras)
         details.takeIf { it.isNotEmpty() }?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(body + "\n" + it.take(400))) }
         actions.forEach { (label, action) -> builder.addAction(R.drawable.ic_notification, label, action) }
         try { NotificationManagerCompat.from(context).notify(identity(kind, id), 1, builder.build()) } catch (_: SecurityException) { }

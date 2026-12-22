@@ -97,17 +97,19 @@ class ExceptionUiTest {
         manager.createNotificationChannel(android.app.NotificationChannel("test", "test", android.app.NotificationManager.IMPORTANCE_DEFAULT))
         val today = LocalDate.now().atTime(9, 0).toString()
         fun shown() = manager.activeNotifications.any { it.tag == parent.id.toString() && it.id == 1 }
-        manager.notify(parent.id.toString(), 1, androidx.core.app.NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.ic_dialog_info)
-            .addExtras(android.os.Bundle().apply { putString(de.luma.calendar.reminders.ReminderScheduler.ORIGINAL_START, today) }).build())
+        val travel = de.luma.calendar.reminders.ExtraReminderScheduler.identity("travel", parent.id)
+        fun leaving() = manager.activeNotifications.any { it.tag == travel }
+        listOf(parent.id.toString(), travel).forEach { tag -> manager.notify(tag, 1, androidx.core.app.NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.ic_dialog_info)
+            .addExtras(android.os.Bundle().apply { putString(de.luma.calendar.reminders.ReminderScheduler.ORIGINAL_START, today) }).build()) }
         compose.runOnUiThread { model.skipOccurrence(parent, LocalDate.now().plusDays(1).atTime(9, 0).toString()) }
         await { !model.state.value.busy && model.state.value.exceptions.any { it.eventId == parent.id } }
-        assertTrue(shown())
+        assertTrue(shown()); assertTrue(leaving())
         compose.runOnUiThread { model.save(parent.copy(notes = "Raum 2")) }
         await { !model.state.value.busy && model.state.value.events.single { it.id == parent.id }.notes == "Raum 2" }
-        assertTrue(shown())
+        assertTrue(shown()); assertTrue(leaving())
         compose.runOnUiThread { model.skipOccurrence(parent, today) }
         await { !model.state.value.busy && model.state.value.exceptions.count { it.eventId == parent.id } == 2 }
-        assertFalse(shown())
+        assertFalse(shown()); assertFalse(leaving())
     }
 
     @Test fun movingAnEventClosesItsShownDepartureReminder() {

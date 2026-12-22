@@ -85,6 +85,7 @@ object ReminderScheduler {
         val byEvent = exceptions.groupBy { it.eventId }
         val oldest = java.time.LocalDate.now().minusDays(2).toString()
         if (!preferences(context).getBoolean("legacy-cleared", false)) { events.forEach { alarm.cancel(pending(context, it.id)) }; preferences(context).edit().putBoolean("legacy-cleared", true).apply() }
+        dismissMoved(context, events, byEvent)
         val ready = ReminderLedger.ready(context, "events"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
         fun due(id: Long, r: EventEngine.ScheduledReminder): Instant? {
             val key = deliveryKey(r.occurrence, r.minutes, r.trigger)
@@ -182,8 +183,30 @@ object ReminderScheduler {
         SNOOZE_DELAYS.filter { occurrence.end.toInstant() > now.plusSeconds(it * 60L) }.forEach { delay -> builder.addAction(R.drawable.ic_notification, context.text(if (delay == 10) "10 Min. später" else "1 Std. später"), snooze(delay)) }
         if (due.size > 1) builder.setStyle(NotificationCompat.InboxStyle().also { inbox -> due.forEach { inbox.addLine(line(it)) } })
         else occurrence.event.notes.trim().takeIf { it.isNotEmpty() }?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(line(occurrence) + "\n" + it.take(400))) }
-        occurrence.originalStart?.takeIf { due.size == 1 }?.let { builder.addExtras(android.os.Bundle().apply { putString(ORIGINAL_START, it) }) }
+        builder.addExtras(marks(occurrence).apply { if (due.size > 1) remove(ORIGINAL_START) })
         try { NotificationManagerCompat.from(context).notify(id.toString(), 1, builder.build()) } catch (_: SecurityException) { }
     }
     const val ORIGINAL_START = "de.luma.calendar.originalStart"
+    private const val SHOWN_START = "de.luma.calendar.shownStart"
+    private const val SHOWN_KEY = "de.luma.calendar.shownKey"
+    private const val SHOWN_DAY = "de.luma.calendar.shownDay"
+    internal fun marks(o: Occurrence) = android.os.Bundle().apply {
+        o.originalStart?.let { putString(ORIGINAL_START, it) }
+        putLong(SHOWN_START, o.start.toInstant().toEpochMilli()); putString(SHOWN_KEY, o.key); if (o.event.allDay) putString(SHOWN_DAY, o.start.toLocalDate().toString())
+    }
+    internal fun dismissMoved(context: Context, events: List<Event>, exceptions: Map<Long, List<EventException>>, prefix: String = "") {
+        val shown = runCatching { context.getSystemService(android.app.NotificationManager::class.java).activeNotifications.filter { it.id == 1 && it.notification.extras.containsKey(SHOWN_START) } }.getOrDefault(emptyList())
+        if (shown.isEmpty()) return
+        val byId = events.associateBy { it.id }
+        shown.forEach { item ->
+            val id = item.tag?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.toLongOrNull() ?: return@forEach
+            val event = byId[id]
+            val extras = item.notification.extras; val start = extras.getLong(SHOWN_START); val day = extras.getString(SHOWN_DAY)
+            val date = day?.let(java.time.LocalDate::parse) ?: Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).toLocalDate()
+            val valid = event != null && EventEngine.occurrences(listOf(event), date.minusDays(1), date.plusDays(2), exceptions = exceptions[event.id].orEmpty()).any {
+                if (day != null) it.event.allDay && it.start.toLocalDate().toString() == day else it.key == extras.getString(SHOWN_KEY) && it.start.toInstant().toEpochMilli() == start
+            }
+            if (!valid) NotificationManagerCompat.from(context).cancel(item.tag, 1)
+        }
+    }
 }

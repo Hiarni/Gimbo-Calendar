@@ -533,7 +533,8 @@ private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings,
     val t = texts()
     val locale = t.locale
     val zone = ZoneId.systemDefault()
-    val counts = remember(events, year) { dayCounts(events.filter { !ShiftEngine.isShift(it.event) && it.event.category != Category.HOLIDAY }, year, zone) }
+    val counted = remember(events) { countedInYear(events) }
+    val counts = remember(counted, year) { dayCounts(counted, year, zone) }
     val holidays = remember(events, year, settings.highlightHolidays) { if (settings.highlightHolidays) busyDays(events.filter { it.event.category == Category.HOLIDAY }, year, zone) else emptySet() }
     val shifts = remember(plans, year) { yearShifts(plans, year) }
     val weekend = remember(locale) { weekendDays(locale) }
@@ -552,7 +553,7 @@ private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings,
                 val first = month.atDay(1)
                 val offset = weekOffset(first, settings.mondayFirst)
                 val name = first.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
-                val count = remember(events, month) { events.count { o -> daySpan(o, zone).let { (a, b) -> a <= month.atEndOfMonth() && b >= first } } }
+                val count = remember(counted, month) { monthCount(counted, month, zone) }
                 val weeks = if (layout.fill) 6 else (offset + month.lengthOfMonth() + 6) / 7
                 Column(Modifier.padding(horizontal = YEAR_PAD)) {
                     Text(name, Modifier.fillMaxWidth().height(YEAR_TITLE).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = name) { onMonth(first) }.testTag("year-month-${index + 1}")
@@ -759,6 +760,8 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
     }
 }
 
+internal fun countedInYear(events: List<Occurrence>) = events.filter { !ShiftEngine.isShift(it.event) && it.event.category != Category.HOLIDAY }
+internal fun monthCount(events: List<Occurrence>, month: YearMonth, zone: ZoneId) = events.count { o -> daySpan(o, zone).let { (a, b) -> a <= month.atEndOfMonth() && b >= month.atDay(1) } }
 internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<YearMonth, List<Pair<LocalDate, List<Occurrence>>>>> {
     val days = mutableListOf<Pair<LocalDate, MutableList<Occurrence>>>()
     events.forEach { occurrence -> val date = occurrence.start.withZoneSameInstant(zone).toLocalDate(); if (days.lastOrNull()?.first == date) days.last().second += occurrence else days += date to mutableListOf(occurrence) }

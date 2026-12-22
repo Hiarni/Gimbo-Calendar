@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.AtomicFile
 import de.luma.calendar.model.ShiftCodec
 import de.luma.calendar.model.ShiftEngine
+import de.luma.calendar.model.ShiftPartner
 import de.luma.calendar.model.ShiftPlan
 import org.json.JSONArray
 import java.io.File
@@ -41,7 +42,7 @@ class ShiftStore(context: Context) {
         val fresh = fresh(incoming)
         if (fresh.isEmpty()) return 0
         var next = (current.maxOfOrNull { it.id } ?: 0) + 1
-        val added = fresh.map { plan -> plan.copy(id = next++) }
+        val added = ShiftPartner.imported(current, fresh.map { plan -> plan.copy(id = next++) })
         write(current + added)
         return added.size
     }

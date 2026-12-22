@@ -37,4 +37,12 @@ class AuditRound10Test {
         assertEquals("2027-03-28T03:30", draft.start)
         draft.checked()
     }
+
+    @Test fun importingASecondPartnerPlanKeepsTheCurrentPartnerVisible() {
+        fun plan(id: Long, name: String) = ShiftPresets.plan(id, ShiftPresets.models.first(), LocalDate.of(2026, 1, 1), { it }).copy(name = name, partner = true).checked()
+        val all = listOf(plan(1, "Ben")) + ShiftPartner.imported(listOf(plan(1, "Ben")), listOf(plan(2, "Anna"), plan(3, "Eigener").copy(partner = false)))
+        assertEquals("Ben", ShiftPartner.plan(all)?.name)
+        assertEquals(listOf("Ben"), all.filter { it.partner && it.enabled }.map { it.name })
+        assertEquals(listOf("Anna"), ShiftPartner.imported(emptyList(), listOf(plan(2, "Anna"))).filter { it.enabled }.map { it.name })
+    }
 }

@@ -11,6 +11,11 @@ data class PartnerView(val plan: ShiftPlan, val days: Map<LocalDate, PartnerDay>
 object ShiftPartner {
     fun plan(plans: List<ShiftPlan>): ShiftPlan? = plans.firstOrNull { it.partner && it.enabled }
 
+    fun imported(current: List<ShiftPlan>, added: List<ShiftPlan>): List<ShiftPlan> {
+        var taken = current.any { it.partner }
+        return added.map { plan -> val second = plan.partner && taken; if (plan.partner) taken = true; if (second) plan.copy(enabled = false) else plan }
+    }
+
     fun saved(current: List<ShiftPlan>, value: ShiftPlan): List<ShiftPlan> {
         val others = if (value.partner) current.map { if (it.id != value.id && it.partner) it.copy(partner = false) else it } else current
         return if (others.any { it.id == value.id }) others.map { if (it.id == value.id) value else it } else others + value

@@ -156,6 +156,8 @@ object SubscriptionSchedule {
 class SubscriptionWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = try {
         SubscriptionSync(applicationContext).refreshAll()
+        de.luma.calendar.reminders.ReminderScheduler.rebuild(applicationContext)
+        de.luma.calendar.widget.CalendarWidgets.update(applicationContext)
         de.luma.calendar.reminders.Notices.subscriptions(applicationContext, de.luma.calendar.data.CalendarDatabase.get(applicationContext).subscriptions().all())
         Result.success()
     } catch (cancelled: CancellationException) { throw cancelled }

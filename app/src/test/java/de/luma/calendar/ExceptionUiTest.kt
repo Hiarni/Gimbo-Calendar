@@ -89,6 +89,43 @@ class ExceptionUiTest {
         assertEquals(parent, model.state.value.events.single { it.id == parent.id })
     }
 
+    @Test fun onlyChangesToTheShownOccurrenceCloseItsReminder() {
+        val parent = series("UI series reminder", days = 3)
+        val context = compose.activity.application
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel("test", "test", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val today = LocalDate.now().atTime(9, 0).toString()
+        fun shown() = manager.activeNotifications.any { it.tag == parent.id.toString() && it.id == 1 }
+        manager.notify(parent.id.toString(), 1, androidx.core.app.NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.ic_dialog_info)
+            .addExtras(android.os.Bundle().apply { putString(de.luma.calendar.reminders.ReminderScheduler.ORIGINAL_START, today) }).build())
+        compose.runOnUiThread { model.skipOccurrence(parent, LocalDate.now().plusDays(1).atTime(9, 0).toString()) }
+        await { !model.state.value.busy && model.state.value.exceptions.any { it.eventId == parent.id } }
+        assertTrue(shown())
+        compose.runOnUiThread { model.save(parent.copy(notes = "Raum 2")) }
+        await { !model.state.value.busy && model.state.value.events.single { it.id == parent.id }.notes == "Raum 2" }
+        assertTrue(shown())
+        compose.runOnUiThread { model.skipOccurrence(parent, today) }
+        await { !model.state.value.busy && model.state.value.exceptions.count { it.eventId == parent.id } == 2 }
+        assertFalse(shown())
+    }
+
+    @Test fun movingAnEventClosesItsShownDepartureReminder() {
+        val event = series("UI departure", days = 0).copy(repeat = Repeat.NONE, until = null)
+        compose.runOnUiThread { model.save(event) }
+        await { !model.state.value.busy && model.state.value.events.single { it.id == event.id }.repeat == Repeat.NONE }
+        val context = compose.activity.application
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel("test", "test", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val tag = de.luma.calendar.reminders.ExtraReminderScheduler.identity("travel", event.id)
+        manager.notify(tag, 1, androidx.core.app.NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.ic_dialog_info).build())
+        val later = LocalDate.now().atTime(15, 0)
+        compose.runOnUiThread { model.save(event.copy(start = later.toString(), end = later.plusHours(1).toString())) }
+        await { !model.state.value.busy && model.state.value.events.single { it.id == event.id }.start == later.toString() }
+        assertFalse(manager.activeNotifications.any { it.tag == tag })
+    }
+
     @Test fun changingSeriesPatternRequiresExplicitExceptionResetAndCanBeCancelled() {
         val parent = series("UI series reset", days = 2)
         val tomorrow = LocalDate.now().plusDays(1).atTime(9, 0).toString()

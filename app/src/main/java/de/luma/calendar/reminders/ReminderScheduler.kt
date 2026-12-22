@@ -182,6 +182,8 @@ object ReminderScheduler {
         SNOOZE_DELAYS.filter { occurrence.end.toInstant() > now.plusSeconds(it * 60L) }.forEach { delay -> builder.addAction(R.drawable.ic_notification, context.text(if (delay == 10) "10 Min. später" else "1 Std. später"), snooze(delay)) }
         if (due.size > 1) builder.setStyle(NotificationCompat.InboxStyle().also { inbox -> due.forEach { inbox.addLine(line(it)) } })
         else occurrence.event.notes.trim().takeIf { it.isNotEmpty() }?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(line(occurrence) + "\n" + it.take(400))) }
+        occurrence.originalStart?.takeIf { due.size == 1 }?.let { builder.addExtras(android.os.Bundle().apply { putString(ORIGINAL_START, it) }) }
         try { NotificationManagerCompat.from(context).notify(id.toString(), 1, builder.build()) } catch (_: SecurityException) { }
     }
+    const val ORIGINAL_START = "de.luma.calendar.originalStart"
 }

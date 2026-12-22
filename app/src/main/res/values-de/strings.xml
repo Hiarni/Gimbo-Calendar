@@ -1318,4 +1318,5 @@
     <string name="gimbo_e02df3504c81">Tippen, um das Update zu installieren.</string>
     <string name="gimbo_dbf56ffe0f12">Gekürzt auf %1$s Termine</string>
     <string name="gimbo_93c1c511188f">ZIP-Sicherung gespeichert, %1$s fehlende Anhänge nicht enthalten</string>
+    <string name="gimbo_c6888ebb59a1">In Tagesänderungen verwendet (%1$s)</string>
 </resources>

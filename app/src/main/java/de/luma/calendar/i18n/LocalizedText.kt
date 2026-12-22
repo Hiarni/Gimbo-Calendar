@@ -1244,6 +1244,7 @@ object LocalizedText {
         "Tippen, um das Update zu installieren." to R.string.gimbo_e02df3504c81,
         "Gekürzt auf %1\$s Termine" to R.string.gimbo_dbf56ffe0f12,
         "ZIP-Sicherung gespeichert, %1\$s fehlende Anhänge nicht enthalten" to R.string.gimbo_93c1c511188f,
+        "In Tagesänderungen verwendet (%1\$s)" to R.string.gimbo_c6888ebb59a1,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

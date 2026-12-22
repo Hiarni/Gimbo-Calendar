@@ -651,12 +651,16 @@ private val extraTypes = listOf("U", "K")
     }
 }
 
+internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count { it.value == id }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun ShiftTypeDialog(initial: ShiftType, plan: ShiftPlan, onDismiss: () -> Unit, onRemove: () -> Unit, onSave: (ShiftType) -> Unit) {
     val t = texts()
     var value by rememberSaveable { mutableStateOf(initial) }
     var timeField by rememberSaveable { mutableStateOf<String?>(null) }
-    val used = plan.cycle.contains(initial.id) || plan.breaks.any { initial.id in it.pattern }
+    val inRhythm = plan.cycle.contains(initial.id) || plan.breaks.any { initial.id in it.pattern }
+    val days = shiftTypeDays(plan, initial.id)
+    val used = inRhythm || days > 0
     val problem = runCatching { value.checked() }.exceptionOrNull()?.message?.let { t(it) }
     AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = value == initial, dismissOnClickOutside = value == initial, usePlatformDefaultWidth = false), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -689,7 +693,7 @@ private val extraTypes = listOf("U", "K")
                 Switch(value.shown, { value = value.copy(shown = it) })
             }
             ColorPicker(value.color) { value = value.copy(color = it) }
-            if (plan.types.any { it.id == initial.id }) TextButton(onRemove, enabled = !used && plan.types.size > 1) { Text(t(if (used) "Wird im Rhythmus verwendet" else "Schicht entfernen")) }
+            if (plan.types.any { it.id == initial.id }) TextButton(onRemove, enabled = !used && plan.types.size > 1) { Text(if (inRhythm) t("Wird im Rhythmus verwendet") else if (days > 0) t("In Tagesänderungen verwendet (%1\$s)", days) else t("Schicht entfernen")) }
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }, confirmButton = { TextButton({ onSave(value.checked()) }, enabled = problem == null, modifier = Modifier.testTag("shift-type-save")) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })

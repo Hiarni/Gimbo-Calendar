@@ -30,3 +30,12 @@ class BackupMissingAttachmentTest {
         try { assertEquals(0, read.attachments.size) } finally { read.discard() }
     }
 }
+
+class ShiftTypeUseTest {
+    @Test fun aTypeUsedOnlyInDayChangesCountsAsUsed() {
+        val early = ShiftType("F", "Früh", "F", 0xFF4C8BF5, "06:00", "14:00"); val leave = ShiftType("U", "Urlaub", "U", 0xFF7BC67B, null, null, off = true)
+        val plan = ShiftPlan(1, "Plan", listOf(early, leave), listOf("F"), "2027-01-04", overrides = mapOf("2027-01-05" to "U", "2027-01-06" to "U"))
+        assertEquals(2, de.luma.calendar.ui.shiftTypeDays(plan, "U"))
+        assertEquals(0, de.luma.calendar.ui.shiftTypeDays(plan, "F"))
+    }
+}

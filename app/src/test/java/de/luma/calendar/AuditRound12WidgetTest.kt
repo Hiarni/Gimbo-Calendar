@@ -29,6 +29,17 @@ class AuditRound12WidgetTest {
         assertEquals(WidgetConfigurationActivity::class.java.name, Shadows.shadowOf(context as Application).nextStartedActivity.component?.className)
     }
 
+    @Test fun beforeAndroid12TheCountdownTitleOpensItsSettingsEvenForAFutureTarget() {
+        val options = WidgetSettings(countdownTitle = "Urlaub", countdownDate = today.plusDays(30).toString())
+        fun render(sdk: Int) = CalendarWidgets.renderCountdown(context, 83, AppSettings(), emptyList(), emptyList(), options, 200 to 200, today, sdk).apply(context, FrameLayout(context))
+        val shadow = Shadows.shadowOf(context as Application)
+        assertTrue(render(29).findViewById<View>(R.id.countdown_title).performClick())
+        assertEquals(WidgetConfigurationActivity::class.java.name, shadow.nextStartedActivity.component?.className)
+        assertTrue(render(29).findViewById<View>(R.id.widget_root).performClick())
+        assertEquals(MainActivity::class.java.name, shadow.nextStartedActivity.component?.className)
+        assertFalse(render(31).findViewById<View>(R.id.countdown_title).hasOnClickListeners())
+    }
+
     @Test fun beforeAndroid12TheHeaderAndItsGearCannotBeHidden() {
         val options = WidgetSettings(header = false, configure = false)
         fun render(sdk: Int) = CalendarWidgets.render(context, 81, true, AppSettings(), emptyList(), UserCalendar.defaults(), emptyList(), emptyList(), false,

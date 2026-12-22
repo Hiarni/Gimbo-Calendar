@@ -286,7 +286,7 @@ object CalendarWidgets {
     }
 
     internal fun renderCountdown(context: Context, id: Int, settings: AppSettings, events: List<Event>, exceptions: List<EventException>, options: WidgetSettings = WidgetSettingsStore(context).read(id),
-        size: Pair<Int, Int>? = null, today: LocalDate = LocalDate.now()): RemoteViews {
+        size: Pair<Int, Int>? = null, today: LocalDate = LocalDate.now(), sdk: Int = android.os.Build.VERSION.SDK_INT): RemoteViews {
         val configuration = context.resources.configuration
         val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, false)
         val (_, foreground, background, accent) = look(configuration, settings, options)
@@ -319,6 +319,7 @@ object CalendarWidgets {
         views.setTextColor(R.id.countdown_date, Color.argb(190, Color.red(foreground), Color.green(foreground), Color.blue(foreground)))
         views.setContentDescription(R.id.widget_root, listOf(label, title, date).filter { it.isNotEmpty() }.joinToString(", "))
         views.setOnClickPendingIntent(R.id.widget_root, if (target == null || target.second < today) configure(context, id) else open(context, target.second))
+        if (!reconfigurable(sdk)) views.setOnClickPendingIntent(R.id.countdown_title, configure(context, id))
         return views
     }
 

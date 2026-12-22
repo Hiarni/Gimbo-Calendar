@@ -41,6 +41,12 @@ class QuickAddTest {
         assertEquals(QuickAdd.Parsed("Zimmer 3-4 streichen", today, null), QuickAdd.parse("Zimmer 3-4 streichen", today, Locale.GERMAN))
     }
 
+    @Test fun britishDottedTimesAreNoDates() {
+        assertEquals(QuickAdd.Parsed("Dentist", today, LocalTime.of(9, 5)), QuickAdd.parse("Dentist 9.05am", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Lunch", today, LocalTime.of(12, 10)), QuickAdd.parse("Lunch 12.10 pm", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Treffen am Bahnhof", LocalDate.of(2026, 12, 24), null), QuickAdd.parse("Treffen 24.12 am Bahnhof", today, Locale.GERMAN))
+    }
+
     @Test fun keepsNumbersThatAreNoTimeAndRejectsEmpty() {
         assertEquals(QuickAdd.Parsed("3 Kisten holen", today, null), QuickAdd.parse("3 Kisten holen", today, Locale.GERMAN))
         assertNull(QuickAdd.parse("morgen 10 Uhr", today, Locale.GERMAN))

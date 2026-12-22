@@ -52,5 +52,7 @@ class AuditRound12WidgetTest {
         val view = CalendarWidgets.render(context, 82, false, AppSettings(), emptyList(), UserCalendar.defaults(), emptyList(), emptyList(), false,
             options = WidgetSettings(), size = 250 to 70, shown = YearMonth.from(today), week = today, sdk = 29).apply(context, FrameLayout(context))
         assertEquals(View.GONE, view.findViewById<View>(R.id.widget_header).visibility)
+        assertTrue(view.findViewById<View>(R.id.widget_root).performClick())
+        assertEquals(WidgetConfigurationActivity::class.java.name, Shadows.shadowOf(context as Application).nextStartedActivity.component?.className)
     }
 }

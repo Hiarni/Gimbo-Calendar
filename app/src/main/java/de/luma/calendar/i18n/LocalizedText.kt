@@ -1232,7 +1232,7 @@ object LocalizedText {
         "Ort oder Notizen sind zu lang." to R.string.gimbo_23c33ad98223,
         "Anhänge übersprungen, Speicher voll: %1\$s" to R.string.gimbo_9ce69433d442,
         "%1\$s in 7 Tagen" to R.string.gimbo_b6a4afeb653a,
-        "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder." to R.string.gimbo_8fff54b8e9c7,
+        "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder. Ist das Widget für die Kopfzeile zu klein, öffnet ein Tipp auf eine freie Stelle sie." to R.string.gimbo_e2b2a94db194,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

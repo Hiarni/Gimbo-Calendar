@@ -298,7 +298,7 @@ private fun LazyListScope.header(options: WidgetSettings, change: (WidgetSetting
             WidgetChoices(WidgetTitleAlign.entries, options.titleAlign, { t(it.label) }) { change(options.copy(titleAlign = it)) }
         }
     } }
-    item { Text(texts()(if (CalendarWidgets.reconfigurable()) "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten." else "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder."), style = MaterialTheme.typography.bodySmall) }
+    item { Text(texts()(if (CalendarWidgets.reconfigurable()) "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten." else "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder. Ist das Widget für die Kopfzeile zu klein, öffnet ein Tipp auf eine freie Stelle sie."), style = MaterialTheme.typography.bodySmall) }
 }
 
 private val looks: List<Pair<String, (WidgetSettings) -> WidgetSettings>> = listOf(

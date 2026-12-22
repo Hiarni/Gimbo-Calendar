@@ -398,7 +398,7 @@ object CalendarWidgets {
         views.setOnClickPendingIntent(R.id.widget_prev, navigate(context, id, -1, showWeek))
         views.setOnClickPendingIntent(R.id.widget_next, navigate(context, id, 1, showWeek))
         views.setOnClickPendingIntent(R.id.widget_title, if (current) open(context, today) else navigate(context, id, 0, showWeek))
-        views.setOnClickPendingIntent(R.id.widget_root, open(context, today))
+        views.setOnClickPendingIntent(R.id.widget_root, if (pinned && !showHeader) configure(context, id) else open(context, today))
         views.setOnClickPendingIntent(R.id.widget_add, open(context, if (current) today else first, add = true))
         val available = height - pad * 2 - (if (showHeader) headerHeight else 0)
         val inner = width - pad * 2

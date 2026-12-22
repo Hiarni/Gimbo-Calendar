@@ -19,6 +19,8 @@ class AuditRound15Test {
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
 
     @Test fun savingAnEventQueuesARebuildThatSurvivesTheProcess(): Unit = runBlocking {
+        listOf("sDelegatedInstance", "sDefaultInstance").forEach { name -> androidx.work.impl.WorkManagerImpl::class.java.getDeclaredField(name).apply { isAccessible = true }.set(null, null) }
+        androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build())
         val work = androidx.work.WorkManager.getInstance(context)
         fun queued() = work.getWorkInfosForUniqueWork(de.luma.calendar.reminders.ReminderRepair.SOON).get().any { !it.state.isFinished }
         assertFalse(queued())

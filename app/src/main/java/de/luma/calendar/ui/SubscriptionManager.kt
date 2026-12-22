@@ -141,8 +141,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     }
     dialog?.let { initial -> SubscriptionDialog(initial, subscriptions, onDismiss = { if (!adding) { dialog = null; subscriptions.clearDialog() } }) }
     val completed by subscriptions.added.collectAsState()
-    var handled by rememberSaveable { mutableLongStateOf(subscriptions.added.value) }
-    LaunchedEffect(completed) { if (completed != handled) { handled = completed; dialog = null } }
+    CompletionEffect(completed) { dialog = null }
     removing?.let { id ->
         val name = state.calendars.firstOrNull { it.id == id }?.displayName { t(it) } ?: ""
         AlertDialog(onDismissRequest = { removing = null }, title = { Text(t("Abo entfernen?")) },

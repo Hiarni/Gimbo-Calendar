@@ -21,6 +21,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
         super.onCreate()
         appearance = appearance(resources.configuration)
         deviceConnections.refresh(widgets = false)
+        try { de.luma.calendar.reminders.ReminderRepair.schedule(this) } catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot schedule reminder repair", error) }
         scope.launch {
             CalendarDatabase.get(this@CalendarApplication).subscriptions().observe().distinctUntilChanged { a, b -> a.map { Triple(it.calendarId, it.error, it.updatedAt) } == b.map { Triple(it.calendarId, it.error, it.updatedAt) } }
                 .catch { android.util.Log.e("GimboCalendar", "Cannot observe subscription problems", it) }

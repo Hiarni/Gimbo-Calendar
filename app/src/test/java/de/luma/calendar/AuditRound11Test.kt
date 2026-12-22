@@ -95,3 +95,14 @@ class AuditRound11ModelTest {
         Unit
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = CalendarApplication::class)
+class AuditRound11RepairTest {
+    private fun planned() = androidx.work.WorkManager.getInstance(ApplicationProvider.getApplicationContext()).getWorkInfosForUniqueWork("reminder-repair").get().any { !it.state.isFinished }
+    @Test fun androidTwelveRebuildsRemindersDailyAndNewerAndroidStops() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        de.luma.calendar.reminders.ReminderRepair.schedule(context, 31); assertTrue(planned())
+        de.luma.calendar.reminders.ReminderRepair.schedule(context, 33); assertFalse(planned())
+    }
+}

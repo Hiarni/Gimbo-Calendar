@@ -42,3 +42,16 @@ internal suspend fun rebuildAll(context: Context) {
     logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }
     logged("Cannot schedule shift reminders") { ShiftReminders.rebuild(context) }
 }
+
+class ReminderRepairWorker(context: Context, parameters: androidx.work.WorkerParameters) : androidx.work.CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): androidx.work.ListenableWorker.Result { rebuildAll(applicationContext); return androidx.work.ListenableWorker.Result.success() }
+}
+
+object ReminderRepair {
+    private const val WORK = "reminder-repair"
+    fun schedule(context: Context, sdk: Int = android.os.Build.VERSION.SDK_INT) {
+        val work = try { androidx.work.WorkManager.getInstance(context) } catch (_: IllegalStateException) { return }
+        if (sdk !in 31..32) { work.cancelUniqueWork(WORK); return }
+        work.enqueueUniquePeriodicWork(WORK, androidx.work.ExistingPeriodicWorkPolicy.KEEP, androidx.work.PeriodicWorkRequestBuilder<ReminderRepairWorker>(1, java.util.concurrent.TimeUnit.DAYS).build())
+    }
+}

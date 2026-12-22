@@ -3,7 +3,7 @@ package de.luma.calendar
 import de.luma.calendar.data.IcsFiles
 import de.luma.calendar.model.Event
 import de.luma.calendar.model.UserCalendar
-import de.luma.calendar.widget.explicit
+import de.luma.calendar.widget.copied
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -66,8 +66,13 @@ class WidgetCopyTest {
     @Test fun legacyMonthWidgetKeepsItsLayoutWhenCopiedToAnAgendaWidget() {
         val legacy = de.luma.calendar.widget.WidgetSettings()
         val copied = de.luma.calendar.widget.CalendarWidgets.partsOf(legacy, true)
-        val explicit = legacy.explicit(true)
-        assertEquals(copied, de.luma.calendar.widget.CalendarWidgets.partsOf(explicit, false))
+        assertEquals(copied, de.luma.calendar.widget.CalendarWidgets.partsOf(legacy.copied(true), false))
+    }
+
+    @Test fun wideLegacyMonthWidgetStaysSideBySideWhenCopied() {
+        val legacy = de.luma.calendar.widget.WidgetSettings()
+        assertEquals(true, de.luma.calendar.widget.CalendarWidgets.columns(legacy, true, 500, 200).second.isNotEmpty())
+        assertEquals(de.luma.calendar.widget.CalendarWidgets.columns(legacy, true, 500, 200), de.luma.calendar.widget.CalendarWidgets.columns(legacy.copied(true), false, 500, 200))
     }
 }
 

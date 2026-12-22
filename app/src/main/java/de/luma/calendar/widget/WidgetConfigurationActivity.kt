@@ -63,7 +63,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
         val initial = store.read(id)
         val live = listOf(AgendaWidget::class.java, MonthWidget::class.java, NextWidget::class.java, CountdownWidget::class.java)
             .flatMap { manager.getAppWidgetIds(ComponentName(this, it)).toList() }.toSet()
-        val others = store.others(id).filter { it.first in live }.map { (other, value) -> Triple(other, manager.getAppWidgetInfo(other)?.loadLabel(packageManager).orEmpty(), value.explicit(CalendarWidgets.isMonthProvider(this, other))) }
+        val others = store.others(id).filter { it.first in live }.map { (other, value) -> Triple(other, manager.getAppWidgetInfo(other)?.loadLabel(packageManager).orEmpty(), value.copied(CalendarWidgets.isMonthProvider(this, other))) }
         setContent {
             val t = texts()
             val data by produceState<WidgetData?>(null) { value = withContext(Dispatchers.IO) { runCatching { CalendarWidgets.load(this@WidgetConfigurationActivity, if (countdown) CalendarWidgets.countdownWindow() else listOf(store.month(id), java.time.YearMonth.from(store.week(id)))) }.getOrElse { CalendarWidgets.load(this@WidgetConfigurationActivity, emptyList()) } } }
@@ -163,6 +163,8 @@ private val presets: List<Triple<String, String, (WidgetSettings) -> WidgetSetti
     Triple("Aufgaben und Notizen", "Offene Aufgaben, darunter die Notizen") { it.copy(left = listOf(WidgetPart.TASKS, WidgetPart.NOTES), right = emptyList()) },
     Triple("Nur Notizen", "Angeheftete Notizen zuerst") { it.copy(left = listOf(WidgetPart.NOTES), right = emptyList()) },
 )
+
+internal fun WidgetSettings.copied(monthProvider: Boolean) = if (left == null) copy(layout = CalendarWidgets.effectiveLayout(this, monthProvider)) else this
 
 internal fun WidgetSettings.explicit(monthProvider: Boolean): WidgetSettings = if (left != null) this else CalendarWidgets.columns(this, monthProvider).let { (a, b) ->
     copy(left = a, right = b, horizon = if (CalendarWidgets.effectiveLayout(this, monthProvider) == WidgetLayout.DAY) 1 else horizon)

@@ -92,7 +92,9 @@ class WidgetConfigurationActivity : ComponentActivity() {
                         saving = true
                         lifecycleScope.launch {
                             try {
-                                withContext(Dispatchers.IO) { store.write(id, options); de.luma.calendar.logged("Cannot update widgets") { CalendarWidgets.update(this@WidgetConfigurationActivity) } }
+                                withContext(Dispatchers.IO) { store.write(id, options) }
+                                val app = application as de.luma.calendar.CalendarApplication
+                                app.scope.launch(Dispatchers.IO) { de.luma.calendar.logged("Cannot update widgets") { CalendarWidgets.update(app) } }
                                 setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)); finish()
                             } catch (cancelled: CancellationException) { throw cancelled }
                             catch (_: Exception) { error = t("Widget konnte nicht gespeichert werden."); saving = false }

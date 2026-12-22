@@ -39,3 +39,17 @@ class ShiftTypeUseTest {
         assertEquals(0, de.luma.calendar.ui.shiftTypeDays(plan, "F"))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class AlarmBudgetStarvedTest {
+    @Test fun eventsLeftWithoutSlotsAreNoticedOnceTasksFreeThem() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val now = java.time.Instant.now(); val budget = de.luma.calendar.reminders.AlarmBudget
+        budget.plan(context, "extras", List(460) { now.plusSeconds(3600L * (it + 1)) }) { it }
+        assertEquals(0, budget.plan(context, "events", listOf(now.plusSeconds(3600L * 600))) { it }.size)
+        assertFalse(budget.starved(context, "events", now))
+        budget.plan(context, "extras", List(440) { now.plusSeconds(3600L * (it + 1)) }) { it }
+        assertTrue(budget.starved(context, "events", now))
+    }
+}

@@ -54,6 +54,13 @@ internal object AlarmBudget {
         prefs.edit().putInt("$owner-scheduled", count).putString("$owner-triggers", sorted.take(LIMIT).joinToString(",") { trigger(it).toEpochMilli().toString() }).commit()
         sorted.take(count)
     }
+    suspend fun starved(context: Context, owner: String, now: Instant = Instant.now()): Boolean = lock.withLock {
+        val prefs = preferences(context)
+        fun triggers(name: String) = prefs.getString("$name-triggers", "").orEmpty().split(',').mapNotNull { it.toLongOrNull() }.filter { it > now.toEpochMilli() }
+        val others = owners.filter { it != owner }
+        val own = triggers(owner); val scheduled = prefs.getInt("$owner-scheduled", 0)
+        own.size > scheduled && quota(own, others.flatMap(::triggers), others.sumOf { prefs.getInt("$it-scheduled", 0) }, reserve = if (owner == "events") EXTRAS_FLOOR else 0) > scheduled
+    }
     suspend fun add(context: Context, owner: String) = lock.withLock {
         val prefs = preferences(context)
         prefs.edit().putInt("$owner-scheduled", prefs.getInt("$owner-scheduled", 0) + 1).commit()

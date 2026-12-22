@@ -210,9 +210,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val stream = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
         val bytes = stream.use { de.luma.calendar.integrations.AttachmentStore.bounded(it, CalendarFiles.MAX_BYTES) }
         val text = IcsFiles.decode(bytes)
-        val records = de.luma.calendar.integrations.TaskExchange.read(text, mutableState.value.defaultCalendarId(), t("Ohne Titel"))
+        val (records, skipped) = de.luma.calendar.integrations.TaskExchange.scan(text, mutableState.value.defaultCalendarId(), t("Ohne Titel"))
         val preview = de.luma.calendar.integrations.TaskExchange.preview(database, records, getApplication<Application>().getSharedPreferences("task-exchange", 0).getString("namespace", null))
         mutableState.update { it.copy(pendingTasks = preview) }
+        if (skipped > 0) mutableMessages.emit(t("Nicht lesbar und übersprungen: %1\$s", skipped))
     }
     fun dismissTasks() { mutableState.update { it.copy(pendingTasks = null) } }
     fun confirmTasks(replace: Set<String>) = operation(durable = true) {

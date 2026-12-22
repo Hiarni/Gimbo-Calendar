@@ -87,11 +87,11 @@ class ExtendedIntegrationsTest {
         val text = TaskExchange.write(tasks, emptyList(), UUID.randomUUID().toString())
         assertTrue(text.lines().all { it.toByteArray().size <= 75 }); assertTrue(text.contains("BEGIN:VALARM"))
         val read = TaskExchange.read(text, 1); assertEquals(tasks.map { it.copy(id = 0) }, read.map { it.task })
-        assertThrows(IllegalArgumentException::class.java) { TaskExchange.read(text.replace("FREQ=YEARLY", "FREQ=YEARLY;BYDAY=MO"), 1) }
-        assertThrows(IllegalArgumentException::class.java) { TaskExchange.read(text.replace("ACTION:DISPLAY", "ACTION:EMAIL"), 1) }
-        assertThrows(IllegalArgumentException::class.java) { TaskExchange.read(text.replace("FREQ=YEARLY", "FREQ=YEARLY;FREQ=DAILY"), 1) }
-        assertThrows(IllegalArgumentException::class.java) { TaskExchange.read(text.replace("STATUS:NEEDS-ACTION", "STATUS:IN-PROCESS"), 1) }
-        assertThrows(IllegalArgumentException::class.java) { TaskExchange.read(text.replace("PT9H30M", "PT9H30M0.5S"), 1) }
+        assertEquals(1, TaskExchange.scan(text.replace("FREQ=YEARLY", "FREQ=YEARLY;BYDAY=MO"), 1).second)
+        assertEquals(1, TaskExchange.scan(text.replace("ACTION:DISPLAY", "ACTION:EMAIL"), 1).second)
+        assertEquals(1, TaskExchange.scan(text.replace("FREQ=YEARLY", "FREQ=YEARLY;FREQ=DAILY"), 1).second)
+        assertEquals(2, TaskExchange.scan(text.replace("STATUS:NEEDS-ACTION", "STATUS:IN-PROCESS"), 1).second)
+        assertEquals(1, TaskExchange.scan(text.replace("PT9H30M", "PT9H30M0.5S"), 1).second)
         assertThrows(IllegalArgumentException::class.java) { TaskExchange.read(text.replace("BEGIN:VTODO", "BEGIN:VEVENT"), 1) }
     }
     @Test fun repeatedTaskImportUpdatesUnchangedDataSkipsConflictsAndRejectsStalePreviews() = runBlocking {

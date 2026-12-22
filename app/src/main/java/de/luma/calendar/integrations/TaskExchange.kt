@@ -39,13 +39,15 @@ object TaskExchange {
         lines += "END:VCALENDAR"
         return lines.joinToString("\r\n") { IcsFiles.fold(it) } + "\r\n"
     }
-    fun read(text: String, calendarId: Long, untitled: String = "Ohne Titel"): List<ExchangedTask> {
+    fun read(text: String, calendarId: Long, untitled: String = "Ohne Titel"): List<ExchangedTask> = scan(text, calendarId, untitled).first
+    fun scan(text: String, calendarId: Long, untitled: String = "Ohne Titel"): Pair<List<ExchangedTask>, Int> {
         val invalid = "Keine unterstützte Aufgaben-ICS-Datei. Nur VTODO mit Tagesdatum und einfachen Wiederholungen ist erlaubt."
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES)
         val lines = text.removePrefix("\uFEFF").replace("\r\n", "\n").replace("\r", "\n").replace(Regex("\n[ \t]"), "").lines().filter { it.isNotEmpty() }
         require(lines.firstOrNull() == "BEGIN:VCALENDAR" && lines.lastOrNull() == "END:VCALENDAR") { invalid }
         val result = mutableListOf<ExchangedTask>(); var p: MutableMap<String, String>? = null; var alarm: MutableMap<String, String>? = null; var reminder: String? = null; var skip: String? = null
-        for (line in lines.drop(1).dropLast(1)) when {
+        var broken = false; var skipped = 0
+        for (line in lines.drop(1).dropLast(1)) try { when {
             skip != null -> if (line == "END:$skip") skip = null
             p == null && line.removePrefix("BEGIN:") in setOf("VTIMEZONE", "VEVENT", "VJOURNAL") -> skip = line.removePrefix("BEGIN:")
             line == "BEGIN:VTODO" -> { require(p == null) { invalid }; p = mutableMapOf(); reminder = null }
@@ -57,7 +59,8 @@ object TaskExchange {
             }
             alarm != null -> { val colon = line.indexOf(':'); require(colon > 0 && alarm.put(line.substring(0, colon), line.substring(colon + 1)) == null) { invalid } }
             line == "END:VTODO" -> {
-                val row = p ?: throw IllegalArgumentException(invalid)
+                val row = p ?: throw IllegalArgumentException(invalid); p = null
+                if (broken || alarm != null) { broken = false; alarm = null; skipped++ } else runCatching {
                 require(row.keys.all { it in setOf("UID", "SUMMARY", "STATUS", "DUE;VALUE=DATE", "DTSTART;VALUE=DATE", "X-GIMBO-ANCHOR;VALUE=DATE", "RRULE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "SEQUENCE", "PERCENT-COMPLETE", "COMPLETED", "PRIORITY", "DESCRIPTION", "X-GIMBO-IMPORTANT") }) { invalid }
                 val flag = row["X-GIMBO-IMPORTANT"]?.also { require(it == "0" || it == "1") { invalid } }
                 val priority = row["PRIORITY"]?.toIntOrNull()
@@ -77,15 +80,15 @@ object TaskExchange {
                 require(percent in listOf(0, 100) && (percent == 100) == (status == "COMPLETED")) { invalid }
                 val task = CalendarTask(title = unescape(row["SUMMARY"].orEmpty()).trim().take(200).ifBlank { untitled }, due = due, completed = status == "COMPLETED", repeat = repeat, interval = rule["INTERVAL"]?.toInt() ?: 1, anchor = anchor, calendarId = calendarId, reminderTime = reminder,
                     important = flag?.let { it == "1" } ?: (priority in 1..4), notes = row["DESCRIPTION"]?.let(::unescape)?.take(CalendarTask.MAX_NOTES).orEmpty()).checked()
-                result += ExchangedTask(uid, task); require(result.size <= 10000); p = null
+                ExchangedTask(uid, task) }.onSuccess { result += it; require(result.size <= 10000) }.onFailure { skipped++ }
             }
             ignored(line) -> Unit
             line.startsWith("BEGIN:") || line.startsWith("END:") -> throw IllegalArgumentException(invalid)
             p != null -> { val colon = line.indexOf(':'); require(colon > 0 && p.put(line.substring(0, colon), line.substring(colon + 1)) == null) { invalid } }
             else -> { require(line.substringBefore(':') in setOf("VERSION", "PRODID", "CALSCALE", "METHOD") && (!line.startsWith("METHOD:") || line == "METHOD:PUBLISH")) { invalid } }
-        }
+        } } catch (e: RuntimeException) { if (p == null) throw e; broken = true; alarm = null }
         require(p == null && alarm == null && skip == null && lines.count { it == "VERSION:2.0" } == 1 && result.isNotEmpty() && result.map { it.uid }.distinct().size == result.size) { invalid }
-        return result
+        return result to skipped
     }
     private val descriptive = setOf("CATEGORIES", "CLASS", "URL", "LOCATION", "COMMENT", "CONTACT", "GEO", "ORGANIZER", "ATTENDEE", "RELATED-TO", "ATTACH", "RESOURCES")
     private fun ignored(line: String) = line.substringBefore(':').substringBefore(';').uppercase().let { key -> key.startsWith("X-") && !key.startsWith("X-GIMBO-") || key in descriptive }

@@ -109,6 +109,14 @@ class WidgetDesignTest {
         assertTrue(texts(dots, R.id.widget_chip_text).isEmpty()); assertTrue(texts(dots, R.id.widget_day_dots).any { it.isNotEmpty() })
     }
 
+    @Test fun hugeMonthWidgetsKeepChipsShortAndAtMostSixPerDay() {
+        val day = LocalDate.now().withDayOfMonth(10)
+        val events = (1..12).map { Event(id = it.toLong(), title = "T$it " + "x".repeat(190), start = day.atTime(8 + it % 10, 0).toString(), end = day.atTime(9 + it % 10, 0).toString()) }
+        val chips = texts(render(9, WidgetSettings(layout = WidgetLayout.MONTH), events, UserCalendar.defaults(), 900 to 900), R.id.widget_chip_text).filter { it.startsWith("T") }
+        assertTrue(chips.size in 1..6)
+        assertTrue(chips.all { it.length <= 40 })
+    }
+
     private fun visible(view: View, id: Int): Int = when {
         view.id == id -> if (view.visibility == View.VISIBLE) 1 else 0
         view is ViewGroup -> (0 until view.childCount).sumOf { visible(view.getChildAt(it), id) }

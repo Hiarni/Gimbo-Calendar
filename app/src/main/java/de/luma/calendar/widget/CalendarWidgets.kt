@@ -448,7 +448,7 @@ object CalendarWidgets {
                 val numberHeight = minOf(cellHeight - 2, (numberSize * font * 1.35f).toInt() + 2)
                 val chipSize = maxOf(7.5f, 9f * options.textScale / 100f)
                 val chipHeight = (chipSize * font * 1.3f).toInt() + 1
-                val fit = if (options.chips == WidgetChips.DOTS) 0 else (cellHeight - numberHeight - 2) / (chipHeight + 1)
+                val fit = if (options.chips == WidgetChips.DOTS) 0 else minOf(6, (cellHeight - numberHeight - 2) / (chipHeight + 1))
                 val chips = fit >= 1
                 gridHeight = rows * cellHeight + names
                 val grid = RemoteViews(context.packageName, R.layout.widget_part_days)
@@ -519,7 +519,7 @@ object CalendarWidgets {
                                 val chip = RemoteViews(context.packageName, R.layout.widget_chip)
                                 val color = paint(o.event)
                                 val local = o.start.withZoneSameInstant(zone)
-                                chip.setTextViewText(R.id.widget_chip_text, (if (options.chipTimes && !o.event.allDay && local.toLocalDate() == date) local.format(time) + " " else "") + o.title)
+                                chip.setTextViewText(R.id.widget_chip_text, (if (options.chipTimes && !o.event.allDay && local.toLocalDate() == date) local.format(time) + " " else "") + o.title.take(40))
                                 chip.setTextViewTextSize(R.id.widget_chip_text, TypedValue.COMPLEX_UNIT_SP, chipSize)
                                 chip.setInt(R.id.widget_chip_text, "setHeight", px(chipHeight.toFloat()))
                                 if (options.chips == WidgetChips.FILLED) {

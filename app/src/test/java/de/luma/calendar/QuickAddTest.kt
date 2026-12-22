@@ -59,8 +59,6 @@ class QuickAddTest {
         assertEquals(QuickAdd.Parsed("Lunch", today, LocalTime.of(11, 0), LocalTime.of(12, 0)), QuickAdd.parse("Lunch 11-12pm", today, Locale.ENGLISH))
         assertEquals(QuickAdd.Parsed("Training", today, LocalTime.of(18, 10), LocalTime.of(19, 30)), QuickAdd.parse("Training 18.10-19.30 Uhr", today, Locale.GERMAN))
         assertEquals(QuickAdd.Parsed("Workshop", today, LocalTime.of(9, 0), LocalTime.of(17, 0)), QuickAdd.parse("Workshop 9-17 Uhr", today, Locale.GERMAN))
-        assertEquals(LocalDate.of(2027, 10, 18), QuickAdd.parse("Urlaub 18.10.-20.10.", today, Locale.GERMAN)!!.date)
-        assertEquals(LocalDate.of(2027, 10, 18), QuickAdd.parse("Urlaub 18.10. bis 20.10", today, Locale.GERMAN)!!.date)
         val (start, end) = de.luma.calendar.ui.quickTimes(today, LocalTime.of(22, 0), java.time.ZoneId.of("Europe/Berlin"), LocalTime.of(2, 0))
         assertEquals(today.atTime(22, 0) to today.plusDays(1).atTime(2, 0), start to end)
     }
@@ -69,6 +67,36 @@ class QuickAddTest {
         assertEquals("Black Friday Sale", QuickAdd.parse("Black Friday Sale 27.11.", today, Locale.GERMAN)!!.title)
         assertEquals("Guten Morgen Frühstück", QuickAdd.parse("Guten Morgen Frühstück 24.12.", today, Locale.GERMAN)!!.title)
         assertEquals("Arzt", QuickAdd.parse("Arzt 14.12., Montag", today, Locale.GERMAN)!!.title)
+    }
+
+    @Test fun dateRangesBecomeAllDayAndTimeRangesStayTimes() {
+        assertEquals(QuickAdd.Parsed("Urlaub", LocalDate.of(2027, 10, 18), null, null, LocalDate.of(2027, 10, 20)), QuickAdd.parse("Urlaub 18.10.-20.10.", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Urlaub", LocalDate.of(2027, 10, 18), null, null, LocalDate.of(2027, 10, 20)), QuickAdd.parse("Urlaub 18.10. bis 20.10", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Ski", LocalDate.of(2026, 12, 30), null, null, LocalDate.of(2027, 1, 3)), QuickAdd.parse("Ski 30.12.-3.1.", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Sport", today, LocalTime.of(7, 12), LocalTime.of(8, 0)), QuickAdd.parse("Sport 7.12-8 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Kurs", today.plusDays(1), LocalTime.of(9, 10), LocalTime.of(11, 0)), QuickAdd.parse("Kurs morgen von 9.10 – 11 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Yoga", today, LocalTime.of(9, 0), LocalTime.of(10, 5)), QuickAdd.parse("Yoga 9.00-10.05", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(9, 10), LocalTime.of(10, 0)), QuickAdd.parse("Meeting 9.10-10am", today, Locale.ENGLISH))
+    }
+
+    @Test fun meridiemOnTheStartCarriesToTheEnd() {
+        assertEquals(QuickAdd.Parsed("Lunch", today, LocalTime.of(12, 0), LocalTime.of(13, 0)), QuickAdd.parse("Lunch 12pm-1", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Call", today, LocalTime.of(11, 0), LocalTime.of(13, 0)), QuickAdd.parse("Call 11am-1", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Party", today, LocalTime.of(23, 0), LocalTime.of(1, 0)), QuickAdd.parse("Party 11pm-1", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(14, 0)), QuickAdd.parse("Meeting 14-14 Uhr", today, Locale.GERMAN))
+    }
+
+    @Test fun englishDecimalsAreNoDatesAndAtWinsOverAnHourSuffix() {
+        assertEquals(QuickAdd.Parsed("Run 10.5 miles", today, LocalTime.of(7, 0)), QuickAdd.parse("Run 10.5 miles 7am", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Gym 1.5h", today, LocalTime.of(18, 0)), QuickAdd.parse("Gym 1.5h at 6pm", today, Locale.ENGLISH))
+        assertEquals(LocalDate.of(2027, 1, 5), QuickAdd.parse("Dentist 5.1. at 3pm", today, Locale.ENGLISH)!!.date)
+    }
+
+    @Test fun quickTimesNeverEndBeforeOrAtTheStart() {
+        val berlin = java.time.ZoneId.of("Europe/Berlin"); val spring = LocalDate.of(2027, 3, 28)
+        assertEquals(spring.atTime(3, 0) to spring.atTime(4, 0), de.luma.calendar.ui.quickTimes(spring, LocalTime.of(2, 0), berlin, LocalTime.of(3, 0)))
+        assertEquals(spring.atTime(3, 15) to spring.atTime(4, 15), de.luma.calendar.ui.quickTimes(spring, LocalTime.of(2, 15), berlin, LocalTime.of(3, 0)))
+        assertEquals(today.atTime(14, 0) to today.atTime(15, 0), de.luma.calendar.ui.quickTimes(today, LocalTime.of(14, 0), berlin, LocalTime.of(14, 0)))
     }
 
     @Test fun keepsNumbersThatAreNoTimeAndRejectsEmpty() {

@@ -21,7 +21,6 @@ import androidx.compose.ui.window.*
 import de.luma.calendar.model.*
 import de.luma.calendar.i18n.*
 import java.time.*
-import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -149,7 +148,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                                 Text(t("Serie mit Enddatum"), Modifier.weight(1f))
                                 Switch(until != null, null)
                             }
-                            if (until != null) OutlinedButton({ dateField = "until" }) { Text(t("Bis %1\$s", LocalDate.parse(until).format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)))) }
+                            if (until != null) OutlinedButton({ dateField = "until" }) { Text(t("Bis %1\$s", LocalDate.parse(until).format(Formats.mediumDate(locale)))) }
                             if (repeat == Repeat.MONTHLY.name || repeat == Repeat.YEARLY.name) Text(t("Fehlende Kalendertage werden übersprungen (z. B. 31. Februar)."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -252,7 +251,7 @@ private fun DateTimeRow(label: String, date: LocalDateTime, allDay: Boolean, onD
     val locale = t.locale
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.width(76.dp), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(onDate, Modifier.weight(1f)) { Text(date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))) }
+        OutlinedButton(onDate, Modifier.weight(1f)) { Text(date.format(Formats.mediumDate(locale))) }
         if (!allDay) { Spacer(Modifier.width(8.dp)); OutlinedButton(onTime) { Text(date.format(Formats.time(t.context, locale))) } }
     }
 }

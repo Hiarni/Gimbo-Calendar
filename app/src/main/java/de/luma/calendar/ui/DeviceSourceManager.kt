@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.dp
 import de.luma.calendar.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.integrations.*
-import java.time.format.DateTimeFormatter
 
 @Composable fun DeviceSourceManager(state: CalendarState, model: CalendarViewModel, onBack: () -> Unit, onAdd: () -> Unit) {
     val t = texts()
@@ -42,7 +41,7 @@ import java.time.format.DateTimeFormatter
                 }
             }
             item {
-                val format = DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(t.locale)
+                val format = Formats.mediumDate(t.locale)
                 Text(t("Angezeigter Zeitraum: %1\$s bis %2\$s", state.deviceSources.from.format(format), state.deviceSources.until.minusDays(1).format(format)), style = MaterialTheme.typography.bodySmall)
                 Text(t("Ein Jahr vor und nach dem ausgewählten Datum. Widgets lesen die nächsten drei Monate. Höchstens 10 verbundene Quellen und insgesamt 10.000 Vorkommen pro Ansicht."), style = MaterialTheme.typography.bodySmall)
             }

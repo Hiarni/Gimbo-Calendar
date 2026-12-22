@@ -16,7 +16,6 @@ import android.net.Uri
 import android.provider.CalendarContract
 import androidx.compose.ui.platform.LocalContext
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,7 +39,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
             Text(occurrence.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text((if (event.allDay) occurrence.start else occurrence.start.withZoneSameInstant(ZoneId.systemDefault())).format(Formats.fullDate(locale)))
             Text(occurrence.timeLabel(t), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (event.allDay && occurrence.end.toLocalDate().minusDays(1) > occurrence.start.toLocalDate()) Text(t("Bis %1\$s", occurrence.end.toLocalDate().minusDays(1).format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))))
+            if (event.allDay && occurrence.end.toLocalDate().minusDays(1) > occurrence.start.toLocalDate()) Text(t("Bis %1\$s", occurrence.end.toLocalDate().minusDays(1).format(Formats.mediumDate(locale))))
             if (!event.allDay) Text(t("Zeitzone: %1\$s", event.zone), style = MaterialTheme.typography.bodySmall)
             if (event.location.isNotBlank()) Text(t("Ort: %1\$s", event.location))
             de.luma.calendar.integrations.MeetingLinks.read(event.location, event.notes).forEach { link ->

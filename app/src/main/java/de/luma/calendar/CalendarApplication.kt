@@ -44,6 +44,8 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
             }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot clean unreferenced attachment copies", error) }
+        }
+        scope.launch {
             val pending = mutableSetOf<String>()
             CalendarDatabase.get(this@CalendarApplication).invalidationTracker.createFlow("events", "calendars", "event_exceptions", "tasks", "travel_plans", "event_categories", emitInitialState = false)
                 .onEach { tables -> synchronized(pending) { pending += tables; if (tables.any { it != "calendars" && it != "event_categories" }) try { de.luma.calendar.reminders.ReminderRepair.soon(this@CalendarApplication) } catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot plan reminder rebuild", error) } } }

@@ -64,7 +64,10 @@ class MainActivity : ComponentActivity() {
         if (!fromHistory) readTarget(intent, savedInstanceState?.getLong("launchToken"))
         if (savedInstanceState == null && Build.FINGERPRINT != "robolectric" && !getSharedPreferences("permission-requests", MODE_PRIVATE).getBoolean("setup", false)) setupItems = permissionSetupItems(this)
         if (savedInstanceState == null && !fromHistory) receiveSubscription(intent)
-        if (savedInstanceState == null) { if (!fromHistory) receiveShare(intent) } else savedInstanceState.getString("sharedFile")?.let { model.receiveSharedFile(Uri.parse(it)) }
+        if (savedInstanceState == null) { if (!fromHistory) receiveShare(intent) } else {
+            savedInstanceState.getString("sharedFile")?.let { model.receiveSharedFile(Uri.parse(it)) }
+            if (savedInstanceState.getBoolean("shareOpen")) target = target.copy(add = true, navigate = true, sharedTitle = savedInstanceState.getString("sharedTitle"), sharedNotes = savedInstanceState.getString("sharedNotes"))
+        }
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
             LaunchedEffect(state.needsWritePermission) { if (state.needsWritePermission) { writeCalendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)); model.writePermissionLaunched() } }
@@ -115,7 +118,7 @@ class MainActivity : ComponentActivity() {
             logged("Cannot update widgets") { CalendarWidgets.update(applicationContext) }
         }
     }
-    override fun onSaveInstanceState(outState: Bundle) { model.state.value.sharedFile?.let { outState.putString("sharedFile", it.toString()) }; outState.putBoolean("connectCalendar", connectCalendar); outState.putStringArrayList("setupQueue", ArrayList(setupQueue)); outState.putStringArrayList("setupItems", ArrayList(setupItems)); outState.putLong("launchToken", target.token); super.onSaveInstanceState(outState) }
+    override fun onSaveInstanceState(outState: Bundle) { if (intent.action == Intent.ACTION_SEND && target.add) { outState.putBoolean("shareOpen", true); outState.putString("sharedTitle", target.sharedTitle); outState.putString("sharedNotes", target.sharedNotes) }; model.state.value.sharedFile?.let { outState.putString("sharedFile", it.toString()) }; outState.putBoolean("connectCalendar", connectCalendar); outState.putStringArrayList("setupQueue", ArrayList(setupQueue)); outState.putStringArrayList("setupItems", ArrayList(setupItems)); outState.putLong("launchToken", target.token); super.onSaveInstanceState(outState) }
     private fun readTarget(intent: Intent, token: Long? = null) {
         if (token == null && intent.getStringExtra("page") == "settings") de.luma.calendar.ui.settingsRequest.value = intent.getStringExtra("section")?.takeIf { section -> de.luma.calendar.reminders.Notices.Kind.entries.any { it.section == section } }
         target = runCatching { LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")).coerceIn(LocalDate.of(1900, 1, 1), LocalDate.of(2100, 12, 31)) }.getOrDefault(LocalDate.now()),

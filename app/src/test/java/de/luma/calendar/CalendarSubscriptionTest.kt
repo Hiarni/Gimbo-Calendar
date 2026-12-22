@@ -203,8 +203,11 @@ class CalendarSubscriptionTest {
         val id = sync().add("https://example.org/waste.ics", "Abfall", 0xFF51CAA4)
         val training = db.subscriptions().events(id).first { it.title == "Training" }
         db.integrations().travel(TravelPlan(training.id, 30))
+        db.events().insert(Event(title = "Eigener", start = "2030-01-03T09:00", end = "2030-01-03T10:00", calendarId = 1))
         val json = CalendarFiles.backup(db.events().all(), db.calendars().all(), db.exceptions().all(), travel = db.integrations().travel(),
-            subscriptions = db.subscriptions().all(), subscriptionLinks = db.subscriptions().links())
+            subscriptions = db.subscriptions().all(), subscriptionLinks = db.subscriptions().links()).let { text ->
+                val root = JSONObject(text); val events = root.getJSONArray("events")
+                root.put("events", org.json.JSONArray((events.length() - 1 downTo 0).map { events.get(it) })).toString() }
         val restored = Room.inMemoryDatabaseBuilder(context, CalendarDatabase::class.java).addCallback(CalendarDatabase.defaultsCallback).allowMainThreadQueries().build()
         try {
             CalendarRepository(restored).import(CalendarFiles.readCalendarBackup(json))

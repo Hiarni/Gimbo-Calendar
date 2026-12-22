@@ -112,7 +112,7 @@ object CalendarFiles {
                     links += SubscriptionEvent(calendarId, o.getString("uid"), o.getLong("event")) } }
                 calendarId to SubscriptionLinks.normalize(s.getString("url")) }
         }.orEmpty()
-        require(links.size <= events.size && links.all { link -> link.uid.isNotBlank() && link.uid.length <= 512 && events.getOrNull(link.eventId.toInt() - 1)?.calendarId == link.calendarId } &&
+        require(links.size <= events.size && events.associateBy { it.id }.let { byId -> links.all { link -> link.uid.isNotBlank() && link.uid.length <= 512 && byId[link.eventId]?.calendarId == link.calendarId } } &&
             links.map { it.eventId }.distinct().size == links.size && links.map { it.calendarId to it.uid }.distinct().size == links.size) { "Bitte Eingaben prüfen." }
         return CalendarBackup(calendars, events, changes, tasks, templates, travel, categories, notes, origins, shifts = shifts, subscriptions = subscriptions, subscriptionLinks = links)
     }

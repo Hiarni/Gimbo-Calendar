@@ -196,7 +196,7 @@ object CalendarWidgets {
         val plans = ShiftStore(context).read()
         val locale = local.resources.configuration.locales[0]
         val events = snapshot.events + linked.events + HolidayStore(local).read().events(settings, locale) + de.luma.calendar.integrations.SchoolHolidays(local).read(settings).events(settings, locale) + ShiftEngine.events(plans, from, until)
-        return WidgetData(settings, events, snapshot.calendars + linked.calendars + ShiftEngine.calendars(plans), snapshot.exceptions, snapshot.tasks, snapshot.categories, linked.sources, plans.any { it.enabled }, plans, notes)
+        return WidgetData(settings, events, snapshot.calendars + linked.calendars + ShiftEngine.calendars(plans), snapshot.exceptions, snapshot.tasks, snapshot.categories, linked.sources, ShiftEngine.own(plans).isNotEmpty(), plans, notes)
     }
 
     suspend fun update(context: Context) = updateMutex.withLock {

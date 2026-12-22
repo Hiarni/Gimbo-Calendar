@@ -9,6 +9,8 @@ import de.luma.calendar.model.*
 import de.luma.calendar.reminders.ReminderScheduler
 import de.luma.calendar.widget.*
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.Before
@@ -117,6 +119,36 @@ class ReminderWidgetTest {
         assertEquals(today.plusWeeks(1).toString(), db.tasks().find(weekly)!!.due)
         assertFalse(db.tasks().find(weekly)!!.completed)
         assertFalse(CalendarWidgets.completeTask(context, 999_999, null))
+    }
+
+    @Test fun concurrentWidgetUpdatesShareARunAndEachCallerSeesItsOwnChange() = runBlocking {
+        val widgets = Shadows.shadowOf(AppWidgetManager.getInstance(context))
+        val id = widgets.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)
+        CalendarDatabase.get(context).events().insert(futureEvent())
+        val runs = (1..5).map { async(kotlinx.coroutines.Dispatchers.Default) { CalendarWidgets.update(context) } }
+        runs.forEach { it.await() }
+        assertEquals("Widget-Termin", widgets.getViewFor(id).findViewById<android.widget.LinearLayout>(R.id.widget_items).getChildAt(0).findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
+        val waiting = launch(kotlinx.coroutines.Dispatchers.Default) { CalendarWidgets.update(context) }
+        waiting.cancel(); waiting.join()
+        CalendarDatabase.get(context).events().all().forEach { CalendarDatabase.get(context).events().delete(it.id) }
+        CalendarWidgets.update(context)
+        assertEquals("Platz für deine Pläne.", widgets.getViewFor(id).findViewById<android.widget.LinearLayout>(R.id.widget_items).getChildAt(0).findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
+    }
+
+    @Test fun aRotatedHomeScreenShowsTheLayoutForItsOwnOrientation() = runBlocking {
+        val widgets = Shadows.shadowOf(AppWidgetManager.getInstance(context))
+        val id = widgets.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)
+        AppWidgetManager.getInstance(context).updateAppWidgetOptions(id, android.os.Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 520)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 60); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 410)
+        })
+        CalendarWidgets.forget(intArrayOf(id)); CalendarWidgets.update(context)
+        assertEquals(android.view.View.VISIBLE, widgets.getViewFor(id).findViewById<android.view.View>(R.id.widget_header).visibility)
+        org.robolectric.RuntimeEnvironment.setQualifiers("+land")
+        try {
+            widgets.reconstructWidgetViewAsIfPhoneWasRotated(id)
+            assertEquals(android.view.View.GONE, widgets.getViewFor(id).findViewById<android.view.View>(R.id.widget_header).visibility)
+        } finally { org.robolectric.RuntimeEnvironment.setQualifiers("+port") }
     }
 
     @Test fun unchangedWidgetsAreNotRedrawnAndLinkedCalendarsAreWatchedWithoutPolling() = runBlocking {

@@ -193,7 +193,22 @@ object CalendarWidgets {
         return WidgetData(settings, events, snapshot.calendars + linked.calendars + ShiftEngine.calendars(plans), snapshot.exceptions, snapshot.tasks, snapshot.categories, linked.sources, ShiftEngine.own(plans).isNotEmpty(), plans, notes)
     }
 
-    suspend fun update(context: Context) = updateMutex.withLock {
+    private val requests = java.util.concurrent.atomic.AtomicLong()
+    private var covered = 0L
+    private fun both(options: Bundle, monthProvider: Boolean, views: (Pair<Int, Int>) -> RemoteViews): Pair<Any, () -> RemoteViews> {
+        val portrait = size(options, false, monthProvider); val landscape = size(options, true, monthProvider)
+        return (portrait to landscape) to { if (portrait == landscape) views(portrait) else RemoteViews(views(landscape), views(portrait)) }
+    }
+    suspend fun update(context: Context) {
+        val request = requests.incrementAndGet()
+        updateMutex.withLock {
+            if (covered >= request) return
+            val start = requests.get()
+            draw(context)
+            covered = start
+        }
+    }
+    private suspend fun draw(context: Context) {
         val local = AppLocale.wrap(context)
         val manager = AppWidgetManager.getInstance(context.applicationContext)
         val agenda = manager.getAppWidgetIds(ComponentName(context, AgendaWidget::class.java))
@@ -204,12 +219,11 @@ object CalendarWidgets {
         val now = ZonedDateTime.now()
         val today = now.toLocalDate()
         val configuration = local.resources.configuration
-        val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val appearance = java.util.Objects.hash(configuration.uiMode, configuration.locales.toLanguageTags(), configuration.fontScale, configuration.densityDpi, landscape, Formats.is24Hour(local), now.zone, System.identityHashCode(manager))
+        val appearance = java.util.Objects.hash(configuration.uiMode, configuration.locales.toLanguageTags(), configuration.fontScale, configuration.densityDpi, Formats.is24Hour(local), now.zone, System.identityHashCode(manager))
         var refresh: Instant? = if (calendar.isNotEmpty() || countdown.isNotEmpty()) nextMidnight(now) else null
         val store = WidgetSettingsStore(context)
         var followsSystem = false
-        fun draw(id: Int, key: Int, views: () -> RemoteViews) {
+        fun show(id: Int, key: Int, views: () -> RemoteViews) {
             if (drawn[id] == key) return
             runCatching { manager.updateAppWidget(id, views()); drawn[id] = key }.onFailure { android.util.Log.e("GimboCalendar", "Cannot draw widget $id", it) }
         }
@@ -223,25 +237,25 @@ object CalendarWidgets {
             if (lists) refresh = nextRefresh(now, EventEngine.occurrences(data.events, today, today.plusDays(1), exceptions = data.exceptions, filterEvent = { !it.allDay && !ShiftEngine.isShift(it) }).map { it.end.toInstant() })
             if (data.settings.theme == ThemeMode.SYSTEM) followsSystem = true
             val base = java.util.Objects.hash(data.fingerprint, today, refresh, appearance)
-            fun show(id: Int, monthProvider: Boolean) {
+            fun widget(id: Int, monthProvider: Boolean) {
                 val options = store.read(id)
-                val size = size(manager.getAppWidgetOptions(id) ?: Bundle(), landscape, monthProvider)
                 val shown = store.month(id); val week = store.week(id)
                 val unavailable = data.unavailable(options)
-                draw(id, java.util.Objects.hash(base, options, size, shown, week, monthProvider)) {
+                val (sizes, views) = both(manager.getAppWidgetOptions(id) ?: Bundle(), monthProvider) { size ->
                     render(local, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, unavailable, data.categories, options, size, shown, week, data.plans, data.notes)
                 }
+                show(id, java.util.Objects.hash(base, options, sizes, shown, week, monthProvider), views)
             }
-            (agenda + next).forEach { show(it, false) }
-            month.forEach { show(it, true) }
+            (agenda + next).forEach { widget(it, false) }
+            month.forEach { widget(it, true) }
         }
         if (countdown.isNotEmpty()) {
             val data = shared ?: load(context, countdownWindow())
             if (data.settings.theme == ThemeMode.SYSTEM) followsSystem = true
             countdown.forEach { id ->
                 val options = store.read(id)
-                val size = size(manager.getAppWidgetOptions(id) ?: Bundle(), landscape, false)
-                draw(id, java.util.Objects.hash(data.settings, data.events, data.exceptions, today, appearance, options, size)) { renderCountdown(local, id, data.settings, data.events, data.exceptions, options, size, today) }
+                val (sizes, views) = both(manager.getAppWidgetOptions(id) ?: Bundle(), false) { size -> renderCountdown(local, id, data.settings, data.events, data.exceptions, options, size, today) }
+                show(id, java.util.Objects.hash(data.fingerprint, today, appearance, options, sizes), views)
             }
         }
         } finally {

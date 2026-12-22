@@ -269,7 +269,7 @@ object CalendarWidgets {
     internal fun countdownTarget(options: WidgetSettings, events: List<Event>, exceptions: List<EventException>, today: LocalDate = LocalDate.now()): Pair<String, LocalDate>? {
         val zone = ZoneId.systemDefault()
         val matches = events.filter { countdownMatches(options, it) }
-        val next = if (matches.isEmpty()) null else EventEngine.occurrences(matches, today, today.plusDays(400), exceptions = exceptions).firstOrNull { it.start.withZoneSameInstant(zone).toLocalDate() >= today }
+        val next = if (matches.isEmpty()) null else EventEngine.occurrences(matches, today, today.plusYears(5), exceptions = exceptions).firstOrNull { it.start.withZoneSameInstant(zone).toLocalDate() >= today }
         return next?.let { it.title to it.start.withZoneSameInstant(zone).toLocalDate() } ?: options.countdownDate?.let { options.countdownTitle to LocalDate.parse(it) }
     }
     internal fun countdownMatches(options: WidgetSettings, event: Event) = options.countdownEvent.let { id ->

@@ -85,6 +85,8 @@ class WidgetWeekCountdownTest {
         assertEquals("Weg" to LocalDate.of(2027, 1, 1), target(WidgetSettings(countdownEvent = 99, countdownTitle = "Weg", countdownDate = "2027-01-01")))
         assertEquals("Urlaub" to LocalDate.of(2026, 12, 29), target(WidgetSettings(countdownTitle = "Urlaub", countdownDate = "2026-12-29")))
         assertNull(target(WidgetSettings()))
+        val election = Event(id = 7, title = "Wahl", start = "2026-03-12T00:00", end = "2026-03-13T00:00", allDay = true, repeat = Repeat.YEARLY, interval = 2)
+        assertEquals(LocalDate.of(2028, 3, 12), CalendarWidgets.countdownTarget(WidgetSettings(countdownEvent = 7, countdownTitle = "Wahl", countdownDate = "2026-03-12"), listOf(election), emptyList(), LocalDate.of(2026, 3, 13))?.second)
         assertEquals("Heute!", CalendarWidgets.countdownLabel(context, 0))
         assertEquals("Morgen", CalendarWidgets.countdownLabel(context, 1))
         assertEquals("Vorbei", CalendarWidgets.countdownLabel(context, -3))

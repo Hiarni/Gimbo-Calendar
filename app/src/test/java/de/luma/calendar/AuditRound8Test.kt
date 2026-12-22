@@ -161,3 +161,16 @@ class LedgerTravelTest {
         assertTrue(de.luma.calendar.reminders.ReminderLedger.has(kept, de.luma.calendar.reminders.ReminderLedger.key("event", 5, sent.plus(java.time.Duration.ofHours(11)), "day:2027-03-01")))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class OverdueTaskAlarmTest {
+    @Test fun overdueTasksAreNotRememberedAsScheduledAlarms() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val db = CalendarDatabase.get(context)
+        val past = java.time.LocalDate.now().minusDays(3)
+        repeat(5) { db.tasks().insert(CalendarTask(title = "Alt $it", due = past.toString(), reminderTime = "08:00")) }
+        de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
+        assertTrue(context.getSharedPreferences("extra-reminders", 0).getStringSet("scheduled", emptySet()).orEmpty().isEmpty())
+    }
+}

@@ -15,7 +15,6 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
                 logged("Cannot schedule reminders") { ReminderScheduler.rebuild(context) }
                 logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }
-                logged("Cannot update widgets") { CalendarWidgets.update(context) }
         }
     }
 }

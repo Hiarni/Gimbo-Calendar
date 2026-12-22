@@ -152,9 +152,8 @@ object IcsFiles {
             val own = mutableListOf<EventException>()
             root.props.filter { it.name == "EXDATE" }.forEach { p ->
                 p.value.split(',').forEach { date ->
-                    val original = runCatching { exclusion(p.copy(value = date.trim()), event) }.getOrNull()
-                    if (original == null) unreadable++
-                    else runCatching { EventException(event.id, original).checked(event) }.getOrNull()?.let { change -> if (own.none { it.originalStart == change.originalStart }) own += change }
+                    val original = date.trim().takeIf(String::isNotEmpty)?.let { runCatching { exclusion(p.copy(value = it), event) }.getOrNull() }
+                    if (original != null) runCatching { EventException(event.id, original).checked(event) }.getOrNull()?.let { change -> if (own.none { it.originalStart == change.originalStart }) own += change }
                 }
             }
             val seen = mutableSetOf<String>()
@@ -263,6 +262,7 @@ object IcsFiles {
     }
     private fun exclusion(p: Property, parent: Event): String =
         if (p.params["VALUE"] == "DATE" && !parent.allDay) LocalDate.parse(p.value.take(8), java.time.format.DateTimeFormatter.BASIC_ISO_DATE).atTime(LocalDateTime.parse(parent.start).toLocalTime()).toString()
+        else if (p.params["VALUE"] != "DATE" && parent.allDay) LocalDate.parse(p.value.take(8), java.time.format.DateTimeFormatter.BASIC_ISO_DATE).atStartOfDay().toString()
         else originalDate(p, parent)
     private fun originalDate(p: Property, parent: Event): String {
         require((p.params["VALUE"] == "DATE") == parent.allDay) { "Ungültige Serienausnahme." }

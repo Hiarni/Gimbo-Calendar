@@ -27,7 +27,7 @@ object SubscriptionHttp : SubscriptionFetcher {
     const val TIMEOUT = "Der Abruf hat zu lange gedauert. Später erneut versuchen."
     private const val DEADLINE = 60_000L
     internal fun nextLocation(current: String, location: String): String {
-        val next = if (location.startsWith("webcal", ignoreCase = true)) location else URL(URL(current), location).toString()
+        val next = if (location.startsWith("webcal://", ignoreCase = true) || location.startsWith("webcals://", ignoreCase = true)) location else URL(URL(current), location).toString()
         require(!next.startsWith("http:", ignoreCase = true)) { SubscriptionLinks.HTTPS_ONLY }
         return SubscriptionLinks.normalize(next)
     }

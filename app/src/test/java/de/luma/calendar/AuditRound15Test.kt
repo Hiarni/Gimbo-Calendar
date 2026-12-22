@@ -54,6 +54,18 @@ class AuditRound15Test {
         app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
 
+    @Test fun theWidgetDayChangeIsExactWhenExactAlarmsAreAllowed(): Unit = runBlocking {
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val widgets = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(context))
+        widgets.createWidget(de.luma.calendar.widget.AgendaWidget::class.java, R.layout.calendar_widget)
+        de.luma.calendar.widget.CalendarWidgets.update(context)
+        val midnight = LocalDate.now().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val alarm = Shadows.shadowOf(context.getSystemService(android.app.AlarmManager::class.java)).scheduledAlarms.single { it.type == android.app.AlarmManager.RTC }
+        assertTrue(alarm.triggerAtMs <= midnight)
+        assertEquals(0L, alarm.windowLengthMs)
+        (context as CalendarApplication).scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
+
     @Test fun theSelfUpdateBroadcastRemovesTheUpdateNotice(): Unit = runBlocking {
         Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         val manager = Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java))

@@ -107,7 +107,9 @@ object CalendarWidgets {
     internal fun nextRefresh(now: ZonedDateTime, ends: List<Instant>): Instant = minOf(nextMidnight(now), ends.filter { it > now.toInstant() }.minOrNull() ?: Instant.MAX)
     private fun clock(context: Context, at: Instant?) {
         val alarm = context.getSystemService(AlarmManager::class.java)
-        if (at != null) alarm.setWindow(AlarmManager.RTC, at.toEpochMilli(), 10 * 60_000L, midnight(context)) else alarm.cancel(midnight(context))
+        if (at == null) alarm.cancel(midnight(context))
+        else if (de.luma.calendar.reminders.ReminderScheduler.precise(context)) alarm.setExact(AlarmManager.RTC, at.toEpochMilli(), midnight(context))
+        else alarm.setWindow(AlarmManager.RTC, at.toEpochMilli(), 10 * 60_000L, midnight(context))
     }
     internal fun sourcesNeeded(context: Context, widgets: Boolean = AppWidgetManager.getInstance(context.applicationContext).let { manager ->
         listOf(AgendaWidget::class.java, MonthWidget::class.java, NextWidget::class.java, CountdownWidget::class.java).any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() } }): Boolean {

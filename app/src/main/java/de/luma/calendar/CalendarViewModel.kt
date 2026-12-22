@@ -327,7 +327,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableMessages.emit(t("Einzeltermin gespeichert"))
     }
     fun saveFuture(parent: Event, originalStart: String, event: Event) = eventOperation {
-        eventRepository.saveFuture(parent, originalStart, event)
+        de.luma.calendar.integrations.AttachmentStore(getApplication()).saveFuture(parent, originalStart, event)
         finishOccurrenceEdit(event.reminderOffsets.isNotEmpty())
         mutableMessages.emit(t("Serie ab diesem Termin gespeichert"))
     }

@@ -35,6 +35,18 @@ class InterchangeAndSplitTest {
         assertEquals(id, future.eventId); assertEquals(id, future.replacement!!.id)
         assertEquals(listOf("New title", "Special", "New title"), EventEngine.occurrences(db.events().all(), LocalDate.parse("2026-10-01"), LocalDate.parse("2026-10-23"), exceptions = db.exceptions().all()).map { it.event.title })
     }
+    @Test fun splitCarriesAttachmentsToTheFuturePart() = runBlocking {
+        val p = parent()
+        val store = de.luma.calendar.integrations.AttachmentStore(ApplicationProvider.getApplicationContext(), db)
+        val fileId = java.util.UUID.randomUUID().toString()
+        store.file(fileId).writeText("agenda")
+        db.integrations().attach(EventAttachment(fileId, p.id, "agenda.txt", "text/plain", 6))
+        val id = store.saveFuture(p, "2026-10-08T09:00", p.futureDraft("2026-10-08T09:00").copy(start = "2026-10-08T18:00", end = "2026-10-08T19:00"))
+        val copy = db.integrations().attachments().single { it.eventId == id }
+        assertNotEquals(fileId, copy.fileId)
+        assertEquals("agenda", store.file(copy.fileId).readText())
+        assertEquals(1, db.integrations().attachments().count { it.eventId == p.id })
+    }
     @Test fun splitRhythmChangeResetsOnlyFutureAndUsesOriginalDateForMovedException() = runBlocking {
         val p = parent()
         repo.exception(p, "2026-10-01T09:00", p.copy(start = "2026-11-01T14:00", end = "2026-11-01T15:00", repeat = Repeat.NONE))

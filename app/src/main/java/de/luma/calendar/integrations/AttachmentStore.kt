@@ -57,6 +57,13 @@ class AttachmentStore(private val context: Context, private val database: Calend
         } } catch (error: Exception) { created.forEach { it.delete() }; throw error }
     }
     suspend fun <T> locked(block: suspend () -> T): T = mutex.withLock { block() }
+    suspend fun saveFuture(parent: de.luma.calendar.model.Event, originalStart: String, event: de.luma.calendar.model.Event): Long = mutex.withLock {
+        database.withTransaction {
+            val id = de.luma.calendar.data.EventRepository(database).saveFuture(parent, originalStart, event)
+            if (id != parent.id) saveSources(database.integrations().attachments().filter { it.eventId == parent.id }.map { it.copy(fileId = UUID.randomUUID().toString(), eventId = id) to file(it.fileId) }, { it.length() }) { source, file -> source.copyTo(file) }
+            id
+        }
+    }
     suspend fun restore(archive: de.luma.calendar.data.AttachmentArchive.Read, translate: (String) -> String = { it }): Int = mutex.withLock {
         val created = mutableListOf<EventAttachment>()
         try { database.withTransaction {

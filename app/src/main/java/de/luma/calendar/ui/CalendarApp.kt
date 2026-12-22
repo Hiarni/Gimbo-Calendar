@@ -137,7 +137,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         val id = state.calendars.firstOrNull { it.id == activeCalendar && it.id !in de.luma.calendar.data.SubscribedCalendars.ids.value }?.id ?: state.defaultCalendarId()
         return newEvent(day, hour, id).let { event -> state.calendars.firstOrNull { it.id == id }?.defaultCategory?.let { event.copy(category = it) } ?: event }
     }
-    LaunchedEffect(date, page, today) { model.sourceDate(java.time.YearMonth.from(if (page == "overview" || page == "search") today else date).atDay(1)) }
+    LaunchedEffect(date, page, today) { model.sourceDate(if (page == "overview" || page == "search") today else date) }
     LaunchedEffect(state.deviceSources) {
         if (!state.sourcesLoading && selected?.event?.let { it.calendarId < 0 && !ShiftEngine.isShift(it) } == true && state.deviceSources.events.none { it.id == selected?.event?.id }) selected = null
     }
@@ -460,7 +460,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     }
     state.providerEditor?.let { record ->
         if (record.remove) AlertDialog(onDismissRequest = model::dismissProviderEdit, title = { Text(t("Termin im Originalkalender entfernen?")) }, text = { Column { Text(t("„%1\$s“ wird aus „%2\$s“ entfernt. Der Android-Anbieter synchronisiert die Löschung.", record.draft.title, record.calendar.name)); state.eventError?.let { Text(it, color = MaterialTheme.colorScheme.error) } } }, confirmButton = { TextButton({ model.saveProviderEvent(record.draft) }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton(model::dismissProviderEdit, enabled = !state.busy) { Text(t("Abbrechen")) } })
-        else key(record) { EventEditor(record.draft, state.saving, model::dismissProviderEdit, singleOccurrence = true, external = true, externalCalendarName = record.calendar.name, remoteError = state.eventError, onSave = model::saveProviderEvent) }
+        else key(record.calendar.identity, record.eventId) { EventEditor(record.draft, state.saving, model::dismissProviderEdit, singleOccurrence = true, external = true, externalCalendarName = record.calendar.name, remoteError = state.eventError, onSave = model::saveProviderEvent) }
     }
     LaunchedEffect(editor, selected) { model.clearEventError() }
     editor?.let { event -> key(editorSession) { EventEditor(event, state.saving, pinned = state.settings.pinnedTemplates, onPin = { id -> model.settings(state.settings.copy(pinnedTemplates = if (id in state.settings.pinnedTemplates) state.settings.pinnedTemplates - id else state.settings.pinnedTemplates + id)) }, onDismiss = { editor = null; occurrenceEdit = null; futureStart = null; futurePending = null; model.cancelSharedFile() }, sharedAttachment = state.sharedFile != null, startsDirty = editorShared || editorFile != null, onDirty = { editorDirty = it }, templates = state.templates, futureOccurrence = futureStart != null, singleOccurrence = occurrenceEdit != null, remoteError = state.eventError) { value ->

@@ -91,7 +91,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             var loaded: LocalDate? = null
             var loadedRevision: Any? = null
-            combine(connections.revision, sourceDate, connections.visible) { revision, date, visible -> Triple(revision, date, visible) }.collectLatest { (revision, date, visible) ->
+            combine(connections.revision, sourceDate.map { java.time.YearMonth.from(it).atDay(1) }.distinctUntilChanged(), connections.visible) { revision, date, visible -> Triple(revision, date, visible) }.collectLatest { (revision, date, visible) ->
                 if (!sourceReloadNeeded(loaded, loadedRevision, revision, date, visible)) return@collectLatest
                 if (date != loaded) mutableState.update { it.copy(sourcesLoading = true) }
                 val from = date.minusYears(1).minusMonths(2).coerceAtLeast(LocalDate.of(1900, 1, 1))

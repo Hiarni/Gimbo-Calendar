@@ -43,6 +43,19 @@ class HolidayImportSkippedTest {
             "END:VCALENDAR").joinToString("\r\n")
         try { assertEquals(1, store.importCalendarIcs(ics, java.time.LocalDate.parse("2027-01-01"))) } finally { store.removeImport() }
     }
+
+    @Test fun aRejectedImportKeepsTheYearlyRenewalOfTheOldOne() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val store = de.luma.calendar.data.HolidayStore(context) { error("offline") }
+        val old = listOf("BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:h", "DTSTART;VALUE=DATE:20200501", "DTEND;VALUE=DATE:20200502", "SUMMARY:Feiertag", "RRULE:FREQ=YEARLY", "END:VEVENT", "END:VCALENDAR").joinToString("\r\n")
+        val title = "x".repeat(200)
+        val big = (listOf("BEGIN:VCALENDAR", "VERSION:2.0") + (1..1200).flatMap { listOf("BEGIN:VEVENT", "UID:b$it", "DTSTART;VALUE=DATE:20200501", "DTEND;VALUE=DATE:20200502", "SUMMARY:$title$it", "RRULE:FREQ=YEARLY", "END:VEVENT") } + "END:VCALENDAR").joinToString("\r\n")
+        try {
+            store.importCalendarIcs(old, java.time.LocalDate.parse("2027-01-01"))
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { store.importCalendarIcs(big, java.time.LocalDate.parse("2027-01-01")) }
+            org.junit.Assert.assertTrue(java.io.File(context.filesDir, "holidays/import.ics").exists())
+        } finally { store.removeImport() }
+    }
 }
 
 class WidgetReadWindowTest {

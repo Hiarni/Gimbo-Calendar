@@ -39,8 +39,8 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         val entries = singles + recurring.map { o -> Holiday("import/${o.key}", o.start.toLocalDate(), o.end.toLocalDate(), o.event.title, imported = true) }
 
         require(entries.isNotEmpty() && entries.size <= 10000) { "Keine Feiertage in dieser Datei." }
-        java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete()
         write("import.json", entries)
+        java.io.File(directory, "import.ics").delete(); java.io.File(directory, "import.year").delete()
         if (recurring.isNotEmpty()) { AtomicFile(java.io.File(directory, "import.ics")).writeText(text); java.io.File(directory, "import.year").writeText(from.plusYears(1).year.toString()) }
         backup.skipped
     }

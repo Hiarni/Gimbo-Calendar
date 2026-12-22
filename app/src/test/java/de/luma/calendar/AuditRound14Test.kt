@@ -22,4 +22,27 @@ class AuditRound14Test {
         assertTrue(Updater.lastChecked(app) > 0)
         assertEquals(UpdateState.UpToDate, Updater.state)
     }
+
+    @Test fun extrasFromAnotherAppThatCannotBeReadAreDropped() {
+        val parcel = Parcel.obtain()
+        try {
+            Bundle().apply { putString("page", "settings"); putParcelable("x", Broken()) }.writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
+            val intent = Intent().apply { replaceExtras(Bundle.CREATOR.createFromParcel(parcel)) }
+            if (android.os.Build.VERSION.SDK_INT < 33) assertTrue(runCatching { Intent(intent).getStringExtra("page") }.isFailure)
+            val page = intent.readable().getStringExtra("page")
+            if (android.os.Build.VERSION.SDK_INT < 33) assertNull(page)
+        } finally { parcel.recycle() }
+    }
+
+    class Broken : android.os.Parcelable {
+        override fun describeContents() = 0
+        override fun writeToParcel(dest: Parcel, flags: Int) { dest.writeInt(1) }
+        companion object {
+            @JvmField val CREATOR = object : android.os.Parcelable.Creator<Broken> {
+                override fun createFromParcel(source: Parcel): Broken = throw android.os.BadParcelableException("foreign")
+                override fun newArray(size: Int) = arrayOfNulls<Broken>(size)
+            }
+        }
+    }
 }

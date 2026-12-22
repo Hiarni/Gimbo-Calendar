@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        intent.readable()
         connectCalendar = savedInstanceState?.getBoolean("connectCalendar") ?: false
         savedInstanceState?.getStringArrayList("setupQueue")?.let(setupQueue::addAll)
         enableEdgeToEdge()
@@ -90,7 +91,7 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); readTarget(intent); receiveShare(intent); receiveSubscription(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); intent.readable(); setIntent(intent); readTarget(intent); receiveShare(intent); receiveSubscription(intent) }
     private fun receiveSubscription(intent: Intent) {
         val data = intent.data ?: return
         if (intent.action == Intent.ACTION_VIEW && data.scheme?.lowercase() in setOf("webcal", "webcals")) de.luma.calendar.data.SubscriptionLinks.pending.value = data.toString().take(2048)
@@ -189,6 +190,8 @@ class MainActivity : ComponentActivity() {
     }
     private companion object { var notificationHintShown = false }
 }
+
+internal fun Intent.readable(): Intent = apply { if (runCatching { extras?.size() }.isFailure) replaceExtras(Bundle()) }
 
 internal fun permissionSetupItems(context: Context): List<String> = buildList {
     if (!ReminderScheduler.notificationsAllowed(context)) add("notifications")

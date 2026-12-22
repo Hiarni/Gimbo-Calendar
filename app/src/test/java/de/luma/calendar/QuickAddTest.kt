@@ -47,6 +47,11 @@ class QuickAddTest {
         assertEquals(QuickAdd.Parsed("Treffen am Bahnhof", LocalDate.of(2026, 12, 24), null), QuickAdd.parse("Treffen 24.12 am Bahnhof", today, Locale.GERMAN))
     }
 
+    @Test fun aDateWinsAndTheDayWordLeavesTheTitle() {
+        assertEquals(QuickAdd.Parsed("Arzt", LocalDate.of(2026, 12, 14).let { if (it < today) it.plusYears(1) else it }, null), QuickAdd.parse("Arzt Montag 14.12.", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Zahnarzt", LocalDate.of(2027, 5, 3), null), QuickAdd.parse("Zahnarzt morgen 3.5.", today, Locale.GERMAN))
+    }
+
     @Test fun keepsNumbersThatAreNoTimeAndRejectsEmpty() {
         assertEquals(QuickAdd.Parsed("3 Kisten holen", today, null), QuickAdd.parse("3 Kisten holen", today, Locale.GERMAN))
         assertNull(QuickAdd.parse("morgen 10 Uhr", today, Locale.GERMAN))

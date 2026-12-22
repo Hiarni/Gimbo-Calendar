@@ -28,11 +28,11 @@ object QuickAdd {
         }.toList().let { found -> found.firstOrNull { (match) -> match.value.endsWith(".") || match.groupValues[3].isNotEmpty() || Regex("""^(am|on)\s""", RegexOption.IGNORE_CASE).containsMatchIn(match.value) } ?: found.firstOrNull() }?.let { (match, found) ->
             day = found; rest = rest.replaceRange(match.range, " ")
         }
-        if (day == null) relative.entries.firstOrNull { Regex("""(?<!\p{L})${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, offset) ->
-            day = today.plusDays(offset); rest = rest.replace(Regex("""(?<!\p{L})$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
+        relative.entries.firstOrNull { Regex("""(?<!\p{L})${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, offset) ->
+            if (day == null) day = today.plusDays(offset); rest = rest.replace(Regex("""(?<!\p{L})$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
         }
-        if (day == null) weekdays(locale).entries.firstOrNull { Regex("""(?<!\p{L})(?:am\s+|on\s+|next\s+|nächsten\s+)?${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, weekday) ->
-            day = today.plusDays(((weekday.value - today.dayOfWeek.value + 7) % 7).let { if (it == 0) 7 else it }.toLong())
+        weekdays(locale).entries.firstOrNull { Regex("""(?<!\p{L})(?:am\s+|on\s+|next\s+|nächsten\s+)?${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, weekday) ->
+            if (day == null) day = today.plusDays(((weekday.value - today.dayOfWeek.value + 7) % 7).let { if (it == 0) 7 else it }.toLong())
             rest = rest.replace(Regex("""(?<!\p{L})(?:am\s+|on\s+|next\s+|nächsten\s+)?$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
         }
         range(locale.language == "de").findAll(rest).firstOrNull { it.groupValues[2].isNotEmpty() || it.groupValues[4].isNotEmpty() || it.groupValues[5].isNotEmpty() }?.let { match ->

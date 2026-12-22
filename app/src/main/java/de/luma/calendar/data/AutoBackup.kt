@@ -47,15 +47,15 @@ object AutoBackup {
         val resolver = context.contentResolver
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val day = "$PREFIX${LocalDate.now()}"
+        children(context, tree).filter { it.second.startsWith(PREFIX) && it.second.endsWith(".part") }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
         val earlier = children(context, tree).filter { it.second.startsWith(day) }
         val secret = AutoBackupKey.secret(context)
-        val target = (if (secret == null) DocumentsContract.createDocument(resolver, parent, "application/zip", "$day.zip") else DocumentsContract.createDocument(resolver, parent, "application/octet-stream", "$day${BackupCrypto.EXTENSION}")) ?: error("Datei kann nicht geöffnet werden.")
+        val name = day + if (secret == null) ".zip" else BackupCrypto.EXTENSION
+        val temp = java.io.File.createTempFile("auto-backup", ".tmp", context.cacheDir)
         try {
-            resolver.openOutputStream(target, "wt")!!.use { out -> if (secret == null) AttachmentArchive.write(context, out) else try { BackupCrypto.encrypt(out, secret, BackupCrypto.KIND_ZIP).use { AttachmentArchive.write(context, it) } } finally { secret.wipe() } }
-        } catch (error: Exception) {
-            runCatching { DocumentsContract.deleteDocument(resolver, target) }
-            throw error
-        }
+            temp.outputStream().use { out -> if (secret == null) AttachmentArchive.write(context, out) else try { BackupCrypto.encrypt(out, secret, BackupCrypto.KIND_ZIP).use { AttachmentArchive.write(context, it) } } finally { secret.wipe() } }
+            store(context, parent, name, if (secret == null) "application/zip" else "application/octet-stream", temp)
+        } finally { temp.delete() }
         earlier.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
         val all = children(context, tree)
         stale(all.map { it.second }).forEach { old -> all.filter { it.second == old }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
@@ -63,12 +63,23 @@ object AutoBackup {
         de.luma.calendar.reminders.Notices.backup(context, false)
     }
 
+    private fun store(context: Context, parent: Uri, name: String, mime: String, file: java.io.File) {
+        val resolver = context.contentResolver
+        fun write(target: Uri) = try { resolver.openOutputStream(target, "wt")!!.use { out -> file.inputStream().use { it.copyTo(out) } } }
+            catch (error: Exception) { runCatching { DocumentsContract.deleteDocument(resolver, target) }; throw error }
+        val part = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", "$name.part") ?: error("Datei kann nicht geöffnet werden.")
+        write(part)
+        if (runCatching { DocumentsContract.renameDocument(resolver, part, name) }.getOrNull() != null) return
+        runCatching { DocumentsContract.deleteDocument(resolver, part) }
+        write(DocumentsContract.createDocument(resolver, parent, mime, name) ?: error("Datei kann nicht geöffnet werden."))
+    }
+
     internal fun stale(names: List<String>) = names.filter { it.startsWith(PREFIX) && (it.endsWith(".zip") || it.endsWith(BackupCrypto.EXTENSION)) }.distinct().sortedWith(compareByDescending<String> { it.removePrefix(PREFIX).take(10) }.thenByDescending { it }).drop(KEEP)
 
     private fun children(context: Context, tree: Uri): List<Pair<String, String>> {
         val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val result = mutableListOf<Pair<String, String>>()
-        context.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+        context.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null)?.use { cursor ->
             while (cursor.moveToNext()) result += cursor.getString(0) to cursor.getString(1)
         }
         return result

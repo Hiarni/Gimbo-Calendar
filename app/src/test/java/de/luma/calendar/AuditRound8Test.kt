@@ -64,3 +64,52 @@ class SourceReloadTest {
         assertTrue(sourceReloadNeeded(day, 2L, 2L, day.plusMonths(3), true))
     }
 }
+
+class FolderProvider : android.provider.DocumentsProvider() {
+    val files = linkedMapOf<String, java.io.File>()
+    var renames = true
+    lateinit var dir: java.io.File
+    override fun onCreate() = true
+    private fun row(c: android.database.MatrixCursor, id: String, name: String) { c.addRow(arrayOf<Any?>(id, name, if (id == "root") android.provider.DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream", 0)) }
+    private val columns = arrayOf(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID, android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME, android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE, android.provider.DocumentsContract.Document.COLUMN_FLAGS)
+    override fun queryRoots(projection: Array<out String>?) = android.database.MatrixCursor(arrayOf(android.provider.DocumentsContract.Root.COLUMN_ROOT_ID, android.provider.DocumentsContract.Root.COLUMN_DOCUMENT_ID)).apply { addRow(arrayOf<Any?>("root", "root")) }
+    override fun queryDocument(documentId: String, projection: Array<out String>?) = android.database.MatrixCursor(columns).apply { row(this, documentId, documentId) }
+    override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?) = android.database.MatrixCursor(columns).apply { files.keys.forEach { row(this, it, it) } }
+    override fun openDocument(documentId: String, mode: String, signal: android.os.CancellationSignal?) = android.os.ParcelFileDescriptor.open(files.getValue(documentId), android.os.ParcelFileDescriptor.parseMode(mode))
+    override fun isChildDocument(parentDocumentId: String, documentId: String) = true
+    override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String { files[displayName] = java.io.File(dir, displayName).apply { writeText("") }; return displayName }
+    override fun renameDocument(documentId: String, displayName: String): String? {
+        if (!renames) throw UnsupportedOperationException()
+        val file = files.remove(documentId)!!; files[displayName] = java.io.File(dir, displayName).also { file.renameTo(it) }; return displayName
+    }
+    override fun deleteDocument(documentId: String) { files.remove(documentId)?.delete() }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class AutoBackupPartTest {
+    private val context get() = ApplicationProvider.getApplicationContext<Application>()
+    private fun provider(): FolderProvider {
+        val folder = java.io.File(context.cacheDir, "folder-${System.nanoTime()}").apply { mkdirs() }
+        val provider = FolderProvider().apply { dir = folder }
+        provider.attachInfo(context, android.content.pm.ProviderInfo().apply { authority = "test.folder"; exported = true; grantUriPermissions = true; readPermission = android.Manifest.permission.MANAGE_DOCUMENTS; writePermission = android.Manifest.permission.MANAGE_DOCUMENTS })
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal("test.folder", provider)
+        context.getSharedPreferences("auto-backup", 0).edit().putString("folder", android.provider.DocumentsContract.buildTreeDocumentUri("test.folder", "root").toString()).commit()
+        return provider
+    }
+
+    @Test fun backupIsWrittenUnderATemporaryNameAndLeftoversAreRemoved() = runBlocking {
+        val provider = provider()
+        provider.createDocument("root", "application/octet-stream", "Gimbo-Kalender-auto-2026-01-01.zip.part")
+        AutoBackup.run(context)
+        val names = provider.files.keys.toList()
+        assertEquals(listOf("Gimbo-Kalender-auto-${java.time.LocalDate.now()}.zip"), names)
+        assertTrue(provider.files.values.single().length() > 0)
+    }
+
+    @Test fun providersWithoutRenameStillGetTheBackup() = runBlocking {
+        val provider = provider().apply { renames = false }
+        AutoBackup.run(context)
+        assertEquals(listOf("Gimbo-Kalender-auto-${java.time.LocalDate.now()}.zip"), provider.files.keys.toList())
+    }
+}

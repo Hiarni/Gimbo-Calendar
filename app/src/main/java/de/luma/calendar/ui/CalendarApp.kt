@@ -235,7 +235,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         }
                     }, onShifts = { navigate("shifts") }, onQuickTask = model::quickTask, onPlanTask = { task, start, minutes ->
                     val calendar = state.defaultCalendarId()
-                    model.save(Event(title = task.title, start = start.toString(), end = start.plusMinutes(minutes).toString(), calendarId = calendar, category = state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL), inline = false)
+                    model.save(plannedEvent(task.title, start, minutes, calendar, state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL), inline = false)
                 })
             }
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars)
@@ -523,6 +523,10 @@ internal fun futureStartAllowed(parent: Event, originalStart: String, value: Eve
     return cutoff == LocalDateTime.parse(parent.start) || LocalDateTime.parse(value.start).toLocalDate() >= cutoff.toLocalDate()
 }
 internal fun quickTimes(date: LocalDate, time: java.time.LocalTime, zone: ZoneId = ZoneId.systemDefault()) = date.atTime(time).atZone(zone).toLocalDateTime().let { it to it.plusHours(1).atZone(zone).toLocalDateTime() }
+fun plannedEvent(title: String, start: LocalDateTime, minutes: Long, calendarId: Long, category: Category, zone: ZoneId = ZoneId.systemDefault()): Event = start.atZone(zone).let { at ->
+    Event(title = title, start = at.toLocalDateTime().toString(), end = at.plusMinutes(minutes).toLocalDateTime().toString(), zone = zone.id, calendarId = calendarId, category = category)
+}
+
 fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1, zone: ZoneId = ZoneId.systemDefault()): Event = date.atTime(hour, 0).atZone(zone).toLocalDateTime().let { start ->
     Event(calendarId = calendarId, title = "", start = start.toString(), end = start.plusHours(1).atZone(zone).toLocalDateTime().toString(), zone = zone.id)
 }

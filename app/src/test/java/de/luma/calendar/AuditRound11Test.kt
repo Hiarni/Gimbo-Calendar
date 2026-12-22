@@ -53,4 +53,11 @@ class AuditRound11Test {
         assertEquals("2026-04-24T00:00", single.start); assertEquals("2026-04-25T00:00", single.end)
         single.checked()
     }
+
+    @Test fun aTaskPlannedIntoTheMissingHourBecomesAValidEvent() {
+        val zone = java.time.ZoneId.of("Europe/Vienna")
+        val event = de.luma.calendar.ui.plannedEvent("Steuer", java.time.LocalDateTime.parse("2027-03-28T02:30"), 30, 1, Category.PERSONAL, zone)
+        assertEquals("2027-03-28T03:30", event.start); assertEquals("2027-03-28T04:00", event.end)
+        event.checked()
+    }
 }

@@ -76,6 +76,13 @@ class AuditRound11Test {
         assertFalse(folder.exists())
     }
 
+    @Test fun floatingTimesUseTheCalendarTimeZoneOfTheFile() {
+        val text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-TIMEZONE:America/New_York\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20270510T090000\r\nDTEND:20270510T100000\r\nSUMMARY:Call\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        val event = de.luma.calendar.data.IcsFiles.read(text, ZoneId.of("Europe/Vienna")).events.single()
+        assertEquals("America/New_York", event.zone); assertEquals("2027-05-10T09:00", event.start)
+        assertEquals("Europe/Vienna", de.luma.calendar.data.IcsFiles.read(text.replace("X-WR-TIMEZONE:America/New_York\r\n", ""), ZoneId.of("Europe/Vienna")).events.single().zone)
+    }
+
     @Test fun aTaskPlannedIntoTheMissingHourBecomesAValidEvent() {
         val zone = java.time.ZoneId.of("Europe/Vienna")
         val event = de.luma.calendar.ui.plannedEvent("Steuer", java.time.LocalDateTime.parse("2027-03-28T02:30"), 30, 1, Category.PERSONAL, zone)

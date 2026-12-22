@@ -31,7 +31,7 @@ object IcsFiles {
             String(unfolded, charset("windows-1252"))
         }
     }
-    fun read(text: String, floatingZone: ZoneId = ZoneId.systemDefault(), untitled: String = "Ohne Titel"): CalendarBackup {
+    fun read(text: String, deviceZone: ZoneId = ZoneId.systemDefault(), untitled: String = "Ohne Titel"): CalendarBackup {
         require(text.toByteArray(Charsets.UTF_8).size <= CalendarFiles.MAX_BYTES) { "Die Sicherung ist zu groß (maximal 64 MB)." }
         val lines = mutableListOf<String>()
         var dropping = false
@@ -54,6 +54,7 @@ object IcsFiles {
         var entry: Component? = null
         var alarm: MutableList<Property>? = null
         var version = false
+        val calendarZones = mutableSetOf<ZoneId?>()
         var objects = 0
         var skipped = 0
         val zones = mutableListOf<TimeZoneBlock>()
@@ -81,6 +82,7 @@ object IcsFiles {
                 }
                 else -> when (stack.lastOrNull()) {
                     "VCALENDAR" -> if (p.name == "VERSION") { require(!version && p.value == "2.0") { "Ungültige ICS-Datei." }; version = true }
+                        else if (p.name == "X-WR-TIMEZONE") calendarZones += runCatching { zoneOf(p.value.trim()) }.getOrNull()
                     "VEVENT" -> entry!!.props += p
                     "VALARM" -> alarm!! += p
                     "VTIMEZONE" -> zones.last().props += p
@@ -89,6 +91,7 @@ object IcsFiles {
             }
         }
         require(stack.isEmpty() && skipped == 0 && objects > 0) { "Ungültige ICS-Datei." }
+        val floatingZone = calendarZones.singleOrNull() ?: deviceZone
         val resolved = mutableMapOf<String, String?>()
         fun resolve(name: String) = resolved.getOrPut(name) { if (runCatching { zoneOf(name) }.isSuccess) null else zones.lastOrNull { z -> z.props.any { it.name == "TZID" && it.value == name } }?.let { customZone(it, name, floatingZone).id } }
         entries.forEach { c -> c.props.replaceAll { p -> p.params["TZID"]?.let(::resolve)?.let { p.copy(params = p.params + ("TZID" to it)) } ?: p } }

@@ -8,7 +8,7 @@ import java.util.UUID
 
 object CalendarFiles {
     const val MAX_BYTES = 64 * 1024 * 1024
-    fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList(), shifts: List<ShiftPlan> = emptyList(), subscriptions: List<CalendarSubscription> = emptyList()): String {
+    fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList(), shifts: List<ShiftPlan> = emptyList(), subscriptions: List<CalendarSubscription> = emptyList(), subscriptionLinks: List<SubscriptionEvent> = emptyList()): String {
         val eventIds = events.mapIndexed { index, event -> event.id to index + 1L }.toMap()
         val taskIds = tasks.mapIndexed { index, task -> task.id to index + 1L }.filter { it.first > 0 }.toMap()
         return JSONObject().put("format", "luma-calendar").put("version", 7).put("shifts", ShiftCodec.json(shifts))
@@ -18,7 +18,8 @@ object CalendarFiles {
                 array.put(JSONObject().put("id", c.id).put("name", c.name).put("color", c.color)
                     .put("defaultCategory", c.defaultCategory?.name ?: JSONObject.NULL))
             } })
-            .put("subscriptions", JSONArray().also { a -> subscriptions.filter { s -> calendars.any { it.id == s.calendarId } }.forEach { s -> a.put(JSONObject().put("calendarId", s.calendarId).put("url", s.url)) } })
+            .put("subscriptions", JSONArray().also { a -> subscriptions.filter { s -> calendars.any { it.id == s.calendarId } }.forEach { s -> a.put(JSONObject().put("calendarId", s.calendarId).put("url", s.url)
+                .put("links", JSONArray().also { l -> subscriptionLinks.filter { it.calendarId == s.calendarId }.forEach { link -> eventIds[link.eventId]?.let { l.put(JSONObject().put("uid", link.uid).put("event", it)) } } })) } })
             .put("templates", JSONArray().also { array -> templates.forEach { template -> array.put(JSONObject().put("name", template.name).put("event", EventCodec.json(template.event))) } })
             .put("tasks", JSONArray().also { array -> tasks.forEachIndexed { index, task -> array.put(JSONObject().put("id", index + 1L).put("title", task.title).put("due", task.due ?: JSONObject.NULL)
                 .put("reminderTime", task.reminderTime ?: JSONObject.NULL).put("completed", task.completed).put("repeat", task.repeat.name).put("interval", task.interval).put("anchor", task.anchor ?: JSONObject.NULL).put("calendarId", task.calendarId).put("important", task.important).put("notes", task.notes)) } })
@@ -102,11 +103,17 @@ object CalendarFiles {
         require(origins.all { o -> o.uid.isNotBlank() && o.uid.length <= 512 && o.uid.none { it.isISOControl() } && o.taskId in 1..tasks.size && o.baseline.length <= 4096 } &&
             origins.map { it.uid }.distinct().size == origins.size && origins.map { it.taskId }.distinct().size == origins.size) { "Bitte Eingaben prüfen." }
         val shifts = root.optJSONArray("shifts")?.let { ShiftCodec.read(it) }.orEmpty()
+        val links = mutableListOf<SubscriptionEvent>()
         val subscriptions = root.optJSONArray("subscriptions")?.let { a ->
             require(a.length() <= UserCalendar.MAX_COUNT) { "Maximal 100 Kalender." }
             (0 until a.length()).associate { i -> val s = a.getJSONObject(i)
-                s.getLong("calendarId").also { require(it in calendarIds) { "Ungültige Kalenderzuordnung in der Sicherung." } } to SubscriptionLinks.normalize(s.getString("url")) }
+                val calendarId = s.getLong("calendarId").also { require(it in calendarIds) { "Ungültige Kalenderzuordnung in der Sicherung." } }
+                s.optJSONArray("links")?.let { l -> (0 until l.length()).forEach { j -> val o = l.getJSONObject(j)
+                    links += SubscriptionEvent(calendarId, o.getString("uid"), o.getLong("event")) } }
+                calendarId to SubscriptionLinks.normalize(s.getString("url")) }
         }.orEmpty()
-        return CalendarBackup(calendars, events, changes, tasks, templates, travel, categories, notes, origins, shifts = shifts, subscriptions = subscriptions)
+        require(links.size <= events.size && links.all { link -> link.uid.isNotBlank() && link.uid.length <= 512 && events.getOrNull(link.eventId.toInt() - 1)?.calendarId == link.calendarId } &&
+            links.map { it.eventId }.distinct().size == links.size && links.map { it.calendarId to it.uid }.distinct().size == links.size) { "Bitte Eingaben prüfen." }
+        return CalendarBackup(calendars, events, changes, tasks, templates, travel, categories, notes, origins, shifts = shifts, subscriptions = subscriptions, subscriptionLinks = links)
     }
 }

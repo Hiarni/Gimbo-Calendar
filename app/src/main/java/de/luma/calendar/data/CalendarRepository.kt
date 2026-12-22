@@ -60,8 +60,9 @@ class CalendarRepository(private val database: CalendarDatabase) {
             }
         }
         val subscribed = database.subscriptions().all().map { it.url }.toMutableSet()
+        val restored = mutableSetOf<Long>()
         backup.subscriptions.forEach { (source, url) -> val id = ids[source]
-            if (id != null && id in created && subscribed.add(url)) database.subscriptions().insert(CalendarSubscription(id, url))
+            if (id != null && id in created && subscribed.add(url)) { database.subscriptions().insert(CalendarSubscription(id, url)); restored += source }
         }
         val categoryIds = mutableMapOf<Long, Long>()
         val categories = database.categories().all().toMutableList()
@@ -101,6 +102,8 @@ class CalendarRepository(private val database: CalendarDatabase) {
         require(database.templates().count() + backup.templates.size <= 1000) { "Maximal 1.000 Vorlagen." }
         backup.templates.forEach { template -> val id = ids[template.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")
             database.templates().insert(template.copy(id = 0, calendarId = id, event = category(template.event).copy(id = 0, calendarId = id)).checked()) }
+        backup.subscriptionLinks.filter { it.calendarId in restored }.chunked(500).forEach { chunk ->
+            database.subscriptions().link(chunk.map { SubscriptionEvent(ids.getValue(it.calendarId), it.uid, eventIds.getValue(it.eventId)) }) }
         backup.travel.forEach { plan -> if (plan.eventId !in skipped) database.integrations().travel(plan.copy(eventId = eventIds[plan.eventId] ?: error("Ungültige Abfahrtserinnerung.")).checked()) }
         require(database.notes().count() + backup.notes.size <= CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
         backup.notes.forEach { note -> database.notes().insert(note.copy(id = 0, calendarId = ids[note.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }

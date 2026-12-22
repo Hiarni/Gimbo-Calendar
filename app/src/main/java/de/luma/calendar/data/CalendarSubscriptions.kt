@@ -18,6 +18,7 @@ interface SubscriptionDao {
     @Update suspend fun update(value: CalendarSubscription): Int
     @Query("SELECT * FROM subscription_events WHERE calendarId = :id") suspend fun links(id: Long): List<SubscriptionEvent>
     @Insert suspend fun link(values: List<SubscriptionEvent>)
+    @Query("SELECT * FROM subscription_events") suspend fun links(): List<SubscriptionEvent>
     @Query("DELETE FROM subscription_events WHERE calendarId = :id") suspend fun unlink(id: Long)
     @Query("SELECT * FROM events WHERE calendarId = :id") suspend fun events(id: Long): List<Event>
     @Query("SELECT * FROM event_exceptions WHERE eventId IN (SELECT id FROM events WHERE calendarId = :id)") suspend fun exceptions(id: Long): List<EventException>

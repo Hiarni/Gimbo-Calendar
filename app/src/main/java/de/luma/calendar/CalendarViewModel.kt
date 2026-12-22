@@ -357,7 +357,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     private suspend fun exportText(ics: Boolean) = database.withTransaction {
         val events = database.events().all()
-        if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), shifts = shiftStore.read(), origins = database.integrations().origins(), subscriptions = database.subscriptions().all())
+        if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), shifts = shiftStore.read(), origins = database.integrations().origins(), subscriptions = database.subscriptions().all(), subscriptionLinks = database.subscriptions().links())
     }
     fun exportEncrypted(uri: Uri, password: CharArray) = operation(durable = true) {
         try { val text = exportText(false); output(uri).use { EncryptedBackups.writeJson(it, text, password) } } finally { password.fill(' ') }

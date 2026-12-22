@@ -198,6 +198,25 @@ class CalendarSubscriptionTest {
         assertTrue(db.events().all().none { it.calendarId == id })
     }
 
+    @Test fun aRestoredSubscriptionKeepsItsEventsAndDepartureRemindersOnTheFirstSync(): Unit = runBlocking {
+        responses += body(first)
+        val id = sync().add("https://example.org/waste.ics", "Abfall", 0xFF51CAA4)
+        val training = db.subscriptions().events(id).first { it.title == "Training" }
+        db.integrations().travel(TravelPlan(training.id, 30))
+        val json = CalendarFiles.backup(db.events().all(), db.calendars().all(), db.exceptions().all(), travel = db.integrations().travel(),
+            subscriptions = db.subscriptions().all(), subscriptionLinks = db.subscriptions().links())
+        val restored = Room.inMemoryDatabaseBuilder(context, CalendarDatabase::class.java).addCallback(CalendarDatabase.defaultsCallback).allowMainThreadQueries().build()
+        try {
+            CalendarRepository(restored).import(CalendarFiles.readCalendarBackup(json))
+            val calendar = restored.subscriptions().all().single().calendarId
+            val before = restored.subscriptions().events(calendar).associate { it.title to it.id }
+            responses += body(first)
+            assertEquals(0, sync(restored).refresh(calendar).removed)
+            assertEquals(before, restored.subscriptions().events(calendar).associate { it.title to it.id })
+            assertEquals(listOf(before.getValue("Training")), restored.integrations().travel().map { it.eventId })
+        } finally { restored.close() }
+    }
+
     @Test fun backupKeepsTheLinkAndRestoreDoesNotDuplicateEvents(): Unit = runBlocking {
         responses += body(first)
         val id = sync().add("https://example.org/waste.ics", "Abfall", 0xFF51CAA4)

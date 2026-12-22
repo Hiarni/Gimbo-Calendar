@@ -8,7 +8,6 @@ import android.provider.Settings
 import android.net.Uri
 import androidx.work.*
 import de.luma.calendar.CalendarApplication
-import de.luma.calendar.widget.CalendarWidgets
 import java.util.concurrent.TimeUnit
 
 const val CONNECTION_WORK = "gimbo-calendar-connections"
@@ -83,7 +82,6 @@ class CalendarConnectionWorker(context: Context, parameters: WorkerParameters) :
         DeviceCalendarLinksStore(context).read().distinctBy { it.account to it.accountType }.forEach { SharedCalendars.requestSync(context, it, manual = false) }
         return try {
             (context as CalendarApplication).deviceConnections.refresh(widgets = false)
-            CalendarWidgets.update(context)
             Result.success()
         } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
         catch (_: Exception) { Result.retry() }

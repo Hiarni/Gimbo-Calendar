@@ -81,7 +81,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private fun t(source: String, vararg arguments: Any) = AppLocale.wrap(getApplication()).text(source, *arguments)
     fun syncDeviceCalendar(calendar: DeviceCalendar) = operation {
         val result = SharedCalendars.requestSync(getApplication(), calendar)
-        connections.refresh()
+        connections.refresh(widgets = false)
         mutableMessages.emit(t(when (result) { SyncRequest.REQUESTED -> "Anbieterabgleich angefordert"; SyncRequest.NO_ADAPTER -> "Für dieses Konto ist kein Kalenderabgleich eingerichtet. Android-Kontoeinstellungen prüfen."; SyncRequest.UNAVAILABLE -> "Kalender oder Freigabe nicht verfügbar." }))
     }
     fun refreshSettings() { mutableState.update { it.copy(settings = settingsStore.read()) } }
@@ -202,7 +202,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val record = mutableState.value.providerEditor ?: return@eventOperation
         de.luma.calendar.integrations.DeviceCalendarMutations.write(getApplication(), record, event)
         mutableState.update { it.copy(providerEditor = null, editCompletion = it.editCompletion + 1, savedWithReminder = false) }
-        connections.refresh(); mutableMessages.emit(t("Gerätekalender aktualisiert"))
+        connections.refresh(widgets = false); mutableMessages.emit(t("Gerätekalender aktualisiert"))
     }
     fun prepareTasks(uri: Uri) = operation {
         val stream = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
@@ -442,7 +442,6 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun saveCalendar(calendar: UserCalendar) = calendarOperation {
         calendarRepository.save(calendar) { t(it) }
         mutableState.update { it.copy(calendarCompletion = it.calendarCompletion + 1) }
-        logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
         mutableMessages.emit(t("Kalender gespeichert"))
     }
     fun removeCalendar(source: Long, target: Long) = calendarOperation {
@@ -451,7 +450,6 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val settings = mutableState.value.settings
         if (settings.defaultCalendarId == source) this.settings(settings.copy(defaultCalendarId = target))
         mutableState.update { it.copy(calendarCompletion = it.calendarCompletion + 1) }
-        logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
         mutableMessages.emit(t("Kalender entfernt. Termine wurden übernommen."))
     }
     fun defaultCalendar(id: Long) = operation {

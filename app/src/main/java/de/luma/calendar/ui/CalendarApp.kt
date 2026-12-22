@@ -638,7 +638,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
     val categoryColors = remember(categories) { categories.associate { it.id to it.color } }
     val weekendSet = remember(locale) { weekendDays(locale) }
     fun paint(event: Event) = categoryColors[event.categoryId] ?: event.calendarColor(calendars)
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = ZoneId.systemDefault()
     fun act(gesture: DayGesture, day: LocalDate) = when (gesture) { DayGesture.SELECT -> onSelect(day); DayGesture.OPEN -> onOpen(day); DayGesture.CREATE -> onCreate(day); DayGesture.NONE -> Unit }
     fun gestureLabel(gesture: DayGesture) = when (gesture) { DayGesture.OPEN -> t("Tagesansicht öffnen"); DayGesture.CREATE -> t("Termin hinzufügen"); else -> null }
     val spans = remember(events) { events.associate { it.key to daySpan(it, zone) } }

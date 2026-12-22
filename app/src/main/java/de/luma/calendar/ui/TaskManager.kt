@@ -89,7 +89,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
             placeholder = { Text(t("Aufgabe hinzufügen …"), maxLines = 1) }, leadingIcon = { Icon(Icons.Add, null) },
             trailingIcon = { if (preview != null) IconButton({ addQuick() }, Modifier.testTag("task-quick-add"), enabled = !state.busy) { Icon(Icons.Check, t("Eintragen")) } },
             supportingText = if (quick.isBlank()) null else ({
-                Text(preview?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime, t("Wichtig").takeIf { p.important || onlyImportant }).joinToString(" · ") } ?: t("z. B. „Steuer morgen 9 Uhr !“"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(preview?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t("Wichtig").takeIf { p.important || onlyImportant }).joinToString(" · ") } ?: t("z. B. „Steuer morgen 9 Uhr !“"), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addQuick() }))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -151,7 +151,7 @@ private val TaskSection.label get() = when (this) {
     val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
     val meta = listOfNotNull(
         task.due?.takeIf { section == TaskSection.OVERDUE || section == TaskSection.LATER || section == TaskSection.DONE }?.let { taskDayLabel(t, it, today) },
-        task.reminderTime, t(task.repeat.label).takeIf { task.repeat != Repeat.NONE }, task.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
+        task.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t(task.repeat.label).takeIf { task.repeat != Repeat.NONE }, task.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
     ).joinToString(" · ")
     SwipeToDismissBox(swipe, modifier = Modifier.animateItem(), enableDismissFromStartToEnd = allowed(right), enableDismissFromEndToStart = allowed(left), onDismiss = { value ->
         when (value) { SwipeToDismissBoxValue.StartToEnd -> run(right); SwipeToDismissBoxValue.EndToStart -> run(left); else -> Unit }

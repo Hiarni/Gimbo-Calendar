@@ -134,7 +134,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
         item {
             val preview = remember(quick, taskMode, today, t.locale) {
                 if (quick.isBlank()) null
-                else if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, 1)?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime, t("Wichtig").takeIf { p.important }).joinToString(" · ") }
+                else if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, 1)?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t("Wichtig").takeIf { p.important }).joinToString(" · ") }
                 else QuickAdd.parse(quick, today, t.locale)?.let { p -> listOfNotNull(taskDayLabel(t, p.date.toString(), today), p.time?.toString()).joinToString(" · ") }
             }
             var focused by remember { mutableStateOf(false) }
@@ -199,7 +199,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                                 Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 val due = task.due?.let(LocalDate::parse)
                                 if (due != null && due.isBefore(today)) Text(t("überfällig") + " · " + taskDayLabel(t, task.due, today), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                                else if (task.reminderTime != null) Text(task.reminderTime, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                else if (task.reminderTime != null) Text(Formats.timeText(t.context, t.locale, task.reminderTime), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (task.important) Icon(Icons.StarFilled, t("Wichtig"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                             IconButton({ planning = task }, Modifier.testTag("day-plan-${task.id}"), enabled = !state.busy) { Icon(Icons.Clock, t("Zeit einplanen"), Modifier.size(20.dp)) }

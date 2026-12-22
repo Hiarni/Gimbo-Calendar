@@ -89,6 +89,18 @@ class CalendarSubscriptionTest {
     }
     @After fun close() { db.close() }
 
+    @Test fun aNewTimeZoneDoesNotChangeAllDayEvents() = runBlocking {
+        val before = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Berlin"))
+            responses += body(first, "\"v1\""); responses += body(first, "\"v2\"")
+            val id = sync().add("https://example.org/zone.ics", "", 0xFF51CAA4)
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"))
+            val changes = sync().refresh(id)
+            assertEquals(0, changes.changed); assertEquals(0, changes.added)
+        } finally { java.util.TimeZone.setDefault(before) }
+    }
+
     @Test fun linksAreNormalizedAndUnsafeLinksRejected() {
         assertEquals("https://calendar.example.org/feed.ics?key=1", SubscriptionLinks.normalize(" webcal://Calendar.Example.org/feed.ics?key=1#top "))
         assertEquals("https://example.org/a.ics", SubscriptionLinks.normalize("WEBCALS://example.org:443/a.ics"))
@@ -387,7 +399,7 @@ class CalendarSubscriptionTest {
         val id = sync().add("https://example.org/uni.ics", "", 0xFF51CAA4)
         assertEquals(listOf("Prüfung"), db.subscriptions().events(id).map { it.title })
         assertEquals(SubscriptionRepository.PARTIAL, db.subscriptions().find(id)!!.error)
-        now = 2_000L; responses += { etag, modified -> Fetched(null, etag, modified) }
+        now = 2_000L; responses += { etag, modified -> assertNull(etag); assertNull(modified); Fetched(null, etag, modified) }
         sync().refresh(id)
         assertEquals(SubscriptionRepository.PARTIAL, db.subscriptions().find(id)!!.error); assertEquals(2_000L, db.subscriptions().find(id)!!.updatedAt)
         now = 3_000L; responses += { _, _ -> throw IllegalStateException(SubscriptionHttp.UNREACHABLE) }

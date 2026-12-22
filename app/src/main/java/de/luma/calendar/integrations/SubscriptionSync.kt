@@ -118,7 +118,8 @@ class SubscriptionSync(private val context: Context, private val database: Calen
         val subscription = database.subscriptions().find(calendarId) ?: error(SubscriptionRepository.REMOVED)
         val now = clock()
         try {
-            val fetched = withContext(Dispatchers.IO) { fetcher.fetch(subscription.url, subscription.etag, subscription.modified) }
+            val complete = subscription.error != SubscriptionRepository.PARTIAL
+            val fetched = withContext(Dispatchers.IO) { fetcher.fetch(subscription.url, subscription.etag.takeIf { complete }, subscription.modified.takeIf { complete }) }
             val body = fetched.body ?: return SubscriptionRepository.Changes().also { repository.checked(calendarId, now, subscription.error?.takeIf { it == SubscriptionRepository.PARTIAL }) }
             val (_, feed) = parse(body)
             if (feed.events.isEmpty() && database.subscriptions().events(calendarId).isNotEmpty()) {

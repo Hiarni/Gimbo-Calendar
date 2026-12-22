@@ -67,6 +67,8 @@ object SubscriptionLinks {
         else "#" + de.luma.calendar.model.hex(de.luma.calendar.model.sha256(value))
 }
 
+private fun Event.keepingZone(before: Event?) = if (allDay && before != null) copy(zone = before.zone) else this
+
 class SubscriptionRepository(private val database: CalendarDatabase) {
     data class Changes(val added: Int = 0, val changed: Int = 0, val removed: Int = 0, val total: Int = 0, val empty: Boolean = false)
     private val dao get() = database.subscriptions()
@@ -97,16 +99,17 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
             val uid = keys.getValue(parsed.id)
             val fresh = parsed.copy(id = 0, calendarId = calendarId, categoryId = null).checked()
             val target = known[uid]?.takeIf { it !in kept } ?: unlinked[Triple(fresh.start, fresh.end, fresh.title)]?.firstOrNull { it !in kept }
-            val value = fresh.copy(id = target ?: 0)
+            val value = fresh.copy(id = target ?: 0).keepingZone(existing[target])
             val id = if (target == null) { added++; database.events().insert(value) } else target
             var different = false
             if (target != null && existing[target] != value) { check(database.events().update(value) == 1); different = true }
             if (target != null && value.allDay) database.integrations().removeTravel(id)
             val parent = value.copy(id = id)
-            val wanted = incoming[parsed.id].orEmpty().map { change ->
-                EventException(id, change.originalStart, change.replacement?.copy(id = id, calendarId = calendarId, categoryId = null)).checked(parent)
-            }
             val current = previous[id].orEmpty()
+            val wanted = incoming[parsed.id].orEmpty().map { change ->
+                val before = current.firstOrNull { it.originalStart == change.originalStart }?.replacement
+                EventException(id, change.originalStart, change.replacement?.copy(id = id, calendarId = calendarId, categoryId = null)?.keepingZone(before)).checked(parent)
+            }
             if (wanted.toSet() != current.toSet()) {
                 if (current.isNotEmpty()) database.exceptions().deleteForEvent(id)
                 wanted.forEach { database.exceptions().save(it) }

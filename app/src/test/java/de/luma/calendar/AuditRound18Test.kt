@@ -48,6 +48,22 @@ class AuditRound18QuickAddTest {
         assertEquals(day(2027, 11, 27), us("Black Friday Sale Nov 27").date)
     }
 
+    @Test fun aDateStaysTheDateWhenAnotherWeekdayIsNamed() {
+        assertEquals(QuickAdd.Parsed("Zahnarzt", day(2026, 12, 28), LocalTime.of(8, 0)), de("Zahnarzt Montag Morgen 28. Dezember 8 Uhr"))
+        assertEquals(day(2027, 1, 12), de("Frau Morgen anrufen 12. Januar").date)
+        assertEquals(day(2027, 1, 11), de("Montag 11. Januar Abfahrt, Mittwoch 13. Januar Rückfahrt").date)
+        assertEquals(day(2027, 1, 4), de("Abfahrt Mo 4. Januar, Rückfahrt Fr 8. Januar").date)
+        assertEquals(day(2027, 1, 11), de("Hinflug 11. Januar, Rückflug Mittwoch").date)
+        assertEquals(day(2026, 12, 28), de("Urlaub vom 28. Dezember bis Freitag").date)
+        assertEquals(day(2027, 1, 8), us("Flight Fri Jan 8, back Sun Jan 10").date)
+        assertEquals(day(2027, 1, 11), us("Leave Mon 1/11, return Wed 1/13").date)
+        assertEquals(QuickAdd.Parsed("Sunday school picnic", day(2027, 5, 8), null), us("Sunday school picnic May 8"))
+        assertEquals(day(2027, 1, 5), us("USA Today interview Jan 5 10am").date)
+        assertEquals(QuickAdd.Parsed("Concert", day(2027, 6, 5), LocalTime.of(19, 30)), us("Concert June 5 - 19:30"))
+        assertEquals(day(2027, 3, 3), de("Messe 29. - 3. März 2027").date)
+        assertEquals(QuickAdd.Parsed("Messe", day(2028, 2, 29), null, null, day(2028, 3, 2)), de("Messe 29. bis 2. März 2028"))
+    }
+
     @Test fun pairsOfWeekdayAbbreviationsStayInTheTitle() {
         assertEquals(QuickAdd.Parsed("Büro Mo-Fr", today, LocalTime.of(9, 0), LocalTime.of(17, 0)), de("Büro Mo-Fr 9-17 Uhr"))
         assertEquals(QuickAdd.Parsed("Sa/So Flohmarkt", today, LocalTime.of(10, 0)), de("Sa/So 10 Uhr Flohmarkt"))
@@ -191,8 +207,8 @@ class AuditRound18Test {
         }
         val place = "Mehrzweckhalle Nord, Eingang B, Obergeschoss, Raum 4711 beim Haupteingang"
         val problems = mutableListOf<String>()
-        for (height in 90..330 step 12) for (options in listOf(WidgetSettings(dayHeaders = true), WidgetSettings(density = WidgetDensity.COMPACT, locations = true, entries = 10))) {
-            squeezed(options, 300 to height, events(6, place))?.let { problems += "$height ${options.density}: $it" }
+        for (height in 90..330 step 12) for (options in listOf(WidgetSettings(dayHeaders = true), WidgetSettings(density = WidgetDensity.COMPACT, locations = true, entries = 10))) for (where in listOf(place, "Halle 1\nBerlin")) {
+            squeezed(options, 300 to height, events(6, where))?.let { problems += "$height ${options.density}: $it" }
         }
         assertEquals(emptyList<String>(), problems)
     }

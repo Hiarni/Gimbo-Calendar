@@ -37,6 +37,15 @@ class AuditRound5Test {
         assertEquals(6, shown.size)
     }
 
+    @Test fun aSeriesListedTwiceWithItsExceptionIsReadOnce() {
+        val root = listOf("UID:A", "DTSTART:20261006T090000Z", "DTEND:20261006T100000Z", "SUMMARY:Jour fixe", "RRULE:FREQ=WEEKLY;COUNT=4")
+        val moved = listOf("UID:A", "RECURRENCE-ID:20261013T090000Z", "DTSTART:20261014T090000Z", "DTEND:20261014T100000Z", "SUMMARY:Jour fixe")
+        val feed = IcsFiles.read(ics(root, moved, root, moved))
+        assertEquals(listOf("Jour fixe"), feed.events.map { it.title })
+        assertEquals(1, feed.exceptions.size)
+        assertEquals(0, feed.skipped)
+    }
+
     @Test fun searchKeepsUpcomingBeforePastWithoutMergingDistantDays() {
         val zone = java.time.ZoneId.of("Europe/Vienna")
         fun at(day: String, hour: Int, title: String) = de.luma.calendar.model.EventEngine.occurrences(listOf(de.luma.calendar.model.Event(id = hour.toLong() + day.takeLast(2).toLong() * 100, title = title,

@@ -148,16 +148,18 @@ object IcsFiles {
                 } }
                 return@attempt
             }
-            require(roots.size == 1) { "ICS enthält doppelte oder fehlende Serienursprünge." }
-            val root = roots.single()
+            val unique = roots.distinctBy { c -> c.props.filter { it.name in setOf("DTSTART", "DTEND", "DURATION", "RRULE", "SUMMARY") }.toSet() }
+            require(unique.size == 1) { "ICS enthält doppelte oder fehlende Serienursprünge." }
+            val root = unique.single()
             if (root.one("STATUS")?.value.equals("CANCELLED", true)) return@attempt
             val event = readEvent(root, events.size + 1L, calendar(root), floatingZone, untitled).copy(categoryId = category(root))
             val own = excluded(root, event).toMutableList()
             val seen = mutableSetOf<String>()
-            group.filter { it !== root }.forEach { c -> attempt(1) {
+            group.filter { it.one("RECURRENCE-ID") != null }.forEach { c -> attempt(1) {
                 val rec = c.one("RECURRENCE-ID")!!
                 require("RANGE" !in rec.params) { "Diese ICS-Funktion wird noch nicht unterstützt." }
                 val original = exclusion(rec, event)
+                if (original in seen && roots.size > 1) return@attempt
                 require(original !in seen) { "Ungültige Serienausnahme." }
                 val replacement = if (c.one("STATUS")?.value.equals("CANCELLED", true)) null else readEvent(c, event.id,
                     if (c.one("X-LUMA-CALENDAR-ID") == null) event.calendarId else calendar(c), ZoneId.of(event.zone), untitled, event).copy(categoryId = category(c, if (c.one("X-GIMBO-KIND") != null) null else event.categoryId))

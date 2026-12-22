@@ -717,7 +717,7 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     val every = everyText.toIntOrNull() ?: 0; val days = daysText.toIntOrNull() ?: 0
     val result = value.copy(every = every, days = days)
-    val problem = runCatching { plan.copy(breaks = listOf(result)).checked() }.exceptionOrNull()?.message?.let { t(it) }
+    val problem = runCatching { result.checked(plan.types.map { it.id }.toSet(), plan.cycle.size) }.exceptionOrNull()?.message?.let { t(it) }
     val weekdays = (1..7).map { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
     AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = result == initial, dismissOnClickOutside = result == initial, usePlatformDefaultWidth = false), title = { Text(t("Sonderphase")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

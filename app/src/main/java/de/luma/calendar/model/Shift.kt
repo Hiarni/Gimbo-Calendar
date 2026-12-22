@@ -30,6 +30,12 @@ data class ShiftType(val id: String, val name: String, val short: String, val co
 
 data class ShiftBreak(val name: String, val first: String, val every: Int, val unit: ShiftEvery, val days: Int, val pattern: List<String>,
     val byWeekday: Boolean = false, val resume: ShiftResume = ShiftResume.POSITION, val position: Int = 0, val until: String? = null, val since: String? = null) : java.io.Serializable {
+    fun checked(ids: Set<String>, cycleSize: Int): ShiftBreak {
+        require(listOfNotNull(first, until, since).all { d -> runCatching { LocalDate.parse(d).year in 1900..2100 }.getOrDefault(false) }) { "Bitte Eingaben prüfen." }
+        require(name.trim().length in 1..30 && every in 1..120 && days in 1..366 && pattern.all { it in ids } && (if (byWeekday) pattern.size == 7 else pattern.size in 1..366) && position in 0 until cycleSize &&
+            (unit == ShiftEvery.MONTHS && every * 28 >= days || unit == ShiftEvery.WEEKS && every * 7 >= days)) { "Bitte die Sonderphasen prüfen: Sie dürfen nicht länger als ihr Abstand sein." }
+        return this
+    }
     fun starts(through: LocalDate): Sequence<LocalDate> {
         val begin = LocalDate.parse(first); val last = until?.let(LocalDate::parse); val lower = since?.let(LocalDate::parse)
         return generateSequence(0L) { it + 1 }.map { k -> if (unit == ShiftEvery.MONTHS) begin.plusMonths(k * every) else begin.plusWeeks(k * every) }
@@ -50,12 +56,11 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
         require(types.size in 1..20 && types.map { it.id }.distinct().size == types.size) { "Ein Schichtplan braucht 1 bis 20 Schichtarten." }
         val ids = types.map { it.id }.toSet()
         require(cycle.size in 1..366 && cycle.all { it in ids }) { "Der Zyklus braucht 1 bis 366 Tage mit vorhandenen Schichten." }
-        val dates = listOfNotNull(anchor, from, end) + breaks.flatMap { listOfNotNull(it.first, it.until, it.since) } + overrides.keys
+        val dates = listOfNotNull(anchor, from, end) + overrides.keys
         require(dates.all { d -> runCatching { LocalDate.parse(d).year in 1900..2100 }.getOrDefault(false) }) { "Bitte Eingaben prüfen." }
         require(end == null || LocalDate.parse(end) >= LocalDate.parse(from)) { "Das Ende liegt vor dem Beginn." }
-        require(breaks.size <= MAX_BREAKS && breaks.all { b -> b.name.trim().length in 1..30 && b.every in 1..120 && b.days in 1..366 && b.pattern.all { it in ids } &&
-            (if (b.byWeekday) b.pattern.size == 7 else b.pattern.size in 1..366) && b.position in cycle.indices &&
-            (b.unit == ShiftEvery.MONTHS && b.every * 28 >= b.days || b.unit == ShiftEvery.WEEKS && b.every * 7 >= b.days) }) { "Bitte die Sonderphasen prüfen: Sie dürfen nicht länger als ihr Abstand sein." }
+        require(breaks.size <= MAX_BREAKS) { "Bitte die Sonderphasen prüfen: Sie dürfen nicht länger als ihr Abstand sein." }
+        breaks.forEach { it.checked(ids, cycle.size) }
         require(overrides.size <= 5000 && overrides.values.all { it.isEmpty() || it in ids }) { "Ungültige Tagesänderung." }
         require(remindAt.length == 5 && runCatching { LocalTime.parse(remindAt) }.isSuccess && target in 0..(if (weekly) 168 else 744) * 60) { "Bitte Eingaben prüfen." }
         return copy(name = name.trim(), types = types.map { it.checked() }, breaks = breaks.map { it.copy(name = it.name.trim()) })

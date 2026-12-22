@@ -74,4 +74,13 @@ class AuditRound9Test {
         val job = app.getSystemService(android.app.job.JobScheduler::class.java).allPendingJobs.single()
         assertEquals(android.provider.CalendarContract.CONTENT_URI, job.triggerContentUris!!.single().uri)
     }
+
+    @Test fun aSpecialPhaseIsCheckedWithoutTheRestOfThePlan() {
+        val plan = regiePlan().copy(name = "")
+        assertTrue(runCatching { plan.checked() }.isFailure)
+        val ids = plan.types.map { it.id }.toSet()
+        assertSame(plan.breaks.single(), plan.breaks.single().checked(ids, plan.cycle.size))
+        assertTrue(runCatching { plan.breaks.single().copy(days = 200).checked(ids, plan.cycle.size) }.isFailure)
+        assertTrue(runCatching { plan.breaks.single().copy(first = "1800-01-01").checked(ids, plan.cycle.size) }.isFailure)
+    }
 }

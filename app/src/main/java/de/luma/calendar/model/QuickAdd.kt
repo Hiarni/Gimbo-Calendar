@@ -12,6 +12,7 @@ object QuickAdd {
 
     private val relative = mapOf("übermorgen" to 2L, "uebermorgen" to 2L, "heute" to 0L, "today" to 0L, "morgen" to 1L, "tomorrow" to 1L)
     private fun time(german: Boolean) = Regex("""(?:\b(?:um|at)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
+    private fun range(german: Boolean) = Regex("""(?:\b(?:um|von|at|from)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*[-–]\s*([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
     private val date = Regex("""(?<!(?:um|at)\s)\b(?:am\s+|on\s+)?(\d{1,2})\.(\d{1,2})\.?(\d{4}|\d{2})?(?!\d)(?!\s*(?:uhr|h)(?!\p{L}))""", RegexOption.IGNORE_CASE)
 
     fun parse(text: String, today: LocalDate, locale: Locale = Locale.getDefault(), allowEmpty: Boolean = false): Parsed? = scan(text, today, locale, allowEmpty)?.first
@@ -34,7 +35,13 @@ object QuickAdd {
             day = today.plusDays(((weekday.value - today.dayOfWeek.value + 7) % 7).let { if (it == 0) 7 else it }.toLong())
             rest = rest.replace(Regex("""(?<!\p{L})(?:am\s+|on\s+|next\s+|nächsten\s+)?$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
         }
-        time(locale.language == "de").findAll(rest).firstOrNull { it.groupValues[2].isNotEmpty() || it.groupValues[3].isNotEmpty() || Regex("""\b(um|at)\s""", RegexOption.IGNORE_CASE).containsMatchIn(it.value) }?.let { match ->
+        range(locale.language == "de").findAll(rest).firstOrNull { it.groupValues[2].isNotEmpty() || it.groupValues[4].isNotEmpty() || it.groupValues[5].isNotEmpty() }?.let { match ->
+            var hour = match.groupValues[1].toInt()
+            when (match.groupValues[5].lowercase()) { "pm" -> if (hour < 12 && hour <= match.groupValues[3].toInt()) hour += 12; "am" -> if (hour == 12) hour = 0 }
+            at = LocalTime.of(hour, match.groupValues[2].toIntOrNull() ?: 0)
+            rest = rest.replaceRange(match.range, " ")
+        }
+        if (at == null) time(locale.language == "de").findAll(rest).firstOrNull { it.groupValues[2].isNotEmpty() || it.groupValues[3].isNotEmpty() || Regex("""\b(um|at)\s""", RegexOption.IGNORE_CASE).containsMatchIn(it.value) }?.let { match ->
             var hour = match.groupValues[1].toInt()
             when (match.groupValues[3].lowercase()) { "pm" -> if (hour < 12) hour += 12; "am" -> if (hour == 12) hour = 0 }
             at = LocalTime.of(hour, match.groupValues[2].toIntOrNull() ?: 0)

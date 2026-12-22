@@ -32,6 +32,15 @@ class QuickAddTest {
         assertEquals(QuickAdd.Parsed("Konzert", LocalDate.of(2027, 1, 18), LocalTime.of(20, 0)), QuickAdd.parse("Konzert 18.1. um 20 Uhr", today, Locale.GERMAN))
     }
 
+    @Test fun timeRangesStartAtTheirFirstTime() {
+        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(14, 0)), QuickAdd.parse("Meeting 14-15 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(14, 0)), QuickAdd.parse("Meeting 2-3pm", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Arzt", today, LocalTime.of(14, 0)), QuickAdd.parse("Arzt 14:00-15:00", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Kurs", today.plusDays(1), LocalTime.of(9, 30)), QuickAdd.parse("Kurs morgen von 9.30 – 11 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Brunch", today, LocalTime.of(11, 0)), QuickAdd.parse("Brunch 11-1pm", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Zimmer 3-4 streichen", today, null), QuickAdd.parse("Zimmer 3-4 streichen", today, Locale.GERMAN))
+    }
+
     @Test fun keepsNumbersThatAreNoTimeAndRejectsEmpty() {
         assertEquals(QuickAdd.Parsed("3 Kisten holen", today, null), QuickAdd.parse("3 Kisten holen", today, Locale.GERMAN))
         assertNull(QuickAdd.parse("morgen 10 Uhr", today, Locale.GERMAN))

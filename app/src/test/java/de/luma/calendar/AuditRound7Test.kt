@@ -26,3 +26,15 @@ class SystemLanguageTest {
         assertEquals("fr", de.luma.calendar.i18n.AppLocale.firstSupported(listOf(java.util.Locale.FRENCH)).language)
     }
 }
+
+class WidgetMixedTasksTest {
+    private fun task(title: String, due: String?) = de.luma.calendar.model.CalendarTask(title = title, due = due)
+    @Test fun flippedMonthOnlyShowsTasksDueInIt() {
+        val tasks = listOf(task("Dezember", "2026-12-10"), task("Februar", "2027-02-10"), task("Irgendwann", null))
+        assertEquals(listOf("Februar"), de.luma.calendar.widget.CalendarWidgets.listTasks(tasks, false, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 3, 1)).map { it.title })
+    }
+    @Test fun tasksWithoutDateComeLast() {
+        val tasks = listOf(task("Irgendwann", null), task("Morgen", "2026-12-23"), task("Überfällig", "2026-12-01"))
+        assertEquals(listOf("Überfällig", "Morgen", "Irgendwann"), de.luma.calendar.widget.CalendarWidgets.listTasks(tasks, true, LocalDate.of(2026, 12, 22), LocalDate.of(2027, 3, 22)).map { it.title })
+    }
+}

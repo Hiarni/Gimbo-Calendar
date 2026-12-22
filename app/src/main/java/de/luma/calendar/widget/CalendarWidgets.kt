@@ -85,6 +85,9 @@ internal class WidgetData(val settings: AppSettings, val events: List<Event>, va
 }
 
 object CalendarWidgets {
+    internal fun listTasks(tasks: List<CalendarTask>, current: Boolean, from: LocalDate, end: LocalDate): List<CalendarTask> = tasks.filter { task ->
+        !task.completed && task.due?.let(LocalDate::parse).let { due -> if (current) due == null || due < end else due != null && due >= from && due < end }
+    }.sortedWith(compareBy(nullsLast()) { it.due?.let(LocalDate::parse) })
     const val MONTH = "de.luma.calendar.widget.MONTH"
     const val WEEK = "de.luma.calendar.widget.WEEK"
     const val TASK = "de.luma.calendar.widget.TASK"
@@ -616,6 +619,7 @@ object CalendarWidgets {
                     Entry(null, title, detail, note.color.toInt(), open(context, today, page = "tasks", noteId = note.id))
                 }
                 else -> {
+                    val mixed = if (mixTasks) listTasks(tasks.filter { options.calendars == null || it.calendarId in options.calendars }, current, listStart, end).take(cap) else emptyList()
                     val upcoming = EventEngine.occurrences(events, listStart, end, exceptions = exceptions, filterEvent = { options.includesEvent(it) && !ShiftEngine.isShift(it) })
                         .filter { !current || it.end.toInstant() > Instant.now() }
                     (upcoming.take(cap).map { o ->
@@ -626,8 +630,7 @@ object CalendarWidgets {
                         val detail = listOf(if (options.dayHeaders) "" else dayLabel(context, shownDay, today, locale), start,
                             if (options.calendarNames) o.event.calendarLabel(calendars) { context.text(it) } else "", if (options.locations) o.event.location else "").filter { it.isNotBlank() }.joinToString(" · ")
                         Entry(shownDay, o.title, detail, paint(o.event), open(context, shownDay, o.event.id, occurrenceKey = o.key))
-                    } + if (mixTasks) tasks.filter { !it.completed && (options.calendars == null || it.calendarId in options.calendars) && (it.due == null || LocalDate.parse(it.due) < end) }
-                        .sortedBy { it.due?.let(LocalDate::parse) ?: today }.take(cap).map { taskEntry(it, true) } else emptyList()).sortedBy { it.date }
+                    } + mixed.filter { it.due != null }.map { taskEntry(it, true) }).sortedBy { it.date } + mixed.filter { it.due == null }.map { taskEntry(it, true) }
                 }
             }
             var used = 0; var count = 0; var lastDay: LocalDate? = null

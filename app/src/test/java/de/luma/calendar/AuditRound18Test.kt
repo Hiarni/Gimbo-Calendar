@@ -93,6 +93,26 @@ class AuditRound18QuickAddTest {
         assertEquals(QuickAdd.Parsed("Raum 12", day(2027, 5, 3), null), de("Raum 12 - 3. Mai"))
     }
 
+    @Test fun numericRangesShareTheMonth() {
+        fun range(title: String, from: LocalDate, to: LocalDate) = QuickAdd.Parsed(title, from, null, null, to)
+        assertEquals(range("Umzug", day(2026, 12, 28), day(2026, 12, 30)), de("Umzug vom 28. bis zum 30.12."))
+        assertEquals(range("Grillen", day(2027, 6, 20), day(2027, 6, 22)), de("Grillen 20.-22.6."))
+        assertEquals(range("Urlaub", day(2027, 12, 28), day(2028, 1, 3)), de("Urlaub 28.-3.1.2028"))
+        assertEquals(QuickAdd.Parsed("Seminar", day(2027, 6, 20), LocalTime.of(9, 0), LocalTime.of(17, 0), day(2027, 6, 22)), de("Seminar 20.-22.6. 9-17 Uhr"))
+        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(9, 30), LocalTime.of(10, 30)), de("Meeting 9.30-10.30 Uhr"))
+        assertEquals(LocalTime.of(15, 10), de("Meeting 14.-15.10 Uhr").time)
+    }
+
+    @Test fun slashRangesWithWeekdaysOrFromAreDates() {
+        fun range(title: String, from: LocalDate, to: LocalDate) = QuickAdd.Parsed(title, from, null, null, to)
+        assertEquals(range("Trip", day(2026, 12, 28), day(2027, 1, 3)), us("Trip Mon 12/28 - Sun 1/3"))
+        assertEquals(range("Trip", day(2027, 1, 2), day(2027, 1, 4)), us("Trip from 1/2 to 1/4"))
+        assertEquals(range("training", day(2027, 1, 4), day(2027, 1, 8)), us("Mon 1/4 - Fri 1/8 training"))
+        assertEquals(range("Trip", day(2027, 1, 2), day(2027, 1, 4)), us("Trip from Mon 1/2 to 1/4"))
+        assertEquals(QuickAdd.Parsed("Add 1/2 to 3/4 cup", today, null), us("Add 1/2 to 3/4 cup"))
+        assertEquals("Sat 1/2 marathon", us("Sat 1/2 marathon").title)
+    }
+
     @Test fun leadingWordsLeaveTheTitle() {
         assertEquals(QuickAdd.Parsed("Brunch", day(2026, 12, 26), null), us("Brunch this Sat"))
         assertEquals(QuickAdd.Parsed("Kirche", day(2026, 12, 25), LocalTime.of(10, 0)), de("Freitag, den 25. Dezember um 10 Uhr Kirche"))

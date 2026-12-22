@@ -25,10 +25,22 @@ object QuickAdd {
     private val fractions = setOf("24/7", "1/2", "1/3", "2/3", "1/4", "3/4")
     private fun shortDays(german: Boolean) = if (german) "(?i:mo|di|mi|do|fr|sa)|So" else "(?i:mon|tues?|wed|thu(?:rs?)?|fri|sun)|Sat"
 
+    private fun exists(day: Int, month: Int, year: String) = runCatching { LocalDate.of(year.toIntOrNull() ?: 2001, month, day) }.isSuccess
+
+    private fun span(first: Int, to: Int, month: Int, year: String): String? {
+        val before = if (month == 1) 12 else month - 1
+        val beforeYear = if (month == 1 && year.isNotEmpty()) "${year.toInt() - 1}" else year
+        return if (first in 1..to) "$first.$month.$year-$to.$month.$year" else if (exists(first, before, beforeYear)) "$first.$before.$beforeYear-$to.$month.$year" else null
+    }
+    private fun sharedMonths(text: String) = Regex("""(?<![\p{L}\d:./])(\d{1,2})\.(?:\s*[-–]\s*|\s+bis(?:\s+zum)?\s+)(\d{1,2})\.(\d{1,2})(?:\.(\d{4}|\d{2})?)?(?!\d|[:.]\d|\s*(?:uhr|h)(?!\p{L}))""", RegexOption.IGNORE_CASE).replace(text) { match ->
+        val (first, last, month, year) = match.destructured
+        val full = if (year.length == 2) "20$year" else year
+        if (runCatching { MonthDay.of(month.toInt(), last.toInt()) }.isFailure) match.value else span(first.toInt(), last.toInt(), month.toInt(), full) ?: match.value
+    }
+
     private fun spelledDates(text: String, german: Boolean, locale: Locale): String {
         val names = months.joinToString("|")
         fun valid(day: Int, month: Int) = runCatching { MonthDay.of(month, day) }.isSuccess
-        fun exists(day: Int, month: Int, year: String) = runCatching { LocalDate.of(year.toIntOrNull() ?: 2001, month, day) }.isSuccess
         fun month(name: String) = months.indexOfFirst { Regex(it, RegexOption.IGNORE_CASE).matches(name) } + 1
         fun dayMonth(match: MatchResult): String {
             val (first, last, name, year) = match.destructured
@@ -36,14 +48,8 @@ object QuickAdd {
             if (!valid(to, month)) return match.value
             val end = "$to.$month.$year"
             val from = first.toIntOrNull() ?: return end
-            val before = if (month == 1) 12 else month - 1
-            val beforeYear = if (month == 1 && year.isNotEmpty()) "${year.toInt() - 1}" else year
-            return when {
-                from in 1..to -> "$from.$month.$year-$end"
-                Regex("""^\d+(?:\.|st|nd|rd|th)""", RegexOption.IGNORE_CASE).containsMatchIn(match.value) && exists(from, before, beforeYear) ->
-                    "$from.$before.$beforeYear-$end"
-                else -> match.value.substring(0, match.groups[2]!!.range.first - match.range.first) + end
-            }
+            val ordinal = Regex("""^\d+(?:\.|st|nd|rd|th)""", RegexOption.IGNORE_CASE).containsMatchIn(match.value)
+            return (if (from <= to || ordinal) span(from, to, month, year) else null) ?: (match.value.substring(0, match.groups[2]!!.range.first - match.range.first) + end)
         }
         fun monthDay(match: MatchResult): String {
             val (name, first, last, year) = match.destructured
@@ -63,12 +69,18 @@ object QuickAdd {
         if (german) return result
         result = Regex("""(?<!\p{L})($names)\.?\s+$DAY(?:\s*(?:[-–]|to|till|until)\s*$DAY(?!\d|[:/]|\.\d|\s*[ap]m\b))?(?!(?<=\d)(?:$clock))$YEAR(?!\d|[:/]|\.\d|\s*[ap]m\b)""", RegexOption.IGNORE_CASE).replace(result) { monthDay(it) }
         val slashes = result
+        val weekday = "(?:(?<!\\p{L})(?:${weekdays(locale).keys.joinToString("|")}|${shortDays(false)})\\.?,?\\s+)"
         return Regex("""(?<![\p{L}\d:./])(\b(?:on|by|from|until|till)\s+)?(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?(?![\d/])""", RegexOption.IGNORE_CASE).replace(result) { match ->
             val (link, a, b, year) = match.destructured
             val (month, day) = if (monthFirst) a to b else b to a
-            val joined = Regex("""(\d{1,2}/\d{1,2})\s*(?:[-–]|to|till|until)\s*$""", RegexOption.IGNORE_CASE).find(slashes.substring(0, match.range.first))
-                ?: Regex("""^\s*(?:[-–]|to|till|until)\s*(\d{1,2}/\d{1,2})""", RegexOption.IGNORE_CASE).find(slashes.substring(match.range.last + 1))
-            val fraction = link.isEmpty() && year.isEmpty() && "$a/$b" in fractions && (joined == null || joined.groupValues[1] in fractions)
+            val prefix = slashes.substring(0, match.range.first)
+            val ahead = Regex("""^\s*(?:[-–]|to|till|until)\s*($weekday)?(\d{1,2}/\d{1,2})""", RegexOption.IGNORE_CASE).find(slashes.substring(match.range.last + 1))
+            val behind = Regex("""(\b(?:on|from)\s+$weekday?)?(?<![\d/])(\d{1,2}/\d{1,2})\s*(?:[-–]|to|till|until)\s*($weekday)?$""", RegexOption.IGNORE_CASE).find(prefix)
+            val other = behind?.groupValues?.get(2) ?: ahead?.groupValues?.get(2)
+            val sure = link.isNotEmpty() || year.isNotEmpty() || other != null && other !in fractions ||
+                (if (behind != null) behind.groupValues[1] + behind.groupValues[3] else ahead?.groupValues?.get(1).orEmpty()).isNotEmpty() ||
+                Regex("""\b(?:on|by|from|until|till)\s+$weekday$""", RegexOption.IGNORE_CASE).containsMatchIn(prefix)
+            val fraction = !sure && "$a/$b" in fractions
             if (fraction || runCatching { MonthDay.of(month.toInt(), day.toInt()) }.isFailure) match.value else "$link${day.toInt()}.${month.toInt()}.$year"
         }
     }
@@ -90,7 +102,8 @@ object QuickAdd {
 
     private fun scan(text: String, today: LocalDate, locale: Locale, allowEmpty: Boolean, spelled: Boolean): Pair<Parsed, Boolean>? {
         val german = locale.language == "de"
-        val source = if (spelled) spelledDates(text, german, locale) else text
+        val plain = if (german) sharedMonths(text) else text
+        val source = if (spelled) spelledDates(plain, german, locale) else plain
         var rest = " ${spelledWeekdays(source, german)} "
         var day: LocalDate? = null
         var at: LocalTime? = null
@@ -114,11 +127,11 @@ object QuickAdd {
             fun names(word: String, lead: String = "") = Regex("""(?<!\p{L})$lead$word(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest)
             fun introduced(words: String) = Regex("""(?<!\p{L})(?:$words)\s+$""", RegexOption.IGNORE_CASE).containsMatchIn(before)
             val about = introduced("für|fürs|for|wegen|zum|about|of|des"); val origin = introduced("vom|from")
-            if (source != text && (about || origin || !german && Regex("""\d/\d""").containsMatchIn(text)) &&
+            if (source != plain && (about || origin || !german && Regex("""\d/\d""").containsMatchIn(text)) &&
                 relative.any { (word, offset) -> today.plusDays(offset) != dated && names(word, "(?<!\\b(?:am|guten|jeden)\\s)") }) return scan(text, today, locale, allowEmpty, false)
             relative.keys.forEach { rest = beside(rest, it) }
             weekdays(locale).keys.forEach { rest = beside(rest, "(?:(?:$LEAD)\\s+)?$it(?:,?\\s+de[nm])?") }
-            if (source != text && (about || origin) && weekdays(locale).any { (word, weekday) -> weekday != dated.dayOfWeek &&
+            if (source != plain && (about || origin) && weekdays(locale).any { (word, weekday) -> weekday != dated.dayOfWeek &&
                     names(word, if (about) "(?<!\\b(?:black|good|cyber|jeden|every)\\s)(?<!\\u0001\\s{1,3}(?:[-–]|bis|to|till|until)\\s{1,3})" else "(?<!\\u0001\\s{1,3})(?:bis|by)\\s+") }) return scan(text, today, locale, allowEmpty, false)
         } else relative.entries.firstOrNull { Regex("""(?<!\p{L})${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, offset) ->
             day = today.plusDays(offset); rest = rest.replace(Regex("""(?<!\p{L})$word(?!\p{L})""", RegexOption.IGNORE_CASE), " \u0001 ")

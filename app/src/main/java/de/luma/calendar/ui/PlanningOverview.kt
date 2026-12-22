@@ -176,7 +176,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                             }
                             Column(Modifier.weight(1f)) {
                                 Text(now.type?.let { listOf(it.name, if (it.start != null && it.end != null && !it.off) Formats.timeText(t.context, t.locale, it.start) + "–" + Formats.timeText(t.context, t.locale, it.end) else "").filter(String::isNotEmpty).joinToString(" · ") } ?: t("keine Schicht"), style = MaterialTheme.typography.titleSmall)
-                                Text(listOfNotNull(if (state.shifts.count { it.enabled } > 1) plan.name else null, now.phase?.name, t("Morgen: %1\$s", next.type?.name ?: t("keine Schicht"))).joinToString(" · "),
+                                Text(listOfNotNull(if (shiftDays.size > 1) plan.name else null, now.phase?.name, t("Morgen: %1\$s", next.type?.name ?: t("keine Schicht"))).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }

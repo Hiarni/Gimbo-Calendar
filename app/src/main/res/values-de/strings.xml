@@ -1308,4 +1308,5 @@
     <string name="gimbo_b6a4afeb653a">%1$s in 7 Tagen</string>
     <string name="gimbo_e2b2a94db194">Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder. Ist das Widget für die Kopfzeile zu klein, öffnet ein Tipp auf eine freie Stelle sie.</string>
     <string name="gimbo_5bb7143327fd">Das Abo kam leer zurück. Die bisherigen Termine bleiben, bis es beim nächsten Abgleich wieder leer ist.</string>
+    <string name="gimbo_ce00e736bb58">Für die Wochenansicht das Widget höher ziehen.</string>
 </resources>

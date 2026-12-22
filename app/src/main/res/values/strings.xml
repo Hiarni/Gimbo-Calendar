@@ -1308,4 +1308,5 @@
     <string name="gimbo_b6a4afeb653a">%1$s in the next 7 days</string>
     <string name="gimbo_e2b2a94db194">Tap the title to return to the current month or week. The gear in the header opens these settings again. If the widget is too small for the header, tapping an empty spot opens them.</string>
     <string name="gimbo_5bb7143327fd">The subscription came back empty. The existing events stay until the next sync is empty as well.</string>
+    <string name="gimbo_ce00e736bb58">Make the widget taller to show the week.</string>
 </resources>

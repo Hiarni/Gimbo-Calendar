@@ -436,20 +436,22 @@ object CalendarWidgets {
             val busiest = if (!showWeek) 0 else (0L..6L).maxOf { offset -> onDay(start.plusDays(offset)).count { shiftStyle == WidgetShiftStyle.CHIP || !ShiftEngine.isShift(it.event) } }
             val space = when {
                 alone -> available
-                showWeek -> minOf(available * options.split * 3 / 400, names + ((34 + 16 * minOf(busiest, 5)) * maxOf(1f, scale)).toInt())
+                showWeek -> minOf(maxOf(available * options.split * 3 / 400, minOf(available, names + 26)), names + ((34 + 16 * minOf(busiest, 5)) * maxOf(1f, scale)).toInt())
                 else -> minOf(maxOf(available * options.split / 100, names + rows * 26), names + rows * 72)
             }
             val cellHeight = (space - names) / rows
-            monthTooSmall = cellHeight < 24
+            monthTooSmall = cellHeight < 16
             if (!monthTooSmall) {
                 val gridWidth = (if (calendarPart in columnA) widthA else widthB) - if (options.weekNumbers) 18 else 0
                 val cellWidth = gridWidth / 7f
-                val numberSize = minOf(13f * options.textScale / 100f, cellWidth * .5f / font, (cellHeight - 4) * .6f / font)
-                val numberHeight = minOf(cellHeight - 2, (numberSize * font * 1.35f).toInt() + 2)
+                val baseSize = minOf(13f * options.textScale / 100f, cellWidth * .5f / font, (cellHeight - 4) * .6f / font)
                 val chipSize = maxOf(7.5f, 9f * options.textScale / 100f)
                 val chipHeight = (chipSize * font * 1.3f).toInt() + 1
-                val fit = if (options.chips == WidgetChips.DOTS) 0 else minOf(6, (cellHeight - numberHeight - 2) / (chipHeight + 1))
+                val fit = if (options.chips == WidgetChips.DOTS) 0 else minOf(6, (cellHeight - minOf(cellHeight - 2, (baseSize * font * 1.35f).toInt() + 2) - 2) / (chipHeight + 1))
                 val chips = fit >= 1
+                val dots = !chips && cellHeight >= 24
+                val numberSize = if (dots) minOf(baseSize, (cellHeight - 14) / 1.35f / font) else baseSize
+                val numberHeight = minOf(cellHeight - 2, (numberSize * font * 1.35f).toInt() + 2)
                 gridHeight = rows * cellHeight + names
                 val grid = RemoteViews(context.packageName, R.layout.widget_part_days)
                 fun row(dates: List<LocalDate>, header: Boolean): RemoteViews {
@@ -459,7 +461,7 @@ object CalendarWidgets {
                         number.setTextViewText(R.id.widget_week_number, if (header) "" else dates.first().plusDays(if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()).toString())
                         number.setTextColor(R.id.widget_week_number, dim(foreground, 130))
                         number.setTextViewTextSize(R.id.widget_week_number, TypedValue.COMPLEX_UNIT_SP, minOf(9f * options.textScale / 100f, numberSize))
-                        number.setInt(R.id.widget_week_number, "setHeight", px((if (header) names else if (chips) numberHeight else maxOf(numberHeight, cellHeight - 12)).toFloat()))
+                        number.setInt(R.id.widget_week_number, "setHeight", px((if (header) names else if (dots) cellHeight - 12 else numberHeight).toFloat()))
                         rv.addView(R.id.widget_week_row, number)
                     }
                     dates.forEach { date ->
@@ -508,7 +510,7 @@ object CalendarWidgets {
                         } else day.setTextColor(R.id.widget_day_number, if (outside) dim(ink, 110) else ink)
                         day.setTextViewText(R.id.widget_day_number, date.dayOfMonth.toString())
                         day.setTextViewTextSize(R.id.widget_day_number, TypedValue.COMPLEX_UNIT_SP, numberSize)
-                        day.setInt(R.id.widget_day_number, "setHeight", px((if (chips) numberHeight else maxOf(numberHeight, minOf(numberHeight + 4, cellHeight - 12))).toFloat()))
+                        day.setInt(R.id.widget_day_number, "setHeight", px((if (dots) minOf(numberHeight + 4, cellHeight - 12) else numberHeight).toFloat()))
                         day.setInt(R.id.widget_day_column, "setMinimumHeight", px(cellHeight.toFloat()))
                         day.setInt(R.id.widget_day_column, "setGravity", if (chips) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER)
                         if (chips) {
@@ -546,7 +548,8 @@ object CalendarWidgets {
                                 more.setInt(R.id.widget_chip_text, "setHeight", px(chipHeight.toFloat()))
                                 day.addView(R.id.widget_day_chips, more)
                             }
-                        } else {
+                        } else if (!dots) day.setViewVisibility(R.id.widget_day_dots, View.GONE)
+                        else {
                             day.setTextViewText(R.id.widget_day_dots, if (values.isEmpty()) "" else "●".repeat(minOf(3, values.size)))
                             day.setTextColor(R.id.widget_day_dots, values.firstOrNull()?.event?.let(::paint) ?: accent)
                         }
@@ -675,7 +678,7 @@ object CalendarWidgets {
                 if (part != WidgetPart.MONTH && part != WidgetPart.WEEK && part != lists.first() && share - titleHeight < rowHeight) return@forEach
                 if (part == WidgetPart.MONTH || part == WidgetPart.WEEK) {
                     calendarViews?.let { views.addView(target, it) }
-                    if (monthTooSmall) views.addView(target, hint(context.text("Für die Monatsansicht das Widget höher ziehen."), context.text("Keine Einträge im gewählten Zeitraum")))
+                    if (monthTooSmall) views.addView(target, hint(context.text(if (part == WidgetPart.WEEK) "Für die Wochenansicht das Widget höher ziehen." else "Für die Monatsansicht das Widget höher ziehen."), context.text("Keine Einträge im gewählten Zeitraum")))
                 } else views.addView(target, list(part, share))
             }
         }

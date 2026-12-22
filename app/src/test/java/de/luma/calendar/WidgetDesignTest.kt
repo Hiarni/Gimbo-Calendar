@@ -123,6 +123,28 @@ class WidgetDesignTest {
         }
     }
 
+    @Test fun everyDayCellFitsItsHeightAndSmallWeeksStayVisible() {
+        fun cells(view: View): List<LinearLayout> = when {
+            view.id == R.id.widget_day_column && view is LinearLayout -> listOf(view)
+            view is ViewGroup -> (0 until view.childCount).flatMap { cells(view.getChildAt(it)) }
+            else -> emptyList()
+        }
+        val day = LocalDate.now().withDayOfMonth(12)
+        val events = listOf(Event(id = 1, title = "Arzt", start = day.atTime(9, 0).toString(), end = day.atTime(10, 0).toString()))
+        (90..260 step 10).forEach { height ->
+            listOf(WidgetLayout.MONTH, WidgetLayout.MONTH_AGENDA, WidgetLayout.WEEK).forEach { layout ->
+                listOf(WidgetChips.DOTS, WidgetChips.FILLED).forEach { style ->
+                    val view = render(40 + height, WidgetSettings(layout = layout, chips = style), events, UserCalendar.defaults(), 340 to height)
+                    cells(view).filter { it.minimumHeight > 0 }.forEach { cell ->
+                        cell.measure(View.MeasureSpec.makeMeasureSpec(140, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                        assertTrue("$layout $style $height: ${cell.measuredHeight} > ${cell.minimumHeight}", cell.measuredHeight <= cell.minimumHeight)
+                    }
+                    if (layout == WidgetLayout.WEEK && height >= 90) assertFalse("$style $height", texts(view, R.id.widget_event_title).any { it.contains("höher") })
+                }
+            }
+        }
+    }
+
     @Test fun hugeMonthWidgetsKeepChipsShortAndAtMostSixPerDay() {
         val day = LocalDate.now().withDayOfMonth(10)
         val events = (1..12).map { Event(id = it.toLong(), title = "T$it " + "x".repeat(190), start = day.atTime(8 + it % 10, 0).toString(), end = day.atTime(9 + it % 10, 0).toString()) }

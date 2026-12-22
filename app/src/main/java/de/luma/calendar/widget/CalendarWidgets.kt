@@ -178,7 +178,7 @@ object CalendarWidgets {
 
     internal fun readWindow(shown: List<YearMonth>, today: LocalDate): Pair<LocalDate, LocalDate> {
         val until = maxOf(shown.max().plusMonths(1).atDay(1).plusDays(14), today.plusMonths(3).plusDays(1), shown.max().atDay(1).plusDays(91))
-        return maxOf(shown.min().atDay(1).minusDays(7), until.minusYears(2)) to until
+        return maxOf(shown.min().atDay(1).minusDays(7), until.minusYears(3).plusDays(1)) to until
     }
 
     internal suspend fun load(context: Context, months: List<YearMonth>): WidgetData {

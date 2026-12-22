@@ -52,6 +52,14 @@ class WidgetReadWindowTest {
         val (_, until) = de.luma.calendar.widget.CalendarWidgets.readWindow(listOf(shown, java.time.YearMonth.from(today)), today)
         assertEquals(true, until > shown.atDay(1).plusDays(90))
     }
+
+    @Test fun monthFlippedBackNextToACountdownStillReadsFromItsStart() {
+        val today = java.time.LocalDate.parse("2026-12-22")
+        val back = java.time.YearMonth.parse("2026-02")
+        val (from, until) = de.luma.calendar.widget.CalendarWidgets.readWindow(listOf(back, java.time.YearMonth.parse("2027-12"), java.time.YearMonth.from(today)), today)
+        assertEquals(true, from <= back.atDay(1).minusDays(7))
+        assertEquals(true, until <= from.plusYears(3))
+    }
 }
 
 class WidgetCopyTest {

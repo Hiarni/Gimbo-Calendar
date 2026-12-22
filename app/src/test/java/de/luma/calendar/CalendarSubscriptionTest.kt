@@ -243,6 +243,33 @@ class CalendarSubscriptionTest {
         assertTrue(db.subscriptions().events(id).isEmpty())
     }
 
+    @Test fun pickupDaysSharingOneUidKeepTheirDepartureRemindersWhenEarlierDaysDropOut(): Unit = runBlocking {
+        fun feed(vararg days: Int) = "BEGIN:VCALENDAR\nVERSION:2.0\n" + days.joinToString("") { "BEGIN:VEVENT\nUID:restmuell\nDTSTART:203002${"%02d".format(it)}T060000Z\nDTEND:203002${"%02d".format(it)}T070000Z\nSUMMARY:Restmüll\nEND:VEVENT\n" } + "END:VCALENDAR"
+        responses += body(feed(3, 10, 17, 24))
+        val id = sync().add("https://example.org/waste.ics", "Abfall", 0xFF51CAA4)
+        val third = db.subscriptions().events(id).single { it.start.startsWith("2030-02-17") }
+        db.integrations().travel(TravelPlan(third.id, 30))
+        responses += body(feed(10, 17, 24))
+        val changes = sync().refresh(id)
+        assertEquals(0, changes.changed)
+        assertEquals(1, changes.removed)
+        assertEquals(listOf(third.id), db.integrations().travel().map { it.eventId })
+        assertTrue(db.subscriptions().events(id).single { it.id == third.id }.start.startsWith("2030-02-17"))
+    }
+
+    @Test fun linksFromOlderVersionsAreMatchedOnceByTimeAndTitle(): Unit = runBlocking {
+        val text = "BEGIN:VCALENDAR\nVERSION:2.0\n" + listOf(3, 10).joinToString("") { "BEGIN:VEVENT\nUID:bio\nDTSTART:203002${"%02d".format(it)}T060000Z\nDTEND:203002${"%02d".format(it)}T070000Z\nSUMMARY:Bio\nEND:VEVENT\n" } + "END:VCALENDAR"
+        responses += body(text)
+        val id = sync().add("https://example.org/bio.ics", "Bio", 0xFF51CAA4)
+        val links = db.subscriptions().links(id)
+        db.subscriptions().unlink(id); links.forEachIndexed { index, link -> db.subscriptions().link(listOf(link.copy(uid = if (index == 0) "bio" else "bio#${index + 1}"))) }
+        val second = db.subscriptions().events(id).single { it.start.startsWith("2030-02-10") }
+        db.integrations().travel(TravelPlan(second.id, 15))
+        responses += body(text)
+        assertEquals(0, sync().refresh(id).removed)
+        assertEquals(listOf(second.id), db.integrations().travel().map { it.eventId })
+    }
+
     @Test fun anOlderBackupWithoutLinksStillKeepsDepartureRemindersOnTheFirstSync(): Unit = runBlocking {
         responses += body(first)
         val id = sync().add("https://example.org/waste.ics", "Abfall", 0xFF51CAA4)

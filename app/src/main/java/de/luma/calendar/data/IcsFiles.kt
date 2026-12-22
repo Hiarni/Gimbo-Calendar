@@ -144,7 +144,7 @@ object IcsFiles {
                     val single = readEvent(c, events.size + 1L, calendar(c), floatingZone, untitled).copy(categoryId = category(c))
                     if (!taken.add(Triple(single.start, single.end, single.title))) return@attempt
                     events += single; changes += excluded(c, single)
-                    if (!key.startsWith('\u0000')) uids[single.id] = key
+                    if (!key.startsWith('\u0000')) uids[single.id] = key + "@" + single.start
                 } }
                 return@attempt
             }

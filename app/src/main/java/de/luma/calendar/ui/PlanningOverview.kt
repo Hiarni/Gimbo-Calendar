@@ -78,7 +78,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     var taskMode by rememberSaveable { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
     val todayEvents = remember(events, today) { events.filter { overlapsDay(it, today) && !ShiftEngine.isShift(it.event) }.sortedWith(compareBy<Occurrence> { !it.event.allDay }.thenBy { it.start.toInstant() }) }
-    val shiftDays = remember(state.shifts, today) { state.shifts.filter { it.enabled }.map { plan -> Triple(plan, plan.day(today), plan.day(today.plusDays(1))) } }
+    val shiftDays = remember(state.shifts, today) { overviewShifts(state.shifts, today) }
     val tasks = state.tasks.filter { !it.completed }
     val dueToday = remember(tasks, today) { tasks.filter { it.due?.let(LocalDate::parse)?.let { d -> !d.isAfter(today) } == true }.sortedWith(compareBy<CalendarTask> { !it.important }.thenBy { it.due }.thenBy { it.id }) }
     val overdue = tasks.count { it.due?.let(LocalDate::parse)?.isBefore(today) == true }
@@ -252,3 +252,5 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
         if (!done) Icon(Icons.Right, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+internal fun overviewShifts(plans: List<de.luma.calendar.model.ShiftPlan>, today: LocalDate) = de.luma.calendar.model.ShiftEngine.own(plans).map { plan -> Triple(plan, plan.day(today), plan.day(today.plusDays(1))) }

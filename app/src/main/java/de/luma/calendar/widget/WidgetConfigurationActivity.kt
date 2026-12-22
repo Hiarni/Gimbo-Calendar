@@ -164,6 +164,8 @@ private val presets: List<Triple<String, String, (WidgetSettings) -> WidgetSetti
     Triple("Nur Notizen", "Angeheftete Notizen zuerst") { it.copy(left = listOf(WidgetPart.NOTES), right = emptyList()) },
 )
 
+internal fun WidgetSettings.withHorizon(days: Int, monthProvider: Boolean) = (if (CalendarWidgets.effectiveLayout(this, monthProvider) == WidgetLayout.DAY) explicit(monthProvider) else this).copy(horizon = days)
+
 internal fun WidgetSettings.copied(monthProvider: Boolean) = if (left == null) copy(layout = CalendarWidgets.effectiveLayout(this, monthProvider)) else this
 
 internal fun WidgetSettings.explicit(monthProvider: Boolean): WidgetSettings = if (left != null) this else CalendarWidgets.columns(this, monthProvider).let { (a, b) ->
@@ -256,7 +258,7 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
     if (WidgetPart.EVENTS in parts) item { WidgetSection("Termine") {
         val t = texts()
         WidgetSlider(t.plural("Höchstens %1\$s Einträge", options.entries), options.entries, 1..15, 13) { change(options.copy(entries = it)) }
-        if (WidgetPart.WEEK !in parts) WidgetChoices(listOf(1, 7, 14, 30, 90), options.horizon, { t.plural("%1\$s Tage", it) }) { change(options.explicit(monthProvider).copy(horizon = it)) }
+        if (WidgetPart.WEEK !in parts) WidgetChoices(listOf(1, 7, 14, 30, 90), options.horizon, { t.plural("%1\$s Tage", it) }) { change(options.withHorizon(it, monthProvider)) }
         if (WidgetPart.TASKS !in parts) WidgetToggle("Aufgaben in der Terminliste", options.tasks) { change(options.copy(tasks = it)) }
         WidgetToggle("Nach Tagen gruppieren", options.dayHeaders) { change(options.copy(dayHeaders = it)) }
         WidgetToggle("Endzeit anzeigen", options.endTimes) { change(options.copy(endTimes = it)) }

@@ -4,6 +4,7 @@ import de.luma.calendar.data.IcsFiles
 import de.luma.calendar.model.Event
 import de.luma.calendar.model.UserCalendar
 import de.luma.calendar.widget.copied
+import de.luma.calendar.widget.withHorizon
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -80,6 +81,13 @@ class WidgetCopyTest {
         val legacy = de.luma.calendar.widget.WidgetSettings()
         val copied = de.luma.calendar.widget.CalendarWidgets.partsOf(legacy, true)
         assertEquals(copied, de.luma.calendar.widget.CalendarWidgets.partsOf(legacy.copied(true), false))
+    }
+
+    @Test fun choosingDaysKeepsAWideMonthWidgetSideBySide() {
+        val legacy = de.luma.calendar.widget.WidgetSettings()
+        val changed = legacy.withHorizon(30, true)
+        assertEquals(30, changed.horizon)
+        assertEquals(de.luma.calendar.widget.CalendarWidgets.columns(legacy, true, 500, 200), de.luma.calendar.widget.CalendarWidgets.columns(changed, true, 500, 200))
     }
 
     @Test fun wideLegacyMonthWidgetStaysSideBySideWhenCopied() {

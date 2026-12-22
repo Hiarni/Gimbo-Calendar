@@ -72,3 +72,10 @@ class YearCountTest {
         assertEquals(1, de.luma.calendar.ui.monthCount(de.luma.calendar.ui.countedInYear(occurrences), java.time.YearMonth.of(2027, 1), zone))
     }
 }
+
+class ListLoadTest {
+    @Test fun repeatingSeriesCountAsTheirOccurrences() {
+        val one = de.luma.calendar.model.Event(id = 1, title = "A", start = "2027-01-12T09:00", end = "2027-01-12T10:00")
+        assertEquals(1 + 365 * 6, de.luma.calendar.ui.listLoad(listOf(one) + List(6) { one.copy(id = it + 2L, repeat = de.luma.calendar.model.Repeat.DAILY) }))
+    }
+}

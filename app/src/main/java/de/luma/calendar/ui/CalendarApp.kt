@@ -328,8 +328,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     fun compute(): List<Occurrence> {
                         return if (page == "search") searchOrder(listed(date, date.plusYears(1)) + listed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(date, date.plusYears(1))
                     }
-                    val computed = if (filtered.size <= 500) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { compute() }
-                        else produceState<List<Occurrence>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = withContext(Dispatchers.Default) { compute() } }.value
+                    val computed = if (listLoad(filtered) <= 2000) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { compute() }
+                        else produceState<List<Occurrence>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = null; value = withContext(Dispatchers.Default) { compute() } }.value
                     val found = computed
                     if (found == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } else {
                         Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", date.minusYears(1).year, date.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
@@ -762,6 +762,7 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
     }
 }
 
+internal fun listLoad(events: List<Event>) = events.sumOf { when (it.repeat) { Repeat.DAILY -> 365; Repeat.WEEKLY -> 52; Repeat.MONTHLY -> 12; else -> 1 }.toInt() }
 internal fun countedInYear(events: List<Occurrence>) = events.filter { !ShiftEngine.isShift(it.event) && it.event.category != Category.HOLIDAY }
 internal fun monthCount(events: List<Occurrence>, month: YearMonth, zone: ZoneId) = events.count { o -> daySpan(o, zone).let { (a, b) -> a <= month.atEndOfMonth() && b >= month.atDay(1) } }
 internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<YearMonth, List<Pair<LocalDate, List<Occurrence>>>>> {
@@ -776,7 +777,8 @@ internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<Y
 internal fun AgendaList(events: List<Occurrence>, today: LocalDate, onOpen: (Occurrence) -> Unit, onAdd: () -> Unit) {
     val t = texts()
     val locale = t.locale
-    val sections = remember(events) { agendaSections(events, ZoneId.systemDefault()) }
+    val zone = rememberZone()
+    val sections = remember(events, zone) { agendaSections(events, zone) }
     if (events.isEmpty()) EmptyAgenda(onAdd) else LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 20.dp, bottom = 100.dp)) {
         val seen = mutableMapOf<LocalDate, Int>()
         sections.forEachIndexed { run, (month, days) ->

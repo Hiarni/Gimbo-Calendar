@@ -119,7 +119,8 @@ jobs:
           tag="v$v"
           apk="Gimbo-Calendar-$v.apk"
           # Ein Entwurf wird mit jedem Push neu gebaut, damit spätere Fixes und abgebrochene Uploads nicht hängen bleiben
-          if gh release view "$tag" >/dev/null 2>&1; then gh release delete "$tag" --yes; fi
+          draft=$(gh release view "$tag" --json isDraft -q .isDraft 2>/dev/null || true)
+          if [ "$draft" = true ]; then gh release delete "$tag" --yes; elif [ -n "$draft" ]; then echo "::notice::$tag wurde inzwischen veröffentlicht"; exit 0; fi
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           # Hauptpunkte: „- “-Zeilen vor <details>; der <details>-Block unverändert
           section() { awk -v v="## $v" '$0==v{f=1;d=0;next} /^## /{f=0} f && /^<details>/{d=1} f && /^- / && !d' "$1"; }

@@ -19,6 +19,8 @@ object ExtraReminderScheduler {
     const val DEPARTURES = "calendar-departures"
     private val mutex = Mutex()
     internal const val SNOOZED = "snoozed"
+    private const val TASK_DUE = "gimbo-task-due"
+    private fun dueMark(task: CalendarTask) = "${task.due}T${task.reminderTime}"
     fun identity(kind: String, id: Long): String { require(kind in setOf("task", "travel") && id > 0); return "luma://extras/$kind/$id" }
     private fun pending(context: Context, kind: String, id: Long, start: Instant = Instant.EPOCH, key: String? = null) = PendingIntent.getBroadcast(context, 0,
         Intent(context, ExtraReminderReceiver::class.java).setData(Uri.parse(identity(kind, id))).putExtra("kind", kind).putExtra("id", id).putExtra("start", start.toEpochMilli()).putExtra("key", key), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -39,8 +41,9 @@ object ExtraReminderScheduler {
         fun schedule(value: Alarm) = ReminderScheduler.schedule(context, value.trigger, pending(context, value.kind, value.id, value.start, value.key))
         val now = Instant.now(); val since = now.minusMillis(ReminderLedger.GRACE_MILLIS)
         val byId = tasks.associateBy { it.id }
-        val snoozed = TaskSnoozes.all(context).filter { TaskSnoozes.valid(it, byId[it.id]) && it.fireAt > since.toEpochMilli() }.associateBy { it.id }
-        TaskSnoozes.retain(context, snoozed.keys)
+        val pendingSnoozes = TaskSnoozes.all(context).filter { it.fireAt > since.toEpochMilli() }
+        val snoozed = pendingSnoozes.filter { TaskSnoozes.valid(it, byId[it.id]) }.associateBy { it.id }
+        TaskSnoozes.retain(context, pendingSnoozes.map { it.id }.toSet())
         val ready = ReminderLedger.ready(context, "extras"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && ReminderScheduler.notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
         fun due(key: String, trigger: Instant, end: Instant): Instant? { if (!ready && trigger <= now) seen += key; if (trigger > now) upcoming += key; return ReminderLedger.due(trigger, end, now, !catching || ReminderLedger.has(delivered, key) || !ReminderLedger.has(armed, key)) }
         val planned = travel.mapNotNull { p -> events.firstOrNull { it.id == p.eventId }?.let { event ->
@@ -61,6 +64,9 @@ object ExtraReminderScheduler {
         (armedBefore + current).forEach { uri -> val segments = Uri.parse(uri).pathSegments; if (segments.size == 2 && segments[0] in setOf("task", "travel")) segments[1].toLongOrNull()?.takeIf { it > 0 }?.let { id -> alarm.cancel(pending(context, segments[0], id)) } }
         ReminderScheduler.dismissMoved(context, events, exceptions.groupBy { it.eventId }, identity("travel", 1).dropLast(1))
         (previous - alive).forEach { NotificationManagerCompat.from(context).cancel(it, 1) }
+        val marks = tasks.filter { taskTime(it) != null }.associate { identity("task", it.id) to dueMark(it) }
+        runCatching { context.getSystemService(NotificationManager::class.java).activeNotifications.filter { it.notification.extras.containsKey(TASK_DUE) } }.getOrDefault(emptyList())
+            .filter { it.notification.extras.getString(TASK_DUE) != marks[it.tag] }.forEach { NotificationManagerCompat.from(context).cancel(it.tag, it.id) }
         tasks.filter { task -> taskTime(task)?.let { it > now && !ReminderLedger.has(delivered, taskKey(task, it)) } == true }.forEach { NotificationManagerCompat.from(context).cancel(identity("task", it.id), 1) }
         if (!prefs.edit().putStringSet("scheduled", alive).putStringSet("alarms", current).commit()) android.util.Log.w("GimboCalendar", "Cannot store reminder state")
         AlarmBudget.plan(context, "extras", planned) { it.trigger }.forEach(::schedule)
@@ -84,7 +90,7 @@ object ExtraReminderScheduler {
                 val delivery = taskKey(task, expected); if (ReminderLedger.has(ReminderLedger.delivered(context), delivery)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
             }
             actions = listOf(context.text("Erledigt") to TaskActions.intent(context, TaskActions.DONE, task, expected), context.text("Später") to TaskActions.intent(context, TaskActions.LATER, task, expected))
-            title = task.title; date = LocalDate.parse(task.due); body = context.text(if (date < now.atZone(ZoneId.systemDefault()).toLocalDate()) "Überfällig" else "Aufgabe für heute"); details = task.notes.trim()
+            title = task.title; date = LocalDate.parse(task.due); body = context.text(if (date < now.atZone(ZoneId.systemDefault()).toLocalDate()) "Überfällig" else "Aufgabe für heute"); details = task.notes.trim(); marks = android.os.Bundle().apply { putString(TASK_DUE, dueMark(task)) }
             open = Intent(context, MainActivity::class.java).putExtra("page", "tasks").putExtra("date", date.toString())
         } else {
             val (event, plan, changes) = db.withTransaction { Triple(db.events().find(id), db.integrations().travel().firstOrNull { it.eventId == id }, db.exceptions().forEvent(id)) }

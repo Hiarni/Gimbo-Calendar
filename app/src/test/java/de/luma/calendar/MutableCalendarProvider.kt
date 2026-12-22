@@ -29,7 +29,7 @@ internal open class MutableCalendarProvider : ContentProvider() {
             if (failInstances) throw IllegalStateException("Provider temporarily unavailable")
             val bounds = uri.pathSegments.takeLast(2).map(String::toLong); lastBounds = bounds
             val calendar = selectionArgs!!.single().toLong()
-            rows.filter { it.calendar == calendar && it.start.toEpochMilli() < bounds[1] && it.end.toEpochMilli() > bounds[0] }.sortedBy { it.start }.forEach { r ->
+            rows.filter { it.calendar == calendar && it.start.toEpochMilli() < bounds[1] && it.end.toEpochMilli() > bounds[0] }.sortedBy { it.start }.let { if (sortOrder?.endsWith(" DESC") == true) it.reversed() else it }.forEach { r ->
                 val values = mapOf(CalendarContract.Instances.EVENT_ID to r.id, CalendarContract.Instances.TITLE to r.title,
                     CalendarContract.Instances.BEGIN to r.start.toEpochMilli(), CalendarContract.Instances.END to r.end.toEpochMilli(), CalendarContract.Instances.ALL_DAY to if (r.allDay) 1 else 0,
                     CalendarContract.Instances.EVENT_TIMEZONE to r.zone, CalendarContract.Instances.DESCRIPTION to r.notes, CalendarContract.Instances.EVENT_LOCATION to r.location)

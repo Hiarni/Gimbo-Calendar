@@ -74,7 +74,7 @@ import kotlinx.coroutines.withContext
                         Text(calendar.name, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
                     }
                     if (calendar.account.isNotBlank()) Text(calendar.account, style = MaterialTheme.typography.bodySmall)
-                    Text(t(source.status.label), color = if (source.status == SourceStatus.READY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    Text(t(source.status.label) + (source.cappedAt?.let { " · " + t("Gekürzt auf %1\$s Termine", it) } ?: ""), color = if (source.status == SourceStatus.READY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                     Text(t(capability.access.label), style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CalendarPurpose.entries.forEach { value ->
                         FilterChip(purpose == value, { store.purpose(calendar, value); revision++ }, { Text(t(value.label)) })

@@ -13,7 +13,7 @@ enum class SourceStatus(val label: String) {
     READY("Verbunden · Kontokalender"), NO_PERMISSION("Kalenderfreigabe fehlt"),
     MISSING("Quelle nicht mehr verfügbar"), ERROR("Quelle konnte nicht gelesen werden")
 }
-data class DeviceCalendarSource(val calendar: DeviceCalendar, val status: SourceStatus)
+data class DeviceCalendarSource(val calendar: DeviceCalendar, val status: SourceStatus, val cappedAt: Int? = null)
 data class DeviceSourceSnapshot(
     val sources: List<DeviceCalendarSource> = emptyList(), val events: List<Event> = emptyList(),
     val providerIds: Map<Long, Long> = emptyMap(), val from: LocalDate = LocalDate.now().minusYears(1),
@@ -67,10 +67,11 @@ object DeviceCalendarSources {
             val current = available.firstOrNull { it.identity == link.identity }
             if (current == null) DeviceCalendarSource(link, SourceStatus.MISSING)
             else try {
-                val values = DeviceCalendars.connected(context.contentResolver, current, from, until).take(maxOf(0, 10000 - events.size))
+                val share = 10000 / links.size
+                val values = DeviceCalendars.connected(context.contentResolver, current, from, until, limit = share)
                 require(values.none { it.first.id in origins })
                 events += values.map { it.first }; values.forEach { origins[it.first.id] = it.second }
-                DeviceCalendarSource(current, SourceStatus.READY)
+                DeviceCalendarSource(current, SourceStatus.READY, share.takeIf { values.size >= it })
             } catch (_: SecurityException) { DeviceCalendarSource(current, SourceStatus.NO_PERMISSION) }
             catch (_: Exception) { DeviceCalendarSource(current, SourceStatus.ERROR) }
         }

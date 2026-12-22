@@ -1316,4 +1316,5 @@
     <string name="gimbo_23ab77860769">Überschriften über den Listen</string>
     <string name="gimbo_a372d6938db3">Gimbo Kalender %1$s ist bereit</string>
     <string name="gimbo_e02df3504c81">Tippen, um das Update zu installieren.</string>
+    <string name="gimbo_dbf56ffe0f12">Gekürzt auf %1$s Termine</string>
 </resources>

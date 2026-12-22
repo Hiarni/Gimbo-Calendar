@@ -94,6 +94,23 @@ class DeviceCalendarSourcesTest {
         assertTrue(DeviceCalendarSources.read(context, start, end).events.isEmpty())
         assertEquals(listOf(start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), end.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()), provider.lastBounds)
     }
+    @Test fun largeSourcesKeepTheNearFutureAndShareTheLimit() {
+        val busy = provider.calendars.single(); val quiet = DeviceCalendar(8, "Private", "me@example.test", 0xFFA5D6BE, "calendar.test")
+        provider.calendars += quiet
+        val now = LocalDate.now().atTime(8, 0).atZone(ZoneId.systemDefault()).toInstant()
+        provider.rows.clear()
+        provider.rows += (-3000L until 3000L).map { MutableCalendarProvider.Row(1000 + it, 7, "Shift $it", now.plusSeconds(it * 7200), now.plusSeconds(it * 7200 + 3600)) }
+        provider.rows += MutableCalendarProvider.Row(9, 8, "Dentist", now.plusSeconds(86400 * 30), now.plusSeconds(86400 * 30 + 3600))
+        store.connect(busy); store.connect(quiet)
+        val snapshot = read()
+        val busyEvents = snapshot.events.filter { it.calendarId == busy.displayId }
+        assertEquals(5000, busyEvents.size)
+        assertTrue(busyEvents.any { it.title == "Shift 0" } && busyEvents.any { it.title == "Shift 2999" })
+        assertTrue(busyEvents.none { it.title == "Shift -3000" })
+        assertEquals("Dentist", snapshot.events.single { it.calendarId == quiet.displayId }.title)
+        assertEquals(5000, snapshot.sources.first { it.calendar.id == 7L }.cappedAt)
+        assertEquals(null, snapshot.sources.first { it.calendar.id == 8L }.cappedAt)
+    }
     @Test fun autumnClockFoldPreservesBothProviderInstantsAndIdentityWhenZoneChanges() {
         store.connect(provider.calendars.single())
         provider.rows[0] = provider.rows[0].copy(start = Instant.parse("2026-10-25T00:45:00Z"), end = Instant.parse("2026-10-25T01:15:00Z"), zone = "Europe/Vienna")

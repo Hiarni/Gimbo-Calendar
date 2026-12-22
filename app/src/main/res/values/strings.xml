@@ -1316,4 +1316,5 @@
     <string name="gimbo_23ab77860769">Headings above the lists</string>
     <string name="gimbo_a372d6938db3">Gimbo Calendar %1$s is ready</string>
     <string name="gimbo_e02df3504c81">Tap to install the update.</string>
+    <string name="gimbo_dbf56ffe0f12">Trimmed to %1$s events</string>
 </resources>

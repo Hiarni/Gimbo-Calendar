@@ -24,16 +24,20 @@ object DeviceCalendars {
         return CalendarBackup(listOf(UserCalendar(1, calendar.name.take(60), calendar.color).checked()), events)
     }
 
-    fun connected(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Pair<Event, Long>> =
-        instances(resolver, calendar, from, until, zone, true).map { (event, providerId) ->
+    fun connected(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault(), limit: Int = 10000, around: LocalDate = LocalDate.now()): List<Pair<Event, Long>> {
+        val split = around.coerceIn(from, until)
+        val ahead = if (split < until) instances(resolver, calendar, split, until, zone, true, limit) else emptyList()
+        val before = if (from < split && ahead.size < limit) instances(resolver, calendar, from, split, zone, true, limit - ahead.size, newestFirst = true) else emptyList()
+        return (before.asReversed() + ahead).map { (event, providerId) ->
             val begin = LocalDateTime.parse(event.start).atZone(ZoneId.of(event.zone)).toInstant().toEpochMilli()
             val key = "${calendar.identity}/$providerId/$begin"
             val hash = java.nio.ByteBuffer.wrap(java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))).long
             val id = -maxOf(2L, hash and (Long.MAX_VALUE - 1))
             event.copy(id = id, calendarId = calendar.displayId) to providerId
         }.distinctBy { it.first.id }
+    }
 
-    private fun instances(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId, connected: Boolean): List<Pair<Event, Long>> {
+    private fun instances(resolver: ContentResolver, calendar: DeviceCalendar, from: LocalDate, until: LocalDate, zone: ZoneId, connected: Boolean, limit: Int = 10000, newestFirst: Boolean = false): List<Pair<Event, Long>> {
         require(until > from && until <= from.plusYears(3))
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { builder ->
             ContentUris.appendId(builder, from.atStartOfDay(zone).toInstant().toEpochMilli())
@@ -41,9 +45,9 @@ object DeviceCalendars {
         }.build()
         val fields = arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY,
             CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION, CalendarContract.Instances.EVENT_TIMEZONE, CalendarContract.Instances.STATUS, CalendarContract.Instances.SELF_ATTENDEE_STATUS) + if (connected) arrayOf(CalendarContract.Instances.EVENT_ID) else emptyArray()
-        return resolver.query(uri, fields, "${CalendarContract.Instances.CALENDAR_ID} = ?", arrayOf(calendar.id.toString()), CalendarContract.Instances.BEGIN)?.use { c ->
+        return resolver.query(uri, fields, "${CalendarContract.Instances.CALENDAR_ID} = ?", arrayOf(calendar.id.toString()), CalendarContract.Instances.BEGIN + if (newestFirst) " DESC" else "")?.use { c ->
             buildList<Pair<Event, Long>> { while (c.moveToNext()) {
-                if (connected && size >= 10000) break
+                if (connected && size >= limit) break
                 require(size < 10000) { "Maximal 10.000 Termine pro Import." }
                 if (!c.isNull(7) && c.getInt(7) == CalendarContract.Events.STATUS_CANCELED || !c.isNull(8) && c.getInt(8) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
                 val allDay = c.getInt(3) != 0

@@ -34,7 +34,7 @@ import java.time.format.DateTimeFormatter
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(calendar.name, style = MaterialTheme.typography.titleMedium)
                         if (calendar.account.isNotBlank()) Text(calendar.account, style = MaterialTheme.typography.bodySmall)
-                        Text(t(source.status.label), color = if (source.status == SourceStatus.READY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                        Text(t(source.status.label) + (source.cappedAt?.let { " · " + t("Gekürzt auf %1\$s Termine", it) } ?: ""), color = if (source.status == SourceStatus.READY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                         if (source.status == SourceStatus.NO_PERMISSION) TextButton(onAdd) { Text(t("Kalenderfreigabe erlauben")) }
                         if (source.status == SourceStatus.READY) TextButton({ model.beginProviderEdit(calendar) }, enabled = !state.busy) { Text(t("Termin im Gerätekalender anlegen")) }
                         TextButton({ remove = calendar }, enabled = !state.busy) { Text(t("Verbindung entfernen")) }

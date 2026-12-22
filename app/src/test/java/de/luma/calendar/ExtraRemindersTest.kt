@@ -25,7 +25,7 @@ class ExtraRemindersTest {
     private fun clear() = runBlocking { db.tasks().all().forEach { db.tasks().delete(it.id) }; db.events().all().forEach { db.events().delete(it.id) }; ExtraReminderScheduler.rebuild(context); de.luma.calendar.reminders.ReminderScheduler.rebuild(context) }
     @After fun cleanup() { clear() }
     @Test fun taskAndDepartureAlarmsCoexistAndCompletionAndDeletionCancelThem() = runBlocking {
-        val next=ZonedDateTime.now().plusHours(2).truncatedTo(ChronoUnit.MINUTES)
+        val next=ZonedDateTime.now().plusDays(1).withHour(10).truncatedTo(ChronoUnit.HOURS)
         val task=CalendarTask(title="Task alarm",due=next.toLocalDate().toString(),reminderTime=next.toLocalTime().toString())
         val taskId=db.tasks().insert(task)
         val e=Event(title="Trip alarm",start=next.toLocalDateTime().toString(),end=next.plusHours(1).toLocalDateTime().toString(),zone=next.zone.id)

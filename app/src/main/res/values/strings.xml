@@ -546,7 +546,6 @@
     <string name="gimbo_2bbe20543cff">Your week at a glance</string>
     <string name="gimbo_e70edf60c1c0">Up next</string>
     <string name="gimbo_d0d41dd95e97">Manage</string>
-    <string name="gimbo_80224c067ee2">%1$s this week</string>
     <string name="gimbo_6a864e792210">Set up categories</string>
     <string name="gimbo_5aab5a8bd851">Together</string>
     <string name="gimbo_cb27327d0207">Overview</string>
@@ -1306,4 +1305,5 @@
     <string name="gimbo_c6888ebb59a1">Used in day changes (%1$s)</string>
     <string name="gimbo_23c33ad98223">Location or notes are too long.</string>
     <string name="gimbo_9ce69433d442">Attachments skipped, storage full: %1$s</string>
+    <string name="gimbo_b6a4afeb653a">%1$s in the next 7 days</string>
 </resources>

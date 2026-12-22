@@ -101,7 +101,6 @@ object LocalizedText {
         "Übersicht" to R.string.gimbo_cb27327d0207,
         "Gemeinsam" to R.string.gimbo_5aab5a8bd851,
         "Kategorien einrichten" to R.string.gimbo_6a864e792210,
-        "%1\$s diese Woche" to R.string.gimbo_80224c067ee2,
         "Verwalten" to R.string.gimbo_d0d41dd95e97,
         "Als Nächstes" to R.string.gimbo_e70edf60c1c0,
         "Deine Woche im Blick" to R.string.gimbo_2bbe20543cff,
@@ -1232,6 +1231,7 @@ object LocalizedText {
         "In Tagesänderungen verwendet (%1\$s)" to R.string.gimbo_c6888ebb59a1,
         "Ort oder Notizen sind zu lang." to R.string.gimbo_23c33ad98223,
         "Anhänge übersprungen, Speicher voll: %1\$s" to R.string.gimbo_9ce69433d442,
+        "%1\$s in 7 Tagen" to R.string.gimbo_b6a4afeb653a,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

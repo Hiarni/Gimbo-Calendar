@@ -220,7 +220,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).background(Color(category.color), CircleShape))
                     Text(category.name, Modifier.weight(1f).padding(start = 12.dp))
-                    Text(t("%1\$s diese Woche", count), style = MaterialTheme.typography.bodySmall)
+                    Text(t("%1\$s in 7 Tagen", count), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

@@ -546,7 +546,6 @@
     <string name="gimbo_2bbe20543cff">Deine Woche im Blick</string>
     <string name="gimbo_e70edf60c1c0">Als Nächstes</string>
     <string name="gimbo_d0d41dd95e97">Verwalten</string>
-    <string name="gimbo_80224c067ee2">%1$s diese Woche</string>
     <string name="gimbo_6a864e792210">Kategorien einrichten</string>
     <string name="gimbo_5aab5a8bd851">Gemeinsam</string>
     <string name="gimbo_cb27327d0207">Übersicht</string>
@@ -1306,4 +1305,5 @@
     <string name="gimbo_c6888ebb59a1">In Tagesänderungen verwendet (%1$s)</string>
     <string name="gimbo_23c33ad98223">Ort oder Notizen sind zu lang.</string>
     <string name="gimbo_9ce69433d442">Anhänge übersprungen, Speicher voll: %1$s</string>
+    <string name="gimbo_b6a4afeb653a">%1$s in 7 Tagen</string>
 </resources>

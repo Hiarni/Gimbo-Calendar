@@ -19,7 +19,7 @@ object DeviceCalendarMutations {
     fun allowed(context: Context) = DeviceCalendarSources.allowed(context) && ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
     private fun calendarValues(context: Context, calendar: DeviceCalendar): ContentValues {
         check(allowed(context)) { "Kalender-Schreibfreigabe fehlt." }
-        val current = DeviceCalendars.list(context.contentResolver).firstOrNull { it.identity == calendar.identity } ?: error("Quelle nicht mehr verfügbar")
+        val current = DeviceCalendars.find(context.contentResolver, calendar.identity) ?: error("Quelle nicht mehr verfügbar")
         val uri = ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, current.id)
         return context.contentResolver.query(uri, arrayOf(CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL), null, null, null)?.use { c ->
             check(c.moveToFirst() && c.getString(0).orEmpty() == calendar.account && c.getString(1).orEmpty() == calendar.accountType) { "Quelle nicht mehr verfügbar" }

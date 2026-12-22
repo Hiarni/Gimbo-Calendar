@@ -33,7 +33,7 @@ object SharedCalendars {
     fun capabilities(context: Context, calendar: DeviceCalendar): CalendarCapabilities {
         if (!DeviceCalendarSources.allowed(context)) return CalendarCapabilities()
         return runCatching {
-            require(DeviceCalendars.list(context.contentResolver).any { it.identity == calendar.identity })
+            require(DeviceCalendars.find(context.contentResolver, calendar.identity) != null)
             val fields = arrayOf(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL)
             context.contentResolver.query(ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, calendar.id), fields, null, null, null)?.use { c ->
                 if (!c.moveToFirst()) CalendarCapabilities() else CalendarCapabilities(access(c.getInt(c.getColumnIndexOrThrow(fields[0]))))
@@ -43,7 +43,7 @@ object SharedCalendars {
     fun requestSync(context: Context, calendar: DeviceCalendar, manual: Boolean = true): SyncRequest {
         if (!DeviceCalendarSources.allowed(context)) return SyncRequest.UNAVAILABLE
         return try {
-            if (DeviceCalendars.list(context.contentResolver).none { it.identity == calendar.identity }) return SyncRequest.UNAVAILABLE
+            if (DeviceCalendars.find(context.contentResolver, calendar.identity) == null) return SyncRequest.UNAVAILABLE
             if (calendar.account.isBlank() || calendar.accountType.isBlank() || calendar.accountType == CalendarContract.ACCOUNT_TYPE_LOCAL) return SyncRequest.NO_ADAPTER
             if (ContentResolver.getSyncAdapterTypes().orEmpty().none { it.authority == CalendarContract.AUTHORITY && it.accountType == calendar.accountType }) return SyncRequest.NO_ADAPTER
             val account = Account(calendar.account, calendar.accountType)

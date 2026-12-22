@@ -54,4 +54,9 @@ class AuditRound12Test {
         assertNotNull(read.events.single().categoryId)
         assertNull(read.exceptions.single().replacement!!.categoryId)
     }
+
+    @Test fun subscriptionNamesUnescapeLikeEveryOtherIcsText() {
+        assertEquals("A\\nB", de.luma.calendar.data.SubscriptionLinks.calendarName("BEGIN:VCALENDAR\r\nX-WR-CALNAME:A\\\\nB\r\n"))
+        assertEquals("Müll, Papier; Bio Tonne", de.luma.calendar.data.SubscriptionLinks.calendarName("X-WR-CALNAME:Müll\\, Papier\\; Bio\\nTonne\r\n"))
+    }
 }

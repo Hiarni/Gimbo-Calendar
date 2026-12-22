@@ -52,7 +52,7 @@ object SubscriptionLinks {
         return "https://" + host + (if (uri.port == -1 || uri.port == 443) "" else ":${uri.port}") + uri.rawPath.orEmpty().ifEmpty { "/" } + (uri.rawQuery?.let { "?$it" } ?: "")
     }
     fun calendarName(text: String): String? = Regex("(?m)^X-WR-CALNAME(?:;[^:\\r\\n]*)?:([^\\r\\n]*)").find(text)?.groupValues?.get(1)
-        ?.replace("\\,", ",")?.replace("\\;", ";")?.replace("\\n", " ")?.replace("\\N", " ")?.replace("\\\\", "\\")?.trim()?.take(60)?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let { IcsFiles.unescape(it).replace('\n', ' ') }?.trim()?.take(60)?.trim()?.takeIf { it.isNotEmpty() }
     fun keys(feed: CalendarBackup): Map<Long, String> {
         val used = HashSet<String>()
         return feed.events.associate { event ->

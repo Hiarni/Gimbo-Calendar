@@ -78,8 +78,8 @@ object TaskExchange {
                 val status = row["STATUS"] ?: "NEEDS-ACTION"; require(status in setOf("COMPLETED", "NEEDS-ACTION")) { invalid }
                 val percent = row["PERCENT-COMPLETE"]?.toInt() ?: if (status == "COMPLETED") 100 else 0
                 require(percent in listOf(0, 100) && (percent == 100) == (status == "COMPLETED")) { invalid }
-                val task = CalendarTask(title = unescape(row["SUMMARY"].orEmpty()).trim().take(200).ifBlank { untitled }, due = due, completed = status == "COMPLETED", repeat = repeat, interval = rule["INTERVAL"]?.toInt() ?: 1, anchor = anchor, calendarId = calendarId, reminderTime = reminder,
-                    important = flag?.let { it == "1" } ?: (priority in 1..4), notes = row["DESCRIPTION"]?.let(::unescape)?.take(CalendarTask.MAX_NOTES).orEmpty()).checked()
+                val task = CalendarTask(title = IcsFiles.unescape(row["SUMMARY"].orEmpty()).trim().take(200).ifBlank { untitled }, due = due, completed = status == "COMPLETED", repeat = repeat, interval = rule["INTERVAL"]?.toInt() ?: 1, anchor = anchor, calendarId = calendarId, reminderTime = reminder,
+                    important = flag?.let { it == "1" } ?: (priority in 1..4), notes = row["DESCRIPTION"]?.let(IcsFiles::unescape)?.take(CalendarTask.MAX_NOTES).orEmpty()).checked()
                 ExchangedTask(uid, task) }.onSuccess { result += it; require(result.size <= 10000) }.onFailure { skipped++ }
             }
             ignored(line) -> Unit
@@ -124,5 +124,4 @@ object TaskExchange {
         }
         changed
     }
-    private fun unescape(text: String): String { val out = StringBuilder(); var escaped = false; for (c in text) { if (escaped) { require(c in listOf('n', 'N', '\\', ';', ',')); out.append(if (c == 'n' || c == 'N') '\n' else c); escaped = false } else if (c == '\\') escaped = true else out.append(c) }; require(!escaped); return out.toString() }
 }

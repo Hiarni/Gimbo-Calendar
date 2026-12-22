@@ -31,7 +31,7 @@ class DeviceCalendarConnections(private val context: Context, private val scope:
     }
     fun connect(calendar: DeviceCalendar) {
         check(DeviceCalendarSources.allowed(context)) { "Kalenderfreigabe fehlt" }
-        val current = DeviceCalendars.list(context.contentResolver).firstOrNull { it.identity == calendar.identity }
+        val current = DeviceCalendars.find(context.contentResolver, calendar.identity)
             ?: error("Quelle nicht mehr verfügbar")
         DeviceCalendarLinksStore(context).connect(current)
         refresh()

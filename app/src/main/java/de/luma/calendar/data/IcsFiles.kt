@@ -305,7 +305,7 @@ object IcsFiles {
         require(params.size == head.size - 1) { "Ungültige ICS-Datei." }
         return Property(head.first().toString().uppercase(), params, line.substring(colon + 1))
     }
-    private fun unescape(s: String): String {
+    internal fun unescape(s: String): String {
         val out = StringBuilder(); var i = 0
         while (i < s.length) { val c = s[i++]; if (c == '\\' && i < s.length) { val next = s[i++]; out.append(if (next in "nN") '\n' else next) } else out.append(c) }
         return out.toString()

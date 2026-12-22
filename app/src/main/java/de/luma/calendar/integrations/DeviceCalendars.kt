@@ -13,6 +13,7 @@ data class DeviceCalendar(val id: Long, val name: String, val account: String, v
 }
 
 object DeviceCalendars {
+    fun find(resolver: ContentResolver, identity: String) = list(resolver).firstOrNull { it.identity == identity }
     fun list(resolver: ContentResolver): List<DeviceCalendar> {
         val fields = arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.CALENDAR_COLOR, CalendarContract.Calendars.ACCOUNT_TYPE)
         return resolver.query(CalendarContract.Calendars.CONTENT_URI, fields, null, null, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)?.use { c ->

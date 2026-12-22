@@ -32,4 +32,15 @@ class AuditRound15Test {
         }
         (context as CalendarApplication).scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
+
+    @Test fun theSelfUpdateBroadcastRemovesTheUpdateNotice(): Unit = runBlocking {
+        Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val manager = Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java))
+        fun shown() = manager.getNotification("luma://notice/update", 1) != null
+        de.luma.calendar.reminders.Notices.post(context, de.luma.calendar.reminders.Notices.Kind.UPDATE, BuildConfig.VERSION_NAME, "Gimbo Kalender", "Neu")
+        assertTrue(shown())
+        de.luma.calendar.reminders.RescheduleReceiver().onReceive(context, android.content.Intent(android.content.Intent.ACTION_MY_PACKAGE_REPLACED))
+        kotlinx.coroutines.withTimeout(10000) { while (shown()) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20) } }
+        (context as CalendarApplication).scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
 }

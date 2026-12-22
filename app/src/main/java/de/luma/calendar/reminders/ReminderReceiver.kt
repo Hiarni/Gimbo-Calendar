@@ -26,7 +26,7 @@ class RescheduleReceiver : BroadcastReceiver() {
                 rebuildAll(context)
                 if (intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) CalendarWidgets.forgetAll()
                 logged("Cannot update widgets") { CalendarWidgets.update(context) }
-                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Notices.installDone(context)
+                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) { Notices.installDone(context); Notices.settle(context) }
                 if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) logged("Cannot schedule shared calendars") { de.luma.calendar.integrations.SharedCalendars.configureBackground(context) }
         }
     }

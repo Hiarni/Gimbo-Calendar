@@ -412,11 +412,11 @@ object ShiftWork {
 
     fun eveningTrigger(plan: ShiftPlan, date: LocalDate, zone: ZoneId): ZonedDateTime = date.atTime(LocalTime.parse(plan.remindAt)).atZone(zone)
 
-    fun nextEvening(plans: List<ShiftPlan>, now: ZonedDateTime, skip: (ShiftPlan, ZonedDateTime) -> Boolean = { _, _ -> false }): ZonedDateTime? = plans.filter { it.remind && it.enabled && !it.partner }.mapNotNull { plan ->
+    fun nextEvening(plans: List<ShiftPlan>, now: ZonedDateTime, skip: (ShiftPlan, ZonedDateTime) -> Boolean = { _, _ -> false }): ZonedDateTime? = ShiftEngine.own(plans).filter { it.remind }.mapNotNull { plan ->
         plan.days(now.toLocalDate().plusDays(1), now.toLocalDate().plusDays(64)).filter(::works).map { eveningTrigger(plan, it.date.minusDays(1), now.zone) }.firstOrNull { it > now && !skip(plan, it) }
     }.minOrNull()
 
-    fun eveningDue(plans: List<ShiftPlan>, at: ZonedDateTime): List<Pair<ShiftPlan, ShiftDay>> = plans.filter { it.remind && it.enabled && !it.partner }.mapNotNull { plan ->
+    fun eveningDue(plans: List<ShiftPlan>, at: ZonedDateTime): List<Pair<ShiftPlan, ShiftDay>> = ShiftEngine.own(plans).filter { it.remind }.mapNotNull { plan ->
         plan.day(at.toLocalDate().plusDays(1)).takeIf { works(it) && eveningTrigger(plan, at.toLocalDate(), at.zone).toInstant() == at.toInstant() }?.let { plan to it }
     }
 

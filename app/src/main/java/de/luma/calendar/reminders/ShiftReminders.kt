@@ -25,7 +25,7 @@ object ShiftReminders {
         val plans = ShiftStore(context).read()
         val evening = ShiftWork.nextEvening(plans, since) { plan, at -> sent(delivered, plan.id, at.toLocalDate().plusDays(1).toString()) }?.toInstant()
         Notices.reminders(context, evening != null, "shifts")
-        val next = evening ?: since.plusDays(60).toInstant().takeIf { plans.any { it.remind && it.enabled && !it.partner } }
+        val next = evening ?: since.plusDays(60).toInstant().takeIf { de.luma.calendar.model.ShiftEngine.own(plans).any { it.remind } }
         if (next == null) context.getSystemService(AlarmManager::class.java).cancel(pending(context)) else ReminderScheduler.schedule(context, next, pending(context, next))
     }
     suspend fun notify(base: Context, atMillis: Long) = mutex.withLock {

@@ -13,8 +13,7 @@ class EventRepository(private val database: CalendarDatabase) {
         if (value.id == 0L) database.events().insert(value) else {
             val old = database.events().find(value.id) ?: error("Dieser Termin wurde bereits entfernt.")
             writable(old.calendarId)
-            if (old.recurrenceChanged(value)) database.exceptions().deleteForEvent(value.id)
-            else database.exceptions().forEvent(value.id).forEach { change -> change.carriedTo(old, value).let { if (it == null) database.exceptions().delete(value.id, change.originalStart) else if (it != change) database.exceptions().save(it) } }
+            database.exceptions().forEvent(value.id).forEach { change -> change.carriedTo(old, value).let { if (it == null) database.exceptions().delete(value.id, change.originalStart) else if (it != change) database.exceptions().save(it) } }
             check(database.events().update(value) == 1)
             if (value.allDay) database.integrations().removeTravel(value.id)
             value.id

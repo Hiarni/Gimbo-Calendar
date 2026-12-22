@@ -73,3 +73,17 @@ class BirthdayAgeHintTest {
         assertNull(de.luma.calendar.ui.nextAge(LocalDate.parse("2026-12-30"), 1800, today))
     }
 }
+
+class ShiftTargetHoursTest {
+    @Test fun targetHoursAcceptOneSeparatorAndAtMostTwoDecimals() {
+        assertEquals(0, de.luma.calendar.ui.targetMinutes(""))
+        assertEquals(2310, de.luma.calendar.ui.targetMinutes("38,5"))
+        assertEquals(2310, de.luma.calendar.ui.targetMinutes("38.50"))
+        assertEquals(2400, de.luma.calendar.ui.targetMinutes("40,"))
+        assertEquals(0, de.luma.calendar.ui.targetMinutes(","))
+        assertNull(de.luma.calendar.ui.targetMinutes("1.234,5"))
+        assertNull(de.luma.calendar.ui.targetMinutes("1.600"))
+        assertNull(de.luma.calendar.ui.targetMinutes("1600"))
+        assertNull(de.luma.calendar.ui.targetMinutes("4a"))
+    }
+}

@@ -535,7 +535,7 @@ private val extraTypes = listOf("U", "K")
             FoldCard(t("Stundenkonto"), if (plan.target <= 0) t("Kein Soll") else t(if (plan.weekly) "Soll %1\$s Std. pro Woche" else "Soll %1\$s Std. pro Monat", hours(plan.target)), isOpen("hours"), "shift-fold-hours", { toggle("hours") }) {
                 Text(t("Soll-Stunden für Differenz und Saldo. Leer lassen, wenn es kein Soll gibt."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(targetText, { value -> targetText = value.filter { it.isDigit() || it == ',' || it == '.' }.take(6); plan = plan.copy(target = ((targetText.replace(',', '.').toDoubleOrNull() ?: 0.0) * 60).roundToInt()) },
+                    OutlinedTextField(targetText, { value -> targetMinutes(value)?.let { minutes -> targetText = value; plan = plan.copy(target = minutes) } },
                         Modifier.width(140.dp).testTag("shift-target"), label = { Text(t("Soll-Stunden")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                     FilterChip(!plan.weekly, { plan = plan.copy(weekly = false) }, { Text(t("pro Monat")) })
                     FilterChip(plan.weekly, { plan = plan.copy(weekly = true) }, { Text(t("pro Woche")) }, Modifier.testTag("shift-target-weekly"))
@@ -752,3 +752,6 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
         }
     }
 }
+
+internal fun targetMinutes(text: String): Int? =
+    if (text.isEmpty()) 0 else Regex("\\d{0,3}([.,]\\d{0,2})?").matchEntire(text)?.let { ((text.replace(',', '.').trimEnd('.').toDoubleOrNull() ?: 0.0) * 60).roundToInt() }

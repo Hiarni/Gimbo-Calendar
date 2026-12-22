@@ -174,3 +174,12 @@ class OverdueTaskAlarmTest {
         assertTrue(context.getSharedPreferences("extra-reminders", 0).getStringSet("scheduled", emptySet()).orEmpty().isEmpty())
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class WidgetHeightTest {
+    @Test fun oneRowWidgetsKeepTheirRealHeight() {
+        val options = android.os.Bundle().apply { putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250); putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 48); putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 56) }
+        assertEquals(250 to 56, de.luma.calendar.widget.CalendarWidgets.size(options, landscape = false, monthProvider = false))
+    }
+}

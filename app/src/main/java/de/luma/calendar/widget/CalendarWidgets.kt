@@ -142,7 +142,7 @@ object CalendarWidgets {
         fun dp(primary: String, fallback: String, default: Int) = options.getInt(primary, 0).takeIf { it > 0 } ?: options.getInt(fallback, 0).takeIf { it > 0 } ?: default
         val width = dp(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320)
         val height = dp(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, if (monthProvider) 350 else 220)
-        return width.coerceIn(120, 900) to height.coerceIn(100, 900)
+        return width.coerceIn(120, 900) to height.coerceIn(40, 900)
     }
     private val surfaces = intArrayOf(R.drawable.widget_surface_0, R.drawable.widget_surface_4, R.drawable.widget_surface_8, R.drawable.widget_surface_12, R.drawable.widget_surface_16,
         R.drawable.widget_surface_20, R.drawable.widget_surface_24, R.drawable.widget_surface_28, R.drawable.widget_surface_32)

@@ -113,6 +113,13 @@ class AutoBackupPartTest {
         assertTrue(provider.files.values.single().length() > 0)
     }
 
+    @Test fun aSecondBackupOnTheSameDayKeepsItsOwnFile() = runBlocking {
+        val provider = provider()
+        AutoBackup.run(context); AutoBackup.run(context)
+        assertEquals(listOf("Gimbo-Kalender-auto-${java.time.LocalDate.now()}.zip"), provider.files.keys.toList())
+        provider().apply { renames = false }.let { other -> AutoBackup.run(context); AutoBackup.run(context); assertEquals(1, other.files.size) }
+    }
+
     @Test fun providersWithoutRenameStillGetTheBackup() = runBlocking {
         val provider = provider().apply { renames = false }
         AutoBackup.run(context)

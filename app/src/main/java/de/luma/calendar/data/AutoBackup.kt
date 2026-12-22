@@ -52,26 +52,27 @@ object AutoBackup {
         val secret = AutoBackupKey.secret(context)
         val name = day + if (secret == null) ".zip" else BackupCrypto.EXTENSION
         val temp = java.io.File.createTempFile("auto-backup", ".tmp", context.cacheDir)
-        try {
+        val written = try {
             temp.outputStream().use { out -> if (secret == null) AttachmentArchive.write(context, out) else try { BackupCrypto.encrypt(out, secret, BackupCrypto.KIND_ZIP).use { AttachmentArchive.write(context, it) } } finally { secret.wipe() } }
             store(context, parent, name, if (secret == null) "application/zip" else "application/octet-stream", temp)
         } finally { temp.delete() }
-        earlier.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
+        val kept = DocumentsContract.getDocumentId(written)
+        earlier.filter { it.first != kept }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
         val all = children(context, tree)
         stale(all.map { it.second }).forEach { old -> all.filter { it.second == old }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
         prefs(context).edit().putLong("last", System.currentTimeMillis()).putBoolean("failed", false).apply()
         de.luma.calendar.reminders.Notices.backup(context, false)
     }
 
-    private fun store(context: Context, parent: Uri, name: String, mime: String, file: java.io.File) {
+    private fun store(context: Context, parent: Uri, name: String, mime: String, file: java.io.File): Uri {
         val resolver = context.contentResolver
         fun write(target: Uri) = try { resolver.openOutputStream(target, "wt")!!.use { out -> file.inputStream().use { it.copyTo(out) } } }
             catch (error: Exception) { runCatching { DocumentsContract.deleteDocument(resolver, target) }; throw error }
         val part = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", "$name.part") ?: error("Datei kann nicht geöffnet werden.")
         write(part)
-        if (runCatching { DocumentsContract.renameDocument(resolver, part, name) }.getOrNull() != null) return
+        runCatching { DocumentsContract.renameDocument(resolver, part, name) }.getOrNull()?.let { return it }
         runCatching { DocumentsContract.deleteDocument(resolver, part) }
-        write(DocumentsContract.createDocument(resolver, parent, mime, name) ?: error("Datei kann nicht geöffnet werden."))
+        return (DocumentsContract.createDocument(resolver, parent, mime, name) ?: error("Datei kann nicht geöffnet werden.")).also(::write)
     }
 
     internal fun stale(names: List<String>) = names.filter { it.startsWith(PREFIX) && (it.endsWith(".zip") || it.endsWith(BackupCrypto.EXTENSION)) }.distinct().sortedWith(compareByDescending<String> { it.removePrefix(PREFIX).take(10) }.thenByDescending { it }).drop(KEEP)

@@ -433,7 +433,6 @@ object LocalizedText {
         "Aufgaben" to R.string.next_c667f1f22a,
         "Neue Aufgabe" to R.string.next_b48b0cef42,
         "Aufgabe gespeichert" to R.string.next_9da954a56c,
-        "Aufgabe aktualisiert" to R.string.next_d643e607ee,
         "Erledigt. Die nächste Wiederholung ist eingeplant." to R.string.next_6f97e935b5,
         "Wiederholende Aufgaben benötigen ein Datum." to R.string.next_50312703e7,
         "Maximal 10.000 Aufgaben." to R.string.next_8a87602649,

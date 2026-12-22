@@ -83,4 +83,11 @@ class AuditRound9Test {
         assertTrue(runCatching { plan.breaks.single().copy(days = 200).checked(ids, plan.cycle.size) }.isFailure)
         assertTrue(runCatching { plan.breaks.single().copy(first = "1800-01-01").checked(ids, plan.cycle.size) }.isFailure)
     }
+
+    @Test fun quickAddInsideTheSpringGapGetsASavableTime() {
+        val (start, end) = de.luma.calendar.ui.quickTimes(d("2027-03-28"), java.time.LocalTime.of(2, 30), java.time.ZoneId.of("Europe/Berlin"))
+        assertEquals(java.time.LocalDateTime.parse("2027-03-28T03:30"), start)
+        assertEquals(java.time.LocalDateTime.parse("2027-03-28T04:30"), end)
+        assertEquals(java.time.LocalDateTime.parse("2027-03-28T10:00") to java.time.LocalDateTime.parse("2027-03-28T11:00"), de.luma.calendar.ui.quickTimes(d("2027-03-28"), java.time.LocalTime.of(10, 0), java.time.ZoneId.of("Europe/Berlin")))
+    }
 }

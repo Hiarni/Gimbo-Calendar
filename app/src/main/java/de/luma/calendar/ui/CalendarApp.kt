@@ -227,7 +227,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             if (page == "overview") {
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else PlanningOverview(state, remember(calendarEvents, state.exceptions, today, deviceZone) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
-                    onQuickAdd = { text -> QuickAdd.parse(text, today, locale, allowEmpty = true)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.time == null) event.copy(title = parsed.title) else event.copy(title = parsed.title, start = parsed.date.atTime(parsed.time).toString(), end = parsed.date.atTime(parsed.time).plusHours(1).toString()) }) } },
+                    onQuickAdd = { text -> QuickAdd.parse(text, today, locale, allowEmpty = true)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.time == null) event.copy(title = parsed.title) else quickTimes(parsed.date, parsed.time).let { (start, end) -> event.copy(title = parsed.title, start = start.toString(), end = end.toString()) } }) } },
                     onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { task ->
                         model.completeTask(task, today)?.let { after ->
                             scope.launch { snackbar.currentSnackbarData?.dismiss(); if (snackbar.showSnackbar(t(if (task.repeat == Repeat.NONE) "Aufgabe erledigt" else "Erledigt. Die nächste Wiederholung ist eingeplant."), t("Rückgängig"), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) model.updateTask(after, task) }
@@ -519,6 +519,7 @@ internal fun futureStartAllowed(parent: Event, originalStart: String, value: Eve
     val cutoff = LocalDateTime.parse(originalStart)
     return cutoff == LocalDateTime.parse(parent.start) || LocalDateTime.parse(value.start).toLocalDate() >= cutoff.toLocalDate()
 }
+internal fun quickTimes(date: LocalDate, time: java.time.LocalTime, zone: ZoneId = ZoneId.systemDefault()) = date.atTime(time).atZone(zone).toLocalDateTime().let { it to it.plusHours(1) }
 fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1, zone: ZoneId = ZoneId.systemDefault()): Event = date.atTime(hour, 0).atZone(zone).toLocalDateTime().let { start ->
     Event(calendarId = calendarId, title = "", start = start.toString(), end = start.plusHours(1).atZone(zone).toLocalDateTime().toString(), zone = zone.id)
 }

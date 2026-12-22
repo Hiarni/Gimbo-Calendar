@@ -519,7 +519,7 @@ internal fun futureStartAllowed(parent: Event, originalStart: String, value: Eve
     val cutoff = LocalDateTime.parse(originalStart)
     return cutoff == LocalDateTime.parse(parent.start) || LocalDateTime.parse(value.start).toLocalDate() >= cutoff.toLocalDate()
 }
-internal fun quickTimes(date: LocalDate, time: java.time.LocalTime, zone: ZoneId = ZoneId.systemDefault()) = date.atTime(time).atZone(zone).toLocalDateTime().let { it to it.plusHours(1) }
+internal fun quickTimes(date: LocalDate, time: java.time.LocalTime, zone: ZoneId = ZoneId.systemDefault()) = date.atTime(time).atZone(zone).toLocalDateTime().let { it to it.plusHours(1).atZone(zone).toLocalDateTime() }
 fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1, zone: ZoneId = ZoneId.systemDefault()): Event = date.atTime(hour, 0).atZone(zone).toLocalDateTime().let { start ->
     Event(calendarId = calendarId, title = "", start = start.toString(), end = start.plusHours(1).atZone(zone).toLocalDateTime().toString(), zone = zone.id)
 }

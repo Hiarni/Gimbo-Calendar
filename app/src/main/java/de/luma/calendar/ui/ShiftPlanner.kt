@@ -113,7 +113,7 @@ private val extraTypes = listOf("U", "K")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun ShiftPlanner(state: CalendarState, model: CalendarViewModel, onBack: () -> Unit) {
     val t = texts(); val locale = t.locale
-    val today = LocalDate.now()
+    val today = rememberToday()
     val draft by model.shiftDraft.collectAsState()
     var choosing by rememberSaveable { mutableStateOf(false) }
     var hoursOf by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -349,7 +349,7 @@ private val extraTypes = listOf("U", "K")
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable fun ShiftPlanEditor(draft: ShiftDraft, state: CalendarState, holidays: Map<LocalDate, String>, onSave: (ShiftPlan) -> Unit, onRemove: (() -> Unit)? = null, onCancel: () -> Unit) {
     val t = texts(); val locale = t.locale
-    val today = LocalDate.now()
+    val today = rememberToday()
     val context = LocalContext.current
     val initial = draft.initial
     var plan by draft.plan

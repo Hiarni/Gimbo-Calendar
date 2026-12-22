@@ -191,7 +191,8 @@ class MainActivity : ComponentActivity() {
     private companion object { var notificationHintShown = false }
 }
 
-internal fun Intent.readable(): Intent = apply { if (runCatching { extras?.size() }.isFailure) replaceExtras(Bundle()) }
+@Suppress("DEPRECATION")
+internal fun Intent.readable(): Intent = apply { if (runCatching { extras?.let { values -> values.keySet().forEach { values.get(it) } } }.isFailure) replaceExtras(Bundle()) }
 
 internal fun permissionSetupItems(context: Context): List<String> = buildList {
     if (!ReminderScheduler.notificationsAllowed(context)) add("notifications")

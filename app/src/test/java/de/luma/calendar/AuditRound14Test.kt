@@ -26,12 +26,12 @@ class AuditRound14Test {
     @Test fun extrasFromAnotherAppThatCannotBeReadAreDropped() {
         val parcel = Parcel.obtain()
         try {
-            Bundle().apply { putString("page", "settings"); putParcelable("x", Broken()) }.writeToParcel(parcel, 0)
+            Bundle().apply { putString("date", "2027-01-01"); putParcelable("page", Broken()) }.writeToParcel(parcel, 0)
             parcel.setDataPosition(0)
             val intent = Intent().apply { replaceExtras(Bundle.CREATOR.createFromParcel(parcel)) }
             if (android.os.Build.VERSION.SDK_INT < 33) assertTrue(runCatching { Intent(intent).getStringExtra("page") }.isFailure)
-            val page = intent.readable().getStringExtra("page")
-            if (android.os.Build.VERSION.SDK_INT < 33) assertNull(page)
+            assertNull(intent.readable().getStringExtra("page"))
+            assertNull(intent.getStringExtra("date"))
         } finally { parcel.recycle() }
     }
 

@@ -8,12 +8,13 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 object QuickAdd {
-    data class Parsed(val title: String, val date: LocalDate, val time: LocalTime?)
+    data class Parsed(val title: String, val date: LocalDate, val time: LocalTime?, val end: LocalTime? = null)
 
     private val relative = mapOf("übermorgen" to 2L, "uebermorgen" to 2L, "heute" to 0L, "today" to 0L, "morgen" to 1L, "tomorrow" to 1L)
     private fun time(german: Boolean) = Regex("""(?:\b(?:um|at)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
-    private fun range(german: Boolean) = Regex("""(?:\b(?:um|von|at|from)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*[-–]\s*([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
-    private fun date(german: Boolean) = Regex("""(?<!(?:um|at)\s)\b(?:am\s+|on\s+)?(\d{1,2})\.(\d{1,2})\.?(\d{4}|\d{2})?(?!\d)(?!\s*(?:uhr|h)(?!\p{L}))(?![ap]m\b)${if (german) "" else "(?!\\s+[ap]m\\b)"}""", RegexOption.IGNORE_CASE)
+    private const val TO = """(?:\s*[-–]\s*|\s+(?:bis|to|till|until)\s+)"""
+    private fun range(german: Boolean) = Regex("""(?:\b(?:um|von|at|from)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?(?:\s*(uhr|h|am|pm))?$TO([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
+    private fun date(german: Boolean) = Regex("""(?<!(?:um|at)\s)\b(?:am\s+|on\s+)?(\d{1,2})\.(\d{1,2})\.?(\d{4}|\d{2})?(?!\d)(?!$TO\d{1,2}[:.]\d{2}(?![.\d]))(?!\s*(?:uhr|h)(?!\p{L}))(?![ap]m\b)${if (german) "" else "(?!\\s+[ap]m\\b)"}""", RegexOption.IGNORE_CASE)
 
     fun parse(text: String, today: LocalDate, locale: Locale = Locale.getDefault(), allowEmpty: Boolean = false): Parsed? = scan(text, today, locale, allowEmpty)?.first
 
@@ -26,31 +27,39 @@ object QuickAdd {
             val year = y.toIntOrNull()?.let { if (it >= 100) it else (today.year / 100 * 100 + it).let { full -> if (full > today.year + 50) full - 100 else if (full < today.year - 49) full + 100 else full } }
             runCatching { if (year != null) LocalDate.of(year, m.toInt(), d.toInt()) else MonthDay.of(m.toInt(), d.toInt()).let { md -> generateSequence(today.year) { it + 1 }.take(9).filter { md.isValidYear(it) }.map { md.atYear(it) }.first { it >= today } } }.getOrNull()?.let { match to it }
         }.toList().let { found -> found.firstOrNull { (match) -> match.value.endsWith(".") || match.groupValues[3].isNotEmpty() || Regex("""^(am|on)\s""", RegexOption.IGNORE_CASE).containsMatchIn(match.value) } ?: found.firstOrNull() }?.let { (match, found) ->
-            day = found; rest = rest.replaceRange(match.range, " ")
+            day = found; rest = rest.replaceRange(match.range, " \u0001 ")
         }
-        relative.entries.firstOrNull { Regex("""(?<!\p{L})${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, offset) ->
-            if (day == null) day = today.plusDays(offset); rest = rest.replace(Regex("""(?<!\p{L})$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
+        val dated = day
+        if (dated != null) {
+            relative.keys.forEach { rest = beside(rest, it) }
+            weekdays(locale).keys.forEach { rest = beside(rest, "(?:am\\s+|on\\s+|next\\s+|nächsten\\s+)?$it") }
+        } else relative.entries.firstOrNull { Regex("""(?<!\p{L})${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, offset) ->
+            day = today.plusDays(offset); rest = rest.replace(Regex("""(?<!\p{L})$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
         }
-        weekdays(locale).entries.firstOrNull { Regex("""(?<!\p{L})(?:am\s+|on\s+|next\s+|nächsten\s+)?${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, weekday) ->
+        if (dated == null) weekdays(locale).entries.firstOrNull { Regex("""(?<!\p{L})(?:am\s+|on\s+|next\s+|nächsten\s+)?${it.key}(?!\p{L})""", RegexOption.IGNORE_CASE).containsMatchIn(rest) }?.let { (word, weekday) ->
             if (day == null) day = today.plusDays(((weekday.value - today.dayOfWeek.value + 7) % 7).let { if (it == 0) 7 else it }.toLong())
             rest = rest.replace(Regex("""(?<!\p{L})(?:am\s+|on\s+|next\s+|nächsten\s+)?$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
         }
-        range(locale.language == "de").findAll(rest).firstOrNull { it.groupValues[2].isNotEmpty() || it.groupValues[4].isNotEmpty() || it.groupValues[5].isNotEmpty() }?.let { match ->
-            var hour = match.groupValues[1].toInt()
-            when (match.groupValues[5].lowercase()) { "pm" -> if (hour < 12 && hour <= match.groupValues[3].toInt()) hour += 12; "am" -> if (hour == 12) hour = 0 }
-            at = LocalTime.of(hour, match.groupValues[2].toIntOrNull() ?: 0)
+        var until: LocalTime? = null
+        range(locale.language == "de").findAll(rest).firstOrNull { (2..6).any { i -> it.groupValues[i].isNotEmpty() && i != 4 } }?.let { match ->
+            val g = match.groupValues
+            val last = g[6].lowercase()
+            val first = g[3].lowercase().ifEmpty { if (last == "pm" && g[1].toInt() % 12 > g[4].toInt() % 12) "am" else last }
+            at = LocalTime.of(hour(g[1].toInt(), first), g[2].toIntOrNull() ?: 0)
+            until = LocalTime.of(hour(g[4].toInt(), last), g[5].toIntOrNull() ?: 0)
             rest = rest.replaceRange(match.range, " ")
         }
         if (at == null) time(locale.language == "de").findAll(rest).firstOrNull { it.groupValues[2].isNotEmpty() || it.groupValues[3].isNotEmpty() || Regex("""\b(um|at)\s""", RegexOption.IGNORE_CASE).containsMatchIn(it.value) }?.let { match ->
-            var hour = match.groupValues[1].toInt()
-            when (match.groupValues[3].lowercase()) { "pm" -> if (hour < 12) hour += 12; "am" -> if (hour == 12) hour = 0 }
-            at = LocalTime.of(hour, match.groupValues[2].toIntOrNull() ?: 0)
+            at = LocalTime.of(hour(match.groupValues[1].toInt(), match.groupValues[3].lowercase()), match.groupValues[2].toIntOrNull() ?: 0)
             rest = rest.replaceRange(match.range, " ")
         }
-        val title = rest.replace(Regex("""\s+"""), " ").trim().trim(',', '-', '·').trim()
+        val title = rest.replace('\u0001', ' ').replace(Regex("""\s+"""), " ").trim().trim(',', '-', '·').trim()
         if (title.isEmpty() && !(allowEmpty && (day != null || at != null))) return null
-        return Parsed(title, day ?: today, at) to (day != null)
+        return Parsed(title, day ?: today, at, until) to (day != null)
     }
+
+    private fun hour(value: Int, suffix: String) = when (suffix) { "pm" -> if (value < 12) value + 12 else value; "am" -> if (value == 12) 0 else value; else -> value }
+    private fun beside(text: String, word: String) = text.replace(Regex("""(?<!\p{L})$word(?!\p{L})[\s,]*(?=\u0001)|(?<=\u0001)[\s,]*$word(?!\p{L})""", RegexOption.IGNORE_CASE), " ")
 
     private fun weekdays(locale: Locale): Map<String, DayOfWeek> = buildMap {
         for (language in listOf(locale, Locale.GERMAN, Locale.ENGLISH)) DayOfWeek.entries.forEach { put(it.getDisplayName(TextStyle.FULL, language).lowercase(language), it) }

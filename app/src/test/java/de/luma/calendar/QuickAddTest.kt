@@ -33,11 +33,11 @@ class QuickAddTest {
     }
 
     @Test fun timeRangesStartAtTheirFirstTime() {
-        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(14, 0)), QuickAdd.parse("Meeting 14-15 Uhr", today, Locale.GERMAN))
-        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(14, 0)), QuickAdd.parse("Meeting 2-3pm", today, Locale.ENGLISH))
-        assertEquals(QuickAdd.Parsed("Arzt", today, LocalTime.of(14, 0)), QuickAdd.parse("Arzt 14:00-15:00", today, Locale.GERMAN))
-        assertEquals(QuickAdd.Parsed("Kurs", today.plusDays(1), LocalTime.of(9, 30)), QuickAdd.parse("Kurs morgen von 9.30 – 11 Uhr", today, Locale.GERMAN))
-        assertEquals(QuickAdd.Parsed("Brunch", today, LocalTime.of(11, 0)), QuickAdd.parse("Brunch 11-1pm", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(14, 0), LocalTime.of(15, 0)), QuickAdd.parse("Meeting 14-15 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(14, 0), LocalTime.of(15, 0)), QuickAdd.parse("Meeting 2-3pm", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Arzt", today, LocalTime.of(14, 0), LocalTime.of(15, 0)), QuickAdd.parse("Arzt 14:00-15:00", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Kurs", today.plusDays(1), LocalTime.of(9, 30), LocalTime.of(11, 0)), QuickAdd.parse("Kurs morgen von 9.30 – 11 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Brunch", today, LocalTime.of(11, 0), LocalTime.of(13, 0)), QuickAdd.parse("Brunch 11-1pm", today, Locale.ENGLISH))
         assertEquals(QuickAdd.Parsed("Zimmer 3-4 streichen", today, null), QuickAdd.parse("Zimmer 3-4 streichen", today, Locale.GERMAN))
     }
 
@@ -50,6 +50,24 @@ class QuickAddTest {
     @Test fun aDateWinsAndTheDayWordLeavesTheTitle() {
         assertEquals(QuickAdd.Parsed("Arzt", LocalDate.of(2026, 12, 14).let { if (it < today) it.plusYears(1) else it }, null), QuickAdd.parse("Arzt Montag 14.12.", today, Locale.GERMAN))
         assertEquals(QuickAdd.Parsed("Zahnarzt", LocalDate.of(2027, 5, 3), null), QuickAdd.parse("Zahnarzt morgen 3.5.", today, Locale.GERMAN))
+    }
+
+    @Test fun rangesWithWordsSuffixesOnBothSidesAndTheirEnd() {
+        assertEquals(QuickAdd.Parsed("Meeting", today, LocalTime.of(14, 0), LocalTime.of(15, 0)), QuickAdd.parse("Meeting von 14 bis 15 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Call", today, LocalTime.of(14, 0), LocalTime.of(15, 0)), QuickAdd.parse("Call 2pm-3pm", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Call", today, LocalTime.of(14, 0), LocalTime.of(15, 30)), QuickAdd.parse("Call from 2 to 3:30pm", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Lunch", today, LocalTime.of(11, 0), LocalTime.of(12, 0)), QuickAdd.parse("Lunch 11-12pm", today, Locale.ENGLISH))
+        assertEquals(QuickAdd.Parsed("Training", today, LocalTime.of(18, 10), LocalTime.of(19, 30)), QuickAdd.parse("Training 18.10-19.30 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Workshop", today, LocalTime.of(9, 0), LocalTime.of(17, 0)), QuickAdd.parse("Workshop 9-17 Uhr", today, Locale.GERMAN))
+        assertEquals(LocalDate.of(2027, 10, 18), QuickAdd.parse("Urlaub 18.10.-20.10.", today, Locale.GERMAN)!!.date)
+        val (start, end) = de.luma.calendar.ui.quickTimes(today, LocalTime.of(22, 0), java.time.ZoneId.of("Europe/Berlin"), LocalTime.of(2, 0))
+        assertEquals(today.atTime(22, 0) to today.plusDays(1).atTime(2, 0), start to end)
+    }
+
+    @Test fun onlyDayWordsNextToTheDateLeaveTheTitle() {
+        assertEquals("Black Friday Sale", QuickAdd.parse("Black Friday Sale 27.11.", today, Locale.GERMAN)!!.title)
+        assertEquals("Guten Morgen Frühstück", QuickAdd.parse("Guten Morgen Frühstück 24.12.", today, Locale.GERMAN)!!.title)
+        assertEquals("Arzt", QuickAdd.parse("Arzt 14.12., Montag", today, Locale.GERMAN)!!.title)
     }
 
     @Test fun keepsNumbersThatAreNoTimeAndRejectsEmpty() {

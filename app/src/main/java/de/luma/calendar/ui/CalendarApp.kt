@@ -542,7 +542,8 @@ private fun YearGrid(year: Int, events: List<Occurrence>, settings: AppSettings,
     val weekend = remember(locale) { weekendDays(locale) }
     val weekdays = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it) }
     val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(settings.pinchZoom) { if (settings.pinchZoom) pinchStep(onLarge) }) {
+    val currentOnLarge by rememberUpdatedState(onLarge)
+    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(settings.pinchZoom) { if (settings.pinchZoom) pinchStep { currentOnLarge(it) } }) {
         val layout = yearLayout(maxWidth, maxHeight, settings.yearLarge)
         val cell = minOf(layout.cellWidth, layout.cellHeight)
         val number = with(density) { minOf(layout.cellWidth * .68f, layout.cellHeight * .64f).coerceIn(8.dp, 18.dp).toSp() }

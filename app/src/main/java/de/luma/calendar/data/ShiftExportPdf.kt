@@ -44,10 +44,11 @@ object ShiftExportPdf {
         }
     }
 
-    private fun widths(): FloatArray {
+    internal fun widths(is24Hour: Boolean = true): FloatArray {
+        val weights = WEIGHTS.copyOf().also { if (!is24Hour) { it[3] = 40f; it[4] = 40f } }
         val usable = WIDTH - 2 * MARGIN
-        val fixed = WEIGHTS.sum()
-        return WEIGHTS.map { if (it == 0f) usable - fixed else it }.toFloatArray()
+        val fixed = weights.sum()
+        return weights.map { if (it == 0f) usable - fixed else it }.toFloatArray()
     }
 
     private fun fit(text: String, paint: Paint, width: Float): String {
@@ -87,7 +88,7 @@ object ShiftExportPdf {
         val rows = ShiftExports.rows(export, labels, locale, dates, clock(locale, is24Hour))
         val summary = ShiftExports.summary(export, labels, locale, signed = true)
         val pages = layout(rows.size, summary.size)
-        val widths = widths()
+        val widths = widths(is24Hour)
         val ink = 0xFF1C1B1F.toInt(); val soft = 0xFF5F5B66.toInt(); val rule = 0xFFD9D5DE.toInt(); val band = 0xFFF3F0F6.toInt(); val mark = 0xFFFBEDEA.toInt()
         val title = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 16f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); color = ink }
         val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 8.5f; color = soft }

@@ -31,4 +31,12 @@ class AuditRound11UiTest {
         assertEquals(Category.BIRTHDAY, saved!!.category)
         assertEquals(1940, saved!!.birthYear)
     }
+
+    @Test fun twelveHourTimesFitTheirPdfColumn() {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 8f }
+        val text = de.luma.calendar.data.ShiftExportPdf.clock(java.util.Locale.US, false).format(LocalTime.of(22, 0))
+        assertTrue(paint.measureText(text) > de.luma.calendar.data.ShiftExportPdf.widths(true)[3] - 4f)
+        assertTrue(paint.measureText(text) <= de.luma.calendar.data.ShiftExportPdf.widths(false)[3] - 4f)
+        assertTrue(de.luma.calendar.data.ShiftExportPdf.widths(false).last() > 50f)
+    }
 }

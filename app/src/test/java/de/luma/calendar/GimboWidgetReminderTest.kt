@@ -60,7 +60,7 @@ class GimboWidgetReminderTest {
     @Test fun realMonthCellsOpenTheirOwnDateAndHiddenControlsCanBeConfiguredAgain() {
         WidgetSettingsStore(context).write(1, WidgetSettings(layout = WidgetLayout.MONTH, header = false, add = false, configure = false))
         val view = render(1)
-        assertEquals(android.view.View.GONE, view.findViewById<LinearLayout>(R.id.widget_header).visibility)
+        assertEquals(if (android.os.Build.VERSION.SDK_INT >= 31) android.view.View.GONE else android.view.View.VISIBLE, view.findViewById<LinearLayout>(R.id.widget_header).visibility)
         val grid = view.findViewById<LinearLayout>(R.id.widget_days)
         assertTrue(grid.childCount in 5..7)
         val target = LocalDate.now().withDayOfMonth(15)

@@ -97,6 +97,7 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
             val id = if (target == null) { added++; database.events().insert(value) } else target
             var different = false
             if (target != null && existing[target] != value) { check(database.events().update(value) == 1); different = true }
+            if (target != null && value.allDay) database.integrations().removeTravel(id)
             val parent = value.copy(id = id)
             val wanted = incoming[parsed.id].orEmpty().map { change ->
                 EventException(id, change.originalStart, change.replacement?.copy(id = id, calendarId = calendarId, categoryId = null)).checked(parent)

@@ -102,6 +102,18 @@ class CalendarSubscriptionTest {
         assertEquals("Müllabfuhr", SubscriptionLinks.calendarName("BEGIN:VCALENDAR\r\nX-WR-CALNAME:Müllabfuhr\r\n"))
     }
 
+    @Test fun aDepartureReminderGoesWhenTheFeedMakesTheEventAllDayAndBackupsStillRestore(): Unit = runBlocking {
+        responses += body(first, "\"v1\"")
+        val id = sync().add("webcal://example.org/waste.ics", "", 0xFF51CAA4)
+        val party = db.subscriptions().events(id).first { it.title == "Feier" }
+        db.integrations().travel(de.luma.calendar.model.TravelPlan(party.id, 30))
+        responses += body(first.replace("DTSTART:20300201T200000Z\n        DTEND:20300201T230000Z", "DTSTART;VALUE=DATE:20300201"), "\"v2\"")
+        sync().refresh(id)
+        assertTrue(db.integrations().travel().none { it.eventId == party.id })
+        val stale = de.luma.calendar.data.CalendarFiles.backup(db.events().all(), db.calendars().all(), travel = listOf(de.luma.calendar.model.TravelPlan(party.id, 30)), categories = db.categories().all())
+        assertTrue(de.luma.calendar.data.CalendarFiles.readCalendarBackup(stale).travel.isEmpty())
+    }
+
     @Test fun secondFetchUpdatesInPlaceRemovesStaleAndKeepsIdsStable(): Unit = runBlocking {
         responses += body(first, "\"v1\"")
         val id = sync().add("webcal://example.org/waste.ics", "", 0xFF51CAA4)

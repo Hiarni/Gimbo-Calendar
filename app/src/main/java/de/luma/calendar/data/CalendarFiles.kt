@@ -87,7 +87,7 @@ object CalendarFiles {
             (0 until values.length()).map { i -> val item = values.getJSONObject(i); val event = EventCodec.read(item.getJSONObject("event"), idOverride = 0)
                 require(event.calendarId in calendarIds) { "Ungültige Kalenderzuordnung in der Sicherung." }; EventTemplate(name = item.getString("name"), event = event).checked() }
         }
-        val travel = if (version < 5) emptyList() else root.getJSONArray("travel").let { a -> require(a.length() <= events.size); (0 until a.length()).map { i -> val p = a.getJSONObject(i); TravelPlan(p.getLong("eventId"), p.getInt("minutes"), p.getInt("buffer")).checked().also { require(it.eventId in parents && !parents[it.eventId]!!.allDay) } } }
+        val travel = if (version < 5) emptyList() else root.getJSONArray("travel").let { a -> require(a.length() <= events.size); (0 until a.length()).map { i -> val p = a.getJSONObject(i); TravelPlan(p.getLong("eventId"), p.getInt("minutes"), p.getInt("buffer")).checked().also { require(it.eventId in parents) } }.filter { !parents.getValue(it.eventId).allDay } }
         require(travel.map { it.eventId }.distinct().size == travel.size)
         require((events + changes.mapNotNull { it.replacement } + templates.map { it.event }).all { it.categoryId == null || it.categoryId in categoryIds }) { "Ungültige Kategoriezuordnung." }
         val notes = if (version < 7) emptyList() else root.getJSONArray("notes").let { a ->

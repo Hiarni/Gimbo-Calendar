@@ -590,7 +590,7 @@ object CalendarWidgets {
                 date < today -> context.text("Überfällig") + " · " + dayLabel(context, date, today, locale)
                 else -> (if (plain) context.text("Aufgabe") + " · " else "") + dayLabel(context, date, today, locale)
             }
-            return Entry(date ?: today, task.title, label, (calendars.firstOrNull { it.id == task.calendarId }?.color ?: settings.accent).toInt(), open(context, date ?: today, page = "tasks"), complete(context, task))
+            return Entry(date, task.title, label, (calendars.firstOrNull { it.id == task.calendarId }?.color ?: settings.accent).toInt(), open(context, date ?: today, page = "tasks"), complete(context, task))
         }
         fun list(part: WidgetPart, space: Int): RemoteViews {
             val (layout, container, label) = when (part) {
@@ -636,7 +636,7 @@ object CalendarWidgets {
             var used = 0; var count = 0; var lastDay: LocalDate? = null
             for (value in entries) {
                 if (count >= cap) break
-                val header = part == WidgetPart.EVENTS && options.dayHeaders && value.date != lastDay
+                val header = part == WidgetPart.EVENTS && options.dayHeaders && value.date != null && value.date != lastDay
                 val need = rowHeight + if (header) dayHeight else 0
                 if (count > 0 && used + need > room) break
                 if (header) {

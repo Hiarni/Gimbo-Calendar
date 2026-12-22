@@ -48,8 +48,7 @@ object ShiftExports {
 
     fun header(labels: ShiftExportLabels) = listOf(labels.date, labels.weekday, labels.shift, labels.start, labels.end, labels.hours, labels.night, labels.sunday, labels.holiday, labels.absence, labels.credited, labels.note)
 
-    fun rows(export: ShiftExport, labels: ShiftExportLabels, locale: Locale): List<List<String>> {
-        val dates = dateFormat(locale)
+    fun rows(export: ShiftExport, labels: ShiftExportLabels, locale: Locale, dates: DateTimeFormatter = dateFormat(locale), clock: DateTimeFormatter = this.clock): List<List<String>> {
         return export.period.days.map { row ->
             val type = row.day.type
             val note = listOfNotNull(export.holidayNames[row.day.date] ?: if (row.holiday) labels.holiday else null, row.day.phase?.name, if (row.day.changed) labels.changed else null).joinToString(", ")
@@ -64,7 +63,7 @@ object ShiftExports {
         listOf(labels.sum, "", "", "", "", number(worked, locale), number(night, locale), number(sunday, locale), number(holiday, locale), "", number(credited, locale), "")
     }
 
-    fun range(export: ShiftExport, locale: Locale): String = dateFormat(locale).let { "${export.period.first.format(it)} – ${export.period.last.format(it)}" }
+    fun range(export: ShiftExport, locale: Locale, dates: DateTimeFormatter = dateFormat(locale)): String = dates.let { "${export.period.first.format(it)} – ${export.period.last.format(it)}" }
 
     fun summary(export: ShiftExport, labels: ShiftExportLabels, locale: Locale, signed: Boolean = false): List<Pair<String, String>> = with(export.period) {
         listOfNotNull(labels.total to number(total, locale), target?.let { labels.target to number(it, locale) }, difference?.let { labels.difference to number(it, locale, signed) },

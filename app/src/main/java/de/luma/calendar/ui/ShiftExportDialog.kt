@@ -45,9 +45,9 @@ fun shiftExportLabels(t: Texts) = ShiftExportLabels(
 )
 
 object ShiftExportFiles {
-    fun bytes(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Map<LocalDate, String>, labels: ShiftExportLabels, locale: Locale, pdf: Boolean): ByteArray {
+    fun bytes(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Map<LocalDate, String>, labels: ShiftExportLabels, locale: Locale, pdf: Boolean, is24Hour: Boolean = true): ByteArray {
         val export = ShiftExports.build(plan, first, last, holidays)
-        return if (pdf) ByteArrayOutputStream().also { ShiftExportPdf.write(export, labels, locale, it) }.toByteArray() else ShiftExports.csv(export, labels, locale).toByteArray(Charsets.UTF_8)
+        return if (pdf) ByteArrayOutputStream().also { ShiftExportPdf.write(export, labels, locale, it, is24Hour = is24Hour) }.toByteArray() else ShiftExports.csv(export, labels, locale).toByteArray(Charsets.UTF_8)
     }
 
     fun save(context: Context, uri: Uri, data: ByteArray) {
@@ -60,6 +60,7 @@ object ShiftExportFiles {
 @Composable fun ShiftExportDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, initial: YearMonth, onDismiss: () -> Unit) {
     val t = texts(); val locale = t.locale
     val context = LocalContext.current; val scope = rememberCoroutineScope()
+    val is24Hour = remember(context) { de.luma.calendar.i18n.Formats.is24Hour(context) }
     var monthly by rememberSaveable { mutableStateOf(true) }
     var month by rememberSaveable { mutableStateOf(initial.toString()) }
     var fromText by rememberSaveable { mutableStateOf(initial.atDay(1).toString()) }
@@ -80,7 +81,7 @@ object ShiftExportFiles {
         val target = Triple(first, last, pdf)
         scope.launch {
             try {
-                val data = withContext(Dispatchers.Default) { ShiftExportFiles.bytes(plan, target.first, target.second, holidays, labels, locale, target.third) }
+                val data = withContext(Dispatchers.Default) { ShiftExportFiles.bytes(plan, target.first, target.second, holidays, labels, locale, target.third, is24Hour) }
                 block(data)
             } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
                 android.util.Log.e("GimboCalendar", "Cannot export shift hours", error); failed = true; status = t("Export fehlgeschlagen.")

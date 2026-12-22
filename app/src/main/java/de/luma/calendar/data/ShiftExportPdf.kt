@@ -66,10 +66,10 @@ object ShiftExportPdf {
         }
     }
 
-    fun write(export: ShiftExport, labels: ShiftExportLabels, locale: Locale, out: OutputStream, created: LocalDate = LocalDate.now()): Int {
+    fun write(export: ShiftExport, labels: ShiftExportLabels, locale: Locale, out: OutputStream, created: LocalDate = LocalDate.now(), is24Hour: Boolean = true): Int {
         val document = PdfDocument()
         try {
-            val pages = draw(export, labels, locale, created) { index, paint ->
+            val pages = draw(export, labels, locale, created, is24Hour) { index, paint ->
                 val page = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, index + 1).create())
                 paint(page.canvas)
                 document.finishPage(page)
@@ -79,8 +79,12 @@ object ShiftExportPdf {
         } finally { document.close() }
     }
 
-    fun draw(export: ShiftExport, labels: ShiftExportLabels, locale: Locale, created: LocalDate, page: (Int, (Canvas) -> Unit) -> Unit): Int {
-        val rows = ShiftExports.rows(export, labels, locale)
+    fun dates(locale: Locale): java.time.format.DateTimeFormatter = if (locale.language == "de") ShiftExports.dateFormat(locale) else de.luma.calendar.i18n.Formats.pattern(locale, "yMMdd")
+    fun clock(locale: Locale, is24Hour: Boolean): java.time.format.DateTimeFormatter = de.luma.calendar.i18n.Formats.pattern(locale, if (is24Hour) "Hm" else "hm")
+
+    fun draw(export: ShiftExport, labels: ShiftExportLabels, locale: Locale, created: LocalDate, is24Hour: Boolean = true, page: (Int, (Canvas) -> Unit) -> Unit): Int {
+        val dates = dates(locale)
+        val rows = ShiftExports.rows(export, labels, locale, dates, clock(locale, is24Hour))
         val summary = ShiftExports.summary(export, labels, locale, signed = true)
         val pages = layout(rows.size, summary.size)
         val widths = widths()
@@ -96,11 +100,11 @@ object ShiftExportPdf {
                 var y: Float
                 if (index == 0) {
                     canvas.drawText(fit("${labels.title} · ${export.plan.name}", title, WIDTH - 2 * MARGIN), MARGIN, 58f, title)
-                    canvas.drawText("${labels.period}: ${ShiftExports.range(export, locale)}", MARGIN, 78f, small)
-                    canvas.drawText(String.format(locale, labels.created, created.format(ShiftExports.dateFormat(locale))), MARGIN, 92f, small)
+                    canvas.drawText("${labels.period}: ${ShiftExports.range(export, locale, dates)}", MARGIN, 78f, small)
+                    canvas.drawText(String.format(locale, labels.created, created.format(dates)), MARGIN, 92f, small)
                     y = FIRST_TOP
                 } else {
-                    canvas.drawText(fit("${labels.title} · ${export.plan.name} · ${ShiftExports.range(export, locale)}", small, WIDTH - 2 * MARGIN), MARGIN, 44f, small)
+                    canvas.drawText(fit("${labels.title} · ${export.plan.name} · ${ShiftExports.range(export, locale, dates)}", small, WIDTH - 2 * MARGIN), MARGIN, 44f, small)
                     y = OTHER_TOP
                 }
                 if (!layout.rows.isEmpty() || index == 0) {

@@ -14,6 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
@@ -54,6 +56,17 @@ class AuditRound11Test {
         val single = occurrence.asSingleEvent()
         assertEquals("2026-04-24T00:00", single.start); assertEquals("2026-04-25T00:00", single.end)
         single.checked()
+    }
+
+    @Test fun thePdfShiftExportFollowsTheLanguageAndTheTwelveHourClock() {
+        val night = ShiftType("N", "Nacht", "N", 0xFF6A6FD8, "22:00", "06:00")
+        val plan = ShiftPlan(1, "Plan", listOf(night), listOf("N"), "2026-03-02").checked()
+        val export = ShiftExports.build(plan, LocalDate.of(2026, 3, 4), LocalDate.of(2026, 3, 4), emptyMap(), ZoneId.of("America/New_York"))
+        val us = java.util.Locale.US
+        val row = ShiftExports.rows(export, ShiftExportLabels(), us, de.luma.calendar.data.ShiftExportPdf.dates(us), de.luma.calendar.data.ShiftExportPdf.clock(us, false)).single()
+        assertEquals("03/04/2026", row[0]); assertTrue(row[3], row[3].startsWith("10:00") && row[3].endsWith("PM")); assertTrue(row[4], row[4].endsWith("AM"))
+        assertEquals("2026-03-04", ShiftExports.rows(export, ShiftExportLabels(), us).single()[0])
+        assertEquals("04.03.2026", ShiftExports.rows(export, ShiftExportLabels(), java.util.Locale.GERMANY, de.luma.calendar.data.ShiftExportPdf.dates(java.util.Locale.GERMANY), de.luma.calendar.data.ShiftExportPdf.clock(java.util.Locale.GERMANY, true)).single()[0])
     }
 
     @Test fun aTaskPlannedIntoTheMissingHourBecomesAValidEvent() {

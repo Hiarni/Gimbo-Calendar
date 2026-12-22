@@ -506,8 +506,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private fun operation(durable: Boolean = false, block: suspend () -> Unit) {
         queued.incrementAndGet()
         mutableState.update { it.copy(busy = true) }
-        viewModelScope.launch(Dispatchers.IO) {
-            try { operations.withLock { if (durable) withContext(NonCancellable) { block() } else block() } }
+        viewModelScope.launch(Dispatchers.IO, if (durable) CoroutineStart.ATOMIC else CoroutineStart.DEFAULT) {
+            try { if (durable) withContext(NonCancellable) { operations.withLock { block() } } else operations.withLock { block() } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { mutableMessages.emit(failure(error)) }
             catch (_: OutOfMemoryError) { mutableMessages.emit(t("Die Datei ist zu groß.")) }

@@ -1,5 +1,6 @@
 package de.luma.calendar
 
+import de.luma.calendar.data.openWritable
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -500,10 +501,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val context = AppLocale.wrap(getApplication())
         return if (error.message?.let { it in LocalizedText.resources } != true && (error is java.io.IOException || error is SecurityException)) context.text("Datei kann nicht geöffnet werden.") else context.userError(error.message)
     }
-    private fun output(uri: Uri): java.io.OutputStream {
-        val resolver = getApplication<Application>().contentResolver
-        return (try { resolver.openOutputStream(uri, "wt") } catch (_: IllegalArgumentException) { null } catch (_: java.io.FileNotFoundException) { null } ?: resolver.openOutputStream(uri, "w")) ?: error("Datei kann nicht geöffnet werden.")
-    }
+    private fun output(uri: Uri): java.io.OutputStream = getApplication<Application>().contentResolver.openWritable(uri)
     private val operations = kotlinx.coroutines.sync.Mutex()
     override fun onCleared() {
         val scope = (getApplication<Application>() as? CalendarApplication)?.scope

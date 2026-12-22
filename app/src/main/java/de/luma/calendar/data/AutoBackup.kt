@@ -66,7 +66,7 @@ object AutoBackup {
 
     private fun store(context: Context, parent: Uri, name: String, mime: String, file: java.io.File): Uri {
         val resolver = context.contentResolver
-        fun write(target: Uri) = try { resolver.openOutputStream(target, "wt")!!.use { out -> file.inputStream().use { it.copyTo(out) } } }
+        fun write(target: Uri) = try { resolver.openWritable(target).use { out -> file.inputStream().use { it.copyTo(out) } } }
             catch (error: Exception) { runCatching { DocumentsContract.deleteDocument(resolver, target) }; throw error }
         val part = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", "$name.part") ?: error("Datei kann nicht geöffnet werden.")
         write(part)

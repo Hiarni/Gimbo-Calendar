@@ -1,5 +1,6 @@
 package de.luma.calendar.ui
 
+import de.luma.calendar.data.openWritable
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -51,8 +52,7 @@ object ShiftExportFiles {
     }
 
     fun save(context: Context, uri: Uri, data: ByteArray) {
-        val stream = runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull() ?: context.contentResolver.openOutputStream(uri, "w")
-        requireNotNull(stream).use { it.write(data) }
+        context.contentResolver.openWritable(uri).use { it.write(data) }
     }
 }
 

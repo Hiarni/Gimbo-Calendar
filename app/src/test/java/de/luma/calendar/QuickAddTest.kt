@@ -115,6 +115,14 @@ class QuickAddTest {
     @Test fun hourSuffixLosesOnlyToExplicitTimesAndAmOnTheEndFlipsTheStart() {
         assertEquals(LocalTime.of(7, 0), QuickAdd.parse("Abfahrt 7h, Strecke 12.45 km", today, Locale.GERMAN)!!.time)
         assertEquals(QuickAdd.Parsed("Party", today, LocalTime.of(23, 0), LocalTime.of(1, 0)), QuickAdd.parse("Party 11-1am", today, Locale.ENGLISH))
+        assertEquals(LocalTime.of(18, 0), QuickAdd.parse("Gym 1.5h 18:00", today, Locale.ENGLISH)!!.time)
+        assertEquals(LocalTime.of(9, 30), QuickAdd.parse("Wandern 3h ab 9:30", today, Locale.GERMAN)!!.time)
+    }
+
+    @Test fun datesWithAYearAndTimesAfterADateStayWhatTheyAre() {
+        assertEquals(QuickAdd.Parsed("Feier", LocalDate.of(2027, 12, 24), LocalTime.of(20, 0)), QuickAdd.parse("Feier 24.12.2027 - 20 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Zahnarzt", LocalDate.of(2027, 5, 15), LocalTime.of(10, 5)), QuickAdd.parse("Zahnarzt 15.5. - 10.05 Uhr", today, Locale.GERMAN))
+        assertEquals(QuickAdd.Parsed("Zahnarzt", LocalDate.of(2027, 5, 3), LocalTime.of(9, 5)), QuickAdd.parse("Zahnarzt 3.5. - 9.05 Uhr", today, Locale.GERMAN))
     }
 
     @Test fun keepsNumbersThatAreNoTimeAndRejectsEmpty() {

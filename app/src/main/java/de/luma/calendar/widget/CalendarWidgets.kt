@@ -368,7 +368,7 @@ object CalendarWidgets {
         val subtitle = if (unavailable) context.text("Gerätekalender prüfen") else if (showMonth) "" else shiftToday
         val showSubtitle = subtitle.isNotEmpty() && (unavailable || height >= 150)
         val headerHeight = maxOf(34, (26 * headScale).toInt()) + if (showSubtitle) (20 * headScale).toInt() else 0
-        val showHeader = pinned || options.header && (if (showMonth) height >= 190 else height - pad * 2 >= headerHeight + rowHeight)
+        val showHeader = (pinned || options.header) && (if (showMonth) height >= 190 else height - pad * 2 >= headerHeight + rowHeight)
         val configurable = pinned || options.configure
         views.setViewPadding(R.id.widget_content, px(pad.toFloat()), px(pad.toFloat()), px(pad.toFloat()), px(pad.toFloat()))
         views.setViewVisibility(R.id.widget_header, if (showHeader) View.VISIBLE else View.GONE)

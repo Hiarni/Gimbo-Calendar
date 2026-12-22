@@ -32,8 +32,14 @@ class AuditRound12WidgetTest {
     @Test fun beforeAndroid12TheHeaderAndItsGearCannotBeHidden() {
         val options = WidgetSettings(header = false, configure = false)
         fun render(sdk: Int) = CalendarWidgets.render(context, 81, true, AppSettings(), emptyList(), UserCalendar.defaults(), emptyList(), emptyList(), false,
-            options = options, size = 320 to 150, shown = YearMonth.from(today), week = today, sdk = sdk).apply(context, FrameLayout(context))
+            options = options, size = 320 to 350, shown = YearMonth.from(today), week = today, sdk = sdk).apply(context, FrameLayout(context))
         render(29).let { assertEquals(View.VISIBLE, it.findViewById<View>(R.id.widget_header).visibility); assertEquals(View.VISIBLE, it.findViewById<View>(R.id.widget_configure).visibility) }
         render(31).let { assertEquals(View.GONE, it.findViewById<View>(R.id.widget_header).visibility) }
+    }
+
+    @Test fun aTinyWidgetBeforeAndroid12KeepsItsRowInsteadOfTheHeader() {
+        val view = CalendarWidgets.render(context, 82, false, AppSettings(), emptyList(), UserCalendar.defaults(), emptyList(), emptyList(), false,
+            options = WidgetSettings(), size = 250 to 70, shown = YearMonth.from(today), week = today, sdk = 29).apply(context, FrameLayout(context))
+        assertEquals(View.GONE, view.findViewById<View>(R.id.widget_header).visibility)
     }
 }

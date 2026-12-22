@@ -48,3 +48,16 @@ class SpringForwardTest {
         event.copy(title = "Termin").checked()
     }
 }
+
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
+class ShiftLedgerForgetTest {
+    @Test fun removedPlanNoLongerBlocksItsSuccessor() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val at = java.time.Instant.now()
+        val ledger = de.luma.calendar.reminders.ReminderLedger
+        ledger.mark(context, listOf(ledger.key("shift", 1, at, "2026-12-23"), ledger.key("shift", 12, at, "2026-12-23"), ledger.key("event", 1, at, "x")), now = at)
+        ledger.forget(context, "shift", 1)
+        assertEquals(setOf("shift|12|2026-12-23", "event|1|x"), ledger.delivered(context).map { it.substringAfter('|') }.toSet())
+    }
+}

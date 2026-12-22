@@ -25,6 +25,10 @@ internal object ReminderLedger {
         val current = armed(context); val next = prune(current + keys, now, nearest = true)
         if (next != current) preferences(context).edit().putStringSet("armed", next).commit()
     }
+    @Synchronized fun forget(context: Context, kind: String, id: Long) {
+        val current = delivered(context); val next = current.filterNot { it.substringAfter('|').startsWith("$kind|$id|") }.toSet()
+        if (next != current) preferences(context).edit().putStringSet("delivered", next).commit()
+    }
     @Synchronized fun mark(context: Context, keys: Collection<String>, scope: String? = null, now: Instant = Instant.now()) {
         val editor = preferences(context).edit().putStringSet("delivered", prune(delivered(context) + keys, now))
         if (scope != null) editor.putBoolean("ready-$scope", true)

@@ -208,7 +208,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val stream = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")
         val bytes = stream.use { de.luma.calendar.integrations.AttachmentStore.bounded(it, CalendarFiles.MAX_BYTES) }
         val text = IcsFiles.decode(bytes)
-        val records = de.luma.calendar.integrations.TaskExchange.read(text, mutableState.value.settings.defaultCalendarId, t("Ohne Titel"))
+        val records = de.luma.calendar.integrations.TaskExchange.read(text, mutableState.value.defaultCalendarId(), t("Ohne Titel"))
         val preview = de.luma.calendar.integrations.TaskExchange.preview(database, records, getApplication<Application>().getSharedPreferences("task-exchange", 0).getString("namespace", null))
         mutableState.update { it.copy(pendingTasks = preview) }
     }
@@ -222,7 +222,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val prefs = getApplication<Application>().getSharedPreferences("task-exchange", 0)
         return prefs.getString("namespace", null) ?: java.util.UUID.randomUUID().toString().also { check(prefs.edit().putString("namespace", it).commit()) }
     }
-    fun exportTasks(uri: Uri) = operation {
+    fun exportTasks(uri: Uri) = operation(durable = true) {
         val namespace = exchangeNamespace()
         val text = database.withTransaction { de.luma.calendar.integrations.TaskExchange.write(database.tasks().all(), database.integrations().origins(), namespace) }
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 64 MB)." }
@@ -357,7 +357,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val events = database.events().all()
         if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else CalendarFiles.backup(events, database.calendars().all(), database.exceptions().all(), database.tasks().all(), database.templates().all(), database.integrations().travel(), database.categories().all(), database.notes().all(), shifts = shiftStore.read(), origins = database.integrations().origins(), subscriptions = database.subscriptions().all())
     }
-    fun exportEncrypted(uri: Uri, password: CharArray) = operation {
+    fun exportEncrypted(uri: Uri, password: CharArray) = operation(durable = true) {
         try { val text = exportText(false); output(uri).use { EncryptedBackups.writeJson(it, text, password) } } finally { password.fill(' ') }
         mutableMessages.emit(t("Verschlüsselte Sicherung gespeichert"))
     }
@@ -375,7 +375,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableState.value.pendingArchive?.discard()
         mutableState.update { it.copy(unlockBackup = false, unlockError = null, pendingImport = opened.backup, pendingArchive = (opened as? EncryptedBackups.Archive)?.read) }
     }
-    fun export(uri: Uri, ics: Boolean) = operation {
+    fun export(uri: Uri, ics: Boolean) = operation(durable = true) {
         val text = exportText(ics)
         require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 64 MB)." }
         val stream = output(uri)
@@ -461,7 +461,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     private fun calendarOperation(block: suspend () -> Unit) {
         clearCalendarError()
-        operation {
+        operation(durable = true) {
             try { block() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {

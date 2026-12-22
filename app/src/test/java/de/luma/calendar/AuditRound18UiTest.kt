@@ -54,10 +54,21 @@ class AuditRound18UiTest {
         compose.runOnUiThread { model.beginProviderEdit(source.calendar, eventId) }
         await { model.state.value.providerEditor != null }
         compose.onNode(hasSetTextAction() and hasText("Connected meeting")).performTextReplacement("Neuer Titel")
-        provider.rows[0] = provider.rows[0].copy(notes = "anderer Hash wie nach einem Neustart")
+        provider.calendars[0] = provider.calendars[0].copy(color = 0xFF112233)
         compose.activity.viewModelStore.clear(); compose.activityRule.scenario.recreate()
         await { model.state.value.providerEditor?.eventId == eventId }
         compose.onNode(hasSetTextAction() and hasText("Neuer Titel")).assertExists()
+    }
+
+    @Test fun aDeviceEventChangedMeanwhileOpensWithItsNewValues() {
+        val provider = connect(); val source = model.state.value.deviceSources.sources.single(); val eventId = model.state.value.deviceSources.providerIds.values.single()
+        compose.runOnUiThread { model.beginProviderEdit(source.calendar, eventId) }
+        await { model.state.value.providerEditor != null }
+        compose.onNode(hasSetTextAction() and hasText("Connected meeting")).performTextReplacement("Neuer Titel")
+        provider.rows[0] = provider.rows[0].copy(title = "Vom Konto verschoben")
+        compose.activity.viewModelStore.clear(); compose.activityRule.scenario.recreate()
+        await { model.state.value.providerEditor?.eventId == eventId }
+        compose.onNode(hasSetTextAction() and hasText("Vom Konto verschoben")).assertExists()
     }
 
     @Test fun theDayGridShowsEveryAllDayEvent() {

@@ -85,6 +85,7 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
         val previous = dao.exceptions(calendarId).groupBy { it.eventId }
         val links = dao.links(calendarId)
         val known = links.filter { it.eventId in existing }.associate { it.uid to it.eventId }
+        val unlinked = if (links.isEmpty()) existing.values.groupBy { Triple(it.start, it.end, it.title) }.mapValues { (_, events) -> events.map { it.id } } else emptyMap()
         require(database.exceptions().count() - previous.values.sumOf { it.size } + feed.exceptions.size <= 10000) { "Maximal 10.000 Serienausnahmen." }
         val keys = SubscriptionLinks.keys(feed)
         val incoming = feed.exceptions.groupBy { it.eventId }
@@ -93,8 +94,9 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
         var added = 0; var changed = 0
         feed.events.forEach { parsed ->
             val uid = keys.getValue(parsed.id)
-            val target = known[uid]?.takeIf { it !in kept }
-            val value = parsed.copy(id = target ?: 0, calendarId = calendarId, categoryId = null).checked()
+            val fresh = parsed.copy(id = 0, calendarId = calendarId, categoryId = null).checked()
+            val target = known[uid]?.takeIf { it !in kept } ?: unlinked[Triple(fresh.start, fresh.end, fresh.title)]?.firstOrNull { it !in kept }
+            val value = fresh.copy(id = target ?: 0)
             val id = if (target == null) { added++; database.events().insert(value) } else target
             var different = false
             if (target != null && existing[target] != value) { check(database.events().update(value) == 1); different = true }

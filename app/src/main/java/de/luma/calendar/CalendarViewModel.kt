@@ -400,6 +400,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     fun sourceDate(date: LocalDate) { sourceDate.value = date.coerceIn(LocalDate.of(1900, 1, 1), LocalDate.of(2100, 12, 31)) }
     fun refreshDeviceSources() { connections.refresh(widgets = false) }
+    fun retryDeviceSources() { if (mutableState.value.deviceSources.sources.any { it.status != de.luma.calendar.integrations.SourceStatus.READY }) refreshDeviceSources() }
     fun connectDeviceCalendar(calendar: DeviceCalendar) = operation {
         connections.connect(calendar)
         mutableState.update { it.copy(deviceCalendars = null) }

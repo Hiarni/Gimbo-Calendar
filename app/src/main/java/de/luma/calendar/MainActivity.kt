@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
         if (setupQueue.isNotEmpty()) window.decorView.post { nextSetupStep() }
         model.refreshSettings()
         model.retryHolidays()
-        model.refreshDeviceSources()
+        model.retryDeviceSources()
         runCatching { de.luma.calendar.reminders.Notices.refresh(this) }
         val now = android.os.SystemClock.elapsedRealtime()
         val app = application as? CalendarApplication ?: return

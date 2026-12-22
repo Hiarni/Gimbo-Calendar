@@ -123,3 +123,21 @@ class SubscriptionRedirectTest {
         assertEquals(http.DENIED, http.failure(403)); assertEquals(http.MISSING, http.failure(410)); assertEquals(http.SERVER, http.failure(503)); assertEquals(http.UNREACHABLE, http.failure(204))
     }
 }
+
+class IcsExclusionTest {
+    private fun ics(vararg events: String) = (listOf("BEGIN:VCALENDAR", "VERSION:2.0") + events.flatMap { it.lines() } + "END:VCALENDAR").joinToString("\r\n")
+    private val weekly = "BEGIN:VEVENT\nUID:weekly\nSUMMARY:Jour fixe\nDTSTART;TZID=Europe/Vienna:20270104T090000\nDTEND;TZID=Europe/Vienna:20270104T100000\nRRULE:FREQ=WEEKLY;COUNT=5"
+    private val single = "BEGIN:VEVENT\nUID:single\nSUMMARY:Arzt\nDTSTART;TZID=Europe/Vienna:20270105T090000\nDTEND;TZID=Europe/Vienna:20270105T100000\nEND:VEVENT"
+
+    @Test fun aDateOnlyExclusionCancelsTheTimedOccurrenceOfThatDay() {
+        val backup = IcsFiles.read(ics("$weekly\nEXDATE;VALUE=DATE:20270111\nEND:VEVENT"), java.time.ZoneId.of("Europe/Vienna"))
+        assertEquals(listOf("2027-01-11T09:00"), backup.exceptions.map { it.originalStart })
+    }
+
+    @Test fun anOverlongExclusionLineSkipsOnlyThatSeries() {
+        val dates = (0 until 1500).joinToString(",") { java.time.LocalDate.of(2027, 1, 4).plusWeeks(it.toLong()).format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE) + "T090000" }
+        val backup = IcsFiles.read(ics("$weekly\nEXDATE;TZID=Europe/Vienna:$dates\nEND:VEVENT", single), java.time.ZoneId.of("Europe/Vienna"))
+        assertEquals(listOf("Arzt"), backup.events.map { it.title })
+        assertEquals(1, backup.skipped)
+    }
+}

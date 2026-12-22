@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 object IcsFiles {
+    private const val TOO_LONG = "X-GIMBO-TOO-LONG"
     fun utf8(bytes: ByteArray): String = Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
     private val basic = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
     private val utc = basic.withZone(ZoneOffset.UTC)
@@ -41,8 +42,9 @@ object IcsFiles {
             } else { dropping = false; if (line.isNotEmpty()) lines += line }
             if (!dropping && lines.isNotEmpty() && lines.last().length > 20000) {
                 val name = lines.last().substringBefore(':').substringBefore(';').uppercase()
-                require(name !in setOf("BEGIN", "END", "DTSTART", "DTEND", "DURATION", "RRULE", "EXDATE", "RDATE", "RECURRENCE-ID", "UID", "TZID")) { "Ungültige ICS-Datei." }
-                if (name in setOf("SUMMARY", "LOCATION", "DESCRIPTION")) lines[lines.lastIndex] = lines.last().take(20000).trimEnd('\\') else lines.removeAt(lines.lastIndex)
+                require(name !in setOf("BEGIN", "END", "DTSTART", "DTEND", "DURATION", "RRULE", "RECURRENCE-ID", "UID", "TZID")) { "Ungültige ICS-Datei." }
+                if (name in setOf("SUMMARY", "LOCATION", "DESCRIPTION")) lines[lines.lastIndex] = lines.last().take(20000).trimEnd('\\')
+                else if (name in setOf("EXDATE", "RDATE")) lines[lines.lastIndex] = "$TOO_LONG:$name" else lines.removeAt(lines.lastIndex)
                 dropping = true
             }
         }
@@ -121,6 +123,7 @@ object IcsFiles {
         val grouped = entries.withIndex().groupBy({ (index, c) -> c.props.firstOrNull { it.name == "UID" }?.value?.takeIf(String::isNotBlank) ?: "\u0000$index" }, { it.value })
         val uids = HashMap<Long, String>()
         grouped.forEach { (key, group) -> attempt(group.size) {
+            require(group.none { c -> c.props.any { it.name == TOO_LONG } }) { "Ungültige ICS-Datei." }
             val roots = group.filter { it.one("RECURRENCE-ID") == null }
             if (roots.isEmpty()) {
                 group.forEach { c -> attempt(1) {
@@ -149,7 +152,9 @@ object IcsFiles {
             val own = mutableListOf<EventException>()
             root.props.filter { it.name == "EXDATE" }.forEach { p ->
                 p.value.split(',').forEach { date ->
-                    runCatching { EventException(event.id, originalDate(p.copy(value = date.trim()), event)).checked(event) }.getOrNull()?.let { change -> if (own.none { it.originalStart == change.originalStart }) own += change }
+                    val original = runCatching { exclusion(p.copy(value = date.trim()), event) }.getOrNull()
+                    if (original == null) unreadable++
+                    else runCatching { EventException(event.id, original).checked(event) }.getOrNull()?.let { change -> if (own.none { it.originalStart == change.originalStart }) own += change }
                 }
             }
             val seen = mutableSetOf<String>()
@@ -256,6 +261,9 @@ object IcsFiles {
         require(values.all { it in 0..40320 }) { "Diese ICS-Erinnerung wird noch nicht unterstützt." }
         return clock to values
     }
+    private fun exclusion(p: Property, parent: Event): String =
+        if (p.params["VALUE"] == "DATE" && !parent.allDay) LocalDate.parse(p.value.take(8), java.time.format.DateTimeFormatter.BASIC_ISO_DATE).atTime(LocalDateTime.parse(parent.start).toLocalTime()).toString()
+        else originalDate(p, parent)
     private fun originalDate(p: Property, parent: Event): String {
         require((p.params["VALUE"] == "DATE") == parent.allDay) { "Ungültige Serienausnahme." }
         return local(p, ZoneId.of(parent.zone)).toString()

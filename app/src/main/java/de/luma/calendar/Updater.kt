@@ -73,9 +73,13 @@ object Updater {
         ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("checked", System.currentTimeMillis()).apply()
         state = when {
             info.isFailure -> before?.let { UpdateState.Available(it) } ?: UpdateState.Failed(text(ctx, "Keine Verbindung zu GitHub"), null)
-            info.getOrNull()?.let { newer(BuildConfig.VERSION_NAME, it.version) } == true -> UpdateState.Available(info.getOrNull()!!)
-            else -> UpdateState.UpToDate
+            else -> offered(ctx, info.getOrNull(), BuildConfig.VERSION_NAME)
         }
+    }
+    fun offered(ctx: Context, info: UpdateInfo?, current: String): UpdateState = when {
+        info == null || !newer(current, info.version) -> UpdateState.UpToDate
+        info.sha256 == null -> UpdateState.Failed(text(ctx, "Das Update ist nicht signiert"), null)
+        else -> UpdateState.Available(info)
     }
 
     fun install(ctx: Context) {

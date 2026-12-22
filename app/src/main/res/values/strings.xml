@@ -1306,4 +1306,5 @@
     <string name="gimbo_23c33ad98223">Location or notes are too long.</string>
     <string name="gimbo_9ce69433d442">Attachments skipped, storage full: %1$s</string>
     <string name="gimbo_b6a4afeb653a">%1$s in the next 7 days</string>
+    <string name="gimbo_8fff54b8e9c7">Tap the title to return to the current month or week. The gear in the header opens these settings again.</string>
 </resources>

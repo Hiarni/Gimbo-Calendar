@@ -1306,4 +1306,5 @@
     <string name="gimbo_23c33ad98223">Ort oder Notizen sind zu lang.</string>
     <string name="gimbo_9ce69433d442">Anhänge übersprungen, Speicher voll: %1$s</string>
     <string name="gimbo_b6a4afeb653a">%1$s in 7 Tagen</string>
+    <string name="gimbo_8fff54b8e9c7">Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder.</string>
 </resources>

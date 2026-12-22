@@ -170,6 +170,7 @@ object CalendarWidgets {
     }
     internal fun isMonthProvider(context: Context, id: Int) = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider?.className == MonthWidget::class.java.name
     internal fun isCountdownProvider(context: Context, id: Int) = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider?.className == CountdownWidget::class.java.name
+    internal fun reconfigurable(sdk: Int = android.os.Build.VERSION.SDK_INT) = sdk >= 31
     internal fun countdownWindow() = listOf(YearMonth.now().plusMonths(12))
 
     internal fun readWindow(shown: List<YearMonth>, today: LocalDate): Pair<LocalDate, LocalDate> {
@@ -317,13 +318,14 @@ object CalendarWidgets {
         views.setTextColor(R.id.countdown_title, foreground)
         views.setTextColor(R.id.countdown_date, Color.argb(190, Color.red(foreground), Color.green(foreground), Color.blue(foreground)))
         views.setContentDescription(R.id.widget_root, listOf(label, title, date).filter { it.isNotEmpty() }.joinToString(", "))
-        views.setOnClickPendingIntent(R.id.widget_root, if (target == null) configure(context, id) else open(context, target.second))
+        views.setOnClickPendingIntent(R.id.widget_root, if (target == null || target.second < today) configure(context, id) else open(context, target.second))
         return views
     }
 
     internal fun render(context: Context, id: Int, monthProvider: Boolean, settings: AppSettings, events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, tasks: List<CalendarTask>, unavailable: Boolean,
         categories: List<EventCategory> = emptyList(), options: WidgetSettings = WidgetSettingsStore(context).read(id), size: Pair<Int, Int>? = null, shown: YearMonth = WidgetSettingsStore(context).month(id),
-        week: LocalDate = WidgetSettingsStore(context).week(id), plans: List<ShiftPlan> = emptyList(), notes: List<CalendarNote> = emptyList()): RemoteViews {
+        week: LocalDate = WidgetSettingsStore(context).week(id), plans: List<ShiftPlan> = emptyList(), notes: List<CalendarNote> = emptyList(), sdk: Int = android.os.Build.VERSION.SDK_INT): RemoteViews {
+        val pinned = !reconfigurable(sdk)
         val configuration = context.resources.configuration
         val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider)
         val (_, foreground, background, accent, weekend, plainAccent) = look(configuration, settings, options)
@@ -366,7 +368,8 @@ object CalendarWidgets {
         val subtitle = if (unavailable) context.text("Gerätekalender prüfen") else if (showMonth) "" else shiftToday
         val showSubtitle = subtitle.isNotEmpty() && (unavailable || height >= 150)
         val headerHeight = maxOf(34, (26 * headScale).toInt()) + if (showSubtitle) (20 * headScale).toInt() else 0
-        val showHeader = options.header && (if (showMonth) height >= 190 else height - pad * 2 >= headerHeight + rowHeight)
+        val showHeader = pinned || options.header && (if (showMonth) height >= 190 else height - pad * 2 >= headerHeight + rowHeight)
+        val configurable = pinned || options.configure
         views.setViewPadding(R.id.widget_content, px(pad.toFloat()), px(pad.toFloat()), px(pad.toFloat()), px(pad.toFloat()))
         views.setViewVisibility(R.id.widget_header, if (showHeader) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_subtitle, if (showSubtitle) View.VISIBLE else View.GONE)
@@ -375,9 +378,9 @@ object CalendarWidgets {
         views.setViewVisibility(R.id.widget_prev, if (arrows) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_next, if (arrows) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_title, if (options.title) View.VISIBLE else View.GONE)
-        views.setInt(R.id.widget_title, "setMaxWidth", px((width - pad * 2 - 34 * ((if (arrows) 2 else 0) + (if (options.add) 1 else 0) + (if (options.configure) 1 else 0))).coerceAtLeast(40).toFloat()))
+        views.setInt(R.id.widget_title, "setMaxWidth", px((width - pad * 2 - 34 * ((if (arrows) 2 else 0) + (if (options.add) 1 else 0) + (if (configurable) 1 else 0))).coerceAtLeast(40).toFloat()))
         views.setViewVisibility(R.id.widget_add, if (options.add) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.widget_configure, if (options.configure) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.widget_configure, if (configurable) View.VISIBLE else View.GONE)
         listOf(R.id.widget_prev, R.id.widget_next, R.id.widget_add, R.id.widget_configure).forEach { views.setInt(it, "setColorFilter", accent) }
         views.setContentDescription(R.id.widget_prev, context.text(if (showWeek) "Vorige Woche" else "Voriger Monat"))
         views.setContentDescription(R.id.widget_next, context.text(if (showWeek) "Nächste Woche" else "Nächster Monat"))

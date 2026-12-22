@@ -1,0 +1,39 @@
+package de.luma.calendar
+
+import android.app.Application
+import android.content.Context
+import android.view.View
+import android.widget.FrameLayout
+import androidx.test.core.app.ApplicationProvider
+import de.luma.calendar.model.*
+import de.luma.calendar.widget.*
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.YearMonth
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "de-rDE-xhdpi")
+class AuditRound12WidgetTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val today = LocalDate.now()
+
+    @Test fun aPassedCountdownOpensItsSettingsOnTap() {
+        val options = WidgetSettings(countdownTitle = "Urlaub", countdownDate = today.minusDays(3).toString())
+        val root = CalendarWidgets.renderCountdown(context, 80, AppSettings(), emptyList(), emptyList(), options, 200 to 200, today).apply(context, FrameLayout(context))
+        assertTrue(root.findViewById<View>(R.id.widget_root).performClick())
+        assertEquals(WidgetConfigurationActivity::class.java.name, Shadows.shadowOf(context as Application).nextStartedActivity.component?.className)
+    }
+
+    @Test fun beforeAndroid12TheHeaderAndItsGearCannotBeHidden() {
+        val options = WidgetSettings(header = false, configure = false)
+        fun render(sdk: Int) = CalendarWidgets.render(context, 81, true, AppSettings(), emptyList(), UserCalendar.defaults(), emptyList(), emptyList(), false,
+            options = options, size = 320 to 150, shown = YearMonth.from(today), week = today, sdk = sdk).apply(context, FrameLayout(context))
+        render(29).let { assertEquals(View.VISIBLE, it.findViewById<View>(R.id.widget_header).visibility); assertEquals(View.VISIBLE, it.findViewById<View>(R.id.widget_configure).visibility) }
+        render(31).let { assertEquals(View.GONE, it.findViewById<View>(R.id.widget_header).visibility) }
+    }
+}

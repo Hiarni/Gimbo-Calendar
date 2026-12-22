@@ -285,19 +285,20 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
 
 private fun LazyListScope.header(options: WidgetSettings, change: (WidgetSettings) -> Unit) {
     item { WidgetSection("Kopfzeile") {
-        WidgetToggle("Kopfzeile anzeigen", options.header) { change(options.copy(header = it)) }
-        if (options.header) {
-            HorizontalDivider()
+        val reconfigurable = CalendarWidgets.reconfigurable()
+        if (reconfigurable) WidgetToggle("Kopfzeile anzeigen", options.header) { change(options.copy(header = it)) }
+        if (options.header || !reconfigurable) {
+            if (reconfigurable) HorizontalDivider()
             WidgetToggle("Monatsname und Titel", options.title) { change(options.copy(title = it)) }
             WidgetToggle("Pfeile zum Blättern", options.arrows) { change(options.copy(arrows = it)) }
             WidgetToggle("Plus für neuen Termin", options.add) { change(options.copy(add = it)) }
-            WidgetToggle("Schaltfläche Widget anpassen", options.configure) { change(options.copy(configure = it)) }
+            if (reconfigurable) WidgetToggle("Schaltfläche Widget anpassen", options.configure) { change(options.copy(configure = it)) }
             val t = texts()
             Text(t("Titel ausrichten"), style = MaterialTheme.typography.labelLarge)
             WidgetChoices(WidgetTitleAlign.entries, options.titleAlign, { t(it.label) }) { change(options.copy(titleAlign = it)) }
         }
     } }
-    item { Text(texts()("Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten."), style = MaterialTheme.typography.bodySmall) }
+    item { Text(texts()(if (CalendarWidgets.reconfigurable()) "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten." else "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder."), style = MaterialTheme.typography.bodySmall) }
 }
 
 private val looks: List<Pair<String, (WidgetSettings) -> WidgetSettings>> = listOf(

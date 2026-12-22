@@ -125,7 +125,7 @@ object CalendarWidgets {
         if (!active) { if (scheduler.getPendingJob(SOURCE_JOB) != null) scheduler.cancel(SOURCE_JOB); return }
         if (!renew && scheduler.getPendingJob(SOURCE_JOB) != null) return
         scheduler.schedule(android.app.job.JobInfo.Builder(SOURCE_JOB, ComponentName(context, WidgetSourceJob::class.java))
-            .addTriggerContentUri(android.app.job.JobInfo.TriggerContentUri(android.provider.CalendarContract.Events.CONTENT_URI, android.app.job.JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS))
+            .addTriggerContentUri(android.app.job.JobInfo.TriggerContentUri(android.provider.CalendarContract.CONTENT_URI, android.app.job.JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS))
             .setTriggerContentUpdateDelay(3_000).setTriggerContentMaxDelay(60_000).build())
     }
     internal suspend fun completeTask(context: Context, id: Long, due: String?): Boolean {

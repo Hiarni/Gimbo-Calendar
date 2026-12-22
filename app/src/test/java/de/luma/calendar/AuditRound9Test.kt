@@ -67,4 +67,11 @@ class AuditRound9Test {
         de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(failing)
         assertTrue(org.robolectric.Shadows.shadowOf(app.getSystemService(android.app.AlarmManager::class.java)).scheduledAlarms.isNotEmpty())
     }
+
+    @Test fun theWidgetJobWatchesCalendarChangesToo() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        de.luma.calendar.widget.CalendarWidgets.watchSources(app, true, renew = true)
+        val job = app.getSystemService(android.app.job.JobScheduler::class.java).allPendingJobs.single()
+        assertEquals(android.provider.CalendarContract.CONTENT_URI, job.triggerContentUris!!.single().uri)
+    }
 }

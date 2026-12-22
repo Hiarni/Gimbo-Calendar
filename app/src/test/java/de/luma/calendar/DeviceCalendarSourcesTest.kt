@@ -145,7 +145,7 @@ class DeviceCalendarSourcesTest {
             repeat(3) { context.contentResolver.notifyChange(CalendarContract.Events.CONTENT_URI, null) }
             Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); runCurrent()
             advanceTimeBy(301); runCurrent()
-            assertEquals(revision + 1, connections.revision.value); assertEquals(updates + 1, widgetUpdates)
+            assertEquals(revision + 1, connections.revision.value); assertEquals(updates, widgetUpdates)
             connections.disconnect(provider.calendars.single().displayId); runCurrent(); val disconnected = connections.revision.value
             context.contentResolver.notifyChange(CalendarContract.Events.CONTENT_URI, null)
             Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); advanceTimeBy(1000); runCurrent()

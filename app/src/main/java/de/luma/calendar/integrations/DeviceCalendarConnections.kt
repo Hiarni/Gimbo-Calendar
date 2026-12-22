@@ -58,7 +58,6 @@ class DeviceCalendarConnections(private val context: Context, private val scope:
             delay(300)
             reconcileObserver()
             changes.update { it + 1 }
-            refreshWidgets()
         }
     }
     private suspend fun refreshWidgets() {

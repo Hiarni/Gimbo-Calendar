@@ -447,6 +447,17 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             extras = { AttachmentSection(occurrence.event, state, model); TravelWeather(occurrence.asSingleEvent(), state, model, onNotifications) })
     }
     TaskImportDialog(state, model)
+    var providerOpen by rememberSaveable { mutableStateOf<String?>(null) }
+    var providerSeen by remember { mutableStateOf(false) }
+    LaunchedEffect(state.providerEditor) {
+        val record = state.providerEditor
+        if (record != null) { providerOpen = listOf(record.calendar.identity, record.eventId?.toString().orEmpty(), record.remove.toString()).joinToString("\n"); providerSeen = true }
+        else if (providerSeen) { providerOpen = null; providerSeen = false }
+    }
+    LaunchedEffect(providerOpen, state.deviceSources.sources) {
+        val saved = providerOpen?.split("\n")?.takeIf { it.size == 3 && !providerSeen && state.providerEditor == null } ?: return@LaunchedEffect
+        state.deviceSources.sources.firstOrNull { it.calendar.identity == saved[0] }?.let { source -> providerOpen = null; model.beginProviderEdit(source.calendar, saved[1].toLongOrNull(), saved[2].toBoolean()) }
+    }
     state.providerEditor?.let { record ->
         if (record.remove) AlertDialog(onDismissRequest = model::dismissProviderEdit, title = { Text(t("Termin im Originalkalender entfernen?")) }, text = { Column { Text(t("„%1\$s“ wird aus „%2\$s“ entfernt. Der Android-Anbieter synchronisiert die Löschung.", record.draft.title, record.calendar.name)); state.eventError?.let { Text(it, color = MaterialTheme.colorScheme.error) } } }, confirmButton = { TextButton({ model.saveProviderEvent(record.draft) }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton(model::dismissProviderEdit, enabled = !state.busy) { Text(t("Abbrechen")) } })
         else key(record) { EventEditor(record.draft, state.saving, model::dismissProviderEdit, singleOccurrence = true, external = true, externalCalendarName = record.calendar.name, remoteError = state.eventError, onSave = model::saveProviderEvent) }

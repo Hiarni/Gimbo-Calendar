@@ -68,6 +68,16 @@ class ExtendedUiTest {
         compose.onNodeWithText("Provider edited in UI").performClick(); click("Remove from device calendar"); await { model.state.value.providerEditor?.remove==true }; compose.onNodeWithText("Delete").performClick()
         await { !model.state.value.busy && model.state.value.providerEditor==null && model.state.value.deviceSources.events.isEmpty() }; assertTrue(provider.rows.isEmpty()); assertTrue(runBlocking { db.events().all().isEmpty() })
     }
+    @Test fun aDeviceEventBeingEditedReopensAfterTheProcessWasKilled() {
+        val provider=WritableCalendarProvider(); ShadowContentResolver.registerProviderInternal(CalendarContract.AUTHORITY,provider)
+        DeviceCalendarLinksStore(compose.activity).connect(provider.calendars.single()); model.refreshDeviceSources(); await { !model.state.value.sourcesLoading && model.state.value.deviceSources.events.size==1 }
+        val source=model.state.value.deviceSources.sources.single(); val eventId=model.state.value.deviceSources.providerIds.values.single()
+        compose.runOnUiThread { model.beginProviderEdit(source.calendar, eventId) }
+        await { model.state.value.providerEditor!=null }
+        compose.activity.viewModelStore.clear(); compose.activityRule.scenario.recreate()
+        await { model.state.value.providerEditor?.eventId==eventId }
+        compose.onNode(hasSetTextAction() and hasText("Connected meeting")).assertExists()
+    }
     private fun shareProvider() {
         val source=File(compose.activity.cacheDir,"shared.txt").apply { writeText("Private file from another app") }
         val provider=object:ContentProvider() {

@@ -1317,4 +1317,5 @@
     <string name="gimbo_a372d6938db3">Gimbo Calendar %1$s is ready</string>
     <string name="gimbo_e02df3504c81">Tap to install the update.</string>
     <string name="gimbo_dbf56ffe0f12">Trimmed to %1$s events</string>
+    <string name="gimbo_93c1c511188f">ZIP backup saved, %1$s missing attachments not included</string>
 </resources>

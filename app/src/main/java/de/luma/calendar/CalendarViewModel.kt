@@ -241,11 +241,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val app = getApplication<Application>()
         val temp = java.io.File.createTempFile("backup", ".zip", app.cacheDir)
         try {
-            temp.outputStream().use { de.luma.calendar.data.AttachmentArchive.write(app, it) }
+            val missing = temp.outputStream().use { de.luma.calendar.data.AttachmentArchive.write(app, it) }
             val stream = output(uri)
             stream.use { output -> temp.inputStream().use { it.copyTo(output) } }
+            mutableMessages.emit(if (missing == 0) t("ZIP-Sicherung mit Anhängen gespeichert") else t("ZIP-Sicherung gespeichert, %1\$s fehlende Anhänge nicht enthalten", missing))
         } finally { temp.delete() }
-        mutableMessages.emit(t("ZIP-Sicherung mit Anhängen gespeichert"))
     }
     fun prepareArchive(uri: Uri) = operation {
         if (EncryptedBackups.isEncrypted(getApplication(), uri)) { lockImport(uri); return@operation }

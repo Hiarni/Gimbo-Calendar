@@ -1243,6 +1243,7 @@ object LocalizedText {
         "Gimbo Kalender %1\$s ist bereit" to R.string.gimbo_a372d6938db3,
         "Tippen, um das Update zu installieren." to R.string.gimbo_e02df3504c81,
         "Gekürzt auf %1\$s Termine" to R.string.gimbo_dbf56ffe0f12,
+        "ZIP-Sicherung gespeichert, %1\$s fehlende Anhänge nicht enthalten" to R.string.gimbo_93c1c511188f,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

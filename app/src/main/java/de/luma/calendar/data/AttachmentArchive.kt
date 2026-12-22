@@ -16,17 +16,18 @@ object AttachmentArchive {
     }
     private val open: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
     fun isOpen(directory: File) = directory.absolutePath in open
-    suspend fun write(context: Context, output: OutputStream, db: CalendarDatabase = CalendarDatabase.get(context)) {
+    suspend fun write(context: Context, output: OutputStream, db: CalendarDatabase = CalendarDatabase.get(context)): Int {
         val store = AttachmentStore(context, db)
         val shifts = ShiftStore(context).read()
-        store.locked { writeLocked(db, store, output, shifts) }
+        return store.locked { writeLocked(db, store, output, shifts) }
     }
-    private suspend fun writeLocked(db: CalendarDatabase, store: AttachmentStore, output: OutputStream, shifts: List<de.luma.calendar.model.ShiftPlan>) {
-        val (json, attachments) = db.withTransaction {
+    private suspend fun writeLocked(db: CalendarDatabase, store: AttachmentStore, output: OutputStream, shifts: List<de.luma.calendar.model.ShiftPlan>): Int {
+        val (json, listed) = db.withTransaction {
             val events = db.events().all(); val ids = events.mapIndexed { i, e -> e.id to i + 1L }.toMap()
             val attachments = db.integrations().attachments().map { it.copy(eventId = ids[it.eventId] ?: error("Ungültiger Anhang.")) }
             CalendarFiles.backup(events, db.calendars().all(), db.exceptions().all(), db.tasks().all(), db.templates().all(), db.integrations().travel(), db.categories().all(), db.notes().all(), db.integrations().origins(), shifts, db.subscriptions().all()) to attachments
         }
+        val attachments = listed.filter { store.file(it.fileId).length() == it.bytes }
         require(attachments.size <= 10000 && attachments.sumOf { it.bytes } <= AttachmentStore.MAX_TOTAL)
         val hashes = mutableMapOf<String, String>()
         ZipOutputStream(output).use { zip ->
@@ -42,6 +43,7 @@ object AttachmentArchive {
             val bytes = manifest.toString().toByteArray(Charsets.UTF_8); require(bytes.size <= HolidayStore.MAX_BYTES)
             entry("manifest.json", bytes)
         }
+        return listed.size - attachments.size
     }
     fun read(input: InputStream, directory: File = File(System.getProperty("java.io.tmpdir") ?: ".", "restore-${java.util.UUID.randomUUID()}")): Read {
         check(!directory.exists() && directory.mkdirs()); open += directory.absolutePath

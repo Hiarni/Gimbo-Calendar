@@ -62,7 +62,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
         }
     }
     private var appearance: String? = null
-    private fun appearance(configuration: Configuration) = "${configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK}|${configuration.locales.toLanguageTags()}"
+    private fun appearance(configuration: Configuration) = "${configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK}|${configuration.locales.toLanguageTags()}|${configuration.fontScale}|${configuration.densityDpi}"
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         val current = appearance(newConfig)

@@ -33,6 +33,24 @@ class AuditRound15Test {
         (context as CalendarApplication).scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
 
+    @Test fun aLargerSystemFontRedrawsTheWidgets(): Unit = runBlocking {
+        val app = context as CalendarApplication
+        val widgets = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(context))
+        val id = widgets.createWidget(de.luma.calendar.widget.AgendaWidget::class.java, R.layout.calendar_widget)
+        fun sizes(view: android.view.View): List<Float> = when (view) {
+            is android.widget.TextView -> listOf(view.textSize)
+            is android.view.ViewGroup -> (0 until view.childCount).flatMap { sizes(view.getChildAt(it)) }
+            else -> emptyList()
+        }
+        app.onConfigurationChanged(context.resources.configuration)
+        de.luma.calendar.widget.CalendarWidgets.update(context)
+        val before = sizes(widgets.getViewFor(id))
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        app.onConfigurationChanged(context.resources.configuration)
+        kotlinx.coroutines.withTimeout(10000) { while (sizes(widgets.getViewFor(id)) == before) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20) } }
+        app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
+
     @Test fun theSelfUpdateBroadcastRemovesTheUpdateNotice(): Unit = runBlocking {
         Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         val manager = Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java))

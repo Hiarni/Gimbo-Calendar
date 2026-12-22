@@ -27,7 +27,7 @@ object AttachmentArchive {
             val attachments = db.integrations().attachments().map { it.copy(eventId = ids[it.eventId] ?: error("Ungültiger Anhang.")) }
             CalendarFiles.backup(events, db.calendars().all(), db.exceptions().all(), db.tasks().all(), db.templates().all(), db.integrations().travel(), db.categories().all(), db.notes().all(), db.integrations().origins(), shifts, db.subscriptions().all()) to attachments
         }
-        val attachments = listed.filter { store.file(it.fileId).length() == it.bytes }
+        val attachments = listed.filter { store.file(it.fileId).let { file -> file.isFile && file.length() == it.bytes } }
         require(attachments.size <= 10000 && attachments.sumOf { it.bytes } <= AttachmentStore.MAX_TOTAL)
         val hashes = mutableMapOf<String, String>()
         ZipOutputStream(output).use { zip ->

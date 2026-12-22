@@ -440,7 +440,7 @@ object CalendarWidgets {
                 else -> minOf(maxOf(available * options.split / 100, names + rows * 26), names + rows * 72)
             }
             val cellHeight = (space - names) / rows
-            monthTooSmall = cellHeight < 16
+            monthTooSmall = cellHeight < 24
             if (!monthTooSmall) {
                 val gridWidth = (if (calendarPart in columnA) widthA else widthB) - if (options.weekNumbers) 18 else 0
                 val cellWidth = gridWidth / 7f
@@ -459,7 +459,7 @@ object CalendarWidgets {
                         number.setTextViewText(R.id.widget_week_number, if (header) "" else dates.first().plusDays(if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()).toString())
                         number.setTextColor(R.id.widget_week_number, dim(foreground, 130))
                         number.setTextViewTextSize(R.id.widget_week_number, TypedValue.COMPLEX_UNIT_SP, minOf(9f * options.textScale / 100f, numberSize))
-                        number.setInt(R.id.widget_week_number, "setHeight", px((if (header) names else if (chips) numberHeight else cellHeight - 12).toFloat()))
+                        number.setInt(R.id.widget_week_number, "setHeight", px((if (header) names else if (chips) numberHeight else maxOf(numberHeight, cellHeight - 12)).toFloat()))
                         rv.addView(R.id.widget_week_row, number)
                     }
                     dates.forEach { date ->
@@ -508,7 +508,7 @@ object CalendarWidgets {
                         } else day.setTextColor(R.id.widget_day_number, if (outside) dim(ink, 110) else ink)
                         day.setTextViewText(R.id.widget_day_number, date.dayOfMonth.toString())
                         day.setTextViewTextSize(R.id.widget_day_number, TypedValue.COMPLEX_UNIT_SP, numberSize)
-                        day.setInt(R.id.widget_day_number, "setHeight", px((if (chips) numberHeight else minOf(numberHeight + 4, cellHeight - 12)).toFloat()))
+                        day.setInt(R.id.widget_day_number, "setHeight", px((if (chips) numberHeight else maxOf(numberHeight, minOf(numberHeight + 4, cellHeight - 12))).toFloat()))
                         day.setInt(R.id.widget_day_column, "setMinimumHeight", px(cellHeight.toFloat()))
                         day.setInt(R.id.widget_day_column, "setGravity", if (chips) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER)
                         if (chips) {

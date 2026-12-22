@@ -109,6 +109,20 @@ class WidgetDesignTest {
         assertTrue(texts(dots, R.id.widget_chip_text).isEmpty()); assertTrue(texts(dots, R.id.widget_day_dots).any { it.isNotEmpty() })
     }
 
+    @Test fun flatMonthGridsNeverCutOffTheirDayNumbers() {
+        fun numbers(view: View): List<TextView> = when {
+            view.id == R.id.widget_day_number && view is TextView -> listOf(view)
+            view is ViewGroup -> (0 until view.childCount).flatMap { numbers(view.getChildAt(it)) }
+            else -> emptyList()
+        }
+        (90..220 step 10).forEach { height ->
+            listOf(WidgetChips.DOTS, WidgetChips.FILLED).forEach { style ->
+                numbers(render(20 + height, WidgetSettings(layout = WidgetLayout.MONTH, chips = style), size = 340 to height)).filter { it.text.isNotEmpty() }
+                    .forEach { assertTrue("$height $style ${it.maxHeight} < ${it.textSize}", it.maxHeight >= it.textSize) }
+            }
+        }
+    }
+
     @Test fun hugeMonthWidgetsKeepChipsShortAndAtMostSixPerDay() {
         val day = LocalDate.now().withDayOfMonth(10)
         val events = (1..12).map { Event(id = it.toLong(), title = "T$it " + "x".repeat(190), start = day.atTime(8 + it % 10, 0).toString(), end = day.atTime(9 + it % 10, 0).toString()) }

@@ -55,9 +55,12 @@ object ExtraReminderScheduler {
         } } ?: taskTime(task)?.let { time -> due(taskKey(task, time), time, time.atZone(ZoneId.systemDefault()).toLocalDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant())?.let { Alarm("task", task.id, time, it) } } }
         if (!ready) ReminderLedger.mark(context, seen, "extras", now)
         ReminderLedger.arm(context, upcoming, now)
+        val alive = travel.filter { p -> events.any { it.id == p.eventId && !it.allDay } }.map { identity("travel", it.eventId) }.toSet() + tasks.filter { taskTime(it) != null }.map { identity("task", it.id) }
         val current = planned.map { identity(it.kind, it.id) }.toSet()
-        (previous + current).forEach { uri -> val segments = Uri.parse(uri).pathSegments; if (segments.size == 2 && segments[0] in setOf("task", "travel")) segments[1].toLongOrNull()?.takeIf { it > 0 }?.let { id -> alarm.cancel(pending(context, segments[0], id)); if (uri !in current) NotificationManagerCompat.from(context).cancel(uri, 1) } }
-        check(prefs.edit().putStringSet("scheduled", current.toSet()).commit())
+        val armedBefore = prefs.getStringSet("alarms", null) ?: previous
+        (armedBefore + current).forEach { uri -> val segments = Uri.parse(uri).pathSegments; if (segments.size == 2 && segments[0] in setOf("task", "travel")) segments[1].toLongOrNull()?.takeIf { it > 0 }?.let { id -> alarm.cancel(pending(context, segments[0], id)) } }
+        (previous - alive).forEach { NotificationManagerCompat.from(context).cancel(it, 1) }
+        check(prefs.edit().putStringSet("scheduled", alive).putStringSet("alarms", current).commit())
         AlarmBudget.plan(context, "extras", planned) { it.trigger }.forEach(::schedule)
         Notices.reminders(context, planned.isNotEmpty(), "extras")
         if (AlarmBudget.starved(context, "events")) ReminderScheduler.rebuild(context)

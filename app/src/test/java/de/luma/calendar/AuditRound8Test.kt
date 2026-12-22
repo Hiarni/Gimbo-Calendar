@@ -29,6 +29,12 @@ class BackupMissingAttachmentTest {
         val read = AttachmentArchive.read(ByteArrayInputStream(out.toByteArray()))
         try { assertEquals(0, read.attachments.size) } finally { read.discard() }
     }
+
+    @Test fun aMissingEmptyAttachmentIsLeftOutToo() = runBlocking {
+        val id = db.events().insert(Event(title = "Notiz", start = "2027-01-12T09:00", end = "2027-01-12T10:00"))
+        db.integrations().attach(EventAttachment(java.util.UUID.randomUUID().toString(), id, "leer.txt", "text/plain", 0))
+        assertEquals(1, AttachmentArchive.write(context, ByteArrayOutputStream(), db))
+    }
 }
 
 class ShiftTypeUseTest {
@@ -119,6 +125,7 @@ class SubscriptionRedirectTest {
     @Test fun redirectsStayOnHttpsAndResolveRelativeLocations() {
         assertEquals("https://cal.example.test/feed.ics", http.nextLocation("https://cal.example.test/old/x.ics", "/feed.ics"))
         assertEquals("https://other.example.test/a.ics", http.nextLocation("https://cal.example.test/x.ics", "webcal://other.example.test/a.ics"))
+        assertEquals("https://cal.example.test/cal/webcal.ics", http.nextLocation("https://cal.example.test/cal/x.ics", "webcal.ics"))
         assertThrows(IllegalArgumentException::class.java) { http.nextLocation("https://cal.example.test/x.ics", "http://cal.example.test/x.ics") }
         assertEquals(http.DENIED, http.failure(403)); assertEquals(http.MISSING, http.failure(410)); assertEquals(http.SERVER, http.failure(503)); assertEquals(http.UNREACHABLE, http.failure(204))
     }
@@ -132,6 +139,13 @@ class IcsExclusionTest {
     @Test fun aDateOnlyExclusionCancelsTheTimedOccurrenceOfThatDay() {
         val backup = IcsFiles.read(ics("$weekly\nEXDATE;VALUE=DATE:20270111\nEND:VEVENT"), java.time.ZoneId.of("Europe/Vienna"))
         assertEquals(listOf("2027-01-11T09:00"), backup.exceptions.map { it.originalStart })
+    }
+
+    @Test fun exclusionsOnAllDaySeriesAndEmptyValuesAreHandled() {
+        val daily = "BEGIN:VEVENT\nUID:allday\nSUMMARY:Urlaub\nDTSTART;VALUE=DATE:20270104\nDTEND;VALUE=DATE:20270105\nRRULE:FREQ=DAILY;COUNT=5\nEXDATE:20270105T000000,\nEND:VEVENT"
+        val backup = IcsFiles.read(ics(daily), java.time.ZoneId.of("Europe/Vienna"))
+        assertEquals(listOf("2027-01-05T00:00"), backup.exceptions.map { it.originalStart })
+        assertEquals(0, backup.skipped)
     }
 
     @Test fun anOverlongExclusionLineSkipsOnlyThatSeries() {
@@ -171,7 +185,21 @@ class OverdueTaskAlarmTest {
         val past = java.time.LocalDate.now().minusDays(3)
         repeat(5) { db.tasks().insert(CalendarTask(title = "Alt $it", due = past.toString(), reminderTime = "08:00")) }
         de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
-        assertTrue(context.getSharedPreferences("extra-reminders", 0).getStringSet("scheduled", emptySet()).orEmpty().isEmpty())
+        assertTrue(context.getSharedPreferences("extra-reminders", 0).getStringSet("alarms", emptySet()).orEmpty().isEmpty())
+    }
+
+    @Test fun aShownTaskReminderStaysAfterTheNextRebuild() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val id = CalendarDatabase.get(context).tasks().insert(CalendarTask(title = "Einkaufen", due = java.time.LocalDate.now().minusDays(3).toString(), reminderTime = "08:00"))
+        de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel("test", "test", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val tag = de.luma.calendar.reminders.ExtraReminderScheduler.identity("task", id)
+        manager.notify(tag, 1, androidx.core.app.NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.ic_dialog_info).build())
+        context.getSharedPreferences("extra-reminders", 0).edit().putStringSet("scheduled", setOf(tag)).commit()
+        de.luma.calendar.reminders.ExtraReminderScheduler.rebuild(context)
+        assertTrue(manager.activeNotifications.any { it.tag == tag })
     }
 }
 

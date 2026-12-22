@@ -63,7 +63,6 @@
     <string name="text_schlieen_44424">Schließen</string>
     <string name="text_erinnerung_zum_beginn_dd87d">Erinnerung zum Beginn</string>
     <string name="text_bearbeiten_104f3">Bearbeiten</string>
-    <string name="text_serie_bearbeiten_37858">Serie bearbeiten</string>
     <string name="text_duplizieren_8524c">Duplizieren</string>
     <string name="text_termin_entfernen_c5f70">Termin entfernen</string>
     <string name="text_gesamte_serie_entfernen_662e1">Gesamte Serie entfernen</string>
@@ -163,11 +162,9 @@
     <string name="text_jahr_956a6">Jahr</string>
     <string name="text_ladt_3489b">Lädt…</string>
     <string name="text_vorschau_df968">Vorschau</string>
-    <string name="text_region_0f217">Region</string>
     <string name="text_treffer_1_s_bis_2_s_a3b34">Treffer · %1$s bis %2$s</string>
     <string name="text_ab_1_s_nachste_12_monate_b5c9c">Ab %1$s · nächste 12 Monate</string>
     <string name="text_termin_am_1_s_hinzufugen_9f9e5">Termin am %1$s hinzufügen</string>
-    <string name="text_1_s_termine_hinzufugen_073b7">%1$s Termine hinzufügen?</string>
     <string name="text_termin_um_1_s_uhr_hinzufugen_1e42c">Termin um %1$s Uhr hinzufügen</string>
     <string name="text_bis_1_s_9d233">Bis %1$s</string>
     <string name="text_zeitzone_1_s_85ee8">Zeitzone: %1$s</string>
@@ -255,7 +252,6 @@
     <string name="next_c40ec5c048">Widget anpassen</string>
     <string name="next_139f890a15">Diese Auswahl gilt nur für dieses Widget.</string>
     <string name="next_704e8da824">Alle Kalender</string>
-    <string name="next_2f4c59575d">Hintergrunddeckung: %1$s %%</string>
     <string name="next_2b5ad1d0af">Die verfügbare Widgethöhe begrenzt die Anzahl zusätzlich.</string>
     <string name="next_8594345d05">Widget konnte nicht gespeichert werden.</string>
     <string name="next_b53dc45d23">Gerätekalender auswählen</string>
@@ -493,23 +489,16 @@
     <string name="gimbo_adb8011c80b7">Klar</string>
     <string name="gimbo_e4a16a9c1fce">Glas</string>
     <string name="gimbo_0491f7bdfe48">Transparent</string>
-    <string name="gimbo_5c388792c607">Ansicht</string>
     <string name="gimbo_4b6ef4dd0ad6">Farben</string>
     <string name="gimbo_1a19cea7aa46">Bei transparentem Hintergrund die Schrift passend zum Hintergrundbild wählen.</string>
-    <string name="gimbo_a34e1e623c52">Form und Größe</string>
-    <string name="gimbo_c38a558d8170">Schriftgröße: %1$s %%</string>
     <string name="gimbo_22c3da1b1aa0">Runde Ecken: %1$s</string>
     <string name="gimbo_acf244b60011">Die Größe stellst du auf dem Startbildschirm durch langes Drücken und Ziehen ein. Der Inhalt passt sich der verfügbaren Breite und Höhe an.</string>
     <string name="gimbo_86ce5bd433be">Termine und Aufgaben</string>
-    <string name="gimbo_a08d2ae87089">Aufgaben anzeigen</string>
     <string name="gimbo_9ac70a4a2f48">Kalendernamen anzeigen</string>
     <string name="gimbo_73159c9d0622">Orte anzeigen</string>
-    <string name="gimbo_07b3cefe2bec">Bedienelemente</string>
     <string name="gimbo_147a57e25653">Kopfzeile anzeigen</string>
-    <string name="gimbo_878bb85730f6">Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten.</string>
     <string name="gimbo_0a7ec5ef09e7">Kalenderauswahl</string>
     <string name="gimbo_46a5a62e836b">Anzeigen</string>
-    <string name="gimbo_a5229acc670c">Gimbo Kalender</string>
     <string name="gimbo_7964532fe02b">Aufgabe</string>
     <string name="gimbo_a4dc4b72e123">Monat und Agenda</string>
     <string name="gimbo_3563226246c3">Überfällig</string>
@@ -597,7 +586,6 @@
     <string name="gimbo_1ceebfc06cea">Terminanzahl anzeigen</string>
     <string name="gimbo_7e458d013900">Notizen</string>
     <string name="gimbo_6e5d3eca855c">Notizblock</string>
-    <string name="gimbo_abd3cdfd1e40">Notizen und Checklisten</string>
     <string name="gimbo_6b627c53df26">Jetzt</string>
     <string name="gimbo_c93b77009686">%1$s weitere</string>
     <string name="gimbo_5a2c6d3b881b">Bitte Notizinhalt eingeben.</string>
@@ -629,7 +617,6 @@
     <string name="gimbo_8f26ce2a6f94">Nach oben</string>
     <string name="gimbo_006cca9235b0">Nach unten</string>
     <string name="gimbo_c96823dec1ac">%1$s von %2$s erledigt</string>
-    <string name="gimbo_85cf4173f3a6">Etiketten</string>
     <string name="gimbo_b872fbc18f6b">Angeheftet</string>
     <string name="gimbo_761f7c9a82d9">Termine, Aufgaben, Notizen und Kalender werden hinzugefügt. Gleiche Kalender werden wiederverwendet; Namenskonflikte erhalten einen Importzusatz. Erneuter Import erzeugt doppelte Einträge.</string>
     <string name="gimbo_9eac8dc92ec9">Die Gimbo-Sicherung enthält lokale Kalender, Kategorien, Termine mit Serien und Einzeländerungen, Notizen und Checklisten, Aufgaben mit Erinnerungen, Vorlagen und Abfahrtserinnerungen. Für Anhangdateien die ZIP-Sicherung unter Verbindungen &amp; Erweiterungen verwenden.</string>
@@ -931,7 +918,6 @@
     <string name="gimbo_ad21607e5b49">Nächster Monat</string>
     <string name="gimbo_cb7e1f99f587">Kopfzeile</string>
     <string name="gimbo_d256a4d045f0">Kalenderansicht</string>
-    <string name="gimbo_2c665f17c1ab">Was zeigt das Widget?</string>
     <string name="gimbo_a6b6d83c66cd">Kalender und Termine</string>
     <string name="gimbo_d4101b6d0104">Monat oben, die nächsten Termine darunter</string>
     <string name="gimbo_e95f9a5d88f1">Nur Kalender</string>

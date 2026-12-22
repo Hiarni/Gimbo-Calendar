@@ -64,18 +64,7 @@ class WeatherStore(context: Context, private val request: (String, String?) -> H
             } }
             return WeatherForecast(point, date, zone, temperatures.min(), temperatures.max(), rain.takeIf { rainKnown }, Instant.parse(rows.first().getString("time")), Instant.parse(rows.last().getString("time")), fetched)
         }
-        private fun httpRequest(url: String, modifiedSince: String?): HttpResult {
-            val connection = java.net.URL(url).openConnection() as javax.net.ssl.HttpsURLConnection
-            connection.connectTimeout = 15000; connection.readTimeout = 15000; connection.instanceFollowRedirects = false
-            connection.setRequestProperty("User-Agent", IntegrationHttp.AGENT)
-            connection.setRequestProperty("Accept", "application/json"); modifiedSince?.let { connection.setRequestProperty("If-Modified-Since", it) }
-            try {
-                val code = connection.responseCode; val expires = connection.getHeaderFieldDate("Expires", 0L).takeIf { it > 0L }?.let(Instant::ofEpochMilli); val modified = connection.getHeaderField("Last-Modified")
-                if (code == 304 && modifiedSince != null) return HttpResult(code, null, expires, modified)
-                check(code in setOf(200, 203)) { "Wetter konnte nicht geladen werden. Gespeicherte Daten bleiben erhalten." }; return HttpResult(code, connection.inputStream.use { HolidayStore.boundedText(it) }, expires, modified)
-            }
-            catch (e: java.io.IOException) { throw IllegalStateException("Wetter konnte nicht geladen werden. Gespeicherte Daten bleiben erhalten.", e) } finally { connection.disconnect() }
-        }
+        private fun httpRequest(url: String, modifiedSince: String?): HttpResult = IntegrationHttp.fetch(url, "Wetter konnte nicht geladen werden. Gespeicherte Daten bleiben erhalten.", modifiedSince = modifiedSince)
         fun providers(sdk: Int, fine: Boolean): List<String> = listOfNotNull(LocationManager.NETWORK_PROVIDER, if (sdk >= 31) "fused" else null, if (sdk >= 31 || fine) LocationManager.GPS_PROVIDER else null)
         suspend fun location(context: Context): WeatherPoint = withTimeout(12000) {
             if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) throw SecurityException("Standortfreigabe erforderlich.")

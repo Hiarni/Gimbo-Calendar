@@ -282,6 +282,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         if (value.id == 0L) { require(database.tasks().count() < 10000) { "Maximal 10.000 Aufgaben." }; database.tasks().insert(value) }
         else check(database.tasks().update(value) == 1)
     }; mutableState.update { it.copy(taskCompletion = it.taskCompletion + 1) }; mutableMessages.emit(t("Aufgabe gespeichert")) }
+    fun completeTask(task: CalendarTask, today: LocalDate): CalendarTask? {
+        val after = runCatching { task.finish(today) }.getOrNull() ?: run { finishTask(task); return null }
+        updateTask(task, after); return after
+    }
     fun finishTask(task: CalendarTask) = operation { database.withTransaction {
         val current = database.tasks().find(task.id) ?: error("Bitte Eingaben prüfen.")
         require(current == task) { "Bitte Eingaben prüfen." }

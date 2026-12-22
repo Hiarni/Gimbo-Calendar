@@ -1,6 +1,5 @@
 package de.luma.calendar.model
 
-import java.security.MessageDigest
 import java.time.LocalDate
 import java.util.Locale
 
@@ -16,9 +15,7 @@ data class Holiday(
     val imported: Boolean = false,
 ) {
     fun event(locale: Locale): Event {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(uid.toByteArray())
-
-        val number = (java.nio.ByteBuffer.wrap(bytes).long and Long.MAX_VALUE) or 1L
+        val number = (hashLong(uid) and Long.MAX_VALUE) or 1L
         return Event(id = -maxOf(3L, number), title = if (locale.language == "de") localName else name,
             start = date.atStartOfDay().toString(), end = end.atStartOfDay().toString(), allDay = true,
             notes = if (imported) "Quelle: importierte ICS-Datei" else "Quelle: Nager.Date",

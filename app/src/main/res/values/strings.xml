@@ -63,7 +63,6 @@
     <string name="text_schlieen_44424">Close</string>
     <string name="text_erinnerung_zum_beginn_dd87d">Reminder at start</string>
     <string name="text_bearbeiten_104f3">Edit</string>
-    <string name="text_serie_bearbeiten_37858">Edit series</string>
     <string name="text_duplizieren_8524c">Duplicate</string>
     <string name="text_termin_entfernen_c5f70">Delete event</string>
     <string name="text_gesamte_serie_entfernen_662e1">Delete entire series</string>
@@ -163,11 +162,9 @@
     <string name="text_jahr_956a6">Year</string>
     <string name="text_ladt_3489b">Loading…</string>
     <string name="text_vorschau_df968">Preview</string>
-    <string name="text_region_0f217">Region</string>
     <string name="text_treffer_1_s_bis_2_s_a3b34">Results · %1$s to %2$s</string>
     <string name="text_ab_1_s_nachste_12_monate_b5c9c">From %1$s · next 12 months</string>
     <string name="text_termin_am_1_s_hinzufugen_9f9e5">Add event on %1$s</string>
-    <string name="text_1_s_termine_hinzufugen_073b7">Add %1$s events?</string>
     <string name="text_termin_um_1_s_uhr_hinzufugen_1e42c">Add event at %1$s:00</string>
     <string name="text_bis_1_s_9d233">Until %1$s</string>
     <string name="text_zeitzone_1_s_85ee8">Time zone: %1$s</string>
@@ -255,7 +252,6 @@
     <string name="next_c40ec5c048">Configure widget</string>
     <string name="next_139f890a15">These settings apply to this widget only.</string>
     <string name="next_704e8da824">All calendars</string>
-    <string name="next_2f4c59575d">Background opacity: %1$s %%</string>
     <string name="next_2b5ad1d0af">The available widget height also limits the number of events.</string>
     <string name="next_8594345d05">The widget could not be saved.</string>
     <string name="next_b53dc45d23">Choose a device calendar</string>
@@ -493,23 +489,16 @@
     <string name="gimbo_adb8011c80b7">Clear</string>
     <string name="gimbo_e4a16a9c1fce">Glass</string>
     <string name="gimbo_0491f7bdfe48">Transparent</string>
-    <string name="gimbo_5c388792c607">View</string>
     <string name="gimbo_4b6ef4dd0ad6">Colours</string>
     <string name="gimbo_1a19cea7aa46">With a transparent background, choose text that contrasts with your wallpaper.</string>
-    <string name="gimbo_a34e1e623c52">Shape and size</string>
-    <string name="gimbo_c38a558d8170">Text size: %1$s %%</string>
     <string name="gimbo_22c3da1b1aa0">Rounded corners: %1$s</string>
     <string name="gimbo_acf244b60011">Resize the widget by holding and dragging it on your home screen. Its content adapts to the available width and height.</string>
     <string name="gimbo_86ce5bd433be">Events and tasks</string>
-    <string name="gimbo_a08d2ae87089">Show tasks</string>
     <string name="gimbo_9ac70a4a2f48">Show calendar names</string>
     <string name="gimbo_73159c9d0622">Show locations</string>
-    <string name="gimbo_07b3cefe2bec">Controls</string>
     <string name="gimbo_147a57e25653">Show header</string>
-    <string name="gimbo_878bb85730f6">Use your home screen’s widget settings to enable hidden controls again.</string>
     <string name="gimbo_0a7ec5ef09e7">Calendar selection</string>
     <string name="gimbo_46a5a62e836b">Show</string>
-    <string name="gimbo_a5229acc670c">Gimbo Kalender</string>
     <string name="gimbo_7964532fe02b">Task</string>
     <string name="gimbo_a4dc4b72e123">Month and agenda</string>
     <string name="gimbo_3563226246c3">Overdue</string>
@@ -597,7 +586,6 @@
     <string name="gimbo_1ceebfc06cea">Show event counts</string>
     <string name="gimbo_7e458d013900">Notes</string>
     <string name="gimbo_6e5d3eca855c">Notebook</string>
-    <string name="gimbo_abd3cdfd1e40">Notes and checklists</string>
     <string name="gimbo_6b627c53df26">Now</string>
     <string name="gimbo_c93b77009686">%1$s more</string>
     <string name="gimbo_5a2c6d3b881b">Please enter note content.</string>
@@ -629,7 +617,6 @@
     <string name="gimbo_8f26ce2a6f94">Move up</string>
     <string name="gimbo_006cca9235b0">Move down</string>
     <string name="gimbo_c96823dec1ac">%1$s of %2$s completed</string>
-    <string name="gimbo_85cf4173f3a6">Labels</string>
     <string name="gimbo_b872fbc18f6b">Pinned</string>
     <string name="gimbo_761f7c9a82d9">Events, tasks, notes and calendars will be added. Matching calendars are reused; name conflicts receive an import suffix. Reimporting creates duplicates.</string>
     <string name="gimbo_9eac8dc92ec9">The Gimbo backup contains local calendars, categories, events with series and exceptions, notes and checklists, tasks with reminders, templates and departure reminders. For attachment files use ZIP backup under Connections &amp; extensions.</string>
@@ -931,7 +918,6 @@
     <string name="gimbo_ad21607e5b49">Next month</string>
     <string name="gimbo_cb7e1f99f587">Header</string>
     <string name="gimbo_d256a4d045f0">Calendar view</string>
-    <string name="gimbo_2c665f17c1ab">What should the widget show?</string>
     <string name="gimbo_a6b6d83c66cd">Calendar and events</string>
     <string name="gimbo_d4101b6d0104">Month on top, upcoming events below</string>
     <string name="gimbo_e95f9a5d88f1">Calendar only</string>

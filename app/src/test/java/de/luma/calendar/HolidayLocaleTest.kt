@@ -83,8 +83,8 @@ END:VCALENDAR
             assertEquals(source, String.format(Locale.GERMAN, source, "eins", "zwei", "drei", "vier"), german.text(source, "eins", "zwei", "drei", "vier"))
             assertTrue(english.text(source, "one", "two", "three", "four").isNotBlank())
         }
-        assertEquals("Add 4 events?", english.text("%1\$s Termine hinzufügen?", 4))
-        assertEquals("4 Termine hinzufügen?", german.text("%1\$s Termine hinzufügen?", 4))
+        assertEquals("Add 4 events?", english.text("%1\$s hinzufügen?", "4 events"))
+        assertEquals("4 Termine hinzufügen?", german.text("%1\$s hinzufügen?", "4 Termine"))
         assertEquals("Please check your entries.", english.userError("internal database trace"))
     }
     @Test fun regionalHolidaysAreOptInAndCountryScoped() {

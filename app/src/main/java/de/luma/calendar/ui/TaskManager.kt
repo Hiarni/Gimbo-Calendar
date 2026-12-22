@@ -66,8 +66,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     fun toggle(task: CalendarTask) {
         if (state.busy) return
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        val after = runCatching { task.finish(today) }.getOrElse { model.finishTask(task); return }
-        model.updateTask(task, after)
+        val after = model.completeTask(task, today) ?: return
         if (!task.completed) offerUndo(t(if (task.repeat == Repeat.NONE) "Aufgabe erledigt" else "Erledigt. Die nächste Wiederholung ist eingeplant.")) { model.updateTask(after, task) }
     }
     fun postpone(task: CalendarTask) {

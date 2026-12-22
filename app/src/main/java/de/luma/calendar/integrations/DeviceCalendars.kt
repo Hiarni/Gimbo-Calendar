@@ -8,7 +8,7 @@ import java.time.*
 
 data class DeviceCalendar(val id: Long, val name: String, val account: String, val color: Long, val accountType: String = "") {
     val identity: String get() = org.json.JSONArray(listOf(id, accountType, account)).toString()
-    val displayId: Long get() = -maxOf(2L, java.nio.ByteBuffer.wrap(java.security.MessageDigest.getInstance("SHA-256").digest(identity.toByteArray(Charsets.UTF_8))).long and Long.MAX_VALUE)
+    val displayId: Long get() = -maxOf(2L, de.luma.calendar.model.hashLong(identity) and Long.MAX_VALUE)
     fun displayCalendar() = UserCalendar(displayId, name.take(60), color)
 }
 
@@ -34,7 +34,7 @@ object DeviceCalendars {
         return (before.asReversed() + ahead).map { (event, providerId) ->
             val begin = LocalDateTime.parse(event.start).atZone(ZoneId.of(event.zone)).toInstant().toEpochMilli()
             val key = "${calendar.identity}/$providerId/$begin"
-            val hash = java.nio.ByteBuffer.wrap(java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))).long
+            val hash = de.luma.calendar.model.hashLong(key)
             val id = -maxOf(2L, hash and (Long.MAX_VALUE - 1))
             event.copy(id = id, calendarId = calendar.displayId) to providerId
         }.distinctBy { it.first.id } to capped

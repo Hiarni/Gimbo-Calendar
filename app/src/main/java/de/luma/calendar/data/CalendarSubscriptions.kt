@@ -63,7 +63,7 @@ object SubscriptionLinks {
         }
     }
     private fun compact(value: String): String = if (value.length <= 200) value
-        else "#" + java.security.MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
+        else "#" + de.luma.calendar.model.sha256(value).joinToString("") { "%02x".format(it.toInt() and 255) }
 }
 
 class SubscriptionRepository(private val database: CalendarDatabase) {

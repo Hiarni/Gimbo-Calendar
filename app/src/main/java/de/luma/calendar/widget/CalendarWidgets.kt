@@ -420,6 +420,8 @@ object CalendarWidgets {
         val inner = width - pad * 2
         val widthA = if (two) (inner - 12) * ratioOf(options) / 100 else inner
         val widthB = inner - 12 - widthA
+        val titles = options.sectionTitles && listCount >= 2
+        val titleHeight = if (titles) (20 * listScale * font).toInt() else 0
         var gridHeight = 0
         var calendarViews: RemoteViews? = null
         var monthTooSmall = false
@@ -436,13 +438,12 @@ object CalendarWidgets {
                 return occurrences.filter { if (ShiftEngine.isShift(it.event)) ShiftEngine.dateOf(it.event) == date else it.start.toInstant() < until && it.end.toInstant() > from }
             }
             val busiest = if (!showWeek) 0 else (0L..6L).maxOf { offset -> onDay(start.plusDays(offset)).count { shiftStyle == WidgetShiftStyle.CHIP || !ShiftEngine.isShift(it.event) } }
-            val space = when {
-                alone -> available
-                showWeek -> minOf(maxOf(available * options.split * 3 / 400, minOf(available, names + 26)), names + ((34 + 16 * minOf(busiest, 5)) * maxOf(1f, scale)).toInt())
-                else -> minOf(maxOf(available * options.split / 100, names + rows * 26), names + rows * 72)
-            }
+            val wanted = if (showWeek) maxOf(available * options.split * 3 / 400, names + 26) else maxOf(available * options.split / 100, names + rows * 26)
+            val most = names + if (showWeek) ((34 + 16 * minOf(busiest, 5)) * maxOf(1f, scale)).toInt() else rows * 72
+            val space = if (alone) available else minOf(if (available - wanted < titleHeight + rowHeight) available else wanted, most)
             val cellHeight = (space - names) / rows
             monthTooSmall = cellHeight < 16
+            if (monthTooSmall) gridHeight = rowHeight
             if (!monthTooSmall) {
                 val gridWidth = (if (calendarPart in columnA) widthA else widthB) - if (options.weekNumbers) 18 else 0
                 val cellWidth = gridWidth / 7f
@@ -595,8 +596,6 @@ object CalendarWidgets {
             setTextViewTextSize(R.id.widget_event_time, TypedValue.COMPLEX_UNIT_SP, 11 * listScale)
             setInt(R.id.widget_event_root, "setMinimumHeight", px(rowHeight.toFloat())); setViewVisibility(R.id.widget_calendar_color, View.INVISIBLE)
         }
-        val titles = options.sectionTitles && listCount >= 2
-        val titleHeight = if (titles) (20 * listScale * font).toInt() else 0
         val dayHeight = (22 * listScale * font).toInt()
         val mixTasks = options.tasks && WidgetPart.TASKS !in parts
         fun taskEntry(task: CalendarTask, plain: Boolean): Entry {
@@ -682,7 +681,8 @@ object CalendarWidgets {
             val rest = available - if (calendarPart in column) gridHeight else 0
             val share = rest / maxOf(1, lists.size)
             column.forEach { part ->
-                if (part != WidgetPart.MONTH && part != WidgetPart.WEEK && part != lists.first() && share - titleHeight < rowHeight) return@forEach
+                val fits = (if (part == lists.firstOrNull()) rest else share) - titleHeight >= rowHeight
+                if (part in lists && !fits && (part != lists.first() || calendarPart in column)) return@forEach
                 if (part == WidgetPart.MONTH || part == WidgetPart.WEEK) {
                     calendarViews?.let { views.addView(target, it) }
                     if (monthTooSmall) views.addView(target, hint(context.text(if (part == WidgetPart.WEEK) "Für die Wochenansicht das Widget höher ziehen." else "Für die Monatsansicht das Widget höher ziehen."), context.text("Keine Einträge im gewählten Zeitraum")))

@@ -145,6 +145,27 @@ class WidgetDesignTest {
         }
     }
 
+    @Test fun monthWithEventsNeverGrowsBeyondTheWidget() {
+        val day = LocalDate.of(2026, 12, 22)
+        val events = listOf(Event(id = 1, title = "Arzt", start = day.atTime(9, 0).toString(), end = day.atTime(10, 0).toString()))
+        (100..420 step 10).forEach { height ->
+            listOf(WidgetLayout.MONTH, WidgetLayout.MONTH_AGENDA, WidgetLayout.WEEK).forEach { layout ->
+                listOf(YearMonth.of(2026, 12), YearMonth.of(2026, 8)).forEach { month ->
+                    val view = render(600 + height, WidgetSettings(layout = layout), events, UserCalendar.defaults(), 340 to height, month)
+                    val density = context.resources.displayMetrics.density
+                    fun px(value: Int) = (value * density).toInt()
+                    view.measure(View.MeasureSpec.makeMeasureSpec(px(340), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(px(height), View.MeasureSpec.EXACTLY))
+                    val column = view.findViewById<ViewGroup>(R.id.widget_column_a)
+                    val needed = (0 until column.childCount).sumOf { index ->
+                        val child = column.getChildAt(index)
+                        child.measure(View.MeasureSpec.makeMeasureSpec(px(320), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); child.measuredHeight
+                    }
+                    assertTrue("$layout $height $month: $needed", needed <= px(height))
+                }
+            }
+        }
+    }
+
     @Test fun hugeMonthWidgetsKeepChipsShortAndAtMostSixPerDay() {
         val day = LocalDate.now().withDayOfMonth(10)
         val events = (1..12).map { Event(id = it.toLong(), title = "T$it " + "x".repeat(190), start = day.atTime(8 + it % 10, 0).toString(), end = day.atTime(9 + it % 10, 0).toString()) }

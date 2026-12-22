@@ -31,8 +31,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 class SubscriptionViewModel(application: Application) : AndroidViewModel(application) {
     private val database = CalendarDatabase.get(application)
@@ -96,7 +94,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var removing by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(pending) { pending?.let { link -> subscriptions.clearDialog(); dialog = link; SubscriptionLinks.pending.value = null } }
-    val format = remember(t.locale) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(t.locale) }
+    val format = remember(t.locale) { Formats.dateTime(t.context, t.locale) }
     fun time(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(format)
     Column(Modifier.fillMaxSize().testTag("subscription-manager")) {
         Row(verticalAlignment = Alignment.CenterVertically) {

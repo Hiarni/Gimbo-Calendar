@@ -846,7 +846,7 @@ internal fun DayTimeline(date: LocalDate, events: List<Occurrence>, currentDay: 
                 Column(Modifier.weight(1f)) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val atHour = events.filter { !it.event.allDay && !ShiftEngine.isShift(it.event) && maxOf(it.start.toInstant(), date.atStartOfDay(ZoneId.systemDefault()).toInstant()).atZone(ZoneId.systemDefault()).hour == hour }
-                    if (atHour.isEmpty()) Box(Modifier.fillMaxWidth().height(62.dp).clickable(onClickLabel = t("Termin um %1\$s Uhr hinzufügen", hour)) { onAdd(hour) })
+                    if (atHour.isEmpty()) Box(Modifier.fillMaxWidth().height(62.dp).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", date.pretty(t.locale) + ", " + LocalTime.of(hour, 0).format(Formats.time(t.context, t.locale)))) { onAdd(hour) })
                     atHour.forEach { EventCard(it) { onOpen(it) } }
                 }
             }

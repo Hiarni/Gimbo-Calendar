@@ -267,7 +267,7 @@ private fun UpdateSection() {
                 if (badge != null) Text(badge, Modifier.background(color.copy(alpha = .15f), RoundedCornerShape(99.dp)).padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = color)
             }
             val checked = de.luma.calendar.Updater.lastChecked(context)
-            if (checked > 0) Text(t("Zuletzt geprüft: %1\$s", java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, t.locale).format(java.util.Date(checked))), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (checked > 0) Text(t("Zuletzt geprüft: %1\$s", java.time.Instant.ofEpochMilli(checked).atZone(java.time.ZoneId.systemDefault()).format(Formats.dateTime(t.context, t.locale))), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             (state as? de.luma.calendar.UpdateState.Failed)?.let { Text(it.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             when (state) {
                 is de.luma.calendar.UpdateState.Downloading -> LinearProgressIndicator({ state.progress }, Modifier.fillMaxWidth())

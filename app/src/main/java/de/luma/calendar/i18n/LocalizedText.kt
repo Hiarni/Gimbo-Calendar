@@ -331,7 +331,6 @@ object LocalizedText {
         "Treffer · %1\$s bis %2\$s" to R.string.text_treffer_1_s_bis_2_s_a3b34,
         "Ab %1\$s · nächste 12 Monate" to R.string.text_ab_1_s_nachste_12_monate_b5c9c,
         "Termin am %1\$s hinzufügen" to R.string.text_termin_am_1_s_hinzufugen_9f9e5,
-        "Termin um %1\$s Uhr hinzufügen" to R.string.text_termin_um_1_s_uhr_hinzufugen_1e42c,
         "Bis %1\$s" to R.string.text_bis_1_s_9d233,
         "Zeitzone: %1\$s" to R.string.text_zeitzone_1_s_85ee8,
         "Ort: %1\$s" to R.string.text_ort_1_s_6b705,

@@ -135,7 +135,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
             val preview = remember(quick, taskMode, today, t.locale) {
                 if (quick.isBlank()) null
                 else if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, 1)?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t("Wichtig").takeIf { p.important }).joinToString(" · ") }
-                else QuickAdd.parse(quick, today, t.locale)?.let { p -> listOfNotNull(taskDayLabel(t, p.date.toString(), today), p.time?.toString()).joinToString(" · ") }
+                else QuickAdd.parse(quick, today, t.locale)?.let { p -> listOfNotNull(taskDayLabel(t, p.date.toString(), today), p.time?.format(Formats.time(t.context, t.locale))).joinToString(" · ") }
             }
             var focused by remember { mutableStateOf(false) }
             OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().testTag("quick-add").onFocusChanged { focused = it.isFocused }, singleLine = true, shape = RoundedCornerShape(18.dp),

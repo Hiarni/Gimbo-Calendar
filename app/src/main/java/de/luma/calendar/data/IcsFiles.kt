@@ -52,6 +52,7 @@ object IcsFiles {
         var entry: Component? = null
         var alarm: MutableList<Property>? = null
         var version = false
+        var objects = 0
         var skipped = 0
         val zones = mutableListOf<TimeZoneBlock>()
         lines.forEach { line ->
@@ -63,6 +64,7 @@ object IcsFiles {
                     if (type !in setOf("VCALENDAR", "VEVENT", "VALARM", "VTIMEZONE", "STANDARD", "DAYLIGHT")) { require(stack.isNotEmpty()) { "Ungültige ICS-Datei." }; skipped = 1; return@forEach }
                     require(when (type) { "VCALENDAR" -> stack.isEmpty(); "VEVENT", "VTIMEZONE" -> stack.lastOrNull() == "VCALENDAR"; "VALARM" -> stack.lastOrNull() == "VEVENT"; else -> stack.lastOrNull() == "VTIMEZONE" }) { "Ungültige ICS-Datei." }
                     stack += type
+                    if (type == "VCALENDAR") { version = false; objects++ }
                     if (type == "VEVENT") entry = Component()
                     if (type == "VALARM") alarm = mutableListOf()
                     if (type == "VTIMEZONE") zones += TimeZoneBlock()
@@ -70,6 +72,7 @@ object IcsFiles {
                 }
                 "END" -> {
                     require(stack.lastOrNull() == p.value.uppercase()) { "Ungültige ICS-Datei." }
+                    if (p.value.uppercase() == "VCALENDAR") require(version) { "Ungültige ICS-Datei." }
                     if (p.value.uppercase() == "VALARM") { entry!!.alarms += alarm!!; alarm = null }
                     if (p.value.uppercase() == "VEVENT") { entries += entry!!; entry = null; require(entries.size <= 20000) { "Maximal 10.000 Termine pro Import." } }
                     stack.removeAt(stack.lastIndex)
@@ -83,7 +86,7 @@ object IcsFiles {
                 }
             }
         }
-        require(stack.isEmpty() && skipped == 0 && version) { "Ungültige ICS-Datei." }
+        require(stack.isEmpty() && skipped == 0 && objects > 0) { "Ungültige ICS-Datei." }
         val resolved = mutableMapOf<String, String?>()
         fun resolve(name: String) = resolved.getOrPut(name) { if (runCatching { zoneOf(name) }.isSuccess) null else zones.lastOrNull { z -> z.props.any { it.name == "TZID" && it.value == name } }?.let { customZone(it, name, floatingZone).id } }
         entries.forEach { c -> c.props.replaceAll { p -> p.params["TZID"]?.let(::resolve)?.let { p.copy(params = p.params + ("TZID" to it)) } ?: p } }
@@ -221,7 +224,7 @@ object IcsFiles {
                     val finish = date(Property("UNTIL", emptyMap(), value), zone).withZoneSameInstant(zone).toLocalDateTime()
                     finish.toLocalDate().minusDays(if (finish.toLocalTime() < nominal.toLocalTime()) 1 else 0)
                 }
-            }
+            }?.let { minOf(it, LocalDate.of(2100, 12, 31)) }
             r["COUNT"]?.let { value ->
                 val count = value.toIntOrNull() ?: 0
                 require(count in 1..10000) { "Diese ICS-Wiederholung wird noch nicht unterstützt." }
@@ -229,7 +232,7 @@ object IcsFiles {
                 while (found < count) {
                     require(index * interval <= 240000) { "Serienende: maximal 2100." }
                     val candidate = EventEngine.candidate(nominal, repeat, index++ * interval) ?: continue
-                    require(candidate.year <= 2100) { "Serienende: maximal 2100." }
+                    if (candidate.year > 2100) break
                     found++; until = candidate.toLocalDate()
                 }
             }

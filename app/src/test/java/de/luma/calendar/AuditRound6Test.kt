@@ -94,3 +94,18 @@ class CalendarFilterTest {
         assertEquals(false, de.luma.calendar.ui.calendarFilterGone(null, calendars, false))
     }
 }
+
+class IcsInteropTest {
+    private fun event(uid: String, extra: String = "") = "BEGIN:VEVENT\r\nUID:$uid\r\nSUMMARY:$uid\r\nDTSTART;VALUE=DATE:20100101\r\nDTEND;VALUE=DATE:20100102\r\n$extra" + "END:VEVENT\r\n"
+    private fun calendar(vararg events: String) = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" + events.joinToString("") + "END:VCALENDAR\r\n"
+
+    @Test fun concatenatedCalendarsAreAllRead() {
+        assertEquals(setOf("a", "b"), IcsFiles.read(calendar(event("a")) + calendar(event("b"))).events.map { it.title }.toSet())
+    }
+
+    @Test fun seriesBeyond2100AreCutInsteadOfDropped() {
+        val read = IcsFiles.read(calendar(event("until", "RRULE:FREQ=YEARLY;UNTIL=21991231\r\n"), event("count", "RRULE:FREQ=YEARLY;COUNT=100\r\n")))
+        assertEquals(0, read.skipped)
+        assertEquals(listOf("2100-12-31", "2100-01-01"), read.events.sortedByDescending { it.title }.map { it.until })
+    }
+}

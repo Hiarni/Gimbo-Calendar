@@ -30,4 +30,11 @@ class AuditRound10Test {
             "BEGIN:VTODO", "UID:t", "SUMMARY:Einkaufen", "END:VTODO", "BEGIN:VJOURNAL", "UID:j", "SUMMARY:Notiz", "END:VJOURNAL", "END:VCALENDAR").joinToString("\r\n")
         assertEquals(listOf("Einkaufen"), de.luma.calendar.integrations.TaskExchange.read(text, 1).map { it.task.title })
     }
+
+    @Test fun aTemplateInsideTheSpringGapGivesASavableEvent() {
+        val template = EventTemplate(name = "Nacht", event = Event(title = "Nacht", start = "2027-01-01T02:30", end = "2027-01-01T03:30", zone = zone.id))
+        val draft = template.draft(LocalDate.of(2027, 3, 28))
+        assertEquals("2027-03-28T03:30", draft.start)
+        draft.checked()
+    }
 }

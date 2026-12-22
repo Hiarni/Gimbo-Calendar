@@ -204,7 +204,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                         BuiltInTemplate.all.forEach { built -> AssistChip({
                             val day = start.toLocalDate()
                             val from = if (built.allDay) day.atStartOfDay() else day.atTime(built.hour, 0)
-                            title = if (built.name == "Geburtstag") "" else t(built.name); allDay = built.allDay; startText = from.toString(); endText = from.plusMinutes(built.minutes.toLong()).toString()
+                            title = if (built.name == "Geburtstag") "" else t(built.name); allDay = built.allDay; if (!built.allDay && zone == java.time.ZoneOffset.UTC.id) zone = ZoneId.systemDefault().id; startText = from.toString(); endText = from.plusMinutes(built.minutes.toLong()).toString()
                             calendarId = calendars.firstOrNull { it.id == built.calendarId }?.id ?: calendarId; repeat = built.repeat.name; interval = built.interval.toString(); until = null
                             reminder = built.reminder; additionalReminders = built.extra; reminderClock = built.reminderClock
                             templatePicker = false

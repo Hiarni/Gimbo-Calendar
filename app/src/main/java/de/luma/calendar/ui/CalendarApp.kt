@@ -707,7 +707,7 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                     .combinedClickable(onClickLabel = gestureLabel(settings.dayTap) ?: day.pretty(locale), onLongClickLabel = gestureLabel(settings.dayLongPress),
                         onLongClick = if (settings.dayLongPress == DayGesture.NONE) null else ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); act(settings.dayLongPress, day) }),
                         onDoubleClick = if (settings.dayDoubleTap == DayGesture.NONE) null else ({ act(settings.dayDoubleTap, day) })) { act(settings.dayTap, day) }.padding(horizontal = 2.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (shift != null && settings.shiftStyle == ShiftStyle.CODE) Text(shiftCode(shift.event, plans), Modifier.align(Alignment.End).background(shiftColor!!.copy(alpha = if (outside) .45f else 1f), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
+                    if (shift != null && settings.shiftStyle == ShiftStyle.CODE) Text(de.luma.calendar.widget.CalendarWidgets.shiftCode(shift.event, plans), Modifier.align(Alignment.End).background(shiftColor!!.copy(alpha = if (outside) .45f else 1f), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
                         fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, color = Color(textOnAccent(shiftColor.toArgb())), maxLines = 1)
                     Box(Modifier.fillMaxWidth().height(28.dp)) {
                         Box(Modifier.align(Alignment.Center).size(28.dp).background(if (today) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
@@ -737,11 +737,6 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
             }
         } }
     }
-}
-
-private fun shiftCode(event: Event, plans: List<ShiftPlan>): String {
-    val key = ShiftEngine.CALENDAR_BASE - event.calendarId
-    return plans.firstOrNull { it.id == key / 100 }?.types?.getOrNull((key % 100).toInt())?.short ?: event.title.take(2)
 }
 
 @Composable

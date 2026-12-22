@@ -113,8 +113,7 @@ object TaskExchange {
         plan.forEach { p ->
             require(db.integrations().origin(p.incoming.uid) == p.origin && (p.local == null || db.tasks().find(p.local.id) == p.local)) { "Aufgaben wurden inzwischen geändert. Bitte den Import erneut öffnen." }
             if (p.change in setOf(TaskChange.CONFLICT, TaskChange.LOCAL_CHANGED) && p.incoming.uid !in replace) return@forEach
-            val task = p.incoming.task.copy(id = p.local?.id ?: 0, calendarId = p.local?.calendarId ?: p.incoming.task.calendarId,
-                important = p.incoming.task.important, notes = p.incoming.task.notes).checked()
+            val task = p.incoming.task.copy(id = p.local?.id ?: 0, calendarId = p.local?.calendarId ?: p.incoming.task.calendarId).checked()
             require(db.calendars().find(task.calendarId) != null)
             val id = if (p.local == null) db.tasks().insert(task) else { if (p.change != TaskChange.UNCHANGED) { check(db.tasks().update(task) == 1); changed++ }; task.id }
             if (p.local == null) changed++

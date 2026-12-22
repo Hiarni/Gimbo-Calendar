@@ -319,10 +319,10 @@ object IcsFiles {
     fun write(events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, categories: List<EventCategory> = emptyList(), namespace: String = UUID.randomUUID().toString()): String {
         val lines = mutableListOf("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gimbo//Gimbo Kalender//EN", "CALSCALE:GREGORIAN")
         (events.map { tzid(it.zone) } + exceptions.mapNotNull { it.replacement?.zone?.let(::tzid) }).distinct().forEach { zone -> lines += timezone(ZoneId.of(zone)) }
-        fun dates(event: Event, recurrence: String? = null): List<String> {
+        fun dates(event: Event): List<String> {
             fun dateLine(name: String, value: String) = if (event.allDay) "$name;VALUE=DATE:${LocalDateTime.parse(value).toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)}"
                 else "$name;TZID=${tzParam(event.zone)}:${LocalDateTime.parse(value).format(basic)}"
-            return listOfNotNull(recurrence?.let { dateLine("RECURRENCE-ID", it) }, dateLine("DTSTART", event.start), dateLine("DTEND", event.end))
+            return listOf(dateLine("DTSTART", event.start), dateLine("DTEND", event.end))
         }
         fun fields(e: Event) = listOf("SUMMARY:${escape(e.title)}", "LOCATION:${escape(e.location)}", "DESCRIPTION:${escape(e.notes)}",
             "X-LUMA-REMINDER:${e.reminderMinutes}", "X-LUMA-CALENDAR-ID:${e.calendarId}", "X-LUMA-CALENDAR-NAME:${escape(calendars.firstOrNull { it.id == e.calendarId }?.name ?: "ICS")}", "X-LUMA-CALENDAR-COLOR:${e.calendarColor(calendars)}", "X-GIMBO-ALLDAY-REMINDER-TIME:${e.allDayReminderTime}", "X-GIMBO-KIND:${e.category.name}") + listOfNotNull(calendars.firstOrNull { it.id == e.calendarId }?.defaultCategory?.let { "X-GIMBO-CALENDAR-KIND:${it.name}" }) + listOfNotNull(e.birthYear?.let { "X-GIMBO-BIRTH-YEAR:$it" }) + (categories.firstOrNull { it.id == e.categoryId }?.let { listOf("CATEGORIES:${escape(it.name)}", "X-GIMBO-CATEGORY-COLOR:${it.color}") } ?: emptyList())

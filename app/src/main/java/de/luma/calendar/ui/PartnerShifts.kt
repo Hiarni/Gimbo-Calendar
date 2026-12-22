@@ -81,7 +81,7 @@ fun partnerText(t: Texts, view: PartnerView, mark: PartnerDay): String =
     val t = texts()
     val color = mark.type?.let { Color(it.color) } ?: MaterialTheme.colorScheme.tertiary
     val type = mark.type
-    val times = if (type?.start != null && type.end != null && !type.off) " " + Formats.timeText(t.context, t.locale, type.start) + "–" + Formats.timeText(t.context, t.locale, type.end) else ""
+    val times = type?.time()?.takeIf { it.isNotEmpty() }?.let { " $it" }.orEmpty()
     val text = listOfNotNull(type?.let { "${view.plan.name}: ${it.name}$times" }, if (mark.together) t("Gemeinsam frei") else null).joinToString(" · ")
     Row(modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {}.testTag("day-partner-$day"), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(width = 4.dp, height = 18.dp).background(color, RoundedCornerShape(2.dp)))

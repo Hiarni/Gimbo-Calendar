@@ -43,7 +43,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     val suggestion = remember(day, events, minutes) { DayPlan.freeSlot(busyBlocks(events), day, LocalDateTime.now(), minutes) }
     val slot = suggestion ?: LocalTime.of(if (tomorrow) 8 else minOf(23, LocalTime.now().hour + 1), 0)
     val picker = rememberTimePickerState(slot.hour, slot.minute, Formats.is24Hour(t.context))
-    var suggested by remember { mutableStateOf(slot) }
+    var suggested by rememberSaveable { mutableStateOf(slot) }
     LaunchedEffect(slot) {
         if (picker.hour == suggested.hour && picker.minute == suggested.minute) { picker.hour = slot.hour; picker.minute = slot.minute }
         suggested = slot

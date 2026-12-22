@@ -66,8 +66,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     fun toggle(task: CalendarTask) {
         if (state.busy) return
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        val after = model.completeTask(task, today) ?: return
-        if (!task.completed) offerUndo(t(if (task.repeat == Repeat.NONE) "Aufgabe erledigt" else "Erledigt. Die nächste Wiederholung ist eingeplant.")) { model.updateTask(after, task) }
+        model.finishTask(task, today) { message, action -> offerUndo(t(message), action) }
     }
     fun postpone(task: CalendarTask) {
         if (state.busy || task.repeat != Repeat.NONE || task.completed) return
@@ -238,4 +237,9 @@ private val TaskSection.label get() = when (this) {
     } catch (e: Exception) { error = t.error(e.message) } }, enabled = !busy) { Text(t("Speichern")) } }, dismissButton = { TextButton({ if (changed) discard = true else onDismiss() }, enabled = !busy) { Text(t("Abbrechen")) } })
     if (discard) DiscardChangesDialog({ discard = false; onDismiss() }, { discard = false })
     if (datePicker) DatePickerDialog(due?.let(LocalDate::parse) ?: today, { datePicker = false }) { due = it.toString(); datePicker = false }
+}
+
+internal fun CalendarViewModel.finishTask(task: CalendarTask, today: LocalDate, offerUndo: (String, () -> Unit) -> Unit) {
+    val after = completeTask(task, today) ?: return
+    if (!task.completed) offerUndo(if (task.repeat == Repeat.NONE) "Aufgabe erledigt" else "Erledigt. Die nächste Wiederholung ist eingeplant.") { updateTask(after, task) }
 }

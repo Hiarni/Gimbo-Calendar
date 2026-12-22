@@ -65,12 +65,12 @@ object Updater {
     fun keepFile(ctx: Context, on: Boolean) = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putBoolean("keep-file", on).apply()
     fun lastChecked(ctx: Context) = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).getLong("checked", 0)
 
-    fun check(ctx: Context) {
+    fun check(ctx: Context, fetch: () -> UpdateInfo? = ::latest) {
         if (busy) return
         val before = infoOf(state)
         state = UpdateState.Checking
-        val info = runCatching { latest() }
-        ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("checked", System.currentTimeMillis()).apply()
+        val info = runCatching { fetch() }
+        if (info.isSuccess) ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("checked", System.currentTimeMillis()).apply()
         state = when {
             info.isFailure -> before?.let { UpdateState.Available(it) } ?: UpdateState.Failed(text(ctx, "Keine Verbindung zu GitHub"), null)
             else -> offered(ctx, info.getOrNull(), BuildConfig.VERSION_NAME)

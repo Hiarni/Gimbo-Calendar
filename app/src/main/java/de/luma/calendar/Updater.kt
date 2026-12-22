@@ -188,6 +188,7 @@ object Updater {
         installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(ctx.packageName); if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED) }
         val id = installer.createSession(params)
+        session = id
         try {
             installer.openSession(id).use { session ->
                 session.openWrite("base.apk", 0, file.length()).use { out ->
@@ -203,9 +204,13 @@ object Updater {
         }
     }
 
+    @Volatile internal var session = -1
+
     class UpdateReceiver : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
-            when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+            if (id != -1 && session != -1 && id != session) return
+            when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     @Suppress("DEPRECATION")
                     val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
@@ -214,7 +219,7 @@ object Updater {
                     runCatching { ctx.startActivity(confirm) }
                 }
                 PackageInstaller.STATUS_SUCCESS -> Unit
-                else -> { de.luma.calendar.reminders.Notices.installDone(ctx); state = UpdateState.Failed(AppLocale.wrap(ctx).text("Installation abgebrochen"), infoOf(state)) }
+                else -> { de.luma.calendar.reminders.Notices.installDone(ctx); state = UpdateState.Failed(AppLocale.wrap(ctx).text(if (status == PackageInstaller.STATUS_FAILURE_ABORTED) "Installation abgebrochen" else "Installation fehlgeschlagen"), infoOf(state)) }
             }
         }
     }

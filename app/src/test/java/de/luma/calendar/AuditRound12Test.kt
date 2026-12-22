@@ -44,4 +44,14 @@ class AuditRound12Test {
         val event = de.luma.calendar.data.IcsFiles.read(text, java.time.ZoneId.of("Africa/Cairo")).events.single()
         assertEquals("2026-04-24T00:00" to "2026-04-25T00:00", event.start to event.end)
     }
+
+    @Test fun anOccurrenceWithoutCategoryStaysWithoutAfterExportAndImport() {
+        val sport = de.luma.calendar.model.EventCategory(7, "Sport", 0xFF00AA00)
+        val series = de.luma.calendar.model.Event(id = 1, title = "Training", start = "2026-12-01T18:00", end = "2026-12-01T19:00", zone = "Europe/Vienna", repeat = de.luma.calendar.model.Repeat.WEEKLY, categoryId = 7)
+        val change = de.luma.calendar.model.EventException(1, "2026-12-08T18:00", series.copy(start = "2026-12-08T19:00", end = "2026-12-08T20:00", repeat = de.luma.calendar.model.Repeat.NONE, categoryId = null))
+        val text = de.luma.calendar.data.IcsFiles.write(listOf(series), de.luma.calendar.model.UserCalendar.defaults(), listOf(change), listOf(sport))
+        val read = de.luma.calendar.data.IcsFiles.read(text, java.time.ZoneId.of("Europe/Vienna"))
+        assertNotNull(read.events.single().categoryId)
+        assertNull(read.exceptions.single().replacement!!.categoryId)
+    }
 }

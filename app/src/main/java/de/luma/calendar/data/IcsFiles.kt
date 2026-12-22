@@ -166,7 +166,7 @@ object IcsFiles {
                 val original = exclusion(rec, event)
                 require(original !in seen) { "Ungültige Serienausnahme." }
                 val replacement = if (c.one("STATUS")?.value.equals("CANCELLED", true)) null else readEvent(c, event.id,
-                    if (c.one("X-LUMA-CALENDAR-ID") == null) event.calendarId else calendar(c), ZoneId.of(event.zone), untitled, event).copy(categoryId = category(c, event.categoryId))
+                    if (c.one("X-LUMA-CALENDAR-ID") == null) event.calendarId else calendar(c), ZoneId.of(event.zone), untitled, event).copy(categoryId = category(c, if (c.one("X-GIMBO-KIND") != null) null else event.categoryId))
                 val change = EventException(event.id, original, replacement).checked(event)
                 seen += original; own.removeAll { it.originalStart == original }; own += change
             } }

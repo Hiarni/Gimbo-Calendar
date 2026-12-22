@@ -150,3 +150,14 @@ class QuickAddYearTest {
         assertNotEquals(java.time.LocalDate.of(2123, 3, 4), QuickAdd.parse("Termin 4.3.123", today, java.util.Locale.GERMAN)?.date)
     }
 }
+
+class LedgerTravelTest {
+    @Test fun dayRemindersAreRememberedLongEnoughForATripAcrossTimeZones() {
+        val sent = java.time.Instant.parse("2027-03-01T08:00:00Z")
+        val key = de.luma.calendar.reminders.ReminderLedger.key("event", 5, sent, "day:2027-03-01")
+        val later = sent.plus(java.time.Duration.ofHours(20))
+        val kept = de.luma.calendar.reminders.ReminderLedger.prune(listOf(key, de.luma.calendar.reminders.ReminderLedger.key("event", 6, sent)), later)
+        assertEquals(setOf(key), kept)
+        assertTrue(de.luma.calendar.reminders.ReminderLedger.has(kept, de.luma.calendar.reminders.ReminderLedger.key("event", 5, sent.plus(java.time.Duration.ofHours(11)), "day:2027-03-01")))
+    }
+}

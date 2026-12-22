@@ -63,11 +63,11 @@ object DeviceCalendarSources {
             catch (_: SecurityException) { return unavailable(SourceStatus.NO_PERMISSION) }
             catch (_: Exception) { return unavailable(SourceStatus.ERROR) }
         val events = mutableListOf<Event>(); val origins = mutableMapOf<Long, Long>()
-        val sources = links.map { link ->
+        val sources = links.mapIndexed { index, link ->
             val current = available.firstOrNull { it.identity == link.identity }
             if (current == null) DeviceCalendarSource(link, SourceStatus.MISSING)
             else try {
-                val share = 10000 / links.size
+                val share = (10000 - events.size) / (links.size - index)
                 val values = DeviceCalendars.connected(context.contentResolver, current, from, until, limit = share)
                 require(values.none { it.first.id in origins })
                 events += values.map { it.first }; values.forEach { origins[it.first.id] = it.second }

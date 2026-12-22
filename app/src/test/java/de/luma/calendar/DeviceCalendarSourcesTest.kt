@@ -111,6 +111,18 @@ class DeviceCalendarSourcesTest {
         assertEquals(5000, snapshot.sources.first { it.calendar.id == 7L }.cappedAt)
         assertEquals(null, snapshot.sources.first { it.calendar.id == 8L }.cappedAt)
     }
+    @Test fun aSmallFirstSourceLeavesItsUnusedShareToTheNext() {
+        val busy = provider.calendars.single(); val quiet = DeviceCalendar(8, "Private", "me@example.test", 0xFFA5D6BE, "calendar.test")
+        provider.calendars += quiet
+        val now = LocalDate.now().atTime(8, 0).atZone(ZoneId.systemDefault()).toInstant()
+        provider.rows.clear()
+        provider.rows += (-6000L until 6000L).map { MutableCalendarProvider.Row(100000 + it, 7, "Shift $it", now.plusSeconds(it * 3600), now.plusSeconds(it * 3600 + 1800)) }
+        provider.rows += MutableCalendarProvider.Row(9, 8, "Dentist", now.plusSeconds(86400 * 30), now.plusSeconds(86400 * 30 + 3600))
+        store.connect(quiet); store.connect(busy)
+        val snapshot = read()
+        assertEquals(9999, snapshot.events.count { it.calendarId == busy.displayId })
+        assertEquals(9999, snapshot.sources.first { it.calendar.id == 7L }.cappedAt)
+    }
     @Test fun autumnClockFoldPreservesBothProviderInstantsAndIdentityWhenZoneChanges() {
         store.connect(provider.calendars.single())
         provider.rows[0] = provider.rows[0].copy(start = Instant.parse("2026-10-25T00:45:00Z"), end = Instant.parse("2026-10-25T01:15:00Z"), zone = "Europe/Vienna")

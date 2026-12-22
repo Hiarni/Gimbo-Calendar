@@ -15,6 +15,11 @@ val LocalDimPast = compositionLocalOf { false }
     val t = texts()
     return calendarLabel(LocalCalendars.current) { t(it) }
 }
+@Composable internal fun rememberZone(): ZoneId {
+    var zone by remember { mutableStateOf(ZoneId.systemDefault()) }
+    LifecycleResumeEffect(Unit) { zone = ZoneId.systemDefault(); onPauseOrDispose { } }
+    return zone
+}
 @Composable internal fun rememberToday(): LocalDate {
     var today by remember { mutableStateOf(LocalDate.now()) }
     LifecycleResumeEffect(Unit) { today = LocalDate.now(); onPauseOrDispose { } }

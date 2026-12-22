@@ -74,7 +74,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     val date = LocalDate.parse(dateText)
     val shiftMonth = YearMonth.from(date)
     val shiftWindow = YearMonth.of(shiftMonth.year, 1)
-    val shiftEvents = remember(state.shifts, shiftWindow) {
+    val deviceZone = rememberZone()
+    val shiftEvents = remember(state.shifts, shiftWindow, deviceZone) {
         val now = YearMonth.of(YearMonth.now().year, 1)
         listOf(now, shiftWindow).distinct().map { it.minusMonths(13).atDay(1) to it.plusMonths(26).atDay(1) }.let { ranges ->
             if (ranges.size == 2 && ranges[0].second >= ranges[1].first && ranges[1].second >= ranges[0].first) listOf(minOf(ranges[0].first, ranges[1].first) to maxOf(ranges[0].second, ranges[1].second)) else ranges
@@ -177,7 +178,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     }
     fun matches(event: Event): Boolean = (activeCalendar == null || event.calendarId == activeCalendar || (activeCalendar == ShiftEngine.CALENDAR_BASE && ShiftEngine.isShift(event))) && (activeCategory == null || event.categoryId == activeCategory) &&
         (words.isEmpty() || (haystacks[event] ?: haystack(event)).let { text -> words.all { text.contains(it) } })
-    val filtered = remember(calendarEvents, displayCalendars, state.exceptions, activeCalendar, activeCategory, state.categories, query, page, locale) {
+    val filtered = remember(calendarEvents, displayCalendars, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, page, locale) {
         val matchingParents = state.exceptions.filter { it.replacement?.let(::matches) == true }.map { it.eventId }.toSet()
         calendarEvents.filter { matches(it) || it.id in matchingParents }
     }
@@ -225,7 +226,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         Column(Modifier.widthIn(max = if (page == "calendar" || page == "search") 1400.dp else 960.dp).fillMaxSize().graphicsLayer { alpha = fade.value }) {
             if (page == "overview") {
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                else PlanningOverview(state, remember(calendarEvents, state.exceptions, today) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
+                else PlanningOverview(state, remember(calendarEvents, state.exceptions, today, deviceZone) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
                     onQuickAdd = { text -> QuickAdd.parse(text, today, locale, allowEmpty = true)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.time == null) event.copy(title = parsed.title) else event.copy(title = parsed.title, start = parsed.date.atTime(parsed.time).toString(), end = parsed.date.atTime(parsed.time).plusHours(1).toString()) }) } },
                     onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { task ->
                         val after = runCatching { task.finish(today) }.getOrNull()
@@ -324,7 +325,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
-                    val computed by produceState<List<Occurrence>?>(null, filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = withContext(Dispatchers.Default) {
+                    val computed by produceState<List<Occurrence>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, page, locale, searchScope, state.settings.shiftsInLists) { value = withContext(Dispatchers.Default) {
                         if (page == "search") searchOrder(listed(date, date.plusYears(1)) + listed(date.minusYears(1), date), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(date, date.plusYears(1))
                     } }
                     val found = computed
@@ -352,7 +353,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val month = YearMonth.from(date)
                             val first = month.atDay(1)
                             val start = weekStart(first, state.settings.mondayFirst)
-                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, start, locale) { displayed(start, start.plusDays(42)) }
+                            val occurrences = remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, start, locale) { displayed(start, start.plusDays(42)) }
                             val day = occurrences.filter { onDay(it, date) }
                             if (wide) Row(Modifier.fillMaxSize()) {
                                 BoxWithConstraints(Modifier.weight(1.5f).fillMaxHeight()) {
@@ -385,19 +386,19 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         CalendarView.WEEK -> {
                             val count = state.settings.weekDays
                             val start = weekViewStart(date, count, state.settings.mondayFirst)
-                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, start, count, locale) { displayed(start, start.plusDays(count.toLong())) }
+                            val occurrences = remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, start, count, locale) { displayed(start, start.plusDays(count.toLong())) }
                             CapNotice(occurrences.size)
                             Box(swipe.testTag("week-swipe")) { WeekTimeline(start, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = openDay, count = count, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, plans = state.shifts, onMove = ::moveOccurrence) }
                         }
                         CalendarView.DAY -> {
-                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, date, locale) { displayed(date, date.plusDays(1)) }
+                            val occurrences = remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, locale) { displayed(date, date.plusDays(1)) }
                             CapNotice(occurrences.size)
                             if (state.settings.dayGrid) Box(swipe.testTag("day-grid")) { WeekTimeline(date, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = {}, count = 1, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, plans = state.shifts, onMove = ::moveOccurrence) }
                             else Box(swipe) { DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) }, state.settings.dayStart, state.shifts) }
                         }
                         CalendarView.YEAR -> {
                             val first = LocalDate.of(date.year, 1, 1)
-                            val occurrences = remember(filtered, state.exceptions, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { listed(first, first.plusYears(1)) }
+                            val occurrences = remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, first, locale, state.settings.shiftsInLists) { listed(first, first.plusYears(1)) }
                             CapNotice(occurrences.size)
                             Box(swipe) { YearGrid(date.year, occurrences, state.settings, today, state.shifts, { model.settings(state.settings.copy(yearLarge = it)) }, openDay) { prevView = view; dateText = (if (YearMonth.from(it) == YearMonth.from(today)) today else it).toString(); view = CalendarView.MONTH.name } }
                         }

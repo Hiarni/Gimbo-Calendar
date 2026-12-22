@@ -63,6 +63,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -101,7 +103,11 @@ jobs:
           v=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
           tag="v$v"
           apk="Gimbo-Calendar-$v.apk"
-          if gh release view "$tag" >/dev/null 2>&1; then echo "::notice::$tag existiert schon, kein neuer Entwurf."; exit 0; fi
+          # Ein Entwurf wird mit jedem Push neu gebaut, damit spätere Fixes und abgebrochene Uploads nicht hängen bleiben
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if [ "$(gh release view "$tag" --json isDraft -q .isDraft)" != true ]; then echo "::notice::$tag ist veröffentlicht, kein neuer Entwurf."; exit 0; fi
+            gh release delete "$tag" --yes
+          fi
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           # Hauptpunkte: „- “-Zeilen vor <details>; der <details>-Block unverändert
           section() { awk -v v="## $v" '$0==v{f=1;d=0;next} /^## /{f=0} f && /^<details>/{d=1} f && /^- / && !d' "$1"; }
@@ -109,7 +115,7 @@ jobs:
           de=$(section CHANGELOG.md); en=$(section CHANGELOG.en.md)
           defix=$(fixblock CHANGELOG.md); enfix=$(fixblock CHANGELOG.en.md)
           rows() { echo "$1" | grep -c '^| <' || true; }
-          if [ -z "$de" ] || [ "$(echo "$de" | wc -l)" != "$(echo "$en" | wc -l)" ] || [ "$(rows "$defix")" != "$(rows "$enfix")" ]; then
+          if [ -z "$de" ] || [ -z "$en" ] || [ "$(echo "$de" | wc -l)" != "$(echo "$en" | wc -l)" ] || [ "$(rows "$defix")" != "$(rows "$enfix")" ]; then
             echo "::error::$v fehlt in CHANGELOG.md/CHANGELOG.en.md oder die Punkte passen nicht zusammen."; exit 1
           fi
           flag() { echo "<img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/$1.svg' width='$2' alt='$3'>"; }

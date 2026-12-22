@@ -247,7 +247,7 @@ private val extraTypes = listOf("U", "K")
     state.shifts.firstOrNull { it.id == hoursOf }?.let { plan -> ShiftHoursDialog(plan, holidays) { hoursOf = null } }
     dayOf?.let { (id, text) -> state.shifts.firstOrNull { it.id == id }?.let { plan ->
         val date = LocalDate.parse(text)
-        ShiftDayDialog(plan, date, { dayOf = null }, onRange = { until, type -> model.setShiftDays(plan.id, date, until, type); dayOf = null }) { type -> model.setShiftDay(plan.id, date, type); dayOf = null }
+        ShiftDayDialog(plan, date, holidays, { dayOf = null }, onRange = { until, type -> model.setShiftDays(plan.id, date, until, type); dayOf = null }) { type -> model.setShiftDay(plan.id, date, type); dayOf = null }
     } ?: run { dayOf = null } }
     state.shifts.firstOrNull { it.id == sharing }?.let { plan -> AlertDialog(onDismissRequest = { sharing = null }, title = { Text(t("Schichtplan teilen")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -591,7 +591,7 @@ private val extraTypes = listOf("U", "K")
     }
     dayEdit?.let { date ->
         if (problem != null) dayEdit = null
-        else ShiftDayDialog(plan, date, { dayEdit = null }, onRange = { until, id -> plan = plan.withDays(date, until, id) { t(it) }; dayEdit = null }) { id -> plan = plan.withDays(date, date, id) { t(it) }; dayEdit = null }
+        else ShiftDayDialog(plan, date, holidays, { dayEdit = null }, onRange = { until, id -> plan = plan.withDays(date, until, id) { t(it) }; dayEdit = null }) { id -> plan = plan.withDays(date, date, id) { t(it) }; dayEdit = null }
     }
     dateField?.let { field ->
         DatePickerDialog(LocalDate.parse(if (field == "from") plan.from else plan.end ?: plan.from), { dateField = null }) { d ->
@@ -604,7 +604,7 @@ private val extraTypes = listOf("U", "K")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun ShiftDayDialog(plan: ShiftPlan, date: LocalDate, onDismiss: () -> Unit, onPlanner: (() -> Unit)? = null, onRange: ((LocalDate, String?) -> Unit)? = null, onSet: (String?) -> Unit) {
+@Composable fun ShiftDayDialog(plan: ShiftPlan, date: LocalDate, holidays: Map<LocalDate, String>, onDismiss: () -> Unit, onPlanner: (() -> Unit)? = null, onRange: ((LocalDate, String?) -> Unit)? = null, onSet: (String?) -> Unit) {
     val t = texts(); val locale = t.locale
     val day = remember(plan, date) { plan.day(date) }
     val planned = remember(plan, date) { plan.planned(date) }
@@ -612,9 +612,7 @@ private val extraTypes = listOf("U", "K")
     var until by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val last = until?.let(LocalDate::parse)
-    val holiday by produceState<String?>(null, date, locale) {
-        value = withContext(Dispatchers.IO) { runCatching { ShiftWork.holidays(de.luma.calendar.data.HolidayStore(context).read().visible(de.luma.calendar.data.SettingsStore(context).read()), locale)[date] }.getOrNull() }
-    }
+    val holiday = holidays[date]
     val choices = plan.types + extraTypes.filter { id -> plan.types.none { it.id == id } }.map { id -> ShiftPresets.types.getValue(id).let { it.copy(name = t(it.name)) } }
     fun choose(id: String?) { if (last != null && onRange != null) onRange(last, id) else onSet(id) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(date.pretty(locale)) }, text = {

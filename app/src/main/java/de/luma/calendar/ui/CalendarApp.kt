@@ -417,7 +417,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     selected?.takeIf { ShiftEngine.isShift(it.event) }?.let { original ->
         val plan = state.shifts.firstOrNull { it.id == ShiftEngine.planOf(original.event) }
         if (plan == null) selected = null
-        else ShiftDayDialog(plan, ShiftEngine.dateOf(original.event), { selected = null }, onPlanner = { selected = null; navigate("shifts") }, onRange = { until, id -> model.setShiftDays(plan.id, ShiftEngine.dateOf(original.event), until, id); selected = null }) { id -> model.setShiftDay(plan.id, ShiftEngine.dateOf(original.event), id); selected = null }
+        else ShiftDayDialog(plan, ShiftEngine.dateOf(original.event), remember(state.holidays, state.settings, locale) { ShiftWork.holidays(state.holidays.visible(state.settings), locale) }, { selected = null }, onPlanner = { selected = null; navigate("shifts") }, onRange = { until, id -> model.setShiftDays(plan.id, ShiftEngine.dateOf(original.event), until, id); selected = null }) { id -> model.setShiftDay(plan.id, ShiftEngine.dateOf(original.event), id); selected = null }
     }
     selected?.takeUnless { ShiftEngine.isShift(it.event) }?.let { original ->
         val parent = calendarEvents.firstOrNull { it.id == original.event.id } ?: original.event

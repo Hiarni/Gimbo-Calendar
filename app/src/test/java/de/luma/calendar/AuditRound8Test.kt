@@ -113,3 +113,13 @@ class AutoBackupPartTest {
         assertEquals(listOf("Gimbo-Kalender-auto-${java.time.LocalDate.now()}.zip"), provider.files.keys.toList())
     }
 }
+
+class SubscriptionRedirectTest {
+    private val http = de.luma.calendar.integrations.SubscriptionHttp
+    @Test fun redirectsStayOnHttpsAndResolveRelativeLocations() {
+        assertEquals("https://cal.example.test/feed.ics", http.nextLocation("https://cal.example.test/old/x.ics", "/feed.ics"))
+        assertEquals("https://other.example.test/a.ics", http.nextLocation("https://cal.example.test/x.ics", "webcal://other.example.test/a.ics"))
+        assertThrows(IllegalArgumentException::class.java) { http.nextLocation("https://cal.example.test/x.ics", "http://cal.example.test/x.ics") }
+        assertEquals(http.DENIED, http.failure(403)); assertEquals(http.MISSING, http.failure(410)); assertEquals(http.SERVER, http.failure(503)); assertEquals(http.UNREACHABLE, http.failure(204))
+    }
+}

@@ -26,6 +26,12 @@ object SubscriptionHttp : SubscriptionFetcher {
     const val SERVER = "Der Server meldet einen Fehler. Später erneut versuchen."
     const val TIMEOUT = "Der Abruf hat zu lange gedauert. Später erneut versuchen."
     private const val DEADLINE = 60_000L
+    internal fun nextLocation(current: String, location: String): String {
+        val next = if (location.startsWith("webcal", ignoreCase = true)) location else URL(URL(current), location).toString()
+        require(!next.startsWith("http:", ignoreCase = true)) { SubscriptionLinks.HTTPS_ONLY }
+        return SubscriptionLinks.normalize(next)
+    }
+    internal fun failure(code: Int) = when (code) { 401, 403 -> DENIED; 404, 410 -> MISSING; in 400..599 -> SERVER; else -> UNREACHABLE }
     override fun fetch(url: String, etag: String?, modified: String?): Fetched {
         var current = SubscriptionLinks.normalize(url)
         val started = System.nanoTime()
@@ -53,14 +59,9 @@ object SubscriptionHttp : SubscriptionFetcher {
                     }
                     304 -> return Fetched(null, etag, modified)
                     301, 302, 303, 307, 308 -> {
-                        val location = connection.getHeaderField("Location") ?: error(SERVER)
-                        val next = URL(URL(current), location).toString()
-                        require(!next.startsWith("http:", ignoreCase = true)) { SubscriptionLinks.HTTPS_ONLY }
-                        current = SubscriptionLinks.normalize(next)
+                        current = nextLocation(current, connection.getHeaderField("Location") ?: error(SERVER))
                     }
-                    401, 403 -> error(DENIED)
-                    404, 410 -> error(MISSING)
-                    else -> error(if (code in 400..599) SERVER else UNREACHABLE)
+                    else -> error(failure(code))
                 }
             } catch (error: java.net.SocketTimeoutException) { throw IllegalStateException(TIMEOUT, error) }
             catch (error: java.io.IOException) { throw IllegalStateException(UNREACHABLE, error) }

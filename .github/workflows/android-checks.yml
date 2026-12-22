@@ -56,6 +56,11 @@ jobs:
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -73,7 +78,7 @@ jobs:
         env:
           KEY: ${{ secrets.GIMBO_KEYSTORE }}
         run: |
-          [ -z "$KEY" ] && { echo "::warning::No signing key, release is debug-signed"; exit 0; }
+          [ -n "$KEY" ] || { echo "::error::Signierschlüssel fehlt (Secrets GIMBO_KEYSTORE/GIMBO_KEYSTORE_PASSWORD)"; exit 1; }
           echo "$KEY" | base64 -d > "$RUNNER_TEMP/gimbo.jks"
           echo "ORG_GRADLE_PROJECT_gimboStoreFile=$RUNNER_TEMP/gimbo.jks" >> "$GITHUB_ENV"
       - name: Build optimized signed release
@@ -89,3 +94,38 @@ jobs:
           retention-days: 7
           name: Gimbo-Calendar-ci-release
           path: app/build/outputs/apk/release/app-release.apk
+      - name: Draft release for a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          tag="v$v"
+          apk="Gimbo-Calendar-$v.apk"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "::notice::$tag existiert schon, kein neuer Entwurf."; exit 0; fi
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          # Hauptpunkte: „- “-Zeilen vor <details>; der <details>-Block unverändert
+          section() { awk -v v="## $v" '$0==v{f=1;d=0;next} /^## /{f=0} f && /^<details>/{d=1} f && /^- / && !d' "$1"; }
+          fixblock() { awk -v v="## $v" '$0==v{f=1;next} /^## /{f=0} f && /^<details>/{d=1} f && d {print} f && /^<\/details>/{d=0}' "$1"; }
+          de=$(section CHANGELOG.md); en=$(section CHANGELOG.en.md)
+          defix=$(fixblock CHANGELOG.md); enfix=$(fixblock CHANGELOG.en.md)
+          rows() { echo "$1" | grep -c '^| <' || true; }
+          if [ -z "$de" ] || [ "$(echo "$de" | wc -l)" != "$(echo "$en" | wc -l)" ] || [ "$(rows "$defix")" != "$(rows "$enfix")" ]; then
+            echo "::error::$v fehlt in CHANGELOG.md/CHANGELOG.en.md oder die Punkte passen nicht zusammen."; exit 1
+          fi
+          flag() { echo "<img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/$1.svg' width='$2' alt='$3'>"; }
+          fixes() { if [ -n "$1" ]; then echo "$1"; echo; fi; }
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main"
+          {
+            # Für den Updater der App: je Punkt „- Deutsch · English“
+            echo "<!--"; paste <(echo "$de") <(echo "$en") | sed 's/\t- / · /'; echo "-->"; echo
+            echo "### $(flag 1f1e9-1f1ea 18 DE) Deutsch"; echo; echo "$de" | sed 's/^- /* /'; echo; fixes "$defix"
+            echo "**Installation:** \`$apk\` herunterladen und auf Android 10 oder neuer installieren."; echo
+            echo "### $(flag 1f1ec-1f1e7 18 GB) English"; echo; echo "$en" | sed 's/^- /* /'; echo; fixes "$enfix"
+            echo "**Installation:** Download \`$apk\` and install it on Android 10 or later."; echo
+            # Für sign-release.py
+            echo "| Datei · File | SHA-256 |"; echo "|---|---|"; echo "| \`$apk\` | \`$(sha256sum "$apk" | cut -d' ' -f1)\` |"; echo
+            echo "Signiert mit dem Gimbo-Schlüssel · Signed with the Gimbo key"; echo; echo "---"; echo
+            echo "$(flag 1f1e9-1f1ea 16 DE) [Einrichtung]($url/README.md) · [Alle Änderungen]($url/CHANGELOG.md) &nbsp;·&nbsp; $(flag 1f1ec-1f1e7 16 GB) [Setup]($url/README.en.md) · [Changelog]($url/CHANGELOG.en.md)"
+          } > notes.md
+          # Entwurf: veröffentlicht wird erst nach dem Signieren am PC (sign-release.py)
+          gh release create "$tag" "$apk" --draft --title "Gimbo Calendar $v" --notes-file notes.md --target "$GITHUB_SHA"

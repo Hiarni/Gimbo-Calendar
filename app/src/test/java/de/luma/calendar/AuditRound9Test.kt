@@ -1,6 +1,9 @@
 package de.luma.calendar
 
+import de.luma.calendar.data.CalendarDatabase
+import de.luma.calendar.integrations.*
 import de.luma.calendar.model.*
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,5 +28,21 @@ class AuditRound9Test {
         assertEquals(before, codes(plan.withFrom(d("2026-04-01"), d("2026-05-10")).checked(), "2026-04-01", 70))
         val earlier = plan.withFrom(d("2025-12-01"), d("2026-03-30")).checked()
         assertEquals(codes(plan, "2026-03-30", 60), codes(earlier, "2026-03-30", 60))
+    }
+
+    @Test fun reimportingATaskWithClearedNotesAndStarClearsThem() = runBlocking {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val db = CalendarDatabase.memoryBuilder(context).build()
+        if (db.calendars().all().isEmpty()) UserCalendar.defaults().forEach { db.calendars().insert(it) }
+        val first = ExchangedTask("steuer@example.test", CalendarTask(title = "Steuer", due = "2030-10-01", notes = "Belege", important = true))
+        TaskExchange.apply(db, TaskExchange.preview(db, listOf(first)))
+        val cleared = first.copy(task = first.task.copy(notes = "", important = false))
+        val plan = TaskExchange.preview(db, listOf(cleared))
+        assertEquals(TaskChange.UPDATE, plan.single().change)
+        TaskExchange.apply(db, plan)
+        val task = db.tasks().all().single()
+        assertEquals("", task.notes); assertFalse(task.important)
+        assertEquals(TaskChange.UNCHANGED, TaskExchange.preview(db, listOf(cleared)).single().change)
+        db.close()
     }
 }

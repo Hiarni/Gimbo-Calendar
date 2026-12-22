@@ -133,8 +133,8 @@ import java.time.*
 
 internal fun weekMoveStart(block: TimeBlock, day: LocalDate, deltaMinutes: Float, zone: ZoneId = ZoneId.systemDefault()): LocalDateTime {
     val start = block.occurrence.start.withZoneSameInstant(zone).toLocalDateTime()
-    return if (start.toLocalDate() < day) start.plusMinutes((kotlin.math.round(deltaMinutes / 15) * 15).toLong())
-    else day.atStartOfDay().plusMinutes(TimelineLayout.snappedMinute(block.startMinute + deltaMinutes).toLong())
+    return (if (start.toLocalDate() < day) start.plusMinutes((kotlin.math.round(deltaMinutes / 15) * 15).toLong())
+    else day.atStartOfDay().plusMinutes(TimelineLayout.snappedMinute(block.startMinute + deltaMinutes).toLong())).atZone(zone).toLocalDateTime()
 }
 
 internal suspend fun PointerInputScope.pinch(onStart: () -> Unit = {}, onZoom: (Float) -> Unit) = awaitEachGesture {

@@ -515,7 +515,9 @@ internal fun futureStartAllowed(parent: Event, originalStart: String, value: Eve
     val cutoff = LocalDateTime.parse(originalStart)
     return cutoff == LocalDateTime.parse(parent.start) || LocalDateTime.parse(value.start).toLocalDate() >= cutoff.toLocalDate()
 }
-fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1): Event = Event(calendarId = calendarId, title = "", start = date.atTime(hour, 0).toString(), end = date.atTime(hour, 0).plusHours(1).toString())
+fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1, zone: ZoneId = ZoneId.systemDefault()): Event = date.atTime(hour, 0).atZone(zone).toLocalDateTime().let { start ->
+    Event(calendarId = calendarId, title = "", start = start.toString(), end = start.plusHours(1).atZone(zone).toLocalDateTime().toString(), zone = zone.id)
+}
 fun move(date: LocalDate, view: CalendarView, step: Long, weekDays: Int = 7, today: LocalDate = LocalDate.now()): LocalDate = when (view) { CalendarView.MONTH -> date.plusMonths(step).let { if (YearMonth.from(it) == YearMonth.from(today)) today else it.withDayOfMonth(1) }; CalendarView.YEAR -> date.plusYears(step); CalendarView.WEEK -> if (weekDays == 3) date.plusDays(3 * step) else date.plusWeeks(step); CalendarView.DAY -> date.plusDays(step); CalendarView.AGENDA -> date.plusMonths(step).withDayOfMonth(1) }
 fun onDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = if (de.luma.calendar.model.ShiftEngine.isShift(o.event)) o.start.withZoneSameInstant(zone).toLocalDate() == date else overlapsDay(o, date, zone)
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()

@@ -38,3 +38,13 @@ class WidgetMixedTasksTest {
         assertEquals(listOf("Überfällig", "Morgen", "Irgendwann"), de.luma.calendar.widget.CalendarWidgets.listTasks(tasks, true, LocalDate.of(2026, 12, 22), LocalDate.of(2027, 3, 22)).map { it.title })
     }
 }
+
+class SpringForwardTest {
+    @Test fun newEventInTheMissingHourMovesToAValidTime() {
+        val zone = java.time.ZoneId.of("Europe/Berlin")
+        val event = de.luma.calendar.ui.newEvent(LocalDate.of(2026, 3, 29), 2, zone = zone)
+        assertEquals("2026-03-29T03:00", event.start)
+        assertEquals("2026-03-29T04:00", event.end)
+        event.copy(title = "Termin").checked()
+    }
+}

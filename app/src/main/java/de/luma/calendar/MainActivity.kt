@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         intent.readable()
         connectCalendar = savedInstanceState?.getBoolean("connectCalendar") ?: false
         savedInstanceState?.getStringArrayList("setupQueue")?.let(setupQueue::addAll)
+        setupItems = savedInstanceState?.getStringArrayList("setupItems").orEmpty()
         enableEdgeToEdge()
         shortcuts()
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { de.luma.calendar.reminders.Notices.channels(applicationContext) }; runCatching { Updater.checkIfDue(this@MainActivity) } }
@@ -114,7 +115,7 @@ class MainActivity : ComponentActivity() {
             logged("Cannot update widgets") { CalendarWidgets.update(applicationContext) }
         }
     }
-    override fun onSaveInstanceState(outState: Bundle) { model.state.value.sharedFile?.let { outState.putString("sharedFile", it.toString()) }; outState.putBoolean("connectCalendar", connectCalendar); outState.putStringArrayList("setupQueue", ArrayList(setupQueue)); outState.putLong("launchToken", target.token); super.onSaveInstanceState(outState) }
+    override fun onSaveInstanceState(outState: Bundle) { model.state.value.sharedFile?.let { outState.putString("sharedFile", it.toString()) }; outState.putBoolean("connectCalendar", connectCalendar); outState.putStringArrayList("setupQueue", ArrayList(setupQueue)); outState.putStringArrayList("setupItems", ArrayList(setupItems)); outState.putLong("launchToken", target.token); super.onSaveInstanceState(outState) }
     private fun readTarget(intent: Intent, token: Long? = null) {
         if (token == null && intent.getStringExtra("page") == "settings") de.luma.calendar.ui.settingsRequest.value = intent.getStringExtra("section")?.takeIf { section -> de.luma.calendar.reminders.Notices.Kind.entries.any { it.section == section } }
         target = runCatching { LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")).coerceIn(LocalDate.of(1900, 1, 1), LocalDate.of(2100, 12, 31)) }.getOrDefault(LocalDate.now()),

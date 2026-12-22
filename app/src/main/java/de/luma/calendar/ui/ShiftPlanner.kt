@@ -45,6 +45,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
+internal fun ShiftType.label(): String = listOf(name, time()).filter(String::isNotEmpty).joinToString(" · ")
+@Composable
 internal fun ShiftType.time(): String { if (start == null || end == null || off) return ""; val t = texts(); return Formats.timeText(t.context, t.locale, start) + "–" + Formats.timeText(t.context, t.locale, end) }
 @Composable
 private fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60}" else java.text.NumberFormat.getNumberInstance(texts().locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(minutes / 60.0)
@@ -180,7 +182,7 @@ private val extraTypes = listOf("U", "K")
                                         Text(t("Zweite Person"), Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
                                     }
                                 }
-                                Text(t("Heute: %1\$s", day.type?.let { listOf(it.name, it.time()).filter(String::isNotEmpty).joinToString(" · ") } ?: t("keine Schicht")) + (day.phase?.let { " · " + it.name } ?: ""),
+                                Text(t("Heute: %1\$s", day.type?.label() ?: t("keine Schicht")) + (day.phase?.let { " · " + it.name } ?: ""),
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(plan.enabled, { model.setShiftPlanEnabled(plan.id, it) }, Modifier.semantics { contentDescription = t("Im Kalender anzeigen") }, enabled = !state.busy)
@@ -438,7 +440,7 @@ private val extraTypes = listOf("U", "K")
                         Column(Modifier.weight(1f)) {
                             Text(if (reference == today) t("Heute ist Tag %1\$s im Rhythmus", position + 1) else t("Am %1\$s ist Tag %2\$s im Rhythmus", reference.pretty(locale), position + 1),
                                 style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("shift-today"))
-                            Text(plan.type(plan.cycle[position])?.let { listOf(it.name, it.time()).filter(String::isNotEmpty).joinToString(" · ") }.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(plan.type(plan.cycle[position])?.label().orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton({ plan = plan.withPositionAt(reference, position - 1) }, Modifier.testTag("shift-today-minus")) { Icon(Icons.Left, t("Einen Tag früher")) }
                         IconButton({ plan = plan.withPositionAt(reference, position + 1) }, Modifier.testTag("shift-today-plus")) { Icon(Icons.Right, t("Einen Tag später")) }
@@ -578,11 +580,7 @@ private val extraTypes = listOf("U", "K")
         plan = plan.copy(breaks = if (index >= 0) plan.breaks.mapIndexed { i, b -> if (i == index) value else b } else plan.breaks + value); breakEdit = null
     } }
     if (remindField) {
-        val current = LocalTime.parse(plan.remindAt)
-        val picker = rememberTimePickerState(current.hour, current.minute, Formats.is24Hour(t.context))
-        AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { remindField = false }, title = { Text(t("Erinnerung am Vorabend")) }, text = { TimeInput(picker) },
-            confirmButton = { TextButton({ plan = plan.copy(remindAt = LocalTime.of(picker.hour, picker.minute).toString()); remindField = false }) { Text(t("Übernehmen")) } },
-            dismissButton = { TextButton({ remindField = false }) { Text(t("Abbrechen")) } })
+        TimeDialog(t("Erinnerung am Vorabend"), LocalTime.parse(plan.remindAt), { remindField = false }) { plan = plan.copy(remindAt = it.toString()); remindField = false }
     }
     dayEdit?.let { date ->
         if (problem != null) dayEdit = null
@@ -615,7 +613,7 @@ private val extraTypes = listOf("U", "K")
             holiday?.let { Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.testTag("shift-day-holiday")) {
                 Text(t("Feiertag") + ": " + it, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.labelLarge)
             } }
-            Text(t("Geplant: %1\$s", planned?.let { listOf(it.name, it.time()).filter(String::isNotEmpty).joinToString(" · ") } ?: t("keine Schicht")) + (day.phase?.let { " · " + it.name } ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t("Geplant: %1\$s", planned?.label() ?: t("keine Schicht")) + (day.phase?.let { " · " + it.name } ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (onRange != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     FilterChip(last == null, { until = null }, { Text(t("Nur dieser Tag")) })
@@ -693,11 +691,8 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
         }
     }, confirmButton = { TextButton({ onSave(value.checked()) }, enabled = problem == null, modifier = Modifier.testTag("shift-type-save")) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
     timeField?.let { field ->
-        val current = LocalTime.parse(if (field == "start") value.start!! else value.end!!)
-        val picker = rememberTimePickerState(current.hour, current.minute, Formats.is24Hour(t.context))
-        AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { timeField = null }, title = { Text(t(if (field == "start") "Beginn" else "Ende")) }, text = { TimeInput(picker) },
-            confirmButton = { TextButton({ val text = LocalTime.of(picker.hour, picker.minute).toString(); value = if (field == "start") value.copy(start = text) else value.copy(end = text); timeField = null }) { Text(t("Übernehmen")) } },
-            dismissButton = { TextButton({ timeField = null }) { Text(t("Abbrechen")) } })
+        TimeDialog(t(if (field == "start") "Beginn" else "Ende"), LocalTime.parse(if (field == "start") value.start!! else value.end!!), { timeField = null }) { picked ->
+            val text = picked.toString(); value = if (field == "start") value.copy(start = text) else value.copy(end = text); timeField = null }
     }
 }
 

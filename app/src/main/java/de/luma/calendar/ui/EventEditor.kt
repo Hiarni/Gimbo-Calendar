@@ -226,13 +226,11 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
         }
         timeField?.let { field ->
             val value = when (field) { "start" -> start; "reminder" -> start.toLocalDate().atTime(LocalTime.parse(reminderClock)); else -> end }
-            val time = rememberTimePickerState(value.hour, value.minute, Formats.is24Hour(t.context))
-            AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { timeField = null }, title = { Text(when (field) { "start" -> t("Beginn"); "reminder" -> t("Erinnerung"); else -> t("Ende") }) },
-                text = { TimeInput(time) }, confirmButton = { TextButton({
-                    val chosen = value.toLocalDate().atTime(time.hour, time.minute)
-                    if (field == "start") changeStart(chosen) else if (field == "reminder") reminderClock = chosen.toLocalTime().toString() else endText = chosen.toString()
-                    timeField = null
-                }) { Text(t("Übernehmen")) } }, dismissButton = { TextButton({ timeField = null }) { Text(t("Abbrechen")) } })
+            TimeDialog(when (field) { "start" -> t("Beginn"); "reminder" -> t("Erinnerung"); else -> t("Ende") }, value.toLocalTime(), { timeField = null }) { picked ->
+                val chosen = value.toLocalDate().atTime(picked)
+                if (field == "start") changeStart(chosen) else if (field == "reminder") reminderClock = chosen.toLocalTime().toString() else endText = chosen.toString()
+                timeField = null
+            }
         }
         if (zonePicker) ZonePicker(zone, { zonePicker = false }) { zone = it; zonePicker = false }
     }
@@ -268,4 +266,13 @@ private fun ZonePicker(current: String, onDismiss: () -> Unit, onSelect: (String
             LazyColumn(Modifier.height(300.dp)) { items(zones) { zone -> TextButton({ onSelect(zone) }, Modifier.fillMaxWidth()) { Text(if (zone == current) "✓ $zone" else zone) } } }
         }
     }, confirmButton = { TextButton(onDismiss) { Text(t("Schließen")) } })
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TimeDialog(title: String, initial: LocalTime, onDismiss: () -> Unit, onPick: (LocalTime) -> Unit) {
+    val t = texts()
+    val picker = rememberTimePickerState(initial.hour, initial.minute, Formats.is24Hour(t.context))
+    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(title) }, text = { TimeInput(picker) },
+        confirmButton = { TextButton({ onPick(LocalTime.of(picker.hour, picker.minute)) }) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
 }

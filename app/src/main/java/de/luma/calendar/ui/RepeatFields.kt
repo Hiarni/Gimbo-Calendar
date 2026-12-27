@@ -58,6 +58,8 @@ internal fun Texts.repeatText(repeat: Repeat, interval: Int, on: String = "", fr
     val detail = if (repeat == Repeat.WEEKLY) Recurrence.weekdays(on).takeIf { it.isNotEmpty() }?.joinToString(", ") { it.getDisplayName(TextStyle.SHORT_STANDALONE, locale) } else ordinalDay(on)
     return listOfNotNull(base, detail, this("ab dem Erledigen").takeIf { fromDone }).joinToString(" · ")
 }
+internal fun Texts.repeatNote(repeat: Repeat, interval: Int, on: String, until: String?): String? = if (repeat == Repeat.NONE) null else
+    repeatText(repeat, interval, on) + (until?.let { " · " + this("Bis %1\$s", mediumDate(it, locale)) } ?: "")
 internal fun Texts.repeatText(event: Event) = repeatText(event.repeat, event.interval, event.repeatOn)
 internal fun Texts.repeatText(task: CalendarTask) = repeatText(task.repeat, task.interval, task.repeatOn, task.fromDone)
 

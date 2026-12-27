@@ -228,7 +228,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             if (page == "overview") {
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else PlanningOverview(state, remember(calendarEvents, state.exceptions, today, deviceZone) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); if (view == CalendarView.YEAR.name) { view = CalendarView.MONTH.name; prevView = CalendarView.YEAR.name }; navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
-                    onQuickAdd = { text -> QuickAdd.parse(text, today, locale, allowEmpty = true)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.endDate != null && parsed.time == null) event.copy(title = parsed.title, allDay = true, allDayReminderTime = "09:00", start = parsed.date.atStartOfDay().toString(), end = parsed.endDate.plusDays(1).atStartOfDay().toString()) else if (parsed.time == null) event.copy(title = parsed.title) else quickTimes(parsed.date, parsed.time, end = parsed.end, endDate = parsed.endDate).let { (start, end) -> event.copy(title = parsed.title, start = start.toString(), end = end.toString()) } }) } },
+                    onQuickAdd = { text -> QuickAdd.parse(text, today, locale, allowEmpty = true)?.let { parsed -> openEditor(quickEvent(parsed, draft(parsed.date, parsed.time?.hour ?: 9))) } },
                     onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { task ->
                         model.finishTask(task, today) { message, action ->
                             scope.launch { snackbar.currentSnackbarData?.dismiss(); if (snackbar.showSnackbar(t(message), t("Rückgängig"), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) action() }
@@ -539,6 +539,12 @@ internal fun futureStartAllowed(parent: Event, originalStart: String, value: Eve
 }
 internal fun quickTimes(date: LocalDate, time: java.time.LocalTime, zone: ZoneId = ZoneId.systemDefault(), end: java.time.LocalTime? = null, endDate: LocalDate? = null) = date.atTime(time).atZone(zone).toLocalDateTime().let { start ->
     start to (if (endDate != null && endDate > date) endDate.atTime(end ?: time) else if (end == null || end == time) start.plusHours(1) else date.atTime(end).let { if (end > time) it else it.plusDays(1) }).atZone(zone).toLocalDateTime().let { if (it > start) it else start.plusHours(1).atZone(zone).toLocalDateTime() } }
+internal fun quickEvent(parsed: QuickAdd.Parsed, draft: Event): Event {
+    val event = if (parsed.endDate != null && parsed.time == null) draft.copy(allDay = true, allDayReminderTime = "09:00", start = parsed.date.atStartOfDay().toString(), end = parsed.endDate.plusDays(1).atStartOfDay().toString())
+        else if (parsed.time == null) draft else quickTimes(parsed.date, parsed.time, end = parsed.end, endDate = parsed.endDate).let { (start, end) -> draft.copy(start = start.toString(), end = end.toString()) }
+    val rule = parsed.rule ?: return event.copy(title = parsed.title)
+    return event.copy(title = parsed.title, repeat = rule.repeat, interval = rule.interval, repeatOn = rule.on, until = rule.until?.toString())
+}
 fun plannedEvent(title: String, start: LocalDateTime, minutes: Long, calendarId: Long, category: Category, zone: ZoneId = ZoneId.systemDefault()): Event = start.atZone(zone).let { at ->
     Event(title = title, start = at.toLocalDateTime().toString(), end = at.plusMinutes(minutes).toLocalDateTime().toString(), zone = zone.id, calendarId = calendarId, category = category)
 }

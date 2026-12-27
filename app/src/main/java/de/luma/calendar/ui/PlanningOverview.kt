@@ -134,14 +134,14 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
         item {
             val preview = remember(quick, taskMode, today, t.locale) {
                 if (quick.isBlank()) null
-                else if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, 1)?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t("Wichtig").takeIf { p.important }).joinToString(" · ") }
+                else if (taskMode) TaskQuickAdd.parse(quick, today, t.locale, 1)?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t.repeatNote(p.repeat, p.interval, p.repeatOn, p.until), t("Wichtig").takeIf { p.important }).joinToString(" · ") }
                 else QuickAdd.parse(quick, today, t.locale, allowEmpty = true)?.let { p -> val time = Formats.time(t.context, t.locale)
-                    listOfNotNull(taskDayLabel(t, p.date.toString(), today) + (p.endDate?.let { " – " + taskDayLabel(t, it.toString(), today) } ?: ""), p.time?.let { it.format(time) + (p.end?.let { end -> "–" + end.format(time) } ?: "") }).joinToString(" · ") }
+                    listOfNotNull(taskDayLabel(t, p.date.toString(), today) + (p.endDate?.let { " – " + taskDayLabel(t, it.toString(), today) } ?: ""), p.time?.let { it.format(time) + (p.end?.let { end -> "–" + end.format(time) } ?: "") }, p.rule?.let { t.repeatNote(it.repeat, it.interval, it.on, it.until?.toString()) }).joinToString(" · ") }
             }
             var focused by remember { mutableStateOf(false) }
             OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().testTag("quick-add").onFocusChanged { focused = it.isFocused }, singleLine = true, shape = RoundedCornerShape(18.dp),
                 placeholder = { Text(t(if (taskMode) "Aufgabe eintragen …" else "Schnell eintragen …"), maxLines = 1) },
-                supportingText = if (!focused && quick.isBlank()) null else ({ Text(preview?.let { (if (taskMode) t("Aufgabe") else t("Termin")) + " · " + it } ?: t(if (taskMode) "z. B. „Steuer morgen 9 Uhr !“" else "z. B. „Zahnarzt morgen 10 Uhr“"), maxLines = 1, overflow = TextOverflow.Ellipsis) }),
+                supportingText = if (!focused && quick.isBlank()) null else ({ Text(preview?.let { (if (taskMode) t("Aufgabe") else t("Termin")) + " · " + it } ?: t(if (taskMode) "z. B. „Steuer morgen 9 Uhr !“" else "z. B. „Zahnarzt morgen 10 Uhr“ oder „Müll jeden Dienstag“"), maxLines = 1, overflow = TextOverflow.Ellipsis) }),
                 leadingIcon = {
                     IconToggleButton(taskMode, { taskMode = it }, Modifier.testTag("quick-mode")) {
                         Icon(if (taskMode) Icons.Check else Icons.Calendar, t("Als Aufgabe eintragen"), tint = MaterialTheme.colorScheme.primary)

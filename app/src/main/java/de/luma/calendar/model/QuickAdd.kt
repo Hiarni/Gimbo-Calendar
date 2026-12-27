@@ -8,7 +8,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 object QuickAdd {
-    data class Parsed(val title: String, val date: LocalDate, val time: LocalTime?, val end: LocalTime? = null, val endDate: LocalDate? = null)
+    data class Parsed(val title: String, val date: LocalDate, val time: LocalTime?, val end: LocalTime? = null, val endDate: LocalDate? = null, val rule: RepeatRule? = null)
 
     private val relative = mapOf("übermorgen" to 2L, "uebermorgen" to 2L, "heute" to 0L, "today" to 0L, "morgen" to 1L, "tomorrow" to 1L)
     private fun time(german: Boolean) = Regex("""(?:\b(?:um|at)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
@@ -16,7 +16,7 @@ object QuickAdd {
     private fun range(german: Boolean) = Regex("""(?:\b(?:um|von|at|from)\s+)?\b([01]?\d|2[0-3])(?:[:.]([0-5]\d))?(?:\s*(uhr|h|am|pm))?$TO([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(uhr|h|(?:am|pm)${if (german) "(?!\\s+\\p{L})" else ""})?\b""", RegexOption.IGNORE_CASE)
     private fun date(german: Boolean) = Regex("""(?<!\b(?:um|at)\s)\b(?:am\s+|on\s+)?(\d{1,2})\.(\d{1,2})\.?(\d{4}|\d{2})?(?!\d)(?!\s*(?:uhr|h)(?!\p{L}))(?![ap]m\b)${if (german) "" else "(?!\\s+[ap]m\\b)"}""", RegexOption.IGNORE_CASE)
 
-    private val months = listOf("jan(?:uary?)?|jänner|jaenner", "feb(?:ruary?)?|feber", "märz?|maerz|mar(?:ch)?", "apr(?:il)?", "mai|may", "jun[ie]?", "jul[iy]?", "aug(?:ust)?", "sept?(?:ember)?", "o[kc]t(?:ober)?", "nov(?:ember)?", "de[zc](?:ember)?")
+    internal val months = listOf("jan(?:uary?)?|jänner|jaenner", "feb(?:ruary?)?|feber", "märz?|maerz|mar(?:ch)?", "apr(?:il)?", "mai|may", "jun[ie]?", "jul[iy]?", "aug(?:ust)?", "sept?(?:ember)?", "o[kc]t(?:ober)?", "nov(?:ember)?", "de[zc](?:ember)?")
     private const val DAY = """(\d{1,2})(?:\.|st|nd|rd|th)?"""
     private const val YEAR = """(?:,?\s+((?:19|20)\d{2})(?!\d|[:.]\d|\s*(?:uhr|h)\b))?"""
     private const val LINKS = "vom|von|ab(?:\\s+dem)?|(?:bis\\s+)?zum|bis|gegen|from|by|around|until|till"
@@ -44,7 +44,7 @@ object QuickAdd {
         return Regex("""(?<![\p{L}\d])((?:$names\.?,?|(?i:vom|von|from))\s+(?:(?i:den|dem)\s+)?$number(?i:$TO))$names\.?,?\s+(?:(?i:den|dem)\s+)?(?=\d{1,2}(?:\.\s?\d{1,2}(?![\d:])|(?:\.|(?i:st|nd|rd|th))?\s*(?i:(?:of\s+)?(?:${months.joinToString("|")}))(?!\p{L})))""").replace(text) { it.groupValues[1] }
     }
 
-    private fun spelledDates(text: String, german: Boolean, locale: Locale): String {
+    internal fun spelledDates(text: String, german: Boolean, locale: Locale): String {
         val names = months.joinToString("|")
         fun valid(day: Int, month: Int) = runCatching { MonthDay.of(month, day) }.isSuccess
         fun month(name: String) = months.indexOfFirst { Regex(it, RegexOption.IGNORE_CASE).matches(name) } + 1
@@ -104,7 +104,9 @@ object QuickAdd {
 
     fun parse(text: String, today: LocalDate, locale: Locale = Locale.getDefault(), allowEmpty: Boolean = false): Parsed? = scan(text, today, locale, allowEmpty)?.first
 
-    fun scan(text: String, today: LocalDate, locale: Locale = Locale.getDefault(), allowEmpty: Boolean = false): Pair<Parsed, Boolean>? = scan(text.trim(), today, locale, allowEmpty, true)
+    fun scan(text: String, today: LocalDate, locale: Locale = Locale.getDefault(), allowEmpty: Boolean = false): Pair<Parsed, Boolean>? = QuickRepeat.scan(text.trim(), today, locale, allowEmpty) ?: plain(text, today, locale, allowEmpty)
+
+    internal fun plain(text: String, today: LocalDate, locale: Locale, allowEmpty: Boolean): Pair<Parsed, Boolean>? = scan(text.trim(), today, locale, allowEmpty, true)
 
     private fun scan(text: String, today: LocalDate, locale: Locale, allowEmpty: Boolean, spelled: Boolean): Pair<Parsed, Boolean>? {
         val german = locale.language == "de"

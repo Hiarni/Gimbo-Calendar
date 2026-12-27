@@ -719,7 +719,6 @@
     <string name="gimbo_c60937ec6f6d">Last: %1$s</string>
     <string name="gimbo_1d044bbe1695">Back up now</string>
     <string name="gimbo_174e171b788c">Quick add …</string>
-    <string name="gimbo_16a34851cb54">e.g. \"Dentist tomorrow 10 am\"</string>
     <string name="gimbo_67c0dcf84ac0">Tomorrow</string>
     <string name="gimbo_bc3fc0a05b3f">The last automatic backup failed. Please choose the folder again.</string>
     <string name="gimbo_25d4e9640396">Choose folder</string>
@@ -1374,4 +1373,5 @@
     <string name="gimbo_72d4a5361edc">Each area can have its own text colour. Automatic always picks a readable one.</string>
     <string name="gimbo_4111e7723afe">Empty – drag here</string>
     <string name="gimbo_17e720182f59">Shift plans not imported</string>
+    <string name="gimbo_7484b1db06f2">e.g. “Dentist tomorrow 10am” or “Trash every Tuesday”</string>
 </resources>

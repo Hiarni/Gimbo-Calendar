@@ -719,7 +719,6 @@
     <string name="gimbo_c60937ec6f6d">Zuletzt: %1$s</string>
     <string name="gimbo_1d044bbe1695">Jetzt sichern</string>
     <string name="gimbo_174e171b788c">Schnell eintragen …</string>
-    <string name="gimbo_16a34851cb54">z. B. „Zahnarzt morgen 10 Uhr“</string>
     <string name="gimbo_67c0dcf84ac0">Morgen</string>
     <string name="gimbo_bc3fc0a05b3f">Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen.</string>
     <string name="gimbo_25d4e9640396">Ordner wählen</string>
@@ -1374,4 +1373,5 @@
     <string name="gimbo_72d4a5361edc">Jeder Bereich kann eine eigene Schriftfarbe haben. Automatisch wählt immer eine gut lesbare.</string>
     <string name="gimbo_4111e7723afe">Leer – hierher ziehen</string>
     <string name="gimbo_17e720182f59">Schichtpläne nicht übernommen</string>
+    <string name="gimbo_7484b1db06f2">z. B. „Zahnarzt morgen 10 Uhr“ oder „Müll jeden Dienstag“</string>
 </resources>

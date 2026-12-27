@@ -88,7 +88,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
             placeholder = { Text(t("Aufgabe hinzufügen …"), maxLines = 1) }, leadingIcon = { Icon(Icons.Add, null) },
             trailingIcon = { if (preview != null) IconButton({ addQuick() }, Modifier.testTag("task-quick-add"), enabled = !state.busy) { Icon(Icons.Check, t("Eintragen")) } },
             supportingText = if (quick.isBlank()) null else ({
-                Text(preview?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t("Wichtig").takeIf { p.important || onlyImportant }).joinToString(" · ") } ?: t("z. B. „Steuer morgen 9 Uhr !“"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(preview?.let { p -> listOfNotNull(taskDayLabel(t, p.due, today), p.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t.repeatNote(p.repeat, p.interval, p.repeatOn, p.until), t("Wichtig").takeIf { p.important || onlyImportant }).joinToString(" · ") } ?: t("z. B. „Steuer morgen 9 Uhr !“"), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addQuick() }))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

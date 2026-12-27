@@ -671,7 +671,6 @@ object LocalizedText {
         "Zuletzt: %1\$s" to R.string.gimbo_c60937ec6f6d,
         "Jetzt sichern" to R.string.gimbo_1d044bbe1695,
         "Schnell eintragen …" to R.string.gimbo_174e171b788c,
-        "z. B. „Zahnarzt morgen 10 Uhr“" to R.string.gimbo_16a34851cb54,
         "Morgen" to R.string.gimbo_67c0dcf84ac0,
         "Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen." to R.string.gimbo_bc3fc0a05b3f,
         "Ordner wählen" to R.string.gimbo_25d4e9640396,
@@ -1300,6 +1299,7 @@ object LocalizedText {
         "Jeder Bereich kann eine eigene Schriftfarbe haben. Automatisch wählt immer eine gut lesbare." to R.string.gimbo_72d4a5361edc,
         "Leer – hierher ziehen" to R.string.gimbo_4111e7723afe,
         "Schichtpläne nicht übernommen" to R.string.gimbo_17e720182f59,
+        "z. B. „Zahnarzt morgen 10 Uhr“ oder „Müll jeden Dienstag“" to R.string.gimbo_7484b1db06f2,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

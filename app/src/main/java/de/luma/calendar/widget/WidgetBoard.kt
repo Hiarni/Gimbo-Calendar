@@ -71,10 +71,10 @@ internal object WidgetBoard {
             } else {
                 val part = WidgetPart.valueOf(key)
                 var menu by remember { mutableStateOf(false) }
-                Surface(spot.dragged(order, key).padding(vertical = 3.dp).fillMaxWidth().testTag("part-$key").semantics {
-                    customActions = listOf(CustomAccessibilityAction(t("Nach oben")) { shift(part, -1) }, CustomAccessibilityAction(t("Nach unten")) { shift(part, 1) })
-                }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                    Row(Modifier.dragOnHold(order, key).clickable(role = Role.Button) { if (order.key == null) menu = true }.heightIn(min = 50.dp).padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(spot.dragged(order, key).padding(vertical = 3.dp).fillMaxWidth().testTag("part-$key"), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                    Row(Modifier.dragOnHold(order, key).clickable(role = Role.Button) { if (order.key == null) menu = true }.semantics {
+                        customActions = listOf(CustomAccessibilityAction(t("Nach oben")) { shift(part, -1) }, CustomAccessibilityAction(t("Nach unten")) { shift(part, 1) })
+                    }.heightIn(min = 50.dp).padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(48.dp).dragHandle(order, key).testTag("part-drag-$key"), contentAlignment = Alignment.Center) { Icon(Icons.Drag, t("Verschieben"), Modifier.size(22.dp)) }
                         Text(t(part.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         Box {

@@ -189,7 +189,7 @@ private fun LazyListScope.arrangement(options: WidgetSettings, monthProvider: Bo
         presets.forEach { (label, detail, apply) ->
             val target = apply(options)
             val today = label == "Nur heute"
-            WidgetOption(label, detail, current == CalendarWidgets.zones(target, monthProvider) && today == (options.horizon == 1)) {
+            WidgetOption(label, detail, current == CalendarWidgets.zones(target, monthProvider) && today == (options.explicit(monthProvider).horizon == 1)) {
                 val next = apply(options.explicit(monthProvider))
                 change(if (!today && next.horizon == 1) next.copy(horizon = WidgetSettings().horizon) else next)
             }
@@ -240,7 +240,7 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
     if (WidgetPart.EVENTS in parts) item { WidgetSection("Termine") {
         val t = texts()
         WidgetSlider(t.plural("Höchstens %1\$s Einträge", options.entries), options.entries, 1..30, 28) { change(options.copy(entries = it)) }
-        if (WidgetPart.WEEK !in parts) WidgetChoices(listOf(1, 7, 14, 30, 90), options.horizon, { t.plural("%1\$s Tage", it) }) { change(options.withHorizon(it, monthProvider)) }
+        if (WidgetPart.WEEK !in parts) WidgetChoices(listOf(1, 7, 14, 30, 90), options.explicit(monthProvider).horizon, { t.plural("%1\$s Tage", it) }) { change(options.withHorizon(it, monthProvider)) }
         if (WidgetPart.TASKS !in parts) WidgetToggle("Aufgaben in der Terminliste", options.tasks) { change(options.copy(tasks = it)) }
         WidgetToggle("Nach Tagen gruppieren", options.dayHeaders) { change(options.copy(dayHeaders = it)) }
         WidgetToggle("Endzeit anzeigen", options.endTimes) { change(options.copy(endTimes = it)) }
@@ -415,7 +415,7 @@ private val backdrops = listOf(listOf(Color(0xFF486782), Color(0xFF1F2938)), lis
         if (data == null) CircularProgressIndicator() else {
         val views by produceState<Any?>(null, options, data, size, configuration) { value = withContext(Dispatchers.Default) { runCatching {
             if (countdown) CalendarWidgets.renderCountdown(context, id, data.settings, data.events, data.exceptions, options, size)
-            else CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size, plans = data.plans, notes = data.notes)
+            else CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size, plans = data.plans, notes = data.notes, preview = true)
         }.getOrNull() } }
         val scale = minOf(1f, maxWidth.value / size.first, maxHeight.value / size.second)
         Box(Modifier.size((size.first * scale).dp, (size.second * scale).dp).clip(RoundedCornerShape((options.corners * scale).dp))) {

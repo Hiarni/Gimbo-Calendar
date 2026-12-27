@@ -90,7 +90,7 @@ internal data class WidgetZones(val top: List<WidgetPart>, val left: List<Widget
 object CalendarWidgets {
     internal fun listTasks(tasks: List<CalendarTask>, current: Boolean, from: LocalDate, end: LocalDate): List<CalendarTask> = tasks.filter { task ->
         !task.completed && task.due?.let(LocalDate::parse).let { due -> if (current) due == null || due < end else due != null && due >= from && due < end }
-    }.sortedWith(compareBy(nullsLast()) { it.due?.let(LocalDate::parse) })
+    }.sortedWith(compareBy<CalendarTask, LocalDate?>(nullsLast()) { it.due?.let(LocalDate::parse) }.thenBy { !it.important })
     const val MONTH = "de.luma.calendar.widget.MONTH"
     const val WEEK = "de.luma.calendar.widget.WEEK"
     const val TASK = "de.luma.calendar.widget.TASK"
@@ -374,7 +374,7 @@ object CalendarWidgets {
 
     internal fun render(context: Context, id: Int, monthProvider: Boolean, settings: AppSettings, events: List<Event>, calendars: List<UserCalendar>, exceptions: List<EventException>, tasks: List<CalendarTask>, unavailable: Boolean,
         categories: List<EventCategory> = emptyList(), options: WidgetSettings = WidgetSettingsStore(context).read(id), size: Pair<Int, Int>? = null, shown: YearMonth = WidgetSettingsStore(context).month(id),
-        week: LocalDate = WidgetSettingsStore(context).week(id), plans: List<ShiftPlan> = emptyList(), notes: List<CalendarNote> = emptyList(), sdk: Int = android.os.Build.VERSION.SDK_INT): WidgetFrame {
+        week: LocalDate = WidgetSettingsStore(context).week(id), plans: List<ShiftPlan> = emptyList(), notes: List<CalendarNote> = emptyList(), sdk: Int = android.os.Build.VERSION.SDK_INT, preview: Boolean = false): WidgetFrame {
         val pinned = !reconfigurable(sdk)
         val configuration = context.resources.configuration
         val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider)
@@ -711,7 +711,7 @@ object CalendarWidgets {
                 views.setTextColor(slot.title, dim(if (part == WidgetPart.TASKS) taskInk else listInk, 190))
                 views.setTextViewTextSize(slot.title, TypedValue.COMPLEX_UNIT_SP, 11 * listScale)
                 val list = WidgetList(slot.list, rows(part))
-                WidgetRows.attach(context, views, id, list, width to height, sdk)
+                if (!preview) WidgetRows.attach(context, views, id, list, width to height, sdk)
                 lists[part] = list
             }
             return below && shownParts.size < fitting

@@ -141,6 +141,18 @@ class WidgetZonesTest {
         WidgetRows.forget(id); assertEquals(12, rows())
         db.notes().all().forEach { db.notes().delete(it.id) }
     }
+    @Config(sdk = [29]) @Test fun thePreviewDoesNotTouchTheRowsOfTheRealWidget() {
+        val options = WidgetSettings(left = listOf(NOTES)); val size = 400 to 500
+        val list = frame(options, size, sdk = 29).lists.getValue(NOTES)
+        fun rows() = WidgetRows.Factory(context, "60/${list.view}/400/500").let { it.onDataSetChanged(); it.count }
+        assertEquals(3, rows())
+        CalendarWidgets.render(context, 60, true, AppSettings(), emptyList(), UserCalendar.defaults(), emptyList(), emptyList(), false, options = options, size = size, notes = notes.take(1), preview = true)
+        assertEquals(3, rows())
+    }
+    @Test fun importantTasksComeFirstWithinADay() {
+        val tasks = listOf("Normal" to false, "Wichtig" to true).mapIndexed { i, (title, star) -> CalendarTask(id = i + 1L, title = title, due = today.toString(), important = star) }
+        assertEquals(listOf("Wichtig", "Normal"), CalendarWidgets.listTasks(tasks, true, today, today.plusDays(1)).map { it.title })
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

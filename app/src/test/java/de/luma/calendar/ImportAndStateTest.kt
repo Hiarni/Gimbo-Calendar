@@ -113,11 +113,13 @@ class ImportLimitsTest {
 class BackupNowTest {
     @Before fun ownWorkManager() {
         ApplicationProvider.getApplicationContext<CalendarApplication>().run { scope.cancel(); deviceConnections.close() }
-        androidx.work.impl.WorkManagerImpl.setDelegate(androidx.work.impl.createWorkManager(ApplicationProvider.getApplicationContext(), androidx.work.Configuration.Builder().build()))
+        forget()
+        WorkManager.initialize(ApplicationProvider.getApplicationContext(), androidx.work.Configuration.Builder().build())
     }
+    private fun forget() = listOf("sDelegatedInstance", "sDefaultInstance").forEach { name -> androidx.work.impl.WorkManagerImpl::class.java.getDeclaredField(name).apply { isAccessible = true }.set(null, null) }
     @After fun stopWork() {
         WorkManager.getInstance(ApplicationProvider.getApplicationContext()).cancelAllWork().result.get(20, java.util.concurrent.TimeUnit.SECONDS)
-        androidx.work.impl.WorkManagerImpl.setDelegate(null)
+        forget()
     }
     private suspend fun reported(context: Context, ready: () -> Boolean = { true }) = coroutineScope {
         val report = async(Dispatchers.Default) { AutoBackup.finished(context).first { ready() } }

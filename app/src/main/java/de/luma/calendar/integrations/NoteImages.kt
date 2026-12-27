@@ -29,15 +29,18 @@ object NoteImages {
         return if (longest <= side) width to height else maxOf(1, (width.toLong() * side / longest).toInt()) to maxOf(1, (height.toLong() * side / longest).toInt())
     }
 
+    internal var open: (Context, Uri) -> Bitmap = { context, uri ->
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            val (width, height) = scaled(info.size.width, info.size.height, MAX_SIDE)
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.setTargetSize(width, height)
+        }
+    }
+
     fun take(context: Context, uri: Uri): NoteImage {
         require(uri.scheme == "content") { "Bitte eine Datei über die Dateiauswahl öffnen." }
-        val bitmap = try {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-                val (width, height) = scaled(info.size.width, info.size.height, MAX_SIDE)
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                decoder.setTargetSize(width, height)
-            }
-        } catch (error: java.io.IOException) { throw IllegalArgumentException("Dieses Bild kann nicht gelesen werden.", error) }
+        val bitmap = try { open(context, uri) }
+        catch (error: java.io.IOException) { throw IllegalArgumentException("Dieses Bild kann nicht gelesen werden.", error) }
         catch (error: SecurityException) { throw IllegalArgumentException("Dieses Bild kann nicht gelesen werden.", error) }
         return stage(context, bitmap).also { bitmap.recycle() }
     }

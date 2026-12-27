@@ -34,7 +34,9 @@ class NotePicturesTest {
     private fun shown(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun stored(image: NoteImage) = File(File(context.filesDir, "attachments"), image.id)
     @Before fun ready() { await { !state.loading && state.holidaysLoaded && !state.sourcesLoading } }
+    private val original = NoteImages.open
     @After fun cleanup() {
+        NoteImages.open = original
         await { !state.busy }
         (compose.activity.application as CalendarApplication).scope.cancel()
         runBlocking { val db = CalendarDatabase.get(compose.activity); db.notes().all().forEach { db.notes().delete(it.id) }; db.trash().clear() }
@@ -58,7 +60,10 @@ class NotePicturesTest {
         provider.attachInfo(context, android.content.pm.ProviderInfo().apply { authority = "test.photos"; exported = true })
         ShadowContentResolver.registerProviderInternal("test.photos", provider)
         assertThrows(IllegalArgumentException::class.java) { NoteImages.take(context, Uri.fromFile(source)) }
-        Assume.assumeTrue("needs the native image decoder", runCatching { android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(context.contentResolver, Uri.parse("content://test.photos/1"))) }.isSuccess)
+        NoteImages.open = { context, uri ->
+            val bitmap = context.contentResolver.openInputStream(uri)!!.use(android.graphics.BitmapFactory::decodeStream) ?: throw java.io.IOException()
+            val (width, height) = NoteImages.scaled(bitmap.width, bitmap.height, NoteImages.MAX_SIDE); Bitmap.createScaledBitmap(bitmap, width, height, true)
+        }
         val image = NoteImages.take(context, Uri.parse("content://test.photos/1"))
         assertEquals(1600 to 800, image.width to image.height); assertEquals("image/jpeg", image.mime)
         val file = NoteImages.file(context, image.id)!!; assertEquals(image.bytes, file.length())

@@ -77,6 +77,14 @@ class TrashTest {
         store.collectGarbage(); assertFalse(File(folder, image.id).exists())
     }
 
+    @Test fun onlyEntriesWithFilesLeaveForSpace() = runBlocking {
+        val mb = 1024L * 1024; val start = 1_800_000_000_000L
+        suspend fun put(title: String, bytes: Long, at: Long) { trash.note(db.notes().insert(CalendarNote(title = title, images = if (bytes == 0L) emptyList() else listOf(NoteImage(java.util.UUID.randomUUID().toString(), "image/png", bytes, 4, 4)))), at) }
+        put("Text", 0, start); put("Klein", 30 * mb, start + 1); put("Mittel", 50 * mb, start + 2); put("Neu", 60 * mb, start + 3)
+        trash.purge(start + 4)
+        assertEquals(setOf("Text", "Klein", "Neu"), db.trash().all().map { it.title }.toSet())
+    }
+
     @Test fun aLockedNoteShowsOnlyItsTitleInTheTrash() = runBlocking {
         val id = db.notes().insert(CalendarNote(body = "geheime PIN", locked = true)); trash.note(id)
         assertEquals("", entry().title)

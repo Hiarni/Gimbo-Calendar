@@ -78,8 +78,8 @@ class TrashRepository(private val db: CalendarDatabase) {
     suspend fun purge(now: Long = System.currentTimeMillis()): Unit = db.withTransaction {
         var bytes = 0L
         db.trash().all().forEachIndexed { index, item ->
-            bytes += item.bytes
-            if (now - item.deletedAt >= Trash.KEEP || index >= Trash.MAX_COUNT || index > 0 && bytes > MAX_FILES) db.trash().delete(item.id)
+            val full = index > 0 && item.bytes > 0 && bytes + item.bytes > MAX_FILES
+            if (now - item.deletedAt >= Trash.KEEP || index >= Trash.MAX_COUNT || full) db.trash().delete(item.id) else bytes += item.bytes
         }
     }
     companion object { const val MAX_FILES = 100L * 1024 * 1024 }

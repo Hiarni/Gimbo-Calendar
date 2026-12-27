@@ -975,7 +975,6 @@
     <string name="gimbo_58c7bd30df96">Differenz</string>
     <string name="gimbo_82f68a074abf">Saldo seit Planbeginn</string>
     <string name="gimbo_c5793b260097">Soll-Stunden im Schichtplan eintragen, um Differenz und Saldo zu sehen.</string>
-    <string name="gimbo_b8fb6d74551b">Nachtstunden (22–6 Uhr)</string>
     <string name="gimbo_bb44978233f8">Sonntagsstunden</string>
     <string name="gimbo_7c155a00790b">Feiertagsstunden</string>
     <string name="gimbo_b38e4f1ee957">Schichten an Feiertagen</string>
@@ -1420,4 +1419,21 @@
     <string name="gimbo_111e2d91bdea">Bild entfernen</string>
     <string name="gimbo_d71a895d0aae">Bilder hinzufügen</string>
     <string name="gimbo_3779202e349d">Vergrößern</string>
+    <string name="gimbo_a447114a8bf8">Nachtstunden (%1$s–%2$s)</string>
+    <string name="gimbo_956c9e908993">Nachtstunden</string>
+    <string name="gimbo_ae626cb51890">Zuschläge und Lohn</string>
+    <string name="gimbo_021c766506af">Nachtzuschlag</string>
+    <string name="gimbo_a285e2d224cd">Sonntagszuschlag</string>
+    <string name="gimbo_f8b19ee216e3">Feiertagszuschlag</string>
+    <string name="gimbo_4bd52090c0de">Grundlohn</string>
+    <string name="gimbo_fae209678aea">Brutto gesamt</string>
+    <string name="gimbo_2656d987fca0">Zuschläge gesamt</string>
+    <string name="gimbo_ca9dd36ecb98">Std.</string>
+    <string name="gimbo_8d510a63c3ef">Zuschläge und Lohn mitgeben</string>
+    <string name="gimbo_c0b20931a86d">%1$s pro Stunde</string>
+    <string name="gimbo_70e3ced24386">Stundenlohn</string>
+    <string name="gimbo_654cb13c3aa6">Nacht ab %1$s</string>
+    <string name="gimbo_ef30f9f80a22">Nacht bis %1$s</string>
+    <string name="gimbo_1c85bac08f42">Aus den geplanten Zeiten gerechnet, ohne Pausen, vor Steuern und Abgaben.</string>
+    <string name="gimbo_f60844652e67">Nacht kommt zu Sonntag oder Feiertag dazu. Fällt ein Feiertag auf einen Sonntag, zählt nur der höhere Satz. Ohne Stundenlohn erscheinen die Zuschläge in Stunden.</string>
 </resources>

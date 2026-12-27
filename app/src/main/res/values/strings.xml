@@ -975,7 +975,6 @@
     <string name="gimbo_58c7bd30df96">Difference</string>
     <string name="gimbo_82f68a074abf">Balance since plan start</string>
     <string name="gimbo_c5793b260097">Enter target hours in the shift plan to see difference and balance.</string>
-    <string name="gimbo_b8fb6d74551b">Night hours (10 pm–6 am)</string>
     <string name="gimbo_bb44978233f8">Sunday hours</string>
     <string name="gimbo_7c155a00790b">Public holiday hours</string>
     <string name="gimbo_b38e4f1ee957">Shifts on public holidays</string>
@@ -1420,4 +1419,21 @@
     <string name="gimbo_111e2d91bdea">Remove picture</string>
     <string name="gimbo_d71a895d0aae">Add pictures</string>
     <string name="gimbo_3779202e349d">Enlarge</string>
+    <string name="gimbo_a447114a8bf8">Night hours (%1$s–%2$s)</string>
+    <string name="gimbo_956c9e908993">Night hours</string>
+    <string name="gimbo_ae626cb51890">Surcharges and pay</string>
+    <string name="gimbo_021c766506af">Night surcharge</string>
+    <string name="gimbo_a285e2d224cd">Sunday surcharge</string>
+    <string name="gimbo_f8b19ee216e3">Holiday surcharge</string>
+    <string name="gimbo_4bd52090c0de">Base pay</string>
+    <string name="gimbo_fae209678aea">Total gross pay</string>
+    <string name="gimbo_2656d987fca0">Total surcharges</string>
+    <string name="gimbo_ca9dd36ecb98">h</string>
+    <string name="gimbo_8d510a63c3ef">Include surcharges and pay</string>
+    <string name="gimbo_c0b20931a86d">%1$s per hour</string>
+    <string name="gimbo_70e3ced24386">Hourly wage</string>
+    <string name="gimbo_654cb13c3aa6">Night from %1$s</string>
+    <string name="gimbo_ef30f9f80a22">Night until %1$s</string>
+    <string name="gimbo_1c85bac08f42">Calculated from the planned times, without breaks, before taxes and deductions.</string>
+    <string name="gimbo_f60844652e67">Night is added on top of Sunday or holiday. If a holiday falls on a Sunday, only the higher rate counts. Without an hourly wage, surcharges are shown in hours.</string>
 </resources>

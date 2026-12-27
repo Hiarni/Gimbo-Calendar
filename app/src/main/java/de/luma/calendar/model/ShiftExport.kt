@@ -14,6 +14,8 @@ data class ShiftExportLabels(
     val absence: String = "Urlaub/Krank", val credited: String = "Angerechnet", val note: String = "Hinweis", val changed: String = "geändert",
     val sum: String = "Summe", val total: String = "Ist gesamt", val target: String = "Soll", val difference: String = "Differenz",
     val balance: String = "Saldo seit Planbeginn", val holidayShifts: String = "Schichten an Feiertagen", val page: String = "Seite %1\$s von %2\$s",
+    val extras: Map<ShiftExtraKind, String> = mapOf(ShiftExtraKind.NIGHT to "Nachtzuschlag", ShiftExtraKind.SUNDAY to "Sonntagszuschlag", ShiftExtraKind.HOLIDAY to "Feiertagszuschlag"),
+    val base: String = "Grundlohn", val gross: String = "Brutto gesamt", val extraHours: String = "Zuschläge gesamt", val currency: String = "EUR", val unit: String = "Std.",
 )
 
 data class ShiftExport(val plan: ShiftPlan, val period: ShiftPeriod, val balance: Int?, val holidayNames: Map<LocalDate, String> = emptyMap())
@@ -67,7 +69,23 @@ object ShiftExports {
 
     fun summary(export: ShiftExport, labels: ShiftExportLabels, locale: Locale, signed: Boolean = false): List<Pair<String, String>> = with(export.period) {
         listOfNotNull(labels.total to number(total, locale), target?.let { labels.target to number(it, locale) }, difference?.let { labels.difference to number(it, locale, signed) },
-            export.balance?.let { labels.balance to number(it, locale, signed) }, labels.holidayShifts to holidayShifts.toString())
+            export.balance?.let { labels.balance to number(it, locale, signed) }, labels.holidayShifts to holidayShifts.toString()) + pay(export, labels, locale)
+    }
+
+    fun decimal(hundredths: Long, locale: Locale): String =
+        "${hundredths / 100}${java.text.DecimalFormatSymbols.getInstance(locale).decimalSeparator}${(hundredths % 100).toString().padStart(2, '0')}"
+
+    fun percent(rate: Int, locale: Locale): String =
+        java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(rate / 100.0) + "\u00A0%"
+
+    private fun pay(export: ShiftExport, labels: ShiftExportLabels, locale: Locale): List<Pair<String, String>> = with(export.period) {
+        val payout = export.plan.pay.payout(total, ShiftMinutes(worked, night, sunday, holiday, both)) ?: return emptyList()
+        val money = payout.base != null
+        val unit = if (money) labels.currency else labels.unit
+        fun value(number: Long) = if (money) decimal(number, locale) else number(number.toInt(), locale)
+        listOfNotNull(payout.base?.let { "${labels.base} ($unit)" to value(it) }) +
+            payout.extras.map { "${labels.extras.getValue(it.kind)} ${percent(it.rate, locale)} ($unit)" to value(it.value) } +
+            ("${if (money) labels.gross else labels.extraHours} ($unit)" to value(payout.total))
     }
 
     fun cell(value: String, text: Boolean = true): String {

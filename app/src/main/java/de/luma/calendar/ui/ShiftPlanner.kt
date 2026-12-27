@@ -50,7 +50,7 @@ internal fun ShiftType.label(): String = listOf(name, time()).filter(String::isN
 @Composable
 internal fun ShiftType.time(): String { if (start == null || end == null || off) return ""; val t = texts(); return Formats.timeText(t.context, t.locale, start) + "–" + Formats.timeText(t.context, t.locale, end) }
 @Composable
-private fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60}" else java.text.NumberFormat.getNumberInstance(texts().locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(minutes / 60.0)
+internal fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60}" else java.text.NumberFormat.getNumberInstance(texts().locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(minutes / 60.0)
 @Composable
 private fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minutes < 0) "−" else "") + hours(kotlin.math.abs(minutes))
 private val extraTypes = listOf("U", "K")
@@ -257,7 +257,7 @@ private val extraTypes = listOf("U", "K")
     }, confirmButton = {}, dismissButton = { TextButton({ sharing = null }) { Text(t("Abbrechen")) } }) }
 }
 
-@Composable private fun HoursRow(label: String, value: String) {
+@Composable internal fun HoursRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) { Text(label, Modifier.weight(1f)); Text(value, fontWeight = FontWeight.Bold) }
 }
 
@@ -269,6 +269,7 @@ private val extraTypes = listOf("U", "K")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ShiftHoursDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, known: suspend () -> Map<LocalDate, String>, onDismiss: () -> Unit) {
     val t = texts(); val locale = t.locale
+    val context = LocalContext.current
     var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     var exporting by rememberSaveable { mutableStateOf(false) }
     val shown = YearMonth.parse(month)
@@ -289,10 +290,11 @@ private val extraTypes = listOf("U", "K")
                 HoursRow(t("Saldo seit Planbeginn"), account.balance?.let { t("%1\$s Std.", signed(it)) } ?: "…")
             } ?: Text(t("Soll-Stunden im Schichtplan eintragen, um Differenz und Saldo zu sehen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
-            HoursRow(t("Nachtstunden (22–6 Uhr)"), t("%1\$s Std.", hours(account.night)))
+            HoursRow(t("Nachtstunden (%1\$s–%2\$s)", Formats.timeText(context, locale, plan.pay.nightFrom), Formats.timeText(context, locale, plan.pay.nightTo)), t("%1\$s Std.", hours(account.night)))
             HoursRow(t("Sonntagsstunden"), t("%1\$s Std.", hours(account.sunday)))
             HoursRow(t("Feiertagsstunden"), t("%1\$s Std.", hours(account.holiday)))
             HoursRow(t("Schichten an Feiertagen"), account.holidayShifts.toString())
+            PayRows(plan.pay, account)
             if (account.counts.isNotEmpty()) {
                 HorizontalDivider()
                 Text(t("Tage im Monat"), style = MaterialTheme.typography.titleSmall)
@@ -542,6 +544,9 @@ private val extraTypes = listOf("U", "K")
                     FilterChip(plan.weekly, { plan = plan.copy(weekly = true) }, { Text(t("pro Woche")) }, Modifier.testTag("shift-target-weekly"))
                 }
             }
+        }
+        item {
+            FoldCard(t("Zuschläge und Lohn"), paySummary(plan.pay), isOpen("pay"), "shift-fold-pay", { toggle("pay") }) { PayFields(plan.pay) { plan = plan.copy(pay = it) } }
         }
         if (plan.overrides.isNotEmpty()) item {
             FoldCard(t("Tagesänderungen"), t("Geänderte Tage: %1\$s", plan.overrides.size), isOpen("changes"), "shift-fold-changes", { toggle("changes") }) {

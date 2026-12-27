@@ -16,7 +16,7 @@ object CalendarFiles {
         val eventIds = events.mapIndexed { index, event -> event.id to index + 1L }.toMap()
         val taskIds = tasks.mapIndexed { index, task -> task.id to index + 1L }.filter { it.first > 0 }.toMap()
         val extended = notes.any { it.locked || it.images.isNotEmpty() } || tasks.any { it.steps.isNotEmpty() } ||
-            events.any { it.newRepeat() } || exceptions.any { it.replacement?.newRepeat() == true } || templates.any { it.event.newRepeat() } || tasks.any { it.newRepeat() }
+            events.any { it.newRepeat() } || exceptions.any { it.replacement?.newRepeat() == true } || templates.any { it.event.newRepeat() } || tasks.any { it.newRepeat() } || shifts.any { it.pay != ShiftPay() }
         return JSONObject().put("format", "luma-calendar").put("version", if (extended) VERSION else PLAIN).put("shifts", ShiftCodec.json(shifts))
             .put("notes", JSONArray().also { a -> notes.forEach { a.put(NoteCodec.json(it)) } })
             .put("categories", JSONArray().also { a -> categories.forEach { c -> a.put(JSONObject().put("id", c.id).put("name", c.name).put("color", c.color)) } })

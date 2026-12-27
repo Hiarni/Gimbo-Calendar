@@ -24,6 +24,7 @@ import de.luma.calendar.data.ShiftExportPdf
 import de.luma.calendar.i18n.Formats
 import de.luma.calendar.i18n.Texts
 import de.luma.calendar.i18n.texts
+import de.luma.calendar.model.ShiftExtraKind
 import de.luma.calendar.model.ShiftExportLabels
 import de.luma.calendar.model.ShiftExports
 import de.luma.calendar.model.ShiftPlan
@@ -45,6 +46,7 @@ fun shiftExportLabels(t: Texts) = ShiftExportLabels(
     sunday = t("Sonntag"), holiday = t("Feiertag"), absence = t("Urlaub/Krank"), credited = t("Angerechnet"), note = t("Hinweis"), changed = t("geändert"),
     sum = t("Summe"), total = t("Ist gesamt"), target = t("Soll"), difference = t("Differenz"), balance = t("Saldo seit Planbeginn"),
     holidayShifts = t("Schichten an Feiertagen"), page = t("Seite %1\$s von %2\$s", "%1\$s", "%2\$s"),
+    extras = ShiftExtraKind.entries.associateWith { t(it.title) }, base = t("Grundlohn"), gross = t("Brutto gesamt"), extraHours = t("Zuschläge gesamt"), currency = payCurrency().currencyCode, unit = t("Std."),
 )
 
 object ShiftExportFiles {
@@ -68,6 +70,7 @@ object ShiftExportFiles {
     var fromText by rememberSaveable { mutableStateOf(initial.atDay(1).toString()) }
     var untilText by rememberSaveable { mutableStateOf(initial.atEndOfMonth().toString()) }
     var pdf by rememberSaveable { mutableStateOf(false) }
+    var paid by rememberSaveable { mutableStateOf(true) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by rememberSaveable { mutableStateOf(false) }
@@ -80,12 +83,12 @@ object ShiftExportFiles {
     val name = ShiftExports.fileName(plan, first, last, if (pdf) "pdf" else "csv")
     fun produce(finish: Boolean = false, block: suspend (ByteArray) -> Unit) {
         working = true; status = null; failed = false
-        val target = Triple(first, last, pdf)
+        val target = Triple(first, last, pdf); val withPay = paid
         scope.launch(start = if (finish) CoroutineStart.ATOMIC else CoroutineStart.DEFAULT) {
             try {
                 withContext(if (finish) NonCancellable else kotlin.coroutines.EmptyCoroutineContext) {
                     val days = known()
-                    block(withContext(Dispatchers.Default) { ShiftExportFiles.bytes(plan, target.first, target.second, days, labels, locale, target.third, is24Hour) })
+                    block(withContext(Dispatchers.Default) { ShiftExportFiles.bytes(if (withPay) plan else plan.copy(pay = plan.pay.withoutAmounts()), target.first, target.second, days, labels, locale, target.third, is24Hour) })
                 }
             } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
                 android.util.Log.e("GimboCalendar", "Cannot export shift hours", error); failed = true; status = t("Export fehlgeschlagen.")
@@ -119,6 +122,7 @@ object ShiftExportFiles {
                 FilterChip(!pdf, { pdf = false }, { Text(t("CSV für Excel")) }, Modifier.testTag("shift-export-csv"))
                 FilterChip(pdf, { pdf = true }, { Text("PDF") }, Modifier.testTag("shift-export-pdf"))
             }
+            if (plan.pay.active) FilterChip(paid, { paid = !paid }, { Text(t("Zuschläge und Lohn mitgeben")) }, Modifier.testTag("shift-export-pay"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ status = null; if (pdf) pdfSaver.launch(name) else csvSaver.launch(name) }, Modifier.weight(1f).testTag("shift-export-save"), enabled = valid && !working) { Text(t("Speichern")) }
                 OutlinedButton({ share() }, Modifier.weight(1f).testTag("shift-export-share"), enabled = valid && !working) { Text(t("Teilen")) }

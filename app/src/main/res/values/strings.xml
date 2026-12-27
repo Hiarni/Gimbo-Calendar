@@ -522,7 +522,7 @@
     <string name="gimbo_74b0ddf3bb7c">Stay up to date</string>
     <string name="gimbo_4846601bc08e">Changes appear as soon as Android receives them from your provider. While the app is open, calendar changes are observed and regularly refreshed. Your connection and provider determine how quickly other people see changes.</string>
     <string name="gimbo_5bbd11434509">Background sync</string>
-    <string name="gimbo_8876b02cd35d">Optionally request provider sync and update widgets every 15 minutes. Android may delay the timing. Local calendars are not shared by this; groups are personal labels.</string>
+    <string name="gimbo_8876b02cd35d">Optionally request provider sync and update widgets every 30 minutes. Android may delay the timing. Local calendars are not shared by this; groups are personal labels.</string>
     <string name="gimbo_224319763943">Provider sync requested</string>
     <string name="gimbo_8e6c3f4412e9">Calendar sync is not set up for this account. Check Android account settings.</string>
     <string name="gimbo_3c3b045f4206">Calendar or permission unavailable.</string>
@@ -1373,4 +1373,5 @@
     <string name="gimbo_dd2499b25b4f">Text colour per area</string>
     <string name="gimbo_72d4a5361edc">Each area can have its own text colour. Automatic always picks a readable one.</string>
     <string name="gimbo_4111e7723afe">Empty – drag here</string>
+    <string name="gimbo_17e720182f59">Shift plans not imported</string>
 </resources>

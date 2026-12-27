@@ -138,4 +138,15 @@ class AuditFixesTest {
         assertFalse(Updater.isValidUpdate("com.example", 99, "dev.hiarni.gimbo.calendar", 21))
         assertFalse(Updater.isValidUpdate(null, null, "dev.hiarni.gimbo.calendar", 21))
     }
+
+    @Test fun reimportedTasksKeepTheirPlace(): Unit = runBlocking {
+        val db = CalendarDatabase.memoryBuilder(context).build()
+        if (db.calendars().all().isEmpty()) UserCalendar.defaults().forEach { db.calendars().insert(it) }
+        val remote = ExchangedTask("p@example.test", CalendarTask(title = "Steuer"))
+        TaskExchange.apply(db, TaskExchange.preview(db, listOf(remote)))
+        db.tasks().update(db.tasks().all().single().copy(position = -3))
+        val plan = TaskExchange.preview(db, listOf(remote.copy(task = remote.task.copy(title = "Steuer 2030"))))
+        TaskExchange.apply(db, plan, plan.map { it.incoming.uid }.toSet())
+        assertEquals("Steuer 2030" to -3L, db.tasks().all().single().let { it.title to it.position }); db.close()
+    }
 }

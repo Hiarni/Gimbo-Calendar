@@ -117,7 +117,7 @@ object LocalizedText {
         "Kalender oder Freigabe nicht verfügbar." to R.string.gimbo_3c3b045f4206,
         "Für dieses Konto ist kein Kalenderabgleich eingerichtet. Android-Kontoeinstellungen prüfen." to R.string.gimbo_8e6c3f4412e9,
         "Anbieterabgleich angefordert" to R.string.gimbo_224319763943,
-        "Optional alle 15 Minuten einen Anbieterabgleich anfordern und Widgets erneuern. Android kann den Zeitpunkt verschieben. Lokale Kalender werden dadurch nicht geteilt; Gruppen sind persönliche Zuordnungen." to R.string.gimbo_8876b02cd35d,
+        "Optional alle 30 Minuten einen Anbieterabgleich anfordern und Widgets erneuern. Android kann den Zeitpunkt verschieben. Lokale Kalender werden dadurch nicht geteilt; Gruppen sind persönliche Zuordnungen." to R.string.gimbo_8876b02cd35d,
         "Abgleich im Hintergrund" to R.string.gimbo_5bbd11434509,
         "Änderungen erscheinen, sobald Android sie vom Anbieter empfängt. Während die App geöffnet ist, werden Kalenderänderungen beobachtet und regelmäßig neu gelesen. Die Verbindung und der Anbieter bestimmen, wie schnell andere Personen Änderungen sehen." to R.string.gimbo_4846601bc08e,
         "Aktuell bleiben" to R.string.gimbo_74b0ddf3bb7c,
@@ -1299,6 +1299,7 @@ object LocalizedText {
         "Schriftfarbe je Bereich" to R.string.gimbo_dd2499b25b4f,
         "Jeder Bereich kann eine eigene Schriftfarbe haben. Automatisch wählt immer eine gut lesbare." to R.string.gimbo_72d4a5361edc,
         "Leer – hierher ziehen" to R.string.gimbo_4111e7723afe,
+        "Schichtpläne nicht übernommen" to R.string.gimbo_17e720182f59,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

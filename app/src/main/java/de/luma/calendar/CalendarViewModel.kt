@@ -443,9 +443,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val count = try { archive?.let { de.luma.calendar.integrations.AttachmentStore(getApplication()).restore(it) { name -> t(name) }.also { r -> skipped = r.second }.first } ?: calendarRepository.import(backup) { t(it) } }
             finally { archive?.let { done -> done.discard(); mutableState.update { it.copy(pendingImport = null, pendingArchive = null) } } }
         mutableState.update { it.copy(pendingImport = null, pendingArchive = null) }
-        if (backup.shifts.isNotEmpty()) { shiftStore.merge(backup.shifts); shiftsChanged() }
+        val shiftsKept = backup.shifts.isEmpty() || runCatching { shiftStore.merge(backup.shifts) }.onFailure { android.util.Log.e("GimboCalendar", "Cannot store shift plans", it) }.isSuccess
+        if (backup.shifts.isNotEmpty()) shiftsChanged()
         if (backup.notes.isNotEmpty()) logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
-        mutableMessages.emit((if (backup.notes.isEmpty() && backup.tasks.isEmpty() && backup.templates.isEmpty()) t("%1\$s hinzugefügt", AppLocale.wrap(getApplication()).plural("%1\$s Termine", count)) else t("Hinzugefügt · Termine: %1\$s · Aufgaben: %2\$s · Notizen: %3\$s · Vorlagen: %4\$s", count, backup.tasks.size, backup.notes.size, backup.templates.size)) + if (skipped > 0) " · " + t("Anhänge übersprungen, Speicher voll: %1\$s", skipped) else "")
+        mutableMessages.emit((if (backup.notes.isEmpty() && backup.tasks.isEmpty() && backup.templates.isEmpty()) t("%1\$s hinzugefügt", AppLocale.wrap(getApplication()).plural("%1\$s Termine", count)) else t("Hinzugefügt · Termine: %1\$s · Aufgaben: %2\$s · Notizen: %3\$s · Vorlagen: %4\$s", count, backup.tasks.size, backup.notes.size, backup.templates.size)) + (if (shiftsKept) "" else " · " + t("Schichtpläne nicht übernommen")) + if (skipped > 0) " · " + t("Anhänge übersprungen, Speicher voll: %1\$s", skipped) else "")
     }
     fun clearEventError() { mutableState.update { it.copy(eventError = null) } }
     private val saves = java.util.concurrent.atomic.AtomicInteger()

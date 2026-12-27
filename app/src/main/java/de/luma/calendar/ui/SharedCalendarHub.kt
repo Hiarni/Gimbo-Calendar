@@ -94,7 +94,7 @@ import kotlinx.coroutines.withContext
                     Text(t("Aktuell bleiben"), style = MaterialTheme.typography.titleMedium)
                     Text(t("Änderungen erscheinen, sobald Android sie vom Anbieter empfängt. Während die App geöffnet ist, werden Kalenderänderungen beobachtet und regelmäßig neu gelesen. Die Verbindung und der Anbieter bestimmen, wie schnell andere Personen Änderungen sehen."), style = MaterialTheme.typography.bodyMedium)
                     SettingSwitch(t("Abgleich im Hintergrund"), background) { value -> background = value; store.background = value; SharedCalendars.configureBackground(context) }
-                    Text(t("Optional alle 15 Minuten einen Anbieterabgleich anfordern und Widgets erneuern. Android kann den Zeitpunkt verschieben. Lokale Kalender werden dadurch nicht geteilt; Gruppen sind persönliche Zuordnungen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(t("Optional alle 30 Minuten einen Anbieterabgleich anfordern und Widgets erneuern. Android kann den Zeitpunkt verschieben. Lokale Kalender werden dadurch nicht geteilt; Gruppen sind persönliche Zuordnungen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

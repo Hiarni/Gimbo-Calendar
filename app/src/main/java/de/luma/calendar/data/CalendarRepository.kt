@@ -87,7 +87,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
             val id = database.events().insert(category(event).copy(id = 0, calendarId = target).checked())
             eventIds[event.id] = id
         }
-        require(database.exceptions().count() + backup.exceptions.size <= 10000) { "Maximal 10.000 Serienausnahmen." }
+        require(database.exceptions().count() + backup.exceptions.count { it.eventId !in skipped } <= 10000) { "Maximal 10.000 Serienausnahmen." }
         val parents = HashMap<Long, Event>()
         backup.exceptions.forEach { change ->
             if (change.eventId in skipped) return@forEach

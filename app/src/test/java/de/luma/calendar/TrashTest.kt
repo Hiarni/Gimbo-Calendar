@@ -83,6 +83,8 @@ class TrashTest {
         put("Text", 0, start); put("Klein", 30 * mb, start + 1); put("Mittel", 50 * mb, start + 2); put("Neu", 60 * mb, start + 3)
         trash.purge(start + 4)
         assertEquals(setOf("Text", "Klein", "Neu"), db.trash().all().map { it.title }.toSet())
+        put("Voll", 10 * mb, start + 5); trash.purge(start + 6)
+        assertEquals(setOf("Text", "Klein", "Neu", "Voll"), db.trash().all().map { it.title }.toSet())
     }
 
     @Test fun aLockedNoteShowsOnlyItsTitleInTheTrash() = runBlocking {

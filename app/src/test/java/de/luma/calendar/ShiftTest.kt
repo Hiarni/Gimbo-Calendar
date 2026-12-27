@@ -173,4 +173,20 @@ class ShiftTest {
         assertEquals(setOf(1L, 2L), events.map { ShiftEngine.planOf(it) }.toSet())
         assertEquals(ShiftEngine.calendars(listOf(a, b)).size, ShiftEngine.calendars(listOf(a, b)).map { it.id }.distinct().size)
     }
+
+    @Test fun sicknessReplacesVacationOverSeveralDays() {
+        val p = plan().withDays(d("2026-01-01"), d("2026-01-14"), "U").withDays(d("2026-01-02"), d("2026-01-02"), "X").withDays(d("2026-01-02"), d("2026-01-11"), "K")
+        assertEquals("UXKKKKKKKXXXUU", codes(p, "2026-01-01", 14))
+    }
+    @Test fun movingASplitPhaseKeepsItsFirstOccurrence() {
+        val split = ShiftBreak("Regie", "2026-03-02", 3, ShiftEvery.MONTHS, 21, listOf("F"), since = "2026-06-02")
+        assertEquals(listOf("2026-06-01", "2026-09-01"), split.startingAt(d("2026-03-01")).starts(d("2026-09-30")).map { it.toString() }.toList())
+        assertEquals(listOf("2026-07-02", "2026-10-02"), split.startingAt(d("2026-04-02")).starts(d("2026-10-31")).map { it.toString() }.toList())
+        assertEquals("2026-04-02", split.copy(since = null).startingAt(d("2026-04-02")).starts(d("2026-04-30")).single().toString())
+    }
+    @Test fun onlyOnePartnerPlanIsShownAtATime() {
+        val plans = listOf(plan().copy(id = 1), plan().copy(id = 2, partner = true), plan().copy(id = 3, partner = true, enabled = false))
+        assertEquals(listOf(true, false, true), ShiftPartner.enabled(plans, 3, true).map { it.enabled })
+        assertEquals(listOf(false, true, false), ShiftPartner.enabled(plans, 1, false).map { it.enabled })
+    }
 }

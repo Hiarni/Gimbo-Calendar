@@ -74,4 +74,20 @@ class ShiftPartnerUiTest {
         compose.onNodeWithTag("shift-export-save").assertIsEnabled()
         compose.onNodeWithTag("shift-export-share").assertIsEnabled()
     }
+
+    @Test fun savingHoursWaitsForTheHolidays() {
+        val uri = android.net.Uri.parse("content://de.luma.test/plan.csv"); val out = java.io.ByteArrayOutputStream()
+        org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver).registerOutputStream(uri, out)
+        val registry = object : androidx.activity.result.ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: androidx.activity.result.contract.ActivityResultContract<I, O>, input: I, options: androidx.core.app.ActivityOptionsCompat?) { dispatchResult(requestCode, uri) }
+        }
+        val owner = object : androidx.activity.result.ActivityResultRegistryOwner { override val activityResultRegistry = registry }
+        val holidays = androidx.compose.runtime.mutableStateOf<Map<LocalDate, String>?>(null)
+        compose.setContent { androidx.compose.runtime.CompositionLocalProvider(androidx.activity.compose.LocalActivityResultRegistryOwner provides owner) {
+            ShiftExportDialog(mine, holidays.value.orEmpty(), YearMonth.of(2026, 3), holidays.value != null) {}
+        } }
+        click("shift-export-save"); compose.waitForIdle(); assertEquals(0, out.size())
+        holidays.value = mapOf(LocalDate.of(2026, 3, 2) to "Testfeiertag")
+        compose.waitUntil(10000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle(); "Testfeiertag" in out.toString("UTF-8") }
+    }
 }

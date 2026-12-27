@@ -241,7 +241,7 @@ private val extraTypes = listOf("U", "K")
             }
         }
     }, confirmButton = {}, dismissButton = { TextButton({ choosing = false }) { Text(t("Abbrechen")) } })
-    state.shifts.firstOrNull { it.id == hoursOf }?.let { plan -> ShiftHoursDialog(plan, holidays) { hoursOf = null } }
+    state.shifts.firstOrNull { it.id == hoursOf }?.let { plan -> ShiftHoursDialog(plan, holidays, state.holidaysLoaded) { hoursOf = null } }
     dayOf?.let { (id, text) -> state.shifts.firstOrNull { it.id == id }?.let { plan ->
         val date = LocalDate.parse(text)
         ShiftDayDialog(plan, date, holidays, { dayOf = null }, onRange = { until, type -> model.setShiftDays(plan.id, date, until, type); dayOf = null }) { type -> model.setShiftDay(plan.id, date, type); dayOf = null }
@@ -266,13 +266,13 @@ private val extraTypes = listOf("U", "K")
     return full ?: quick
 }
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun ShiftHoursDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, onDismiss: () -> Unit) {
+@Composable private fun ShiftHoursDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, loaded: Boolean, onDismiss: () -> Unit) {
     val t = texts(); val locale = t.locale
     var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     var exporting by rememberSaveable { mutableStateOf(false) }
     val shown = YearMonth.parse(month)
     val account = rememberShiftHours(plan, shown, holidays.keys)
-    if (exporting) { ShiftExportDialog(plan, holidays, shown) { exporting = false }; return }
+    if (exporting) { ShiftExportDialog(plan, holidays, shown, loaded) { exporting = false }; return }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Stundenkonto")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()).testTag("shift-hours"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -748,7 +748,7 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
         dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
     picking?.let { field ->
         DatePickerDialog(LocalDate.parse(if (field == "first") value.first else value.until ?: value.first), { picking = null }) { d ->
-            value = if (field == "first") value.copy(first = d.toString()) else value.copy(until = d.toString()); picking = null
+            value = if (field == "first") value.startingAt(d) else value.copy(until = d.toString()); picking = null
         }
     }
 }

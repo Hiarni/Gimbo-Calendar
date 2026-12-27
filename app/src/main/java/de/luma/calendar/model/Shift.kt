@@ -41,6 +41,12 @@ data class ShiftBreak(val name: String, val first: String, val every: Int, val u
         return generateSequence(0L) { it + 1 }.map { k -> if (unit == ShiftEvery.MONTHS) begin.plusMonths(k * every) else begin.plusWeeks(k * every) }
             .takeWhile { it <= through && (last == null || it <= last) }.filter { lower == null || it >= lower }
     }
+    fun startingAt(date: LocalDate): ShiftBreak {
+        fun at(begin: LocalDate, k: Long) = if (unit == ShiftEvery.MONTHS) begin.plusMonths(k * every) else begin.plusWeeks(k * every)
+        val lower = since?.let(LocalDate::parse) ?: return copy(first = date.toString())
+        val begin = LocalDate.parse(first)
+        return copy(first = date.toString(), since = at(date, generateSequence(0L) { it + 1 }.first { at(begin, it) >= lower }).toString())
+    }
     fun typeAt(start: LocalDate, date: LocalDate): String =
         if (byWeekday) pattern[date.dayOfWeek.value - 1] else pattern[Math.floorMod(ChronoUnit.DAYS.between(start, date), pattern.size.toLong()).toInt()]
 }
@@ -134,7 +140,7 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
             when {
                 id == null -> changed.remove(key)
                 day.date < LocalDate.parse(from) || end != null && day.date > LocalDate.parse(end) -> Unit
-                onlyWork && day.type?.off != false -> Unit
+                onlyWork && day.type.let { it == null || it.off && !it.credit } -> Unit
                 planned.type != null && planned.type.id == id -> changed.remove(key)
                 else -> changed[key] = id
             }

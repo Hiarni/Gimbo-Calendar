@@ -99,9 +99,13 @@ class QuickRepeatTest {
             "Yoga jeden Montag 10 mal" to "Yoga | 2026-12-21 | WEEKLY/1 | bis 2027-02-22",
             "Yoga jeden Montag 10 mal um 18 Uhr" to "Yoga | 2026-12-21 | 18:00 | WEEKLY/1 | bis 2027-02-22",
             "Yoga jeden Montag insgesamt 10 mal Halle" to "Yoga Halle | 2026-12-21 | WEEKLY/1 | bis 2027-02-22",
+            "Tabletten täglich 3 mal am Tag" to "Tabletten 3 mal am Tag | 2026-12-16 | DAILY/1",
+            "Miete jeden 15. und Strom" to "Miete und Strom | 2027-01-15 | MONTHLY/1",
             "Tabletten jede 4. Stunde" to "Tabletten jede 4. Stunde | 2026-12-16",
             "Gießen jedes 2. Mal" to "Gießen jedes 2. Mal | 2026-12-16")
-        check(Locale.ENGLISH, "every day 3 times stretching" to "3 times stretching | 2026-12-16 | DAILY/1", "Pills every 4th hour" to "Pills every 4th hour | 2026-12-16")
+        check(Locale.ENGLISH, "every day 3 times stretching" to "3 times stretching | 2026-12-16 | DAILY/1", "Pills every 4th hour" to "Pills every 4th hour | 2026-12-16",
+            "Pills daily 3 times in a day" to "Pills 3 times in a day | 2026-12-16 | DAILY/1")
+        listOf("Kegeln jeden 2. Freitagabend", "Gießen jeden 2. Abend", "Miete jeden 1. und 15.", "Miete monatlich am 1. und 15.", "Treffen am ersten und dritten Montag im Monat", "Sport jeden Freitag bis 17.12.").forEach { assertFalse(it, "MONTHLY" in read(it) || "WEEKLY" in read(it)) }
     }
 
     @Test fun tasksBecomeRepeatingAndValid() {

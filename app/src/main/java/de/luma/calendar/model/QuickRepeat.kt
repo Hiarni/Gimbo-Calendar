@@ -34,8 +34,8 @@ internal class QuickRepeat private constructor(private val german: Boolean) {
     private fun strict(pattern: String) = Regex("(?<!\\p{L})$pattern")
 
     private val nth = strict("(?i:$lead)(?i:($each)\\s+)?(?i:$lead)(?i:($ordinal|$last))\\s+(?i:($day|$workday|${if (german) "tag" else "day"}))(?!\\p{L})(?i:($monthTail)(?!\\p{L}))?")
-    private val eachDate = regex(if (german) "($each\\s+)(\\d{1,2})\\.(?!\\s*(?:\\d|(?:$unit|$workday|$weekend|stunden?|minuten?|sekunden?|mal|${QuickAdd.months.joinToString("|")}|$day)(?!\\p{L})))(?:$monthTail(?!\\p{L}))?"
-        else "($each\\s+)(\\d{1,2})(?:st|nd|rd|th)(?!\\s+(?:$unit|$workday|$weekend|hours?|minutes?|seconds?|times?|(?:of\\s+)?(?:${QuickAdd.months.joinToString("|")})|$day)(?!\\p{L}))(?:$monthTail(?!\\p{L}))?")
+    private val eachDate = regex(if (german) "($each\\s+)(\\d{1,2})\\.(?!\\s*(?:\\d|(?:$unit|$workday|$weekend|stunden?|minuten?|sekunden?|mal|\\p{L}*(?:morgen|mittag|abend|nacht)s?|${QuickAdd.months.joinToString("|")}|$day)(?!\\p{L})))(?:$monthTail(?!\\p{L}))?"
+        else "($each\\s+)(\\d{1,2})(?:st|nd|rd|th)(?!\\s+(?:$unit|$workday|$weekend|hours?|minutes?|seconds?|times?|mornings?|afternoons?|evenings?|nights?|(?:of\\s+)?(?:${QuickAdd.months.joinToString("|")})|$day)(?!\\p{L}))(?:$monthTail(?!\\p{L}))?")
     private val dateOfEach = regex(if (german) "(am\\s+|zum\\s+|immer\\s+am\\s+)(\\d{1,2})\\.\\s*(?:$monthTail)(?!\\p{L})" else "((?:on\\s+)?the\\s+)(\\d{1,2})(?:st|nd|rd|th)\\s+of\\s+(?:every|each)\\s+month(?!\\p{L})")
     private val monthEnd = regex("(?:$each)\\s+(?:monatsletzten?|monatsende)(?!\\p{L})")
     private val steps = strict("(?i:(?:${if (german) "aller?\\s+($count)|$each(?:\\s+($ordinal))?" else "(?:$each)\\s+(?:($count)|($ordinal))?"})\\s*(${if (german) "$unit|halbe[ns]?\\s+jahre?" else unit}))(?!\\p{L})")
@@ -51,7 +51,9 @@ internal class QuickRepeat private constructor(private val german: Boolean) {
     private val eachWeekend = regex("(?:(?:$each)\\s+(?:$weekend)|${if (german) "an\\s+(?:den\\s+)?wochenenden" else "(?:on\\s+)?weekends"})(?!\\p{L})")
     private val plurals = strict("(?i:$lead)($plural(?:$join$plural)*)")
     private val dayInMonth = regex(if (german) "(?:am|zum|den|immer\\s+am)\\s+(\\d{1,2})\\.(?!\\s*(?:\\d|(?:${QuickAdd.months.joinToString("|")})(?!\\p{L})))" else "(?:on\\s+)?the\\s+(\\d{1,2})(?:st|nd|rd|th)(?!\\s+(?:of\\s+)?(?:${QuickAdd.months.joinToString("|")})(?!\\p{L}))")
-    private val times = (if (german) "mal" else "times").let { word -> regex("(?:(?:${if (german) "insgesamt|nur" else "for|only"})\\s+(\\d{1,3})\\s*$word|(\\d{1,3})\\s*$word(?!\\s+(?!(?:${if (german) "um|ab|von|bis|am|im|in" else "at|from|until|till|through|starting|on|in"})(?!\\p{L}))\\p{L}))(?!\\p{L}|\\s*\\u0001)") }
+    private val perDay = if (german) "(?:am|im|in\\s+(?:der|einer)|an\\s+einem)\\s+(?:tag|woche|monat|jahr|stunde)" else "(?:in|on)\\s+(?:an?|the|one|each|every)\\s+(?:day|week|month|year|hour)"
+    private val pair = Regex("(?<![\\p{L}\\d])(?:$ordinal|$last)\\s*(?:${if (german) "und|oder|u\\." else "and|or"}|[,&+/])\\s*(?:${if (german) "am|den" else "on|the"}\\s+)?(?:$ordinal|$last)(?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
+    private val times = (if (german) "mal" else "times").let { word -> regex("(?:(?:${if (german) "insgesamt|nur" else "for|only"})\\s+(\\d{1,3})\\s*$word|(\\d{1,3})\\s*$word(?!\\s+$perDay(?!\\p{L}))(?!\\s+(?!(?:${if (german) "um|ab|von|bis|am|im|in" else "at|from|until|till|through|starting|on|in"})(?!\\p{L}))\\p{L}))(?!\\p{L}|\\s*\\u0001)") }
     private val end = regex(if (german) "(?:bis(?:\\s+(?:zum|einschließlich))?)\\s+" else "(?:until|till|through)\\s+(?:the\\s+)?")
 
     private fun days(text: String): Set<DayOfWeek> {
@@ -141,7 +143,7 @@ internal class QuickRepeat private constructor(private val german: Boolean) {
 
     private fun scan(text: String, today: LocalDate, locale: Locale, allowEmpty: Boolean): Pair<QuickAdd.Parsed, Boolean>? {
         val (found, cut) = find(text) ?: return null
-        if (found.interval !in 1..Recurrence.MAX_INTERVAL) return null
+        if (found.interval !in 1..Recurrence.MAX_INTERVAL || found.repeat == Repeat.MONTHLY && pair.containsMatchIn(text)) return null
         var rest = cut
         var number: Int? = null
         times.find(rest)?.let { match -> match.groupValues.drop(1).first { it.isNotEmpty() }.toInt().takeIf { it > 0 }?.let { number = it; rest = hole(rest, match.range) } }
@@ -157,6 +159,7 @@ internal class QuickRepeat private constructor(private val german: Boolean) {
         }
         val start = if (found.monthDay != null) generateSequence(YearMonth.from(from)) { it.plusMonths(1) }.map { it.atDay(minOf(found.monthDay, it.lengthOfMonth())) }.first { it >= from }
             else Recurrence.align(from.atStartOfDay(), found.repeat, on).toLocalDate()
+        if (number == null && limit != null && limit < start) return null
         val pattern = Recurrence.plain(start, found.repeat, on)
         val until = number?.let { Recurrence.untilAfter(start.atStartOfDay(), found.repeat, pattern, found.interval, it) } ?: limit
         val value = parsed.copy(date = start, endDate = parsed.endDate?.plusDays(ChronoUnit.DAYS.between(parsed.date, start)), rule = RepeatRule(found.repeat, found.interval, pattern, until?.takeIf { it >= start && it.year <= 2100 }))

@@ -95,17 +95,25 @@ class ImportLimitsTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = CalendarApplication::class, qualifiers = "de-rDE")
 class BackupNowTest {
+    @Before fun ownWorkManager() {
+        ApplicationProvider.getApplicationContext<CalendarApplication>().run { scope.cancel(); deviceConnections.close() }
+        androidx.work.impl.WorkManagerImpl.setDelegate(null)
+        WorkManager.initialize(ApplicationProvider.getApplicationContext(), androidx.work.Configuration.Builder().build())
+    }
+    @After fun stopWork() {
+        WorkManager.getInstance(ApplicationProvider.getApplicationContext()).cancelAllWork().result.get(20, java.util.concurrent.TimeUnit.SECONDS)
+        androidx.work.impl.WorkManagerImpl.setDelegate(null)
+    }
     private suspend fun reported(context: Context, ready: () -> Boolean = { true }) = coroutineScope {
         val report = async(Dispatchers.Default) { AutoBackup.finished(context).first { ready() } }
         withTimeout(30_000) { while (!report.isCompleted) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); delay(20) } }
     }
     @Test fun aManualBackupReportsSuccessAndTheFirstFailure() = runBlocking {
         val context: Context = ApplicationProvider.getApplicationContext()
-        runCatching { WorkManager.initialize(context, androidx.work.Configuration.Builder().build()) }
         AutoBackup.now(context); reported(context)
         assertFalse(AutoBackup.failed(context))
         context.getSharedPreferences("auto-backup", 0).edit().putString("folder", "content://nicht.da/tree/x").commit()
-                AutoBackup.now(context); reported(context) { AutoBackup.failed(context) }
+        AutoBackup.now(context); reported(context) { AutoBackup.failed(context) }
         assertTrue(AutoBackup.failed(context))
     }
 }

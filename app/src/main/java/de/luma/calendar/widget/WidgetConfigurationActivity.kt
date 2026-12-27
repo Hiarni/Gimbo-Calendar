@@ -9,10 +9,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -461,7 +461,7 @@ private val backdrops = listOf(listOf(Color(0xFF486782), Color(0xFF1F2938)), lis
 @Composable private fun WidgetOption(label: String, detail: String, selected: Boolean, raw: Boolean = false, select: () -> Unit) {
     val t = texts()
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-        .clickable(role = Role.RadioButton, onClick = select).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        .selectable(selected, role = Role.RadioButton, onClick = select).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected, null)
         Column(Modifier.padding(start = 12.dp)) {
             Text(if (raw) label else t(label), style = MaterialTheme.typography.bodyLarge)

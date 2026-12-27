@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -189,6 +190,15 @@ class WidgetBoardTest {
         compose.mainClock.advanceTimeBy(3000); compose.waitForIdle()
         list.performTouchInput { up() }; compose.waitForIdle()
         assertEquals(WidgetZones(listOf(EVENTS)), zones)
+    }
+    @Test fun screenReadersFindTheMovesOnTheFocusedRow() {
+        var zones by mutableStateOf(WidgetZones(listOf(MONTH, EVENTS)))
+        compose.setContent { MaterialTheme { WidgetBoard(zones) { zones = it } } }
+        val moves = SemanticsMatcher("moves") { node -> node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.CustomActions).orEmpty().map { it.label }.containsAll(listOf("Nach oben", "Nach unten")) }
+        val row = compose.onNode(moves and hasClickAction() and hasText("Termine")).fetchSemanticsNode()
+        compose.runOnIdle { row.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first { it.label == "Nach oben" }.action() }
+        compose.waitForIdle()
+        assertEquals(listOf(EVENTS, MONTH), zones.top)
     }
     @Test fun theLastPartCannotBeHidden() {
         assertNull(WidgetBoard.place(WidgetZones(listOf(NOTES)), NOTES, WidgetZone.OFF))

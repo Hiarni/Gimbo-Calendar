@@ -25,10 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
 import de.luma.calendar.*
 import de.luma.calendar.i18n.*
+import de.luma.calendar.integrations.NoteLock
 import de.luma.calendar.model.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun TaskManager(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, showTasksRequest: Long = 0, railSlot: MutableState<(@Composable () -> Unit)?>? = null, openNote: Pair<Long, Long> = 0L to -1L) {
+@Composable fun TaskManager(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, showTasksRequest: Long = 0, railSlot: MutableState<(@Composable () -> Unit)?>? = null, openNote: Pair<Long, Long> = 0L to -1L, onEvent: (CalendarNote) -> Unit = {}) {
     val t = texts()
     val context = LocalContext.current
     var tasks by rememberSaveable { mutableStateOf(false) }
@@ -41,6 +42,7 @@ import de.luma.calendar.model.*
     var query by rememberSaveable { mutableStateOf("") }
     var label by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
+    var transferring by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
     var removing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
     var taskRequestConsumed by rememberSaveable { mutableLongStateOf(0) }
     var consumed by rememberSaveable { mutableLongStateOf(0) }
@@ -48,7 +50,9 @@ import de.luma.calendar.model.*
     var editorChanged by remember { mutableStateOf(false) }
     var replacing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
     var session by rememberSaveable { mutableIntStateOf(0) }
-    fun open(note: CalendarNote) { model.clearNoteError(); editorChanged = false; session++; editing = note }
+    fun guarded(note: CalendarNote, action: () -> Unit) { if (note.locked && model.unlockedNote != note.id) NoteLock.open(context, note.title, t("Notiz entsperren")) { model.unlockNote(note.id); action() } else action() }
+    fun open(note: CalendarNote) = guarded(note) { model.clearNoteError(); editorChanged = false; session++; editing = note }
+    LaunchedEffect(editing == null && transferring == null) { if (editing == null && transferring == null) model.relockNotes() }
     fun show(note: CalendarNote) {
         val current = editing
         if (current != null && current.id != 0L && current.id == note.id) return
@@ -106,7 +110,7 @@ import de.luma.calendar.model.*
                 if (maxWidth >= 600.dp && showChips) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { search(Modifier.weight(.45f)); chips(Modifier.weight(.55f).padding(end = 8.dp)) }
                 else Column { search(Modifier.fillMaxWidth()); if (showChips) chips(Modifier.fillMaxWidth().padding(end = 8.dp)) }
             }
-            val haystacks = remember(state.notes, t.locale, query.isNotBlank()) { if (query.isBlank()) emptyMap() else state.notes.associate { note -> note.id to (note.title + " " + note.body + " " + note.items.joinToString(" ") { it.text } + " " + note.labels.joinToString(" ")).lowercase(t.locale) } }
+            val haystacks = remember(state.notes, t.locale, query.isNotBlank()) { if (query.isBlank()) emptyMap() else state.notes.associate { note -> note.id to (note.title + " " + (if (note.locked) "" else note.body + " " + note.items.joinToString(" ") { it.text }) + " " + note.labels.joinToString(" ")).lowercase(t.locale) } }
             val sorted = remember(state.notes, sort) { NoteOrder.sort(state.notes, sort) }
             val found = remember(sorted, haystacks, archive, label, query, t.locale) {
                 val words = query.trim().lowercase(t.locale).split(Regex("\\s+")).filter(String::isNotBlank)
@@ -132,8 +136,8 @@ import de.luma.calendar.model.*
             }
             fun step(note: CalendarNote, by: Int) { val group = freshNotes.filter { it.pinned == note.pinned }; group.getOrNull(group.indexOfFirst { it.id == note.id } + by)?.let { keep(NoteOrder.move(freshNotes.map { n -> n.id }, note.id, it.id)) } }
             val split = pinned.isNotEmpty() && others.isNotEmpty()
-            val card: @Composable (CalendarNote, DragOrder, Modifier) -> Unit = { note, order, modifier -> NoteCard(note, grid, state.busy, order, modifier, { model.clearNoteError(); editing = note }, { model.toggleNoteItem(note.id, it) },
-                { model.pinNote(note.id) }, { model.archiveNote(note.id) }, { shareNote(context, t, note) }, { removing = note }, { step(note, it) }) }
+            val card: @Composable (CalendarNote, DragOrder, Modifier) -> Unit = { note, order, modifier -> NoteCard(note, grid, state.busy, order, modifier, { open(note) }, { model.toggleNoteItem(note.id, it) },
+                { model.pinNote(note.id) }, { model.archiveNote(note.id) }, { guarded(note) { shareNote(context, t, note); if (editing == null) model.relockNotes() } }, { removing = note }, { guarded(note) { transferring = note } }, { step(note, it) }) }
             if (notes.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(t(if (query.isBlank() && label == null) (if (archive) "Das Archiv ist leer." else "Noch keine Notizen.") else "Keine passenden Notizen."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else {
                 viewStates.SaveableStateProvider(grid) {
@@ -174,8 +178,9 @@ import de.luma.calendar.model.*
             Modifier.testTag(if (tasks) "task-add" else "notebook-add"), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     }
     }
-    editing?.let { note -> key(note.id, session) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, { value -> reminded = value.reminder != null && value.reminder != note.reminder; model.saveNote(value) }, { editorChanged = it }, { shareNote(context, t, it) }, { removing = note }) } }
+    editing?.let { note -> key(note.id, session) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, { value -> reminded = value.reminder != null && value.reminder != note.reminder; model.saveNote(value) }, { editorChanged = it }, { shareNote(context, t, it) }, { removing = note }, { transferring = note }, model.unlockedNote == note.id, { guarded(note) {} }) } }
     replacing?.let { next -> DiscardChangesDialog(onDiscard = { replacing = null; open(next) }, onKeep = { replacing = null }) }
+    transferring?.let { note -> NoteTransferDialog(note, state.busy, { transferring = null }, { tasks, archived -> model.noteToTasks(note.id, tasks, archived); transferring = null; editing = null }) { transferring = null; editing = null; onEvent(note) } }
     removing?.let { note -> AlertDialog(onDismissRequest = { removing = null }, title = { Text(t("Notiz entfernen?")) }, text = { Text(t("„%1\$s“ bleibt noch 30 Tage im Papierkorb.", note.preview().first.take(200).ifBlank { t("Notiz ohne Titel") })) },
         confirmButton = { TextButton({ model.deleteNote(note.id); if (editing?.id == note.id) editing = null; removing = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ removing = null }) { Text(t("Abbrechen")) } }) }
 }

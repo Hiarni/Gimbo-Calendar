@@ -3,6 +3,8 @@ package de.luma.calendar
 import de.luma.calendar.data.openWritable
 import android.app.Application
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
@@ -263,6 +265,14 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         else check(database.templates().update(value) == 1)
     }; mutableMessages.emit(t("Vorlage gespeichert")) }
     fun deleteTemplate(id: Long) = operation { database.templates().delete(id) }
+    var unlockedNote by androidx.compose.runtime.mutableStateOf<Long?>(null)
+        private set
+    private var away = 0L
+    fun unlockNote(id: Long) { unlockedNote = id }
+    fun relockNotes() { unlockedNote = null; away = 0 }
+    fun leaveForPicker() { away = android.os.SystemClock.elapsedRealtime() }
+    fun leftApp() { if (away == 0L) relockNotes() }
+    fun backInApp() { if (away != 0L && android.os.SystemClock.elapsedRealtime() - away > PICKER_TIME) relockNotes(); away = 0 }
     fun clearNoteError() { mutableState.update { it.copy(noteError = null) } }
     private fun noteOperation(block: suspend () -> Unit) = operation { try { block() } finally { withContext(NonCancellable) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } } } }
     fun saveNote(note: CalendarNote) = noteOperation {
@@ -280,6 +290,14 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun archiveNote(id: Long) = noteOperation { NoteRepository(database).archive(id) }
     fun orderNotes(ids: List<Long>) = noteOperation { NoteRepository(database).order(ids) }
     fun orderTasks(ids: List<Long>) = operation { database.withTransaction { ids.distinct().let { list -> list.forEachIndexed { index, id -> database.tasks().place(id, index - list.size.toLong()) } } } }
+    fun noteToTasks(id: Long, tasks: List<CalendarTask>, archive: Boolean) = noteOperation {
+        database.withTransaction {
+            require(database.tasks().count() + tasks.size <= 10000) { "Maximal 10.000 Aufgaben." }
+            tasks.forEach { task -> require(database.calendars().find(task.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }; database.tasks().insert(task.checked()) }
+            if (archive && database.notes().find(id)?.archived == false) NoteRepository(database).archive(id)
+        }
+        mutableMessages.emit(AppLocale.wrap(getApplication()).plural("%1\$s Aufgaben angelegt", tasks.size))
+    }
     fun deleteNote(id: Long) = noteOperation { trashRepository.note(id) }
     fun saveTask(task: CalendarTask, initial: CalendarTask? = null) = formOperation { database.withTransaction {
         val current = if (task.id == 0L || initial == null) null else database.tasks().find(task.id)
@@ -545,6 +563,8 @@ internal fun sharedFileProblem(context: android.content.Context, uri: Uri): Stri
         ?: runCatching { resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull()
     return if (size != null && size > AttachmentStore.MAX_FILE) "Die Datei ist zu groß." else null
 }
+
+private const val PICKER_TIME = 120_000L
 
 internal fun sourceReloadNeeded(loaded: LocalDate?, loadedRevision: Any?, revision: Any?, date: LocalDate, visible: Boolean) =
     loaded == null || visible && (revision != loadedRevision || date < loaded.minusMonths(2) || date > loaded.plusMonths(2))

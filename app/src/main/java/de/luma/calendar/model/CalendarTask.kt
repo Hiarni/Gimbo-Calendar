@@ -62,6 +62,7 @@ data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
         if (next == null || last != null && next > last) return copy(completed = true, repeat = Repeat.NONE, interval = 1, anchor = due, repeatOn = "", until = null, fromDone = false).checked()
         return copy(due = next.toString(), anchor = if (fromDone) next.toString() else anchor, steps = steps.map { it.copy(checked = false) }).checked()
     }
+    val stepsDone: Int get() = steps.count { it.checked }
     companion object { const val MAX_NOTES = 2000; const val MAX_STEPS = 50 }
 }
 

@@ -3,6 +3,7 @@ package de.luma.calendar.ui
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.*
 import androidx.compose.material3.*
@@ -24,7 +25,7 @@ import de.luma.calendar.model.*
 import java.time.*
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit, onChanged: (Boolean) -> Unit = {}, onShare: (CalendarNote) -> Unit = {}, onRemove: (() -> Unit)? = null) {
+@Composable internal fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit, onChanged: (Boolean) -> Unit = {}, onShare: (CalendarNote) -> Unit = {}, onRemove: (() -> Unit)? = null, onTransfer: (() -> Unit)? = null, unlocked: Boolean = true, onUnlock: () -> Unit = {}) {
     val t = texts()
     var title by rememberSaveable { mutableStateOf(note.title) }
     var body by rememberSaveable { mutableStateOf(note.body) }
@@ -35,19 +36,20 @@ import java.time.*
     var pinned by rememberSaveable { mutableStateOf(note.pinned) }
     var calendar by rememberSaveable { mutableLongStateOf(note.calendarId) }
     var reminder by rememberSaveable { mutableStateOf(note.reminder) }
+    var locked by rememberSaveable { mutableStateOf(note.locked) }
     var entry by rememberSaveable { mutableStateOf("") }
     var discard by rememberSaveable { mutableStateOf(false) }
     var palette by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val changed = title != note.title || body != note.body || items != note.items || kind != note.kind || labels != note.labels.joinToString(", ") || color != note.color || pinned != note.pinned || calendar != note.calendarId || reminder != note.reminder || entry.isNotBlank()
+    val changed = title != note.title || body != note.body || items != note.items || kind != note.kind || labels != note.labels.joinToString(", ") || color != note.color || pinned != note.pinned || calendar != note.calendarId || reminder != note.reminder || locked != note.locked || entry.isNotBlank()
     SideEffect { onChanged(changed) }
     fun close() { if (!busy) { if (changed) discard = true else onDismiss() } }
     fun addEntry() { if (entry.isNotBlank() && items.size < 200) { items = items + NoteItem(text = entry.trim()); entry = "" } }
     fun draft(archived: Boolean = note.archived): CalendarNote {
         val points = items.filter { it.text.isNotBlank() } + listOfNotNull(entry.takeIf { it.isNotBlank() && kind == NoteKind.CHECKLIST }?.let { NoteItem(text = it) })
-        return note.copy(title = title, body = body, kind = kind, items = points, labels = labels.split(',', '،').map(String::trim).filter(String::isNotBlank), color = color, pinned = pinned, archived = archived, calendarId = calendar, reminder = reminder)
+        return note.copy(title = title, body = body, kind = kind, items = points, labels = labels.split(',', '،').map(String::trim).filter(String::isNotBlank), color = color, pinned = pinned, archived = archived, calendarId = calendar, reminder = reminder, locked = locked)
     }
     fun save(archived: Boolean = note.archived) { try { onSave(draft(archived).checked()) } catch (e: Exception) { error = t.error(e.message) } }
     fun convert() {
@@ -66,13 +68,13 @@ import java.time.*
     order.accepts = { _, other -> items.any { it.id == other } }
     order.onMove = { from, to -> items.firstOrNull { it.id == from }?.let { a -> items.firstOrNull { it.id == to }?.let { b -> items = NoteOrder.move(items, a, b) } } }
     val outer = MaterialTheme.colorScheme
-    Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, securePolicy = if (locked || note.locked) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit)) {
         val fill = Color(color)
         val view = LocalView.current
         SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { window -> androidx.core.view.WindowCompat.getInsetsController(window, view).apply { val light = textOnAccent(fill.toArgb()) == android.graphics.Color.BLACK; isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light } } }
         NoteColors(fill) { Surface(Modifier.fillMaxSize(), color = fill, contentColor = LocalContentColor.current) {
-            val bare = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, disabledContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent)
-            Column(Modifier.safeDrawingPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            val bare = plainField()
+            if (note.locked && !unlocked) LockedNote(note, { close() }, onUnlock) else Column(Modifier.safeDrawingPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ close() }, enabled = !busy) { Icon(Icons.Back, t("Zurück")) }
                     Spacer(Modifier.weight(1f))
@@ -83,6 +85,7 @@ import java.time.*
                         IconButton({ menu = true }, Modifier.size(44.dp).testTag("note-more"), enabled = !busy) { Icon(Icons.More, t("Notizaktionen")) }
                         MaterialTheme(colorScheme = outer) { DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem({ Text(t("Teilen")) }, { menu = false; onShare(draft()) }, leadingIcon = { Icon(Icons.Share, null) })
+                            if (onTransfer != null) DropdownMenuItem({ Text(t("In Aufgabe oder Termin umwandeln")) }, { menu = false; onTransfer() }, Modifier.testTag("note-transfer"), enabled = !changed, leadingIcon = { Icon(Icons.Check, null) })
                             DropdownMenuItem({ Text(t(if (note.archived) "Wiederherstellen" else "Archivieren")) }, { menu = false; save(!note.archived) }, leadingIcon = { Icon(Icons.Archive, null) })
                             if (onRemove != null) DropdownMenuItem({ Text(t("Entfernen")) }, { menu = false; onRemove() }, leadingIcon = { Icon(Icons.Delete, null) })
                         } }
@@ -126,6 +129,16 @@ import java.time.*
                     } }
                     item { TextField(labels, { labels = it.take(420) }, Modifier.fillMaxWidth(), placeholder = { Text(t("Etiketten (mit Komma trennen)")) }, leadingIcon = { Icon(Icons.Tag, null, Modifier.size(22.dp)) }, enabled = !busy, colors = bare) }
                     item { FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = c.id }, { Text(c.displayName { t(it) }) }, enabled = !busy) } } }
+                    item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(locked, enabled = !busy, role = Role.Switch) { on ->
+                        if (!on || de.luma.calendar.integrations.NoteLock.ready(view.context)) { locked = on; error = null } else error = t("Zum Sperren zuerst in den Android-Einstellungen eine Displaysperre einrichten.")
+                    }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 6.dp).testTag("note-lock"), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Lock, null, Modifier.size(22.dp))
+                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                            Text(t("Notiz sperren"), style = MaterialTheme.typography.bodyLarge)
+                            if (locked) Text(t("Öffnet nur mit Fingerabdruck, Gesicht oder Geräte-PIN, das Widget zeigt nur den Titel. Der Inhalt wird versteckt, nicht verschlüsselt; Sicherungen enthalten ihn lesbar."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(locked, null, enabled = !busy)
+                    } }
                     if (note.id != 0L) item { Text(t("Letzte Änderung %1\$s", noteMoment(t, Instant.ofEpochMilli(note.updatedAt).atZone(ZoneId.systemDefault()).toLocalDateTime())), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
@@ -139,4 +152,16 @@ import java.time.*
         }
     }
     if (discard) DiscardChangesDialog(onDismiss, { discard = false }, onSave = { discard = false; save() })
+}
+
+@Composable private fun LockedNote(note: CalendarNote, onBack: () -> Unit, onUnlock: () -> Unit) {
+    val t = texts()
+    Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("note-locked"), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().padding(4.dp)) { IconButton(onBack) { Icon(Icons.Back, t("Zurück")) } }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Lock, null, Modifier.size(48.dp))
+            Text(note.title.ifBlank { t(note.untitled) }, style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Button(onUnlock, Modifier.testTag("note-unlock")) { Text(t("Entsperren")) }
+        }
+    }
 }

@@ -1396,4 +1396,24 @@
     <string name="gimbo_9c3dcf46c221">Unteraufgaben: höchstens 50 mit je 200 Zeichen.</string>
     <string name="gimbo_42da340e9eda">Dieses Bild kann nicht gelesen werden.</string>
     <string name="gimbo_514a897a2fbb">Kalender, Kategorien, Vorlagen, Serien, Papierkorb</string>
+    <plurals name="count_tasks_created">
+        <item quantity="one">%1$s Aufgabe angelegt</item>
+        <item quantity="other">%1$s Aufgaben angelegt</item>
+    </plurals>
+    <string name="gimbo_d3b8abc2d043">Je offenem Punkt eine Aufgabe</string>
+    <string name="gimbo_92cf0ce39465">Eine Aufgabe</string>
+    <string name="gimbo_9dde5749db17">Eine Aufgabe mit Unteraufgaben</string>
+    <string name="gimbo_e719959a4564">In Aufgabe oder Termin umwandeln</string>
+    <string name="gimbo_73d419034c48">Notiz danach archivieren</string>
+    <string name="gimbo_3bf056e294c9">Umwandeln</string>
+    <string name="gimbo_9d766610946e">Die Notiz bleibt erhalten.</string>
+    <string name="gimbo_5510fdfa45d9">Der Text ist zu lang und wird gekürzt übernommen. Die Notiz bleibt vollständig erhalten.</string>
+    <string name="gimbo_a854172f9a82">Unteraufgaben</string>
+    <string name="gimbo_551834bbfc6b">Unteraufgabe hinzufügen</string>
+    <string name="gimbo_1ffe3c80a0ee">Gesperrte Notiz</string>
+    <string name="gimbo_b14322180093">Gesperrt</string>
+    <string name="gimbo_42d09ee5d460">Notiz sperren</string>
+    <string name="gimbo_86abf9137cf6">Notiz entsperren</string>
+    <string name="gimbo_00224d562649">Zum Sperren zuerst in den Android-Einstellungen eine Displaysperre einrichten.</string>
+    <string name="gimbo_658e12bf19b7">Öffnet nur mit Fingerabdruck, Gesicht oder Geräte-PIN, das Widget zeigt nur den Titel. Der Inhalt wird versteckt, nicht verschlüsselt; Sicherungen enthalten ihn lesbar.</string>
 </resources>

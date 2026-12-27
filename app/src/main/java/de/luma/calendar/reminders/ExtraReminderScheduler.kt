@@ -104,7 +104,7 @@ object ExtraReminderScheduler {
             if (expected != start || expected > now.plusSeconds(60) || now >= noteEnd(expected)) return
             val delivery = noteKey(note, expected); if (ReminderLedger.has(ReminderLedger.delivered(context), delivery)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
             val (heading, text) = note.preview()
-            title = heading; body = text.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: context.text("Erinnerung an deine Notiz"); details = text.substringAfter('\n', "")
+            title = heading.ifBlank { context.text(note.untitled) }; body = text.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: context.text("Erinnerung an deine Notiz"); details = text.substringAfter('\n', "")
             date = expected.atZone(ZoneId.systemDefault()).toLocalDate()
             open = Intent(context, MainActivity::class.java).putExtra("page", "tasks").putExtra("date", date.toString()).putExtra("noteId", note.id)
         } else {

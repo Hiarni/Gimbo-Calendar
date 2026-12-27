@@ -1396,4 +1396,24 @@
     <string name="gimbo_9c3dcf46c221">Subtasks: at most 50 with 200 characters each.</string>
     <string name="gimbo_42da340e9eda">This picture cannot be read.</string>
     <string name="gimbo_514a897a2fbb">Calendars, categories, templates, series, trash</string>
+    <plurals name="count_tasks_created">
+        <item quantity="one">%1$s task created</item>
+        <item quantity="other">%1$s tasks created</item>
+    </plurals>
+    <string name="gimbo_d3b8abc2d043">One task per open item</string>
+    <string name="gimbo_92cf0ce39465">One task</string>
+    <string name="gimbo_9dde5749db17">One task with subtasks</string>
+    <string name="gimbo_e719959a4564">Turn into a task or event</string>
+    <string name="gimbo_73d419034c48">Archive the note afterwards</string>
+    <string name="gimbo_3bf056e294c9">Convert</string>
+    <string name="gimbo_9d766610946e">The note is kept.</string>
+    <string name="gimbo_5510fdfa45d9">The text is too long and will be shortened. The note itself stays complete.</string>
+    <string name="gimbo_a854172f9a82">Subtasks</string>
+    <string name="gimbo_551834bbfc6b">Add subtask</string>
+    <string name="gimbo_1ffe3c80a0ee">Locked note</string>
+    <string name="gimbo_b14322180093">Locked</string>
+    <string name="gimbo_42d09ee5d460">Lock note</string>
+    <string name="gimbo_86abf9137cf6">Unlock note</string>
+    <string name="gimbo_00224d562649">To lock notes, first set up a screen lock in the Android settings.</string>
+    <string name="gimbo_658e12bf19b7">Opens only with fingerprint, face or device PIN, the widget shows only the title. The content is hidden, not encrypted; backups contain it in readable form.</string>
 </resources>

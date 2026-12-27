@@ -28,6 +28,7 @@ data class CalendarNote(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
         require(labels.size <= 10 && labels.all { it.isNotBlank() && it.length <= 40 }) { "Ungültige Notizetiketten." }
         return copy(title = title.trim(), items = items.map { it.copy(text = it.text.trim()) }, labels = labels.map(String::trim).distinctBy { it.lowercase(Locale.ROOT) })
     }
+    val untitled: String get() = if (locked) "Gesperrte Notiz" else if (kind == NoteKind.CHECKLIST) "Checkliste" else "Textnotiz"
     fun preview(): Pair<String, String> {
         if (locked) return title to ""
         val lines = body.lines().map(String::trim).filter(String::isNotEmpty)

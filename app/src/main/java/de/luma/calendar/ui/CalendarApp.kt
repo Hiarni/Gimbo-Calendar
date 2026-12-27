@@ -245,7 +245,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
             else if (page == "subscriptions") SubscriptionManager(state, model) { back() }
             else if (page == "templates") TemplateManager(state, model) { back() }
-            else if (page == "tasks") TaskManager(state, model, onNotifications, noteCreation, taskTabRequest, if (wide) railAction else null, noteOpen)
+            else if (page == "tasks") TaskManager(state, model, onNotifications, noteCreation, taskTabRequest, if (wide) railAction else null, noteOpen) { note -> openEditor(NoteTransfer.event(note, draft(today))) }
             else if (page == "series") SeriesManager(state, model, { back() }, { event -> openEditor(event) }, { managedSeries = it.id })
             else if (page == "trash") TrashManager(state, model) { back() }
             else if (page == "calendars") CalendarManager(state, model) { back() }

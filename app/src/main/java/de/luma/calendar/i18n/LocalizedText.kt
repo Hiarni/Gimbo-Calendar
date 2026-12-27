@@ -9,6 +9,7 @@ import de.luma.calendar.R
 object LocalizedText {
     val plurals: Map<String, Int> = mapOf(
         "%1\$s Termine" to R.plurals.count_events,
+        "%1\$s Aufgaben angelegt" to R.plurals.count_tasks_created,
         "noch %1\$s Tage" to R.plurals.count_days_left,
         "%1\$s Einträge werden endgültig gelöscht." to R.plurals.count_trash_cleared,
         "%1\$s Aufgaben" to R.plurals.count_tasks,
@@ -1316,6 +1317,22 @@ object LocalizedText {
         "Unteraufgaben: höchstens 50 mit je 200 Zeichen." to R.string.gimbo_9c3dcf46c221,
         "Dieses Bild kann nicht gelesen werden." to R.string.gimbo_42da340e9eda,
         "Kalender, Kategorien, Vorlagen, Serien, Papierkorb" to R.string.gimbo_514a897a2fbb,
+        "Je offenem Punkt eine Aufgabe" to R.string.gimbo_d3b8abc2d043,
+        "Eine Aufgabe" to R.string.gimbo_92cf0ce39465,
+        "Eine Aufgabe mit Unteraufgaben" to R.string.gimbo_9dde5749db17,
+        "In Aufgabe oder Termin umwandeln" to R.string.gimbo_e719959a4564,
+        "Notiz danach archivieren" to R.string.gimbo_73d419034c48,
+        "Umwandeln" to R.string.gimbo_3bf056e294c9,
+        "Die Notiz bleibt erhalten." to R.string.gimbo_9d766610946e,
+        "Der Text ist zu lang und wird gekürzt übernommen. Die Notiz bleibt vollständig erhalten." to R.string.gimbo_5510fdfa45d9,
+        "Unteraufgaben" to R.string.gimbo_a854172f9a82,
+        "Unteraufgabe hinzufügen" to R.string.gimbo_551834bbfc6b,
+        "Gesperrte Notiz" to R.string.gimbo_1ffe3c80a0ee,
+        "Gesperrt" to R.string.gimbo_b14322180093,
+        "Notiz sperren" to R.string.gimbo_42d09ee5d460,
+        "Notiz entsperren" to R.string.gimbo_86abf9137cf6,
+        "Zum Sperren zuerst in den Android-Einstellungen eine Displaysperre einrichten." to R.string.gimbo_00224d562649,
+        "Öffnet nur mit Fingerabdruck, Gesicht oder Geräte-PIN, das Widget zeigt nur den Titel. Der Inhalt wird versteckt, nicht verschlüsselt; Sicherungen enthalten ihn lesbar." to R.string.gimbo_658e12bf19b7,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

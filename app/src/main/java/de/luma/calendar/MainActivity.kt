@@ -100,8 +100,8 @@ class MainActivity : ComponentActivity() {
         val data = intent.data ?: return
         if (intent.action == Intent.ACTION_VIEW && data.scheme?.lowercase() in setOf("webcal", "webcals")) de.luma.calendar.data.SubscriptionLinks.pending.value = data.toString().take(2048)
     }
-    override fun onStart() { super.onStart(); (application as CalendarApplication).deviceConnections.foreground(true) }
-    override fun onStop() { (application as CalendarApplication).deviceConnections.foreground(false); super.onStop() }
+    override fun onStart() { super.onStart(); model.backInApp(); (application as CalendarApplication).deviceConnections.foreground(true) }
+    override fun onStop() { if (!isChangingConfigurations) model.leftApp(); (application as CalendarApplication).deviceConnections.foreground(false); super.onStop() }
     override fun onResume() {
         super.onResume()
         if (setupQueue.isNotEmpty()) window.decorView.post { nextSetupStep() }

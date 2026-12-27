@@ -50,5 +50,6 @@ object Icons {
     val Drag by lazy { icon("Verschieben", "M5,9H19M5,15H19") }
     val Filter by lazy { icon("Filter", "M3,5H21M6,12H18M10,19H14") }
     val Undo by lazy { icon("Wiederherstellen", "M9,14L4,9L9,4M4,9H14A6,6 0,0 1,14,21H10") }
+    val Lock by lazy { icon("Gesperrt", "M6,11H18Q19,11 19,12V20Q19,21 18,21H6Q5,21 5,20V12Q5,11 6,11M8,11V8A4,4 0,0 1,16,8V11M12,15V17") }
     val Check by lazy { icon("Ausgewählt", "M4,12L9,17L20,6") }
 }

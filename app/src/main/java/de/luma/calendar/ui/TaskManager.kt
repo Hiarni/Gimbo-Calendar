@@ -23,6 +23,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import de.luma.calendar.*
@@ -121,7 +123,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
             }
             groups.filterKeys { it != TaskSection.DONE }.forEach { (section, tasks) ->
                 item(key = "section-$section") { TaskSectionHeader(t(section.label), tasks.size, section == TaskSection.OVERDUE) }
-                items(tasks, key = { it.id }) { task -> TaskRow(task, section, today, state, order, { step(tasks, task, it) }, { toggle(task) }, { postpone(task) }, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) }
+                items(tasks, key = { it.id }) { task -> TaskRow(task, section, today, state, order, { step(tasks, task, it) }, { toggle(task) }, { postpone(task) }, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) { id -> model.updateTask(task, task.copy(steps = task.steps.map { if (it.id == id) it.copy(checked = !it.checked) else it })) } }
             }
             if (done.isNotEmpty()) {
                 item(key = "section-done") {
@@ -130,7 +132,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
                         Icon(if (showDone) Icons.Up else Icons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (showDone) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, order, {}, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) }
+                if (showDone) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, order, {}, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) { id -> model.updateTask(task, task.copy(steps = task.steps.map { if (it.id == id) it.copy(checked = !it.checked) else it })) } }
             }
         }
     }
@@ -153,8 +155,9 @@ private val TaskSection.label get() = when (this) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable private fun LazyItemScope.TaskRow(task: CalendarTask, section: TaskSection, today: LocalDate, state: CalendarState, order: DragOrder, step: (Int) -> Unit, onToggle: () -> Unit, onPostpone: () -> Unit, onStar: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit, onDelete: () -> Unit) {
+@Composable private fun LazyItemScope.TaskRow(task: CalendarTask, section: TaskSection, today: LocalDate, state: CalendarState, order: DragOrder, step: (Int) -> Unit, onToggle: () -> Unit, onPostpone: () -> Unit, onStar: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit, onDelete: () -> Unit, onStep: (String) -> Unit) {
     val t = texts()
+    var opened by rememberSaveable(task.id) { mutableStateOf(false) }
     val canPostpone = task.repeat == Repeat.NONE && !task.completed
     fun allowed(g: TaskGesture) = when (g) { TaskGesture.NONE -> false; TaskGesture.COMPLETE -> !task.completed; TaskGesture.POSTPONE -> canPostpone; else -> true }
     val run by rememberUpdatedState({ g: TaskGesture -> if (!state.busy) when (g) { TaskGesture.COMPLETE -> onToggle(); TaskGesture.POSTPONE -> onPostpone(); TaskGesture.IMPORTANT -> onStar(); TaskGesture.DELETE -> onDelete(); TaskGesture.NONE -> Unit } })
@@ -190,6 +193,20 @@ private val TaskSection.label get() = when (this) {
                         color = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant else textInk(TextArea.TASKS, MaterialTheme.colorScheme.surfaceContainerLow) ?: MaterialTheme.colorScheme.onSurface)
                     if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = if (section == TaskSection.OVERDUE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (task.steps.isNotEmpty()) {
+                        val progress = t("%1\$s von %2\$s erledigt", task.stepsDone, task.steps.size)
+                        Row(Modifier.clip(RoundedCornerShape(10.dp)).toggleable(opened, role = Role.Switch) { opened = it }.heightIn(min = 36.dp).padding(end = 8.dp).testTag("task-steps-${task.id}").semantics { contentDescription = t("Unteraufgaben") + ": " + progress }, verticalAlignment = Alignment.CenterVertically) {
+                            LinearProgressIndicator({ task.stepsDone.toFloat() / task.steps.size }, Modifier.width(56.dp).clearAndSetSemantics { }, drawStopIndicator = {})
+                            Text("${task.stepsDone}/${task.steps.size}", Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(if (opened) Icons.Up else Icons.Down, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (opened) task.steps.forEach { item ->
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).toggleable(item.checked, enabled = !state.busy, role = Role.Checkbox) { if (order.key == null) onStep(item.id) }.heightIn(min = 40.dp).testTag("task-step-${task.id}-${item.id}"), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(item.checked, null, enabled = !state.busy)
+                                Text(item.text, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, textDecoration = if (item.checked) TextDecoration.LineThrough else null, color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                    }
                 }
                 IconToggleButton(task.important, { onStar() }, Modifier.testTag("task-star-${task.id}"), enabled = !state.busy) {
                     Icon(if (task.important) Icons.StarFilled else Icons.Star, t("Wichtig"), Modifier.size(20.dp), tint = if (task.important) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -210,11 +227,14 @@ private val TaskSection.label get() = when (this) {
     var reminderTime by rememberSaveable { mutableStateOf(task.reminderTime ?: "09:00") }
     var important by rememberSaveable { mutableStateOf(task.important) }
     var notes by rememberSaveable { mutableStateOf(task.notes) }
+    var steps by rememberSaveable { mutableStateOf(task.steps) }
+    var entry by rememberSaveable { mutableStateOf("") }
+    fun addStep() { if (entry.isNotBlank() && steps.size < CalendarTask.MAX_STEPS) { steps = steps + NoteItem(text = entry.trim()); entry = "" } }
     var datePicker by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var discard by rememberSaveable { mutableStateOf(false) }
     val changed = title != task.title || due != task.due || repeating != RepeatChoice.of(task) || calendar != task.calendarId || reminder != (task.reminderTime != null) ||
-        reminderTime != (task.reminderTime ?: "09:00") || important != task.important || notes != task.notes
+        reminderTime != (task.reminderTime ?: "09:00") || important != task.important || notes != task.notes || steps != task.steps || entry.isNotBlank()
     fun choose(day: LocalDate) { due?.let { repeating = repeating.moved(LocalDate.parse(it), day) }; due = day.toString() }
     val nextWeek = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)).let { if (it == today.plusDays(1)) it.plusWeeks(1) else it }
     AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { if (!busy) { if (changed) discard = true else onDismiss() } }, title = { Text(t(if (task.id == 0L) "Neue Aufgabe" else "Aufgabe bearbeiten")) }, text = {
@@ -240,6 +260,19 @@ private val TaskSection.label get() = when (this) {
             Text(t("Wiederholung"), style = MaterialTheme.typography.titleSmall)
             RepeatFields(repeating, LocalDate.parse(due ?: today.toString()).atStartOfDay(), task = true) { repeating = it; if (it.repeat != Repeat.NONE && due == null) due = today.toString() }
             OutlinedTextField(notes, { notes = it.take(CalendarTask.MAX_NOTES) }, Modifier.fillMaxWidth().testTag("task-notes"), label = { Text(t("Notiz")) }, minLines = 2, maxLines = 6)
+            Text(t("Unteraufgaben") + if (steps.isEmpty()) "" else " · ${steps.count { it.checked }}/${steps.size}", style = MaterialTheme.typography.titleSmall)
+            Column {
+                steps.forEach { step -> key(step.id) { Row(Modifier.testTag("task-step-${step.id}"), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(step.checked, { on -> steps = steps.map { if (it.id == step.id) it.copy(checked = on) else it } }, Modifier.semantics { contentDescription = step.text })
+                    TextField(step.text, { value -> steps = steps.map { if (it.id == step.id) it.copy(text = value.take(200)) else it } }, Modifier.weight(1f), colors = plainField(), textStyle = MaterialTheme.typography.bodyLarge.copy(textDecoration = if (step.checked) TextDecoration.LineThrough else null))
+                    IconButton({ steps = steps.filterNot { it.id == step.id } }, Modifier.size(40.dp)) { Icon(Icons.Close, t("Eintrag entfernen") + ": " + step.text, Modifier.size(20.dp)) }
+                } } }
+                if (steps.size < CalendarTask.MAX_STEPS) Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextField(entry, { entry = it.take(200) }, Modifier.weight(1f).testTag("task-step-new"), placeholder = { Text(t("Unteraufgabe hinzufügen")) }, singleLine = true, colors = plainField(), leadingIcon = { Icon(Icons.Add, null) },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onNext = { addStep() }))
+                    IconButton({ addStep() }, Modifier.testTag("task-step-add"), enabled = entry.isNotBlank()) { Icon(Icons.Check, t("Unteraufgabe hinzufügen")) }
+                }
+            }
             if (calendars.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = c.id }, { Text(c.displayName { t(it) }) }) } }
             if (task.id != 0L) TextButton(onDelete, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Icon(Icons.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Aufgabe entfernen")) }
         }
@@ -249,11 +282,13 @@ private val TaskSection.label get() = when (this) {
         val day = if (moved && again) due?.let { repeating.begin(LocalDate.parse(it).atStartOfDay()).toLocalDate().toString() } else due
         onSave(task.copy(title = title, due = day, repeat = repeating.repeat, interval = repeating.steps, repeatOn = repeating.pattern, until = repeating.until.takeIf { again }, fromDone = again && repeating.fromDone,
             anchor = if (moved) day else task.anchor, completed = if (again) false else task.completed, calendarId = calendar,
-            reminderTime = if (reminder && due != null) reminderTime else null, important = important, notes = notes).checked())
+            reminderTime = if (reminder && due != null) reminderTime else null, important = important, notes = notes, steps = (steps.filter { it.text.isNotBlank() } + listOfNotNull(entry.takeIf { it.isNotBlank() }?.let { NoteItem(text = it.trim()) }))).checked())
     } catch (e: Exception) { error = t.error(e.message) } }, enabled = !busy) { Text(t("Speichern")) } }, dismissButton = { TextButton({ if (changed) discard = true else onDismiss() }, enabled = !busy) { Text(t("Abbrechen")) } })
     if (discard) DiscardChangesDialog({ discard = false; onDismiss() }, { discard = false })
     if (datePicker) DatePickerDialog(due?.let(LocalDate::parse) ?: today, { datePicker = false }) { choose(it); datePicker = false }
 }
+
+@Composable internal fun plainField() = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, disabledContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent)
 
 internal fun CalendarViewModel.finishTask(task: CalendarTask, today: LocalDate, offerUndo: (String, () -> Unit) -> Unit) {
     val after = completeTask(task, today) ?: return

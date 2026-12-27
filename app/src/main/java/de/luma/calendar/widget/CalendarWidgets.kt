@@ -640,7 +640,7 @@ object CalendarWidgets {
             val text = ink(TextArea.NOTES, color, textOnAccent(color))
             val (heading, preview) = note.preview()
             setInt(R.id.widget_note_background, "setColorFilter", color)
-            setTextViewText(R.id.widget_note_title, heading.ifBlank { context.text(if (note.kind == NoteKind.CHECKLIST) "Checkliste" else "Textnotiz") }.take(200)); setTextColor(R.id.widget_note_title, text)
+            setTextViewText(R.id.widget_note_title, heading.ifBlank { context.text(note.untitled) }.take(200)); setTextColor(R.id.widget_note_title, text)
             setTextViewText(R.id.widget_note_text, preview.lineSequence().take(maxOf(1, options.noteLines)).joinToString("\n") { it.take(160) }); setTextColor(R.id.widget_note_text, text)
             setViewVisibility(R.id.widget_note_text, if (preview.isBlank() || options.noteLines == 0) View.GONE else View.VISIBLE)
             setInt(R.id.widget_note_text, "setMaxLines", maxOf(1, options.noteLines)); setInt(R.id.widget_note_title, "setMaxLines", options.titleLines)
@@ -655,7 +655,7 @@ object CalendarWidgets {
                 date < today -> context.text("Überfällig") + " · " + dayLabel(context, date, today, locale)
                 else -> (if (plain) context.text("Aufgabe") + " · " else "") + dayLabel(context, date, today, locale)
             }
-            return Entry(date, task.title, label, (calendars.firstOrNull { it.id == task.calendarId }?.color ?: settings.accent).toInt(), openIntent(context, date ?: today, page = "tasks"), task)
+            return Entry(date, task.title, label + if (task.steps.isEmpty()) "" else " · ${task.stepsDone}/${task.steps.size}", (calendars.firstOrNull { it.id == task.calendarId }?.color ?: settings.accent).toInt(), openIntent(context, date ?: today, page = "tasks"), task)
         }
         fun dayHeading(date: LocalDate) = RemoteViews(context.packageName, R.layout.widget_list_day).apply {
             setTextViewText(R.id.widget_list_day, dayLabel(context, date, today, locale)); setTextColor(R.id.widget_list_day, dim(listInk, 220))

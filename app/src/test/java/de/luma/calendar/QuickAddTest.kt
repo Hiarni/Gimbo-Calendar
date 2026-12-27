@@ -100,6 +100,16 @@ class QuickAddTest {
         assertEquals(today.atTime(14, 0) to today.atTime(15, 0), de.luma.calendar.ui.quickTimes(today, LocalTime.of(14, 0), berlin, LocalTime.of(14, 0)))
     }
 
+    @Test fun bothDaysMayCarryTheirWeekday() {
+        val trip = QuickAdd.Parsed("Umzug", LocalDate.of(2026, 12, 28), null, null, LocalDate.of(2026, 12, 30))
+        for (text in listOf("Umzug Mo 28. - Mi 30.12.", "Umzug Mo 28.-Mi 30.12.", "Umzug Mo. 28. bis Mi. 30.12.", "Umzug vom 28. bis Mi 30.12.", "Umzug von Montag, 28. bis Mittwoch, den 30. Dezember", "Umzug Mo 28. - 30.12.", "Mo 28. - Mi 30.12. Umzug"))
+            assertEquals(text, trip, QuickAdd.parse(text, LocalDate.of(2026, 12, 1), Locale.GERMAN))
+        for (text in listOf("Umzug Mon 28 - Wed 30 December", "Umzug from Monday 28th to Wednesday 30th December"))
+            assertEquals(text, trip, QuickAdd.parse(text, LocalDate.of(2026, 12, 1), Locale.UK))
+        assertEquals("Kapitel 3.", QuickAdd.parse("Kapitel 3. - Mi 30.12.", LocalDate.of(2026, 12, 1), Locale.GERMAN)!!.title)
+        assertEquals(QuickAdd.Parsed("Kurs", LocalDate.of(2026, 12, 7), LocalTime.of(9, 0), LocalTime.of(10, 30)), QuickAdd.parse("Kurs Mo 9 - 10.30 Uhr", LocalDate.of(2026, 12, 1), Locale.GERMAN))
+    }
+
     @Test fun dateRangesStayWithinAYearAndSameDayOrAmFormsWork() {
         assertEquals(QuickAdd.Parsed("Urlaub", LocalDate.of(2027, 10, 20), null), QuickAdd.parse("Urlaub 20.10.-18.10.", today, Locale.GERMAN))
         assertEquals(QuickAdd.Parsed("Projekt", LocalDate.of(2027, 3, 1), null), QuickAdd.parse("Projekt 1.3.2027-1.3.2028", today, Locale.GERMAN))

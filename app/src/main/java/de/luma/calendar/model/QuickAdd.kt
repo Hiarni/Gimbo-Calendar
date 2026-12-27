@@ -38,6 +38,12 @@ object QuickAdd {
         if (runCatching { MonthDay.of(month.toInt(), last.toInt()) }.isFailure) match.value else span(first.toInt(), last.toInt(), month.toInt(), full) ?: match.value
     }
 
+    private fun innerWeekday(text: String, german: Boolean, locale: Locale): String {
+        val names = "(?:(?i:${weekdays(locale).keys.joinToString("|")})|${shortDays(german)})"
+        val number = """\d{1,2}(?:\.|(?i:st|nd|rd|th)\b)?"""
+        return Regex("""(?<![\p{L}\d])((?:$names\.?,?|(?i:vom|von|from))\s+(?:(?i:den|dem)\s+)?$number(?i:$TO))$names\.?,?\s+(?:(?i:den|dem)\s+)?(?=\d{1,2}(?:\.\s?\d{1,2}(?![\d:])|(?:\.|(?i:st|nd|rd|th))?\s*(?i:(?:of\s+)?(?:${months.joinToString("|")}))(?!\p{L})))""").replace(text) { it.groupValues[1] }
+    }
+
     private fun spelledDates(text: String, german: Boolean, locale: Locale): String {
         val names = months.joinToString("|")
         fun valid(day: Int, month: Int) = runCatching { MonthDay.of(month, day) }.isSuccess
@@ -102,7 +108,8 @@ object QuickAdd {
 
     private fun scan(text: String, today: LocalDate, locale: Locale, allowEmpty: Boolean, spelled: Boolean): Pair<Parsed, Boolean>? {
         val german = locale.language == "de"
-        val plain = if (german) sharedMonths(text) else text
+        val joined = innerWeekday(text, german, locale)
+        val plain = if (german) sharedMonths(joined) else joined
         val source = if (spelled) spelledDates(plain, german, locale) else plain
         var rest = " ${spelledWeekdays(source, german)} "
         var day: LocalDate? = null

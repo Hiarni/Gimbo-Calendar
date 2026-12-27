@@ -5,7 +5,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,7 +34,7 @@ internal val settingsRequest = mutableStateOf<String?>(null)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onBack: () -> Unit, onNotifications: () -> Unit,
-    onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onFetchHolidays: (Int) -> Unit, onRemoveHolidayImport: () -> Unit, onManageCalendars: () -> Unit, onManageSeries: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onManageTemplates: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onManageSources: () -> Unit = {}, onIntegrations: () -> Unit = {}, onAutoBackup: () -> Unit = {}, onManageCategories: () -> Unit = {}, onSharedCalendars: () -> Unit = {}, onShifts: () -> Unit = {}, onSubscriptions: () -> Unit = {}, onTrash: () -> Unit = {}, model: de.luma.calendar.CalendarViewModel? = null) {
+    onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onFetchHolidays: (Int) -> Unit, onRemoveHolidayImport: () -> Unit, onManageCalendars: () -> Unit, onManageSeries: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onManageTemplates: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onManageSources: () -> Unit = {}, onAutoBackup: () -> Unit = {}, onManageCategories: () -> Unit = {}, onSharedCalendars: () -> Unit = {}, onShifts: () -> Unit = {}, onSubscriptions: () -> Unit = {}, onTrash: () -> Unit = {}, model: de.luma.calendar.CalendarViewModel? = null) {
     val t = texts()
     val locale = t.locale
     val settings = state.settings
@@ -53,21 +54,35 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     LaunchedEffect(permissionsRevision) { de.luma.calendar.reminders.Notices.refresh(context) }
     val problems = de.luma.calendar.reminders.Notices.problems
     val requested by settingsRequest
-    LaunchedEffect(requested) { requested?.let { section = it; query = ""; settingsRequest.value = null } }
+    val view = "KALENDER"; val pages = "NOTIZEN & AUFGABEN"; val handling = "BEDIENUNG"; val data = "DATEN & APP"
+    fun words(vararg keys: String) = keys.map { t(it) }
     val groups = listOf(
-        SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), listOf("Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Anzeigegröße", "Tiefschwarz für OLED-Displays", "Große Monate in der Jahresansicht", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Vergangene Termine abblenden", "Schichten im Monat", "Schichten auch in Agenda und Suche", "Schriftfarben", "Sprache").map { t(it) }),
-        SettingsGroup("calendar", Icons.Calendar, t("Kalender & Ansicht"), t("Startansicht, Wochen, Feiertage und Ferien"), listOf("Startansicht", "Woche beginnt am Montag", "ISO-Kalenderwochen anzeigen", "Wochenansicht zeigt", "Woche und Tag beginnen um", "Tagesansicht als Zeitraster wie die Woche", "Feiertage", "Schulferien").map { t(it) }),
-        SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }),
-        SettingsGroup("gestures", Icons.Gesture, t("Gesten"), t("Wischen, Tippen und Zoomen im Kalender und bei Aufgaben"), listOf("Wischen", "Doppeltippen", "Lange drücken", "Zoomen", "Aufgaben").map { t(it) }),
-        SettingsGroup("organize", Icons.Tag, t("Organisieren"), t("Kalender, Kategorien, Vorlagen, Serien, Papierkorb"), listOf("Kalender verwalten", "Kategorien", "Vorlagen", "Serien & Einzeländerungen", "Papierkorb").map { t(it) }),
-        SettingsGroup("connect", Icons.People, t("Verbindungen"), if ("connect" in problems) t("Ein Abo oder eine Kalenderfreigabe braucht Aufmerksamkeit") else t("Gerätekalender, Kalender-Abos, gemeinsam planen, Erweiterungen"), listOf("Verbindungen & Erweiterungen", "Gemeinsam planen", "Verbundene Gerätekalender", "Kalender abonnieren", "Wetter", "Abfahrt").map { t(it) }),
-        SettingsGroup("reminders", Icons.Bell, t("Erinnerungen"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), (listOf("Benachrichtigungen erlauben", "Genaue Alarme erlauben", "Akku nicht einschränken").map { t(it) } + de.luma.calendar.reminders.Notices.Kind.entries.map { t(it.label) })),
-        SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Monat, Agenda und nächster Termin auf dem Startbildschirm"), listOf("Agenda-Widget hinzufügen", "Monats-Widget hinzufügen").map { t(it) }),
-        SettingsGroup("backup", Icons.Archive, t("Sichern & Übertragen"), if ("backup" in problems) t("Letzte automatische Sicherung fehlgeschlagen") else t("Automatische Sicherung, Import und Export"), listOf("Wöchentlich automatisch sichern (ZIP mit Anhängen)", "Terminsicherung speichern", "Verschlüsselte Sicherung speichern", "Gimbo-Sicherung importieren", "Geburtstage aus Kontakten importieren", "Gerätekalender importieren", "Termine importieren (.ics)", "Kalender exportieren (.ics)").map { t(it) }),
-        SettingsGroup("about", Icons.Info, t("Update & Info"), update?.let { t("v%1\$s verfügbar", it.version) } ?: t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), listOf("Datenschutz & Datenquellen", "Open-Source-Lizenzen", "Jetzt prüfen", "Automatisch nach Updates suchen", "Update-Datei nach dem Installieren behalten", "Was ist neu").map { t(it) }),
-    ).sortedBy { !(it.key in problems || it.key == "about" && update != null) }
+        SettingsGroup("look", Icons.Palette, t("Design & Farben"), t("Hell oder dunkel, Akzent, Schriftfarben"), "AUSSEHEN", words("Darstellung", "Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Tiefschwarz für OLED-Displays", "Schriftfarben")),
+        SettingsGroup("size", Icons.Ruler, t("Größe & Sprache"), t("Anzeigegröße und Sprache der App"), "AUSSEHEN", words("Darstellung", "Anzeigegröße", "Sprache")),
+        SettingsGroup("calendar", Icons.Calendar, t("Ansichten"), t("Start, Monat, Woche, Tag und Jahr"), view, words("Darstellung", "Startansicht", "Woche beginnt am Montag", "ISO-Kalenderwochen anzeigen", "Vergangene Termine abblenden", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Wochenansicht zeigt", "Woche und Tag beginnen um", "Tagesansicht als Zeitraster wie die Woche", "Große Monate in der Jahresansicht")),
+        SettingsGroup("holidays", Icons.Star, t("Feiertage & Ferien"), t("Land, Region und Schulferien"), view, words("Feiertage", "Schulferien", "Feiertagsdatei importieren (.ics)")),
+        SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }, view, words("Schichtpläne verwalten", "Schichten im Monat", "Schichten auch in Agenda und Suche")),
+        SettingsGroup("organize", Icons.Tag, t("Kalender & Kategorien"), t("Auch Vorlagen und Serien"), view, words("Organisieren", "Kalender verwalten", "Kategorien", "Vorlagen", "Serien & Einzeländerungen")),
+        SettingsGroup("notes", Icons.Notes, t("Notizen"), t("Liste oder Raster, Reihenfolge"), pages, words("Reihenfolge", "Als Liste", "Als Raster", "Sortieren")),
+        SettingsGroup("tasks", Icons.TaskBox, t("Aufgaben"), t("Wischen nach links und rechts"), pages, words("Gesten", "Nach rechts wischen", "Nach links wischen")),
+        SettingsGroup("gestures", Icons.Gesture, t("Gesten im Kalender"), t("Wischen, Tippen und Zoomen"), handling, words("Gesten", "Wischen", "Doppeltippen", "Lange drücken", "Zoomen")),
+        SettingsGroup("reminders", Icons.Bell, t("Erinnerungen & Hinweise"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), handling, words("Benachrichtigungen erlauben", "Genaue Alarme erlauben", "Akku nicht einschränken") + de.luma.calendar.reminders.Notices.Kind.entries.map { t(it.label) }),
+        SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Für den Startbildschirm hinzufügen"), handling, words("Agenda-Widget hinzufügen", "Monats-Widget hinzufügen")),
+        SettingsGroup("connect", Icons.People, t("Verbindungen"), if ("connect" in problems) t("Ein Abo oder eine Kalenderfreigabe braucht Aufmerksamkeit") else t("Abos, gemeinsam planen, Gerätekalender"), data, words("Gemeinsam planen", "Verbundene Gerätekalender", "Kalender abonnieren", "Wetter")),
+        SettingsGroup("backup", Icons.Archive, t("Sicherung"), if ("backup" in problems) t("Letzte automatische Sicherung fehlgeschlagen") else t("Automatisch, speichern, wiederherstellen"), data, words("Sichern & Übertragen", "Wöchentlich automatisch sichern (ZIP mit Anhängen)", "ZIP-Sicherung mit Anhängen speichern", "Terminsicherung speichern", "Verschlüsselte Sicherung speichern", "ZIP-Sicherung importieren", "Gimbo-Sicherung importieren")),
+        SettingsGroup("transfer", Icons.Share, t("Import & Export"), t("ICS-Dateien, Geburtstage, Gerätekalender"), data, words("Sichern & Übertragen", "Termine importieren (.ics)", "Kalender exportieren (.ics)", "Gerätekalender importieren", "Geburtstage aus Kontakten importieren", "Aufgaben exportieren (.ics)", "Aufgaben importieren (.ics)")),
+        SettingsGroup("trash", Icons.Delete, t("Papierkorb"), t("Gelöschtes 30 Tage lang zurückholen"), data),
+        SettingsGroup("about", Icons.Info, t("Update & Info"), update?.let { t("v%1\$s verfügbar", it.version) } ?: t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), data, words("Datenschutz & Datenquellen", "Open-Source-Lizenzen", "Jetzt prüfen", "Automatisch nach Updates suchen", "Update-Datei nach dem Installieren behalten", "Was ist neu")),
+    ).map { if (it.key in problems || it.key == "about" && update != null) it.copy(theme = "BRAUCHT AUFMERKSAMKEIT") else it }.sortedBy { it.theme != "BRAUCHT AUFMERKSAMKEIT" }
     val needle = query.trim().lowercase(locale)
     val shown = if (needle.isEmpty()) groups else groups.filter { group -> (listOf(group.title, group.subtitle) + group.keys).any { it.lowercase(locale).contains(needle) } }
+    val list = rememberLazyListState()
+    LaunchedEffect(requested) { requested?.let { key ->
+        section = key; query = ""; settingsRequest.value = null
+        val at = groups.indexOfFirst { it.key == key }
+        if (at >= 0) list.scrollToItem(at + groups.take(at).map { it.theme }.distinct().size)
+    } }
+    val sharing = !state.busy && !state.loading && state.error == null
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onBack, Modifier.testTag("settings-back")) { Icon(Icons.Back, t("Zurück")) }
@@ -75,105 +90,116 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         }
         CompactSearch(query, { query = it; if (it.isEmpty()) section = null }, t("Einstellung suchen"), Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 4.dp), "settings-search")
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(modifier = Modifier.widthIn(max = 720.dp).fillMaxSize().testTag("settings-list"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(modifier = Modifier.widthIn(max = 720.dp).fillMaxSize().testTag("settings-list"), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 40.dp)) {
             if (shown.isEmpty()) item { Text(t("Keine Einstellung gefunden"), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            shown.forEach { group ->
-                item(key = group.key) {
-                    val open = section == group.key || needle.isNotEmpty() && group.key != "shifts"
-                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = Modifier.fillMaxWidth().animateContentSize()) {
+            shown.groupBy { it.theme }.forEach { (theme, members) ->
+            item(key = "theme-$theme") { Text(t(theme), Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp).semantics { heading() }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp, color = MaterialTheme.colorScheme.primary) }
+            itemsIndexed(members, key = { _, group -> group.key }) { index, group ->
+                    val open = group.key != "trash" && (section == group.key || needle.isNotEmpty())
+                    val first = index == 0; val last = index == members.lastIndex
+                    Surface(shape = groupShape(first, last), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().groupEdge(first, last, cardBorder()).animateContentSize()) {
                         Column {
-                            Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { if (group.key == "shifts") onShifts() else section = if (open) null else group.key }.semantics { if (group.key != "shifts") { if (open) collapse { section = null; true } else expand { section = group.key; true } } }.testTag("settings-group-${group.key}").padding(horizontal = 16.dp, vertical = 14.dp),
+                            if (!first) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .7f))
+                            Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { if (group.key == "trash") onTrash() else section = if (open) null else group.key }.semantics { if (group.key != "trash") { if (open) collapse { section = null; true } else expand { section = group.key; true } } }.testTag("settings-group-${group.key}").padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 val problem = group.key in problems
                                 val attention = problem || group.key == "about" && update != null
-                                Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                                    Icon(group.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                                    Icon(group.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                                     if (attention) AttentionDot(problem, Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).testTag("attention-${group.key}"), MaterialTheme.colorScheme.surfaceContainer)
                                 }
                                 Column(Modifier.weight(1f)) {
                                     Text(group.title, style = MaterialTheme.typography.titleMedium)
                                     Text(group.subtitle, style = MaterialTheme.typography.bodySmall, color = if (problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 }
-                                Icon(if (group.key == "shifts") Icons.Right else if (open) Icons.Up else Icons.Down, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(if (group.key == "trash") Icons.Right else if (open) Icons.Up else Icons.Down, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            if (open) Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+                            if (open) Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 when (group.key) {
                                     "look" -> {
-                                        SectionLabel(t("DESIGN"))
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ThemeMode.entries.forEach { mode -> ChoiceChip(settings.theme == mode, { onSettings(settings.copy(theme = mode)) }, { Text(t(mode.label)) }) } }
-                                        Text(t("Akzentfarbe"), style = MaterialTheme.typography.titleSmall)
+                                        SettingSwitch(t("Tiefschwarz für OLED-Displays"), settings.pureBlack) { onSettings(settings.copy(pureBlack = it)) }
+                                        SettingHead(t("Akzentfarbe"))
                                         if (android.os.Build.VERSION.SDK_INT >= 31) SettingSwitch(t("Systemfarben verwenden (Material You)"), settings.dynamicColor) { onSettings(settings.copy(dynamicColor = it)) }
                                         if (!settings.dynamicColor || android.os.Build.VERSION.SDK_INT < 31) ColorPicker(settings.accent, !state.busy) { onSettings(settings.copy(accent = it)) }
-                                        SettingSwitch(t("Tiefschwarz für OLED-Displays"), settings.pureBlack) { onSettings(settings.copy(pureBlack = it)) }
-                                        Text(t("Anzeigegröße"), style = MaterialTheme.typography.titleSmall)
-                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(.9f to "Kompakt", 1f to "Normal", 1.1f to "Groß").forEach { (scale, label) -> ChoiceChip(settings.uiScale == scale, { onSettings(settings.copy(uiScale = scale)) }, { Text(t(label)) }, modifier = Modifier.testTag("ui-scale-$label")) } }
-                                        Text(t("Monatsdarstellung"), style = MaterialTheme.typography.titleSmall)
-                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MonthStyle.entries.forEach { mode -> ChoiceChip(settings.monthStyle == mode, { onSettings(settings.copy(monthStyle = mode)) }, { Text(t(mode.label)) }) } }
-                                        SectionLabel(t("MONATSANSICHT"))
-                                        SettingSwitch(t("Feiertage hervorheben"), settings.highlightHolidays) { onSettings(settings.copy(highlightHolidays = it)) }
-                                        SettingSwitch(t("Wochenenden hervorheben"), settings.highlightWeekends) { onSettings(settings.copy(highlightWeekends = it)) }
-                                        SettingSwitch(t("Terminanzahl anzeigen"), settings.eventCounts) { onSettings(settings.copy(eventCounts = it)) }
-                                        SettingSwitch(t("Terminliste unter dem Monat"), settings.monthList) { onSettings(settings.copy(monthList = it)) }
-                                        if (settings.monthStyle == MonthStyle.DETAILED) {
-                                            Text(t("Termine pro Tag im Monat"), style = MaterialTheme.typography.titleSmall)
-                                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (2..4).forEach { n -> ChoiceChip(settings.monthEntries == n, { onSettings(settings.copy(monthEntries = n)) }, { Text("$n") }, modifier = Modifier.testTag("month-entries-$n")) } }
-                                            SettingSwitch(t("Uhrzeit vor Terminen im Monat"), settings.monthTimes) { onSettings(settings.copy(monthTimes = it)) }
-                                        }
-                                        SettingSwitch(t("Vergangene Termine abblenden"), settings.dimPast) { onSettings(settings.copy(dimPast = it)) }
-                                        SettingSwitch(t("Große Monate in der Jahresansicht"), settings.yearLarge, Modifier.testTag("year-large")) { onSettings(settings.copy(yearLarge = it)) }
-                                        SectionLabel(t("SCHICHTEN"))
-                                        Text(t("Schichten im Monat"), style = MaterialTheme.typography.titleSmall)
-                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ShiftStyle.entries.forEach { mode -> ChoiceChip(settings.shiftStyle == mode, { onSettings(settings.copy(shiftStyle = mode)) }, { Text(t(mode.label)) }, modifier = Modifier.testTag("shift-style-${mode.name}")) } }
-                                        SettingSwitch(t("Schichten auch in Agenda und Suche"), settings.shiftsInLists) { onSettings(settings.copy(shiftsInLists = it)) }
-                                        SectionLabel(t("SCHRIFTFARBEN"))
-                                        Text(t("Jeder Bereich kann eine eigene Schriftfarbe bekommen. Automatisch wählt helle oder dunkle Schrift passend zum Untergrund."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        SettingHead(t("Schriftfarben"))
+                                        SettingNote(t("Automatisch wählt helle oder dunkle Schrift passend zum Untergrund."))
                                         TextInkSettings(settings.inks, TextArea.entries) { onSettings(settings.copy(inks = it)) }
-                                        SectionLabel(t("SPRACHE"))
+                                    }
+                                    "size" -> {
+                                        SettingHead(t("Anzeigegröße"))
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(.9f to "Kompakt", 1f to "Normal", 1.1f to "Groß").forEach { (scale, label) -> ChoiceChip(settings.uiScale == scale, { onSettings(settings.copy(uiScale = scale)) }, { Text(t(label)) }, modifier = Modifier.testTag("ui-scale-$label")) } }
+                                        SettingHead(t("Sprache"))
                                         LanguagePicker(settings.language, onLanguage)
                                     }
                                     "calendar" -> {
-                                        SectionLabel(t("ANSICHT"))
-                                        Text(t("Startansicht"), style = MaterialTheme.typography.titleSmall)
+                                        SettingHead(t("Startansicht"))
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        ChoiceChip(settings.startToday, { onSettings(settings.copy(startToday = true)) }, { Text(t("Heute")) })
-                                        CalendarView.entries.forEach { view -> ChoiceChip(!settings.startToday && settings.startView == view, { onSettings(settings.copy(startView = view, startToday = false)) }, { Text(t(view.label)) }) }
-                                    }
+                                            ChoiceChip(settings.startToday, { onSettings(settings.copy(startToday = true)) }, { Text(t("Heute")) })
+                                            CalendarView.entries.forEach { view -> ChoiceChip(!settings.startToday && settings.startView == view, { onSettings(settings.copy(startView = view, startToday = false)) }, { Text(t(view.label)) }) }
+                                        }
                                         SettingSwitch(t("Woche beginnt am Montag"), settings.mondayFirst) { onSettings(settings.copy(mondayFirst = it)) }
                                         SettingSwitch(t("ISO-Kalenderwochen anzeigen"), settings.weekNumbers) { onSettings(settings.copy(weekNumbers = it)) }
-                                        Text(t("Wochenansicht zeigt"), style = MaterialTheme.typography.titleSmall)
+                                        SettingSwitch(t("Vergangene Termine abblenden"), settings.dimPast) { onSettings(settings.copy(dimPast = it)) }
+                                        SettingHead(t("Monat"))
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MonthStyle.entries.forEach { mode -> ChoiceChip(settings.monthStyle == mode, { onSettings(settings.copy(monthStyle = mode)) }, { Text(t(mode.label)) }) } }
+                                        if (settings.monthStyle == MonthStyle.DETAILED) {
+                                        SettingHead(t("Termine pro Tag im Monat"))
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (2..4).forEach { n -> ChoiceChip(settings.monthEntries == n, { onSettings(settings.copy(monthEntries = n)) }, { Text("$n") }, modifier = Modifier.testTag("month-entries-$n")) } }
+                                        SettingSwitch(t("Uhrzeit vor Terminen im Monat"), settings.monthTimes) { onSettings(settings.copy(monthTimes = it)) }
+                                        }
+                                        SettingSwitch(t("Terminliste unter dem Monat"), settings.monthList) { onSettings(settings.copy(monthList = it)) }
+                                        SettingSwitch(t("Terminanzahl anzeigen"), settings.eventCounts) { onSettings(settings.copy(eventCounts = it)) }
+                                        SettingSwitch(t("Feiertage hervorheben"), settings.highlightHolidays) { onSettings(settings.copy(highlightHolidays = it)) }
+                                        SettingSwitch(t("Wochenenden hervorheben"), settings.highlightWeekends) { onSettings(settings.copy(highlightWeekends = it)) }
+                                        SettingHead(t("Woche und Tag"))
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(7 to "7 Tage", 5 to "Arbeitswoche (Mo–Fr)", 3 to "3 Tage").forEach { (days, label) ->
-                                            ChoiceChip(settings.weekDays == days, { onSettings(settings.copy(weekDays = days)) }, { Text(t(label)) }, modifier = Modifier.testTag("week-days-$days")) } }
-                                        Text(t("Woche und Tag beginnen um"), style = MaterialTheme.typography.titleSmall)
+                                        ChoiceChip(settings.weekDays == days, { onSettings(settings.copy(weekDays = days)) }, { Text(t(label)) }, modifier = Modifier.testTag("week-days-$days")) } }
+                                        SettingHead(t("Woche und Tag beginnen um"))
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(0, 6, 7, 8, 9).forEach { hour ->
-                                            ChoiceChip(settings.dayStart == hour, { onSettings(settings.copy(dayStart = hour)) }, { Text(java.time.LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale))) }) } }
+                                        ChoiceChip(settings.dayStart == hour, { onSettings(settings.copy(dayStart = hour)) }, { Text(java.time.LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale))) }) } }
                                         SettingSwitch(t("Tagesansicht als Zeitraster wie die Woche"), settings.dayGrid) { onSettings(settings.copy(dayGrid = it)) }
-                                HolidaySettings(state, onSettings, onHolidayImport, onFetchHolidays, onRemoveHolidayImport)
+                                        SettingHead(t("Jahr"))
+                                        SettingSwitch(t("Große Monate in der Jahresansicht"), settings.yearLarge, Modifier.testTag("year-large")) { onSettings(settings.copy(yearLarge = it)) }
+                                    }
+                                    "holidays" -> {
+                                        HolidaySettings(state, onSettings, onHolidayImport, onFetchHolidays, onRemoveHolidayImport)
+                                        model?.let { SchoolSettings(state, it) }
+                                    }
+                                    "shifts" -> {
+                                        SettingRow(t("Schichtpläne verwalten"), onClick = onShifts)
+                                        SettingHead(t("Schichten im Monat"))
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ShiftStyle.entries.forEach { mode -> ChoiceChip(settings.shiftStyle == mode, { onSettings(settings.copy(shiftStyle = mode)) }, { Text(t(mode.label)) }, modifier = Modifier.testTag("shift-style-${mode.name}")) } }
+                                        SettingSwitch(t("Schichten auch in Agenda und Suche"), settings.shiftsInLists) { onSettings(settings.copy(shiftsInLists = it)) }
                                     }
                                     "organize" -> {
-                                SettingRow(t("Kalender verwalten"), onClick = onManageCalendars)
-                                SettingRow(t("Kategorien"), onClick = onManageCategories)
-                                SettingRow(t("Vorlagen"), onClick = onManageTemplates)
-                                SettingRow(t("Serien & Einzeländerungen"), onClick = onManageSeries)
-                                SettingRow(t("Papierkorb"), onClick = onTrash)
+                                        SettingRow(t("Kalender verwalten"), onClick = onManageCalendars)
+                                        SettingRow(t("Kategorien"), onClick = onManageCategories)
+                                        SettingRow(t("Vorlagen"), onClick = onManageTemplates)
+                                        SettingRow(t("Serien & Einzeländerungen"), onClick = onManageSeries)
                                     }
-                                    "connect" -> {
-                                SettingRow(t("Verbindungen & Erweiterungen"), onClick = onIntegrations)
-                                SettingRow(t("Gemeinsam planen"), onClick = onSharedCalendars)
-                                SettingRow(t("Verbundene Gerätekalender"), onClick = onManageSources)
-                                SettingRow(t("Kalender abonnieren"), onClick = onSubscriptions)
+                                    "notes" -> {
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(false to "Als Liste", true to "Als Raster").forEach { (grid, label) -> ChoiceChip(settings.notesGrid == grid, { onSettings(settings.copy(notesGrid = grid)) }, { Text(t(label)) }, Modifier.testTag("notes-grid-$grid")) } }
+                                        SettingHead(t("Reihenfolge"))
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { NoteSort.entries.forEach { sort -> ChoiceChip(settings.noteSort == sort, { onSettings(settings.copy(noteSort = sort)) }, { Text(t(sort.label)) }, Modifier.testTag("note-sort-${sort.name}")) } }
+                                    }
+                                    "tasks" -> {
+                                        GestureChoice(t("Nach rechts wischen"), TaskGesture.entries, settings.taskSwipeRight, "gesture-task-right") { onSettings(settings.copy(taskSwipeRight = it)) }
+                                        GestureChoice(t("Nach links wischen"), TaskGesture.entries, settings.taskSwipeLeft, "gesture-task-left") { onSettings(settings.copy(taskSwipeLeft = it)) }
+                                        SettingNote(t("Entfernen und Verschieben lassen sich gleich danach rückgängig machen."))
                                     }
                                     "gestures" -> {
-                                Text(t("Kalender"), style = MaterialTheme.typography.titleSmall)
-                                SettingSwitch(t("Wischen nach links oder rechts blättert den Zeitraum"), settings.swipePaging) { onSettings(settings.copy(swipePaging = it)) }
-                                SettingSwitch(t("Mit zwei Fingern zoomen (Woche und Jahr)"), settings.pinchZoom) { onSettings(settings.copy(pinchZoom = it)) }
-                                GestureChoice(t("Tippen auf einen Tag"), DayGesture.entries - DayGesture.NONE, settings.dayTap, "gesture-day-tap") { onSettings(settings.copy(dayTap = it)) }
-                                GestureChoice(t("Doppeltippen auf einen Tag"), DayGesture.entries - DayGesture.SELECT, settings.dayDoubleTap, "gesture-day-double") { onSettings(settings.copy(dayDoubleTap = it)) }
-                                GestureChoice(t("Lange drücken auf einen Tag"), DayGesture.entries - DayGesture.SELECT, settings.dayLongPress, "gesture-day-long") { onSettings(settings.copy(dayLongPress = it)) }
-                                Text(t("Aufgaben"), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
-                                GestureChoice(t("Nach rechts wischen"), TaskGesture.entries, settings.taskSwipeRight, "gesture-task-right") { onSettings(settings.copy(taskSwipeRight = it)) }
-                                GestureChoice(t("Nach links wischen"), TaskGesture.entries, settings.taskSwipeLeft, "gesture-task-left") { onSettings(settings.copy(taskSwipeLeft = it)) }
-                                Text(t("Entfernen und Verschieben lassen sich gleich danach rückgängig machen. Ohne Wischen bleiben alle Aktionen über Antippen und langes Drücken erreichbar."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        SettingSwitch(t("Wischen nach links oder rechts blättert den Zeitraum"), settings.swipePaging) { onSettings(settings.copy(swipePaging = it)) }
+                                        SettingSwitch(t("Mit zwei Fingern zoomen (Woche und Jahr)"), settings.pinchZoom) { onSettings(settings.copy(pinchZoom = it)) }
+                                        GestureChoice(t("Tippen auf einen Tag"), DayGesture.entries - DayGesture.NONE, settings.dayTap, "gesture-day-tap") { onSettings(settings.copy(dayTap = it)) }
+                                        GestureChoice(t("Doppeltippen auf einen Tag"), DayGesture.entries - DayGesture.SELECT, settings.dayDoubleTap, "gesture-day-double") { onSettings(settings.copy(dayDoubleTap = it)) }
+                                        GestureChoice(t("Lange drücken auf einen Tag"), DayGesture.entries - DayGesture.SELECT, settings.dayLongPress, "gesture-day-long") { onSettings(settings.copy(dayLongPress = it)) }
+                                    }
+                                    "connect" -> {
+                                        SettingRow(t("Kalender abonnieren"), onClick = onSubscriptions)
+                                        SettingRow(t("Gemeinsam planen"), onClick = onSharedCalendars)
+                                        SettingRow(t("Verbundene Gerätekalender"), onClick = onManageSources)
+                                        model?.let { SettingRow(t("Wettercache entfernen"), enabled = !state.busy, note = t("Wetter wird nur auf Abfrage für den Ort eines Termins geladen."), onClick = it::clearWeather) }
                                     }
                                     "reminders" -> {
                                 Text(if (notifications) t("Benachrichtigungen sind erlaubt.") else t("Benachrichtigungen sind noch nicht erlaubt."), style = MaterialTheme.typography.bodySmall)
@@ -182,9 +208,9 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 OutlinedButton(onPrecise, enabled = !precise) { Text(if (precise) t("Genaue Alarme aktiv") else t("Genaue Alarme erlauben")) }
                                 Text(if (unrestricted) t("Akku ist nicht eingeschränkt, Erinnerungen kommen auch im Tiefschlaf.") else t("Energiesparen kann Erinnerungen im Tiefschlaf verzögern."), style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton({ runCatching { context.startActivity(ReminderScheduler.batteryIntent(context)) } }, enabled = !unrestricted) { Text(if (unrestricted) t("Akku nicht eingeschränkt") else t("Akku nicht einschränken")) }
-                                Text(t("Bei Geräten mit starker Akkuoptimierung zusätzlich die Android-Einstellungen für Gimbo Kalender prüfen. Erinnerungen werden nach Neustart und Uhrzeitänderungen neu geplant."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                SectionLabel(t("HINWEISE"))
-                                Text(t("Punkt am Zahnrad und leise Benachrichtigung, wenn etwas deine Aufmerksamkeit braucht. Ein Tipp führt direkt zur richtigen Einstellung."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                SettingNote(t("Manche Hersteller schränken Apps zusätzlich ein. Dann hilft ein Blick in die Android-Einstellungen von Gimbo Kalender."))
+                                SettingHead(t("Hinweise"))
+                                SettingNote(t("Punkt am Zahnrad und leise Benachrichtigung, wenn etwas deine Aufmerksamkeit braucht."))
                                 de.luma.calendar.reminders.Notices.Kind.entries.forEach { kind ->
                                     var on by remember { mutableStateOf(de.luma.calendar.reminders.Notices.enabled(context, kind)) }
                                     SettingSwitch(t(kind.label), on, Modifier.testTag("notice-${kind.key}")) { on = it; de.luma.calendar.reminders.Notices.enabled(context, kind, it) }
@@ -201,7 +227,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 }
                                 }
                         }
-                        "backup" -> {
+                                    "backup" -> {
                                 val autoFolder = remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.folderName(context) }
                                 SettingSwitch(t("Wöchentlich automatisch sichern (ZIP mit Anhängen)"), autoFolder != null) { on -> if (on) onAutoBackup() else { de.luma.calendar.data.AutoBackup.disable(context); permissionsRevision++ } }
                                 if (autoFolder != null) {
@@ -216,17 +242,23 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 LaunchedEffect(backups) { if (backups > 0) de.luma.calendar.data.AutoBackup.finished(context).collect { permissionsRevision++ } }
                                 TextButton({ de.luma.calendar.data.AutoBackup.now(context); backups++ }) { Text(t("Jetzt sichern")) }
                                 }
-                                Text(t("Die Gimbo-Sicherung enthält lokale Kalender, Kategorien, Termine mit Serien und Einzeländerungen, Notizen und Checklisten, Aufgaben mit Erinnerungen, Vorlagen und Abfahrtserinnerungen. Für Anhangdateien die ZIP-Sicherung unter Verbindungen & Erweiterungen verwenden."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                SettingRow(t("Terminsicherung speichern"), enabled = !state.busy && !state.loading && state.error == null, onClick = onBackup)
-                                model?.let { BackupProtection(state, it, autoFolder != null) }
-                                SettingRow(t("Gimbo-Sicherung importieren"), enabled = !state.busy && !state.loading && state.error == null, onClick = onRestore)
-                                SettingRow(t("Geburtstage aus Kontakten importieren"), enabled = !state.busy, onClick = onContactBirthdays)
-                                Text(t("Geburtstage werden nach Kontaktfreigabe als lokale jährliche Termine übernommen. Erneuter Import erzeugt Duplikate; Kontakte werden nicht verändert. Geburtstage am 29. Februar erscheinen jedes Jahr am 28. Februar."), style = MaterialTheme.typography.bodySmall)
-                                SettingRow(t("Gerätekalender importieren"), enabled = !state.busy, onClick = onDeviceCalendars)
-                                SettingRow(t("Termine importieren (.ics)"), enabled = !state.busy && !state.loading && state.error == null, onClick = onEventImport)
-                                SettingRow(t("Kalender exportieren (.ics)"), enabled = !state.busy && !state.loading && state.error == null, onClick = onIcs)
-                                Text(t("ICS enthält vollständige Serien, Einzeländerungen und IANA-Zeitzonen. Unterstützt werden tägliche, wöchentliche, monatliche und jährliche Serien. Andere Regeln werden beim Import erklärt. Erneuter Import fügt Termine nochmals hinzu. Den Speicherort wählst du selbst."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                                        SettingHead(t("Speichern"))
+                                        model?.let { ArchiveSave(sharing, it) }
+                                        SettingRow(t("Terminsicherung speichern"), enabled = sharing, note = t("Alles ohne Anhänge, in einer kleinen Datei"), onClick = onBackup)
+                                        model?.let { BackupProtection(state, it, autoFolder != null) }
+                                        SettingHead(t("Wiederherstellen"))
+                                        model?.let { ArchiveRestore(!state.busy, it) }
+                                        SettingRow(t("Gimbo-Sicherung importieren"), enabled = sharing, note = t("Für Sicherungen ohne Anhänge und verschlüsselte"), onClick = onRestore)
+                                        SettingNote(t("Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien und Vorlagen. Verbindungen und Abos richtest du neu ein."))
+                                    }
+                                    "transfer" -> {
+                                        SettingHead(t("Termine"))
+                                        SettingRow(t("Termine importieren (.ics)"), enabled = sharing, note = t("Ein erneuter Import fügt Termine nochmals hinzu"), onClick = onEventImport)
+                                        SettingRow(t("Kalender exportieren (.ics)"), enabled = sharing, onClick = onIcs)
+                                        SettingRow(t("Gerätekalender importieren"), enabled = !state.busy, onClick = onDeviceCalendars)
+                                        SettingRow(t("Geburtstage aus Kontakten importieren"), enabled = !state.busy, note = t("Als jährliche Termine. Ein erneuter Import erzeugt Duplikate."), onClick = onContactBirthdays)
+                                        model?.let { TaskTransfer(!state.busy && !state.loading, it) }
+                                    }
                         "about" -> {
                                 SettingRow(t("Datenschutz & Datenquellen"), onClick = { privacy = true })
                                 SettingRow(t("Open-Source-Lizenzen"), onClick = { licenses = true })
@@ -243,11 +275,14 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         }
     }
 }
-internal data class SettingsGroup(val key: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val subtitle: String, val keys: List<String> = emptyList())
+internal data class SettingsGroup(val key: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val subtitle: String, val theme: String, val keys: List<String> = emptyList())
 @Composable
-internal fun SettingRow(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f))
+internal fun SettingRow(label: String, enabled: Boolean = true, note: String? = null, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f))
+            if (note != null) SettingNote(note)
+        }
         Icon(Icons.Right, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -356,8 +391,13 @@ internal fun AttentionDot(problem: Boolean, modifier: Modifier, ring: Color, siz
     Box(modifier.size(size).background(ring, CircleShape).padding(2.dp).background(if (problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, CircleShape))
 }
 @Composable
+internal fun SettingHead(text: String) { Text(text, Modifier.padding(top = 6.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall) }
+@Composable
+internal fun SettingNote(text: String) { Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+internal fun groupShape(first: Boolean, last: Boolean) = RoundedCornerShape(if (first) 22.dp else 0.dp, if (first) 22.dp else 0.dp, if (last) 22.dp else 0.dp, if (last) 22.dp else 0.dp)
+@Composable
 internal fun SectionLabel(text: String) { Text(text, Modifier.padding(bottom = 10.dp), fontSize = 11.sp, letterSpacing = 2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 @Composable
 internal fun SettingSwitch(label: String, value: Boolean, modifier: Modifier = Modifier, change: (Boolean) -> Unit) {
-    Row(modifier.fillMaxWidth().toggleable(value, role = Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); Switch(value, null) }
+    Row(modifier.fillMaxWidth().toggleable(value, role = Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f).padding(end = 16.dp)); Switch(value, null) }
 }

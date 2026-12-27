@@ -49,7 +49,8 @@ class Release2UiTest {
         val today = LocalDate.now()
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
-        compose.onNodeWithTag("settings-group-shifts").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-shifts")); compose.onNodeWithTag("settings-group-shifts").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.waitForIdle(); compose.onNodeWithText("Schichtpläne verwalten").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("shift-create").performClick()
         compose.onNodeWithTag("shift-preset-0").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
@@ -90,12 +91,12 @@ class Release2UiTest {
     @Test fun settingsOverviewOpensSectionsAndReturns() {
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-settings").performClick()
-        listOf("look", "calendar", "shifts", "organize", "connect", "reminders", "widgets", "backup", "about").forEach { compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-$it")) }
+        listOf("look", "size", "calendar", "holidays", "shifts", "organize", "notes", "tasks", "gestures", "reminders", "widgets", "connect", "backup", "transfer", "trash", "about").forEach { compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-$it")) }
         compose.onNodeWithTag("settings-group-about").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("settings-list").performScrollToNode(hasText("PROGRAMM-UPDATE"))
         compose.onNodeWithText("PROGRAMM-UPDATE").assertExists()
-        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-look"))
-        compose.onNodeWithTag("settings-group-look").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-calendar"))
+        compose.onNodeWithTag("settings-group-calendar").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("PROGRAMM-UPDATE").assertDoesNotExist()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Terminliste unter dem Monat"))
         compose.onNodeWithText("Terminliste unter dem Monat").performClick()

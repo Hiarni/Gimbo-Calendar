@@ -114,8 +114,7 @@ class NoteTransferUiTest {
         val kept = state.notes.single { it.title == "Behalten" }
         state.notes.forEach { model.deleteNote(it.id) }; await { state.notes.isEmpty() && !state.busy }
         compose.onNodeWithContentDescription("Einstellungen").performClick()
-        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-organize")); compose.onNodeWithTag("settings-group-organize").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }; compose.waitForIdle()
-        compose.onNodeWithTag("settings-list").performScrollToNode(hasText("Papierkorb")); compose.onNode(hasText("Papierkorb") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-trash")); compose.onNodeWithTag("settings-group-trash").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }; compose.waitForIdle()
         await { compose.onAllNodesWithText("Behalten").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Wiederherstellen: Behalten").performClick(); await { !state.busy && state.notes.map { it.id } == listOf(kept.id) }
         compose.onNodeWithContentDescription("Endgültig löschen: Weg").performClick(); compose.onNodeWithTag("trash-confirm").performClick()

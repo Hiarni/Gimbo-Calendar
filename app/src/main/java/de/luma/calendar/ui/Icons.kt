@@ -52,6 +52,7 @@ object Icons {
     val Undo by lazy { icon("Wiederherstellen", "M9,14L4,9L9,4M4,9H14A6,6 0,0 1,14,21H10") }
     val Lock by lazy { icon("Gesperrt", "M6,11H18Q19,11 19,12V20Q19,21 18,21H6Q5,21 5,20V12Q5,11 6,11M8,11V8A4,4 0,0 1,16,8V11M12,15V17") }
     val Picture by lazy { icon("Bild", "M5,4H19Q21,4 21,6V18Q21,20 19,20H5Q3,20 3,18V6Q3,4 5,4M3,16L8,11L13,16L16,13L21,17M16,8.5A1,1 0,1 1,14,8.5A1,1 0,1 1,16,8.5") }
+    val Ruler by lazy { icon("Größe", "M4,8H20Q21,8 21,9V15Q21,16 20,16H4Q3,16 3,15V9Q3,8 4,8M7,8V11M11,8V12M15,8V11M18,8V11") }
     val TaskBox by lazy { icon("Aufgaben", "M6,3H18Q21,3 21,6V18Q21,21 18,21H6Q3,21 3,18V6Q3,3 6,3M8,12L11,15L16,9") }
     val Check by lazy { icon("Ausgewählt", "M4,12L9,17L20,6") }
 }

@@ -35,7 +35,6 @@ fun HolidaySettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onI
     val imported = state.holidays.holidays.count { it.imported }
     val holidays = state.holidays.visible(settings.copy(holidays = true, importedHolidays = false)).filter { it.date.year == year }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(t("FEIERTAGE"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(t("Feiertage anzeigen"), Modifier.weight(1f)); Switch(settings.holidays, { onSettings(settings.copy(holidays = it)) })
         }
@@ -60,9 +59,8 @@ fun HolidaySettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onI
         Text(if (years.isEmpty()) t("Noch keine Feiertage geladen.") else t("Geladene Jahre: %1\$s", years.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
         if (years.isNotEmpty()) OutlinedButton({ preview = true }, enabled = year != null) { Text(t.plural("%1\$s Feiertage", holidays.size) + " · " + (year ?: "")) }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        Text(t("Ganztägige ICS-Serien werden für fünf Jahre ab diesem Jahr übernommen. Einzeltermine behalten ihr Datum. Nicht unterstützte Regeln werden abgelehnt. Anbieterfeiertage verwenden deutsche Namen, soweit zugeordnet; sonst den englischen Namen."), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onImport, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(t("Feiertagsdatei importieren (.ics)")) }
-        Text(t("Der Import ersetzt nur die Feiertagsdatei, keine persönlichen Termine. Für beliebige Länder nutzbar."), style = MaterialTheme.typography.bodySmall)
+        SettingNote(t("Für jedes Land nutzbar. Ersetzt nur die Feiertagsdatei, keine eigenen Termine."))
         if (imported > 0) {
             Text(t("Importierte Einträge: %1\$s", imported), style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

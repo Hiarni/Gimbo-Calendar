@@ -229,7 +229,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else PlanningOverview(state, remember(calendarEvents, state.exceptions, today, deviceZone) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); if (view == CalendarView.YEAR.name) { view = CalendarView.MONTH.name; prevView = CalendarView.YEAR.name }; navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
                     onQuickAdd = { text -> QuickAdd.parse(text, today, locale, allowEmpty = true)?.let { parsed -> openEditor(quickEvent(parsed, draft(parsed.date, parsed.time?.hour ?: 9))) } },
-                    onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { task ->
+                    onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { settingsRequest.value = "holidays"; navigate("settings") }, onFinishTask = { task ->
                         model.finishTask(task, today) { message, action ->
                             scope.launch { snackbar.currentSnackbarData?.dismiss(); if (snackbar.showSnackbar(t(message), t("Rückgängig"), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) action() }
                         }
@@ -241,7 +241,6 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars)
             else if (page == "categories") CategoryManager(state, model) { back() }
             else if (page == "shifts") ShiftPlanner(state, model) { back() }
-            else if (page == "integrations") IntegrationSettings(state, model) { back() }
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
             else if (page == "subscriptions") SubscriptionManager(state, model) { back() }
             else if (page == "templates") TemplateManager(state, model) { back() }
@@ -250,7 +249,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             else if (page == "series") SeriesManager(state, model, { back() }, { event -> openEditor(event) }, { managedSeries = it.id })
             else if (page == "trash") TrashManager(state, model) { back() }
             else if (page == "calendars") CalendarManager(state, model) { back() }
-            else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onAllowNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onShifts = { navigate("shifts") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onIntegrations = { navigate("integrations") }, onAutoBackup = onAutoBackup, onSubscriptions = { navigate("subscriptions") }, onTrash = { navigate("trash") }, model = model)
+            else if (page == "settings") CalendarSettings(state, model::settings, { back() }, onAllowNotifications, onPrecise, onBackup, onRestore, onIcs, onWidget, onLanguage, onHolidayImport, model::fetchHolidays, model::removeHolidayImport, onManageCategories = { navigate("categories") }, onShifts = { navigate("shifts") }, onSharedCalendars = { navigate("shared") }, onManageCalendars = { navigate("calendars") }, onManageSeries = { navigate("series") }, onEventImport = onEventImport, onDeviceCalendars = onDeviceCalendars, onManageTemplates = { navigate("templates") }, onContactBirthdays = onContactBirthdays, onManageSources = { navigate("sources") }, onAutoBackup = onAutoBackup, onSubscriptions = { navigate("subscriptions") }, onTrash = { navigate("trash") }, model = model)
             else {
                 val filterActive = activeCalendar != null || activeCategory != null
                 val filterButton: @Composable () -> Unit = {

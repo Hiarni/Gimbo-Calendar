@@ -266,7 +266,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         click("settings-group-look"); capture("18-einstellungen-darstellung", dir); click("settings-group-look")
         model.saveShiftPlan(ShiftPresets.plan(1, ShiftPresets.models[0], today.minusDays(4), { compose.activity.text(it) }, "Team A"))
         await { !model.state.value.busy && model.state.value.shifts.isNotEmpty() }
-        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-shifts")); click("settings-group-shifts"); capture("19-schichtplan", dir)
+        compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-shifts")); click("settings-group-shifts"); compose.waitForIdle(); compose.onNodeWithText("Schichtpläne verwalten").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }; capture("19-schichtplan", dir)
         click("nav-calendar"); click("view-MONTH"); capture("20-monat-schichten", dir)
         click("view-WEEK"); capture("21-woche-schichten", dir)
         notch(dir, left = true); notch(dir, left = false)
@@ -298,6 +298,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.onNodeWithTag("nav-settings").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-shifts"))
         compose.onNodeWithTag("settings-group-shifts").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.waitForIdle(); compose.onNodeWithText("Schichtpläne verwalten").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         capture("08-shifts")
         compose.onNodeWithTag("nav-calendar").performClick()
         if (english) return

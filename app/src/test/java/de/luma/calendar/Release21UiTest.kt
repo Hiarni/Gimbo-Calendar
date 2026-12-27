@@ -194,7 +194,7 @@ class Release21UiTest {
         assertTrue(compose.onAllNodesWithText("Tiefschwarz für OLED-Displays").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("settings-search").performTextInput("tiefschwarz")
         await { compose.onAllNodesWithText("Tiefschwarz für OLED-Displays").fetchSemanticsNodes().isNotEmpty() }
-        assertTrue(compose.onAllNodesWithText("Sichern & Übertragen").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Sicherung").fetchSemanticsNodes().isEmpty())
         listOf("Jahresansicht" to "year-large", "Update-Datei" to null, "verspäten" to null).forEach { (word, tag) ->
             compose.onNodeWithTag("settings-search").performTextClearance(); compose.onNodeWithTag("settings-search").performTextInput(word)
             if (tag != null) await { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
@@ -203,7 +203,7 @@ class Release21UiTest {
         compose.onNodeWithTag("settings-search").performTextClearance(); compose.onNodeWithTag("settings-search").performTextInput("xyzxyz")
         await { compose.onAllNodesWithText("Keine Einstellung gefunden").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("settings-search").performTextClearance()
-        await { compose.onAllNodesWithText("Kalender & Ansicht").fetchSemanticsNodes().isNotEmpty() }
+        await { compose.onAllNodesWithText("Ansichten").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(compose.onAllNodesWithText("Tiefschwarz für OLED-Displays").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("settings-group-look").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         await { compose.onAllNodesWithText("Tiefschwarz für OLED-Displays").fetchSemanticsNodes().isNotEmpty() }

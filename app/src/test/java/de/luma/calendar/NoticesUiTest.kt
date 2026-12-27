@@ -54,6 +54,18 @@ class NoticesUiTest {
         Notices.Kind.entries.forEach { compose.onNodeWithTag("notice-${it.key}").assertExists() }
     }
 
+    @Test fun everySettingHasOnePlaceAndRequestedGroupsScrollIntoView() {
+        compose.runOnUiThread { settingsRequest.value = "about" }
+        compose.onNodeWithTag("nav-settings").performClick()
+        await { compose.onAllNodesWithTag("update-keep-file").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("settings-group-about").assertIsDisplayed()
+        listOf("Schulferien anzeigen" to "holidays", "ZIP-Sicherung mit Anhängen speichern" to "backup", "Aufgaben exportieren (.ics)" to "transfer", "Schichten auch in Agenda und Suche" to "shifts", "Nach rechts wischen" to "tasks").forEach { (label, group) ->
+            compose.runOnUiThread { settingsRequest.value = group }
+            await { compose.onAllNodesWithText(label).fetchSemanticsNodes().size == 1 }
+            compose.onNodeWithTag("settings-group-$group").assertIsDisplayed()
+        }
+    }
+
     @Test fun settingsAskForThePasswordWhenTheBackupKeyIsMissing() {
         backup.edit().putString("folder", "content://com.android.externalstorage.documents/tree/primary%3ABackup").putBoolean("failed", true).putBoolean("key-missing", true).commit()
         compose.runOnUiThread { settingsRequest.value = Notices.Kind.BACKUP.section }

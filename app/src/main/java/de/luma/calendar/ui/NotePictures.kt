@@ -22,12 +22,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.integrations.NoteImages
+import de.luma.calendar.integrations.PictureIntake
 import de.luma.calendar.model.*
 import kotlinx.coroutines.*
 
 @Composable internal fun NotePicture(id: String, side: Int, description: String?, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
     val context = LocalContext.current
-    val picture by produceState(NoteImages.cached(id, side), id, side) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { NoteImages.load(context, id, side) }.getOrNull() } }
+    val picture by key(id, side) { produceState(NoteImages.cached(id, side)) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { NoteImages.load(context, id, side) }.getOrNull() } } }
     val bitmap = picture
     if (bitmap != null) Image(remember(bitmap) { bitmap.asImageBitmap() }, description, modifier, contentScale = scale) else Box(modifier.background(LocalContentColor.current.copy(alpha = .08f)))
 }
@@ -54,24 +55,18 @@ import kotlinx.coroutines.*
     }
 }
 
-@Composable internal fun PictureAdder(count: Int, enabled: Boolean, onLaunch: () -> Unit, onError: (String) -> Unit, onWorking: (Boolean) -> Unit, onAdded: (List<NoteImage>) -> Unit) {
-    val t = texts(); val context = LocalContext.current; val scope = rememberCoroutineScope()
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(CalendarNote.MAX_IMAGES)) { uris ->
-        if (uris.isNotEmpty()) scope.launch {
-            onWorking(true)
-            try {
-                val taken = withContext(Dispatchers.IO) { uris.take(CalendarNote.MAX_IMAGES - count).map { uri -> runCatching { NoteImages.take(context, uri) } } }
-                onAdded(taken.mapNotNull { it.getOrNull() })
-                val failure = taken.firstNotNullOfOrNull { it.exceptionOrNull() }
-                if (failure != null) onError(t.error((failure as? IllegalArgumentException)?.message ?: "Dieses Bild kann nicht gelesen werden."))
-                else if (uris.size > CalendarNote.MAX_IMAGES - count) onError(t("Höchstens 10 Bilder je Notiz."))
-            } finally { onWorking(false) }
-        }
+@Composable internal fun rememberPicturePicker(count: Int, intake: PictureIntake, onOpen: () -> Unit, onClosed: () -> Unit, onError: (String) -> Unit): () -> Unit {
+    val t = texts()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(CalendarNote.MAX_IMAGES)) { uris -> onClosed(); intake.take(uris, CalendarNote.MAX_IMAGES - count) }
+    return {
+        onOpen()
+        try { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } catch (_: android.content.ActivityNotFoundException) { onClosed(); onError(t("Keine passende App verfügbar.")) }
     }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled && count < CalendarNote.MAX_IMAGES, role = Role.Button) {
-        onLaunch()
-        try { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } catch (_: android.content.ActivityNotFoundException) { onError(t("Keine passende App verfügbar.")) }
-    }.heightIn(min = 52.dp).padding(horizontal = 16.dp).testTag("note-picture-add"), verticalAlignment = Alignment.CenterVertically) {
+}
+
+@Composable internal fun PictureAdder(count: Int, enabled: Boolean, onClick: () -> Unit) {
+    val t = texts()
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled && count < CalendarNote.MAX_IMAGES, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp).testTag("note-picture-add"), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Picture, null, Modifier.size(22.dp))
         Text(t("Bilder hinzufügen") + if (count > 0) " · $count/${CalendarNote.MAX_IMAGES}" else "", Modifier.padding(start = 14.dp), style = MaterialTheme.typography.bodyLarge)
     }

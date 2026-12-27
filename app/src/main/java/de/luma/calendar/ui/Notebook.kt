@@ -52,8 +52,10 @@ import de.luma.calendar.model.*
     var replacing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
     var session by rememberSaveable { mutableIntStateOf(0) }
     fun guarded(note: CalendarNote, action: () -> Unit) { if (note.locked && model.unlockedNote != note.id) NoteLock.open(context, note.title, t("Notiz entsperren")) { model.unlockNote(note.id); action() } else action() }
-    fun open(note: CalendarNote) = guarded(note) { model.clearNoteError(); editorChanged = false; session++; editing = note }
+    fun open(note: CalendarNote) = guarded(note) { model.clearNoteError(); model.pictures.clear(); editorChanged = false; session++; editing = note }
     LaunchedEffect(editing == null && transferring == null) { if (editing == null && transferring == null) model.relockNotes() }
+    LaunchedEffect(editing == null) { if (editing == null) model.pictures.clear() }
+    LaunchedEffect(transferring, model.unlockedNote) { if (transferring?.let { it.locked && model.unlockedNote != it.id } == true) transferring = null }
     fun show(note: CalendarNote) {
         val current = editing
         if (current != null && current.id != 0L && current.id == note.id) return
@@ -179,9 +181,9 @@ import de.luma.calendar.model.*
             Modifier.testTag(if (tasks) "task-add" else "notebook-add"), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     }
     }
-    editing?.let { note -> key(note.id, session) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, { value -> reminded = value.reminder != null && value.reminder != note.reminder; model.saveNote(value) }, { editorChanged = it }, { shareNote(context, t, it) }, { removing = note }, { transferring = note }, model.unlockedNote == note.id, { guarded(note) {} }, model::leaveForPicker) } }
+    editing?.let { note -> key(note.id, session) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, { value -> reminded = value.reminder != null && value.reminder != note.reminder; model.saveNote(value) }, { editorChanged = it }, { shareNote(context, t, it) }, { removing = note }, { transferring = note }, model.unlockedNote == note.id, { guarded(note) {} }, model.pictures, model::leaveForPicker, model::pickerClosed) } }
     replacing?.let { next -> DiscardChangesDialog(onDiscard = { replacing = null; open(next) }, onKeep = { replacing = null }) }
-    transferring?.let { note -> NoteTransferDialog(note, state.busy, { transferring = null }, { tasks, archived -> model.noteToTasks(note.id, tasks, archived); transferring = null; editing = null }) { transferring = null; editing = null; onEvent(note) } }
+    transferring?.takeIf { !it.locked || model.unlockedNote == it.id }?.let { note -> NoteTransferDialog(note, state.busy, { transferring = null }, { tasks, archived -> model.noteToTasks(note.id, tasks, archived); transferring = null; editing = null }) { transferring = null; editing = null; onEvent(note) } }
     removing?.let { note -> AlertDialog(onDismissRequest = { removing = null }, title = { Text(t("Notiz entfernen?")) }, text = { Text(t("„%1\$s“ bleibt noch 30 Tage im Papierkorb.", note.preview().first.take(200).ifBlank { t("Notiz ohne Titel") })) },
         confirmButton = { TextButton({ model.deleteNote(note.id); if (editing?.id == note.id) editing = null; removing = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ removing = null }) { Text(t("Abbrechen")) } }) }
 }

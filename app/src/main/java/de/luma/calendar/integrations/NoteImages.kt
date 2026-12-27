@@ -8,6 +8,10 @@ import android.net.Uri
 import android.util.LruCache
 import de.luma.calendar.model.CalendarNote
 import de.luma.calendar.model.NoteImage
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.*
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
@@ -75,4 +79,25 @@ object NoteImages {
             }?.also { cache.put(key, it) }
         }
     }
+}
+
+class PictureIntake(private val scope: CoroutineScope, internal var read: (Uri) -> NoteImage) {
+    class Result(val images: List<NoteImage>, val problem: String?)
+    var busy by mutableStateOf(false)
+        private set
+    var result by mutableStateOf<Result?>(null)
+        private set
+    private var job: Job? = null
+
+    fun take(uris: List<Uri>, room: Int) {
+        if (uris.isEmpty()) return
+        clear(); busy = true
+        job = scope.launch {
+            val taken = withContext(Dispatchers.IO) { uris.take(room).map { uri -> runCatching { read(uri) } } }
+            val failure = taken.firstNotNullOfOrNull { it.exceptionOrNull() }
+            result = Result(taken.mapNotNull { it.getOrNull() }, if (failure != null) (failure as? IllegalArgumentException)?.message ?: "Dieses Bild kann nicht gelesen werden." else if (uris.size > room) "Höchstens 10 Bilder je Notiz." else null)
+            busy = false
+        }
+    }
+    fun clear() { job?.cancel(); job = null; busy = false; result = null }
 }

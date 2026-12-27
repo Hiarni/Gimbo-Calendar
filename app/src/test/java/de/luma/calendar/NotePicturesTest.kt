@@ -88,6 +88,32 @@ class NotePicturesTest {
         assertFalse(stored(images[0]).exists()); assertTrue(stored(images[1]).isFile)
     }
 
+    @Test fun aNewPictureWithoutItsFileStopsTheSave() = runBlocking {
+        val images = List(2) { NoteImages.stage(context, Bitmap.createBitmap(6, 4, Bitmap.Config.ARGB_8888)) }
+        val store = AttachmentStore(context); val id = store.saveNote(CalendarNote(title = "Rezept", images = images.take(1)))
+        File(NoteImages.staging(context), images[1].id).delete()
+        val failure = runCatching { store.saveNote(CalendarNote(id = id, title = "Neu", images = images)) }.exceptionOrNull()
+        assertTrue("$failure", failure is IllegalArgumentException); assertEquals("Rezept", CalendarDatabase.get(context).notes().find(id)!!.title)
+        stored(images[0]).delete(); store.saveNote(CalendarNote(id = id, title = "Neu", images = images.take(1)))
+        assertEquals(emptyList<NoteImage>(), CalendarDatabase.get(context).notes().find(id)!!.images)
+    }
+
+    @Test fun pickedPicturesArriveAfterARotationAndSharingWaitsForTheSave() {
+        model.saveNote(CalendarNote(title = "Rezept")); await { state.notes.size == 1 && !state.busy }
+        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("note-${state.notes.single().id}").performClick(); await { shown("note-editor") }
+        val gate = java.util.concurrent.CountDownLatch(1); val before = model; val app = context
+        before.pictures.read = { gate.await(20, java.util.concurrent.TimeUnit.SECONDS); NoteImages.stage(app, Bitmap.createBitmap(6, 4, Bitmap.Config.ARGB_8888)) }
+        compose.runOnUiThread { before.pictures.take(List(3) { Uri.parse("content://x/$it") }, 2) }
+        compose.onNodeWithText("Speichern").assertIsNotEnabled()
+        compose.activityRule.scenario.recreate(); await { shown("note-editor") }; assertSame(before, model)
+        gate.countDown(); await { shown("note-pictures") }
+        compose.onNodeWithText("Höchstens 10 Bilder je Notiz.").assertExists()
+        assertTrue(shown("note-picture-1")); assertFalse(shown("note-picture-2")); assertFalse(model.pictures.busy)
+        compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithTag("note-share").assertIsNotEnabled()
+        compose.onNode(isPopup()).performKeyPress(androidx.compose.ui.input.key.KeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ESCAPE))); compose.waitForIdle()
+        compose.onNodeWithText("Speichern").performClick(); await { !state.busy && state.notes.single().images.size == 2 }
+    }
+
     @Test fun picturesOnly() {
         val image = NoteImages.stage(context, Bitmap.createBitmap(6, 4, Bitmap.Config.ARGB_8888))
         val note = CalendarNote(images = listOf(image)); assertEquals("Bild", note.checked().untitled); assertEquals("image/png", image.mime)

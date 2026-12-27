@@ -267,10 +267,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun deleteTemplate(id: Long) = operation { database.templates().delete(id) }
     var unlockedNote by androidx.compose.runtime.mutableStateOf<Long?>(null)
         private set
+    val pictures = de.luma.calendar.integrations.PictureIntake(viewModelScope) { uri -> de.luma.calendar.integrations.NoteImages.take(getApplication(), uri) }
     private var away = 0L
     fun unlockNote(id: Long) { unlockedNote = id }
     fun relockNotes() { unlockedNote = null; away = 0 }
     fun leaveForPicker() { away = android.os.SystemClock.elapsedRealtime() }
+    fun pickerClosed() { away = 0 }
     fun leftApp() { if (away == 0L) relockNotes() }
     fun backInApp() { if (away != 0L && android.os.SystemClock.elapsedRealtime() - away > PICKER_TIME) relockNotes(); away = 0 }
     fun clearNoteError() { mutableState.update { it.copy(noteError = null) } }
@@ -456,14 +458,14 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val backup = mutableState.value.pendingImport ?: return@operation
         val archive = mutableState.value.pendingArchive
         shiftStore.fresh(backup.shifts)
-        var skipped = 0
+        var skipped = 0; val notesBefore = database.notes().count()
         val count = try { archive?.let { de.luma.calendar.integrations.AttachmentStore(getApplication()).restore(it) { name -> t(name) }.also { r -> skipped = r.second }.first } ?: calendarRepository.import(backup) { t(it) } }
             finally { archive?.let { done -> done.discard(); mutableState.update { it.copy(pendingImport = null, pendingArchive = null) } } }
         mutableState.update { it.copy(pendingImport = null, pendingArchive = null) }
         val shiftsKept = backup.shifts.isEmpty() || runCatching { shiftStore.merge(backup.shifts) }.onFailure { android.util.Log.e("GimboCalendar", "Cannot store shift plans", it) }.isSuccess
         if (backup.shifts.isNotEmpty()) shiftsChanged()
         if (backup.notes.isNotEmpty()) logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
-        mutableMessages.emit((if (backup.notes.isEmpty() && backup.tasks.isEmpty() && backup.templates.isEmpty()) t("%1\$s hinzugefügt", AppLocale.wrap(getApplication()).plural("%1\$s Termine", count)) else t("Hinzugefügt · Termine: %1\$s · Aufgaben: %2\$s · Notizen: %3\$s · Vorlagen: %4\$s", count, backup.tasks.size, backup.notes.size, backup.templates.size)) + (if (shiftsKept) "" else " · " + t("Schichtpläne nicht übernommen")) + if (skipped > 0) " · " + t("Anhänge übersprungen, Speicher voll: %1\$s", skipped) else "")
+        mutableMessages.emit((if (backup.notes.isEmpty() && backup.tasks.isEmpty() && backup.templates.isEmpty()) t("%1\$s hinzugefügt", AppLocale.wrap(getApplication()).plural("%1\$s Termine", count)) else t("Hinzugefügt · Termine: %1\$s · Aufgaben: %2\$s · Notizen: %3\$s · Vorlagen: %4\$s", count, backup.tasks.size, database.notes().count() - notesBefore, backup.templates.size)) + (if (shiftsKept) "" else " · " + t("Schichtpläne nicht übernommen")) + if (skipped > 0) " · " + t("Anhänge übersprungen, Speicher voll: %1\$s", skipped) else "")
     }
     fun clearEventError() { mutableState.update { it.copy(eventError = null) } }
     private val saves = java.util.concurrent.atomic.AtomicInteger()

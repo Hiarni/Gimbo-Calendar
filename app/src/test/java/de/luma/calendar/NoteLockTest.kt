@@ -53,6 +53,36 @@ class NoteLockTest {
         assertNull(model.unlockedNote)
     }
 
+    @Test fun convertingClosesWithTheLockAndKeepsAPlainTitle() {
+        secure(true); allow = true
+        model.saveNote(CalendarNote(kind = NoteKind.CHECKLIST, items = listOf(NoteItem("a", "Tresor")), locked = true)); await { state.notes.size == 1 && !state.busy }
+        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("note-${state.notes.single().id}").performClick(); await { shown("note-editor") }
+        fun convert() { compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithTag("note-transfer").performClick(); await { shown("transfer-confirm") } }
+        convert()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED); compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        await { shown("note-locked") }; assertFalse(shown("transfer-confirm"))
+        compose.onNodeWithTag("note-unlock").performClick(); await { shown("note-editor") }; assertFalse(shown("transfer-confirm"))
+        convert(); compose.onNodeWithTag("transfer-TASK").performClick(); compose.onNodeWithTag("transfer-confirm").performClick()
+        await { !state.busy && state.tasks.size == 1 }; assertEquals("Checkliste", state.tasks.single().title)
+        runBlocking { CalendarDatabase.get(compose.activity).tasks().all().forEach { CalendarDatabase.get(compose.activity).tasks().delete(it.id) } }
+    }
+
+    @Test fun aPickerThatStaysInFrontKeepsTheLock() {
+        model.unlockNote(7); model.leaveForPicker(); model.leftApp(); assertEquals(7L, model.unlockedNote)
+        model.pickerClosed(); model.leftApp(); assertNull(model.unlockedNote)
+    }
+
+    @Test @Config(sdk = [29]) fun theDevicePinOpensWithoutAFingerprint() {
+        secure(true); var opened = 0
+        val shadow = Shadows.shadowOf(compose.activity); while (shadow.nextStartedActivityForResult != null) Unit
+        repeat(2) { round ->
+            compose.runOnUiThread { assertTrue(NoteLock.credential(compose.activity, "Bank", "Notiz entsperren") { opened++ }) }
+            val started = shadow.nextStartedActivityForResult
+            compose.runOnUiThread { shadow.receiveResult(started.intent, if (round == 0) android.app.Activity.RESULT_CANCELED else android.app.Activity.RESULT_OK, null) }
+            assertEquals(round, opened)
+        }
+    }
+
     @Test fun lockingNeedsAScreenLock() {
         secure(false); compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("notebook-add").performClick(); await { shown("note-editor") }
         compose.onNodeWithTag("note-title").performTextInput("Neu")

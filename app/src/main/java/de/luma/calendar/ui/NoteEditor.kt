@@ -22,10 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
+import de.luma.calendar.integrations.PictureIntake
 import java.time.*
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit, onChanged: (Boolean) -> Unit = {}, onShare: (CalendarNote) -> Unit = {}, onRemove: (() -> Unit)? = null, onTransfer: (() -> Unit)? = null, unlocked: Boolean = true, onUnlock: () -> Unit = {}, onPick: () -> Unit = {}) {
+@Composable internal fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit, onChanged: (Boolean) -> Unit = {}, onShare: (CalendarNote) -> Unit = {}, onRemove: (() -> Unit)? = null, onTransfer: (() -> Unit)? = null, unlocked: Boolean = true, onUnlock: () -> Unit = {}, intake: PictureIntake, onPick: () -> Unit = {}, onPicked: () -> Unit = {}) {
     val t = texts()
     var title by rememberSaveable { mutableStateOf(note.title) }
     var body by rememberSaveable { mutableStateOf(note.body) }
@@ -38,7 +39,7 @@ import java.time.*
     var reminder by rememberSaveable { mutableStateOf(note.reminder) }
     var images by rememberSaveable { mutableStateOf(note.images) }
     var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
-    var loading by remember { mutableStateOf(false) }
+    val loading = intake.busy
     var locked by rememberSaveable { mutableStateOf(note.locked) }
     var entry by rememberSaveable { mutableStateOf("") }
     var discard by rememberSaveable { mutableStateOf(false) }
@@ -46,6 +47,8 @@ import java.time.*
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val pick = rememberPicturePicker(images.size, intake, { error = null; onPick() }, onPicked) { error = it }
+    LaunchedEffect(intake.result) { intake.result?.let { taken -> images = images + taken.images; error = taken.problem?.let(t::error); intake.clear() } }
     val changed = title != note.title || body != note.body || items != note.items || kind != note.kind || labels != note.labels.joinToString(", ") || color != note.color || pinned != note.pinned || calendar != note.calendarId || reminder != note.reminder || locked != note.locked || images != note.images || entry.isNotBlank()
     SideEffect { onChanged(changed) }
     fun close() { if (!busy) { if (changed) discard = true else onDismiss() } }
@@ -87,7 +90,7 @@ import java.time.*
                     if (note.id != 0L) Box {
                         IconButton({ menu = true }, Modifier.size(44.dp).testTag("note-more"), enabled = !busy) { Icon(Icons.More, t("Notizaktionen")) }
                         MaterialTheme(colorScheme = outer) { DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem({ Text(t("Teilen")) }, { menu = false; onShare(draft()) }, leadingIcon = { Icon(Icons.Share, null) })
+                            DropdownMenuItem({ Text(t("Teilen")) }, { menu = false; onShare(draft()) }, Modifier.testTag("note-share"), enabled = images == note.images, leadingIcon = { Icon(Icons.Share, null) })
                             if (onTransfer != null) DropdownMenuItem({ Text(t("In Aufgabe oder Termin umwandeln")) }, { menu = false; onTransfer() }, Modifier.testTag("note-transfer"), enabled = !changed, leadingIcon = { Icon(Icons.Check, null) })
                             DropdownMenuItem({ Text(t(if (note.archived) "Wiederherstellen" else "Archivieren")) }, { menu = false; save(!note.archived) }, leadingIcon = { Icon(Icons.Archive, null) })
                             if (onRemove != null) DropdownMenuItem({ Text(t("Entfernen")) }, { menu = false; onRemove() }, leadingIcon = { Icon(Icons.Delete, null) })
@@ -133,7 +136,7 @@ import java.time.*
                     } }
                     item { TextField(labels, { labels = it.take(420) }, Modifier.fillMaxWidth(), placeholder = { Text(t("Etiketten (mit Komma trennen)")) }, leadingIcon = { Icon(Icons.Tag, null, Modifier.size(22.dp)) }, enabled = !busy, colors = bare) }
                     item { FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = c.id }, { Text(c.displayName { t(it) }) }, enabled = !busy) } } }
-                    item { PictureAdder(images.size, !busy && !loading, onPick, { error = it }, { loading = it; if (it) error = null }) { images = images + it } }
+                    item { PictureAdder(images.size, !busy && !loading, pick) }
                     item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(locked, enabled = !busy, role = Role.Switch) { on ->
                         if (!on || de.luma.calendar.integrations.NoteLock.ready(view.context)) { locked = on; error = null } else error = t("Zum Sperren zuerst in den Android-Einstellungen eine Displaysperre einrichten.")
                     }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 6.dp).testTag("note-lock"), verticalAlignment = Alignment.CenterVertically) {

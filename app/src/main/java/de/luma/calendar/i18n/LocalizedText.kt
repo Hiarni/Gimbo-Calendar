@@ -1353,6 +1353,7 @@ object LocalizedText {
         "Nacht bis %1\$s" to R.string.gimbo_ef30f9f80a22,
         "Aus den geplanten Zeiten gerechnet, ohne Pausen, vor Steuern und Abgaben." to R.string.gimbo_1c85bac08f42,
         "Nacht kommt zu Sonntag oder Feiertag dazu. Fällt ein Feiertag auf einen Sonntag, zählt nur der höhere Satz. Ohne Stundenlohn erscheinen die Zuschläge in Stunden." to R.string.gimbo_f60844652e67,
+        "Ein neues Bild ist nicht mehr vorhanden. Bitte entfernen und noch einmal hinzufügen." to R.string.gimbo_40fead1a567a,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

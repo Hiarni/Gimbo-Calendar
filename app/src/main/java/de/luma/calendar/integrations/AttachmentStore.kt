@@ -73,7 +73,10 @@ class AttachmentStore(private val context: Context, private val database: Calend
     suspend fun saveNote(note: de.luma.calendar.model.CalendarNote): Long = mutex.withLock {
         val created = mutableListOf<File>()
         val staged = NoteImages.staging(context)
-        val value = note.copy(images = note.images.filter { NoteImages.file(context, it.id) != null })
+        val gone = note.images.filter { NoteImages.file(context, it.id) == null }
+        val known = if (gone.isEmpty() || note.id == 0L) emptySet() else database.notes().find(note.id)?.images.orEmpty().map { it.id }.toSet()
+        require(gone.all { it.id in known }) { "Ein neues Bild ist nicht mehr vorhanden. Bitte entfernen und noch einmal hinzufügen." }
+        val value = note.copy(images = note.images - gone.toSet())
         try { database.withTransaction {
             val fresh = value.images.filter { !file(it.id).isFile }
             database.requireRoom(fresh.map { it.bytes })

@@ -1436,4 +1436,5 @@
     <string name="gimbo_ef30f9f80a22">Nacht bis %1$s</string>
     <string name="gimbo_1c85bac08f42">Aus den geplanten Zeiten gerechnet, ohne Pausen, vor Steuern und Abgaben.</string>
     <string name="gimbo_f60844652e67">Nacht kommt zu Sonntag oder Feiertag dazu. Fällt ein Feiertag auf einen Sonntag, zählt nur der höhere Satz. Ohne Stundenlohn erscheinen die Zuschläge in Stunden.</string>
+    <string name="gimbo_40fead1a567a">Ein neues Bild ist nicht mehr vorhanden. Bitte entfernen und noch einmal hinzufügen.</string>
 </resources>

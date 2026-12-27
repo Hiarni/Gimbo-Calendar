@@ -35,7 +35,7 @@ import de.luma.calendar.model.*
     }, confirmButton = { TextButton({
         when (target) {
             NoteTarget.TASKS -> onTasks(NoteTransfer.tasks(note), archive)
-            NoteTarget.TASK -> onTasks(listOf(NoteTransfer.task(note, t(note.untitled))), archive)
+            NoteTarget.TASK -> onTasks(listOf(NoteTransfer.task(note, t(note.copy(locked = false).untitled))), archive)
             NoteTarget.EVENT -> onEvent()
         }
     }, Modifier.testTag("transfer-confirm"), enabled = !busy) { Text(t("Umwandeln")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })

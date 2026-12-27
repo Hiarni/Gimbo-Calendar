@@ -75,6 +75,22 @@ class ImportLimitsTest {
         } finally { db.close() }
     }
 
+    @Test fun picturesWithoutTheZipAreNotCounted() = runBlocking {
+        (context as CalendarApplication).scope.cancel(); context.deviceConnections.close()
+        val note = CalendarNote(id = 1, images = listOf(NoteImage(java.util.UUID.randomUUID().toString(), "image/png", 10, 4, 4)))
+        val db = CalendarDatabase.get(context); val file = File(context.cacheDir, "bilder.json")
+        db.notes().insert(note); db.notes().insert(CalendarNote(id = 2, title = "Text")); file.writeText(db.backupJson(emptyList(), emptyList()))
+        db.notes().all().forEach { db.notes().delete(it.id) }
+        try {
+            val model = CalendarViewModel(context)
+            model.prepareImport(Uri.fromFile(file)); withTimeout(30_000) { model.state.first { it.pendingImport != null && !it.busy } }
+            assertEquals(2, model.state.value.pendingImport!!.notes.size)
+            val message = async(Dispatchers.Default, CoroutineStart.UNDISPATCHED) { withTimeout(30_000) { model.messages.first() } }
+            model.confirmImport()
+            assertTrue(message.await(), message.getCompleted().contains("Notizen: 1")); assertEquals(listOf("Text"), db.notes().all().map { it.title })
+        } finally { file.delete() }
+    }
+
     @Test fun missingShiftPlansAreNamedAfterTheImport() = runBlocking {
         (context as CalendarApplication).scope.cancel(); context.deviceConnections.close()
         val plan = ShiftPlan(id = 1, name = "Dienst", types = listOf(ShiftType("f", "Früh", "F", 0xFF336699, "06:00", "14:00")), cycle = listOf("f"), anchor = "2026-12-28")

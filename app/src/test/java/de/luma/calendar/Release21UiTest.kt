@@ -26,6 +26,7 @@ class Release21UiTest {
     private fun await(block: () -> Boolean) { compose.waitUntil(10000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle(); block() } }
     @Before fun clear() {
         await { !model.state.value.loading && model.state.value.holidaysLoaded }
+        model.settings(AppSettings()); await { model.state.value.settings == AppSettings() && !model.state.value.busy }
         while (model.state.value.shifts.isNotEmpty()) { val id = model.state.value.shifts.first().id; model.removeShiftPlan(id); await { !model.state.value.busy && model.state.value.shifts.none { it.id == id } } }
         val db = CalendarDatabase.get(compose.activity)
         runBlocking { db.tasks().all().forEach { db.tasks().delete(it.id) }; db.events().all().forEach { db.events().delete(it.id) } }
@@ -164,6 +165,7 @@ class Release21UiTest {
         model.settings(model.state.value.settings.copy(dayGrid = true))
         await { model.state.value.settings.dayGrid && !model.state.value.busy }
         compose.onNodeWithTag("nav-calendar").performClick()
+        await { compose.onAllNodesWithTag("view-DAY").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("view-DAY").performClick()
         await { compose.onAllNodesWithTag("day-grid").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("day-grid").performTouchInput { swipeLeft() }

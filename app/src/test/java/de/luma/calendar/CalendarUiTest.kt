@@ -36,7 +36,7 @@ class CalendarUiTest {
         repeat(3) { compose.mainClock.advanceTimeBy(5000); compose.waitForIdle() }
         compose.onNodeWithTag("nav-search").performClick()
         compose.onNodeWithText("Titel, Ort oder Notiz suchen").performTextInput("aktualisiert")
-
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Kalender UI aktualisiert").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Kalender UI aktualisiert").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitUntil(10000) { compose.onAllNodesWithText("Termin entfernen").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Termin entfernen").performScrollTo().performClick()

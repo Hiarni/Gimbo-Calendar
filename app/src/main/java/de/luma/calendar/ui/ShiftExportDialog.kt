@@ -29,7 +29,6 @@ import de.luma.calendar.model.ShiftExports
 import de.luma.calendar.model.ShiftPlan
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,7 +59,7 @@ object ShiftExportFiles {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun ShiftExportDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, initial: YearMonth, loaded: Boolean = true, onDismiss: () -> Unit) {
+@Composable fun ShiftExportDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, initial: YearMonth, known: suspend () -> Map<LocalDate, String> = { holidays }, onDismiss: () -> Unit) {
     val t = texts(); val locale = t.locale
     val context = LocalContext.current; val scope = rememberCoroutineScope()
     val is24Hour = remember(context) { de.luma.calendar.i18n.Formats.is24Hour(context) }
@@ -79,15 +78,14 @@ object ShiftExportFiles {
     val valid = last >= first && ChronoUnit.DAYS.between(first, last) < ShiftExports.MAX_DAYS
     val labels = shiftExportLabels(t)
     val name = ShiftExports.fileName(plan, first, last, if (pdf) "pdf" else "csv")
-    val ready by rememberUpdatedState(loaded); val known by rememberUpdatedState(holidays)
     fun produce(finish: Boolean = false, block: suspend (ByteArray) -> Unit) {
         working = true; status = null; failed = false
         val target = Triple(first, last, pdf)
         scope.launch(start = if (finish) CoroutineStart.ATOMIC else CoroutineStart.DEFAULT) {
             try {
-                if (!ready) snapshotFlow { ready }.first { it }
                 withContext(if (finish) NonCancellable else kotlin.coroutines.EmptyCoroutineContext) {
-                    block(withContext(Dispatchers.Default) { ShiftExportFiles.bytes(plan, target.first, target.second, known, labels, locale, target.third, is24Hour) })
+                    val days = known()
+                    block(withContext(Dispatchers.Default) { ShiftExportFiles.bytes(plan, target.first, target.second, days, labels, locale, target.third, is24Hour) })
                 }
             } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
                 android.util.Log.e("GimboCalendar", "Cannot export shift hours", error); failed = true; status = t("Export fehlgeschlagen.")

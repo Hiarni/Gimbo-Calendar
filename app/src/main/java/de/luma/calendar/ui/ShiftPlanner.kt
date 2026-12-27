@@ -39,6 +39,7 @@ import kotlin.math.roundToInt
 import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.stateDescription
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -241,7 +242,7 @@ private val extraTypes = listOf("U", "K")
             }
         }
     }, confirmButton = {}, dismissButton = { TextButton({ choosing = false }) { Text(t("Abbrechen")) } })
-    state.shifts.firstOrNull { it.id == hoursOf }?.let { plan -> ShiftHoursDialog(plan, holidays, state.holidaysLoaded) { hoursOf = null } }
+    state.shifts.firstOrNull { it.id == hoursOf }?.let { plan -> ShiftHoursDialog(plan, holidays, { model.state.first { it.holidaysLoaded }.let { ShiftWork.holidays(it.holidays.visible(it.settings), locale) } }) { hoursOf = null } }
     dayOf?.let { (id, text) -> state.shifts.firstOrNull { it.id == id }?.let { plan ->
         val date = LocalDate.parse(text)
         ShiftDayDialog(plan, date, holidays, { dayOf = null }, onRange = { until, type -> model.setShiftDays(plan.id, date, until, type); dayOf = null }) { type -> model.setShiftDay(plan.id, date, type); dayOf = null }
@@ -266,13 +267,13 @@ private val extraTypes = listOf("U", "K")
     return full ?: quick
 }
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun ShiftHoursDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, loaded: Boolean, onDismiss: () -> Unit) {
+@Composable private fun ShiftHoursDialog(plan: ShiftPlan, holidays: Map<LocalDate, String>, known: suspend () -> Map<LocalDate, String>, onDismiss: () -> Unit) {
     val t = texts(); val locale = t.locale
     var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     var exporting by rememberSaveable { mutableStateOf(false) }
     val shown = YearMonth.parse(month)
     val account = rememberShiftHours(plan, shown, holidays.keys)
-    if (exporting) { ShiftExportDialog(plan, holidays, shown, loaded) { exporting = false }; return }
+    if (exporting) { ShiftExportDialog(plan, holidays, shown, known) { exporting = false }; return }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Stundenkonto")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()).testTag("shift-hours"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

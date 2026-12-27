@@ -177,11 +177,13 @@ class ShiftTest {
     @Test fun sicknessReplacesVacationOverSeveralDays() {
         val p = plan().withDays(d("2026-01-01"), d("2026-01-14"), "U").withDays(d("2026-01-02"), d("2026-01-02"), "X").withDays(d("2026-01-02"), d("2026-01-11"), "K")
         assertEquals("UXKKKKKKKXXXUU", codes(p, "2026-01-01", 14))
+        assertEquals("UXKKKKKKKXXXUU", codes(p.withDays(d("2026-01-01"), d("2026-01-14"), "U"), "2026-01-01", 14))
     }
     @Test fun movingASplitPhaseKeepsItsFirstOccurrence() {
         val split = ShiftBreak("Regie", "2026-03-02", 3, ShiftEvery.MONTHS, 21, listOf("F"), since = "2026-06-02")
         assertEquals(listOf("2026-06-01", "2026-09-01"), split.startingAt(d("2026-03-01")).starts(d("2026-09-30")).map { it.toString() }.toList())
         assertEquals(listOf("2026-07-02", "2026-10-02"), split.startingAt(d("2026-04-02")).starts(d("2026-10-31")).map { it.toString() }.toList())
+        assertEquals(listOf("2026-07-01", "2026-10-01"), split.startingAt(d("2026-07-01")).starts(d("2026-10-31")).map { it.toString() }.toList())
         assertEquals("2026-04-02", split.copy(since = null).startingAt(d("2026-04-02")).starts(d("2026-04-30")).single().toString())
     }
     @Test fun onlyOnePartnerPlanIsShownAtATime() {

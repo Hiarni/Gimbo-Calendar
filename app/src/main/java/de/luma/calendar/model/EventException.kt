@@ -59,8 +59,9 @@ fun Event.futureDraft(originalStart: String): Event {
     return copy(start = startTime.toString(), end = startTime.plus(duration).toString())
 }
 
-fun Event.recurrenceChanged(other: Event): Boolean = start != other.start || repeat != other.repeat || interval != other.interval || repeatOn != other.repeatOn ||
+fun Event.recurrenceChanged(other: Event): Boolean = start != other.start || repeat != other.repeat || interval != other.interval || plainPattern() != other.plainPattern() ||
     zone != other.zone || allDay != other.allDay
+private fun Event.plainPattern() = Recurrence.plain(LocalDateTime.parse(start).toLocalDate(), repeat, repeatOn)
 fun Event.seriesChanged(other: Event): Boolean = recurrenceChanged(other) || until != other.until
 fun EventException.carriedTo(old: Event, value: Event): EventException? = when {
     old.recurrenceChanged(value) || !EventEngine.isOccurrence(value, LocalDateTime.parse(originalStart)) -> null

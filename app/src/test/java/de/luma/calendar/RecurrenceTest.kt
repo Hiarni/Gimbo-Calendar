@@ -182,4 +182,17 @@ class RecurrenceTest {
         assertEquals("2026-02-10T09:00" to "2026-05-12", monthly.start to monthly.until)
         assertEquals("2026-01-14", template("2026-01-05T09:00", Repeat.WEEKLY, "MO,WE", "2026-01-07").draft(LocalDate.parse("2026-01-08")).checked().until)
     }
+
+    @Test fun weeksStartingOnSundayAreNeverPutIntoTheWrongWeek() {
+        fun starts(rule: String, start: String) = runCatching { IcsFiles.read(ics(rule, start)).events.map { it.start } }.getOrDefault(emptyList())
+        assertFalse("2026-01-12T09:00" in starts("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;WKST=SU", "20260104T090000"))
+        assertFalse("2026-01-11T09:00" in starts("FREQ=WEEKLY;INTERVAL=2;BYDAY=SU;WKST=SU", "20260109T090000"))
+        assertEquals(listOf("2026-01-05T09:00"), starts("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;WKST=SU", "20260105T090000"))
+    }
+
+    @Test fun aStoredSingleWeekdayIsNotAChangeOfTheSeries() {
+        val stored = series("2026-01-07T09:00", Repeat.WEEKLY, on = "WE")
+        assertFalse(stored.recurrenceChanged(stored.copy(title = "Neu").checked()))
+        assertTrue(stored.recurrenceChanged(stored.copy(repeatOn = "WE,FR").checked()))
+    }
 }

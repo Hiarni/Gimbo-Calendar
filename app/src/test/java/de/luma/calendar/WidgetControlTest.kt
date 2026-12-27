@@ -32,7 +32,7 @@ class WidgetControlTest {
         val store = WidgetSettingsStore(context)
         val value = WidgetSettings(left = listOf(WidgetPart.MONTH, WidgetPart.EVENTS), right = listOf(WidgetPart.NOTES, WidgetPart.TASKS), ratio = 40, split = 70,
             textScale = 90, headerScale = 150, listScale = 120, background = 0xFF112233, foregroundColor = 0xFFFFEEDD, accentColor = 0xFF00AA88, weekendColor = 0xFFFF0000,
-            sectionTitles = false, endTimes = true, dayHeaders = true, titleLines = 3, outsideDays = false, taskDueOnly = true, notesPinnedOnly = true, titleAlign = WidgetTitleAlign.CENTER)
+            sectionTitles = false, endTimes = true, dayHeaders = true, titleLines = 3, outsideDays = false, taskMode = WidgetTasks.IMPORTANT, noteMode = WidgetNotes.LABEL, noteLabel = "Reise", noteId = 5, titleAlign = WidgetTitleAlign.CENTER)
         store.write(71, value)
         assertEquals(value, store.read(71))
         context.getSharedPreferences("widget-settings", Context.MODE_PRIVATE).edit().putString("72", """{"textScale":130,"opacity":60}""").commit()
@@ -69,7 +69,7 @@ class WidgetControlTest {
         assertEquals(listOf("Einkaufen"), narrow.titles(WidgetPart.TASKS))
         val cramped = render(WidgetSettings(left = listOf(WidgetPart.MONTH), right = listOf(WidgetPart.TASKS), ratio = 60), 340 to 420, tasks)
         assertEquals(View.GONE, cramped.findViewById<View>(R.id.widget_bottom).visibility)
-        val pinned = render(WidgetSettings(left = listOf(WidgetPart.NOTES), notesPinnedOnly = true), 340 to 400, notes = notes)
+        val pinned = render(WidgetSettings(left = listOf(WidgetPart.NOTES), noteMode = WidgetNotes.PINNED), 340 to 400, notes = notes)
         assertEquals(listOf("Liste"), pinned.titles(WidgetPart.NOTES))
     }
 

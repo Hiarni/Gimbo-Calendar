@@ -28,7 +28,7 @@ internal class WidgetFrame(val views: RemoteViews, val lists: Map<WidgetPart, Wi
 }
 
 internal object WidgetRows {
-    private const val TYPES = 4
+    private const val TYPES = 5
     private val kept = ConcurrentHashMap<String, List<RemoteViews>>()
     fun attach(context: Context, views: RemoteViews, id: Int, list: WidgetList, size: Pair<Int, Int>, sdk: Int) {
         if (Build.VERSION.SDK_INT >= 31 && sdk >= 31) {
@@ -78,6 +78,8 @@ class WidgetTapActivity : Activity() {
         super.onCreate(savedInstanceState)
         val task = intent.getLongExtra("task", 0)
         if (task > 0) sendBroadcast(Intent(this, WidgetClockReceiver::class.java).setAction(CalendarWidgets.TASK).putExtra("task", task).putExtra("due", intent.getStringExtra("due")))
+        else if (intent.hasExtra("item")) sendBroadcast(Intent(this, WidgetClockReceiver::class.java).setAction(CalendarWidgets.ITEM).putExtra("itemNote", intent.getLongExtra("itemNote", 0)).putExtra("item", intent.getStringExtra("item")).putExtra("checked", intent.getBooleanExtra("checked", false)))
+        else if (intent.hasExtra("configure")) startActivity(Intent(this, WidgetConfigurationActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, intent.getIntExtra("configure", 0)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         else startActivity(Intent(this, MainActivity::class.java).setData(intent.data).putExtras(intent.extras ?: Bundle()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         finish()
     }

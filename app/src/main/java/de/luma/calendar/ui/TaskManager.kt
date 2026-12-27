@@ -42,9 +42,11 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     else -> mediumDate(day.toString(), t.locale)
 }
 
-@Composable fun TasksPage(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, railSlot: MutableState<(@Composable () -> Unit)?>? = null) {
+@Composable fun TasksPage(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, railSlot: MutableState<(@Composable () -> Unit)?>? = null, createRequest: Long = 0) {
     val t = texts()
     var create by rememberSaveable { mutableLongStateOf(0) }
+    var consumed by rememberSaveable { mutableLongStateOf(0) }
+    LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; create++ } }
     var query by rememberSaveable { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().testTag("tasks-page")) {
@@ -55,7 +57,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
             val label = t("Neue Aufgabe")
             SideEffect { railSlot.value = { FloatingActionButton({ create++ }, Modifier.testTag("task-add").semantics { contentDescription = label }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Add, null) } } }
             DisposableEffect(railSlot) { onDispose { railSlot.value = null } }
-        } else ExtendedFloatingActionButton({ Text(t("Neue Aufgabe")) }, { Icon(Icons.Add, null) }, { create++ }, Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("task-add"), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+        } else ExtendedFloatingActionButton({ Text(t("Neue Aufgabe")) }, { Icon(Icons.Add, if (textRoom() >= 300) null else t("Neue Aufgabe")) }, { create++ }, Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("task-add"), expanded = textRoom() >= 300, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     }
 }
 

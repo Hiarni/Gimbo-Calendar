@@ -66,5 +66,25 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/countdown_widget"/>
         </receiver>
+        <receiver android:name=".widget.NotesWidget" android:exported="false" android:label="@string/widget_preview_notes_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/notes_widget"/>
+        </receiver>
+        <receiver android:name=".widget.NoteWidget" android:exported="false" android:label="@string/widget_preview_note_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/note_widget"/>
+        </receiver>
+        <receiver android:name=".widget.TasksWidget" android:exported="false" android:label="@string/widget_preview_tasks_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tasks_widget"/>
+        </receiver>
+        <receiver android:name=".widget.WeekWidget" android:exported="false" android:label="@string/widget_preview_week_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/week_widget"/>
+        </receiver>
+        <receiver android:name=".widget.PlannerWidget" android:exported="false" android:label="@string/widget_preview_planner_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/planner_widget"/>
+        </receiver>
     </application>
 </manifest>

@@ -20,13 +20,13 @@ import de.luma.calendar.i18n.*
     var open by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
     val focus = remember { FocusRequester() }
     fun close() { open = false; onQuery("") }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    LimitText(1.3f) { BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth >= 600.dp
         BackHandler(open && !wide) { close() }
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.semantics { heading() }, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (count > 0) Text("$count", Modifier.padding(start = 10.dp).weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) else Spacer(Modifier.weight(1f))
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (count > 0) Text("$count", Modifier.padding(start = 10.dp), maxLines = 1, softWrap = false, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (wide) CompactSearch(query, { onQuery(it.take(200)) }, hint, Modifier.widthIn(max = 340.dp), tag)
                 else IconButton({ if (open) close() else open = true }, Modifier.testTag("$tag-open")) { Icon(if (open) Icons.Close else Icons.Search, t(if (open) "Suche schließen" else "Suche")) }
                 actions()
@@ -36,5 +36,5 @@ import de.luma.calendar.i18n.*
                 LaunchedEffect(Unit) { if (query.isEmpty()) runCatching { focus.requestFocus() } }
             }
         }
-    }
+    } }
 }

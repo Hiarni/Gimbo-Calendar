@@ -22,6 +22,10 @@ class NoteRepository(private val db: CalendarDatabase) {
         save(note.copy(items = note.items.map { if (it.id == itemId) it.copy(checked = !it.checked) else it }))
         Unit
     }
+    suspend fun checkItem(id: Long, itemId: String, checked: Boolean): Boolean = db.withTransaction {
+        val note = db.notes().find(id)?.takeIf { !it.locked && it.items.any { item -> item.id == itemId && item.checked != checked } } ?: return@withTransaction false
+        save(note.copy(items = note.items.map { if (it.id == itemId) it.copy(checked = checked) else it })); true
+    }
     suspend fun pin(id: Long): Unit = db.withTransaction { val note = db.notes().find(id) ?: error("Diese Notiz wurde bereits entfernt."); save(note.copy(pinned = !note.pinned)); Unit }
     suspend fun archive(id: Long): Unit = db.withTransaction { val note = db.notes().find(id) ?: error("Diese Notiz wurde bereits entfernt."); save(note.copy(archived = !note.archived)); Unit }
     suspend fun order(ids: List<Long>): Unit = db.withTransaction { ids.distinct().forEachIndexed { index, id -> db.notes().place(id, index + 1L) } }

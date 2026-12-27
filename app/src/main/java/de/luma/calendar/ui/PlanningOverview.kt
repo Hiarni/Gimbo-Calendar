@@ -108,7 +108,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                         }
                     }
                     val strip: @Composable (Modifier) -> Unit = { modifier ->
-                        Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LimitText(1.2f) { Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             (0L..6L).forEach { offset ->
                                 val date = today.plusDays(offset)
                                 val count = events.count { overlapsDay(it, date) && !ShiftEngine.isShift(it.event) }
@@ -116,15 +116,15 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                                 Surface(onClick = { onDate(date) }, modifier = Modifier.weight(1f).semantics { contentDescription = date.pretty(t.locale) + " · " + t.plural("%1\$s Termine", count) },
                                     color = if (offset == 0L) MaterialTheme.colorScheme.primary else if (lightTheme()) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface, contentColor = if (offset == 0L) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, shape = RoundedCornerShape(14.dp)) {
                                     Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                                        Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall)
+                                        Text(label, style = MaterialTheme.typography.labelSmall, letterSpacing = androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp), maxLines = 1, softWrap = false)
+                                        Text(date.dayOfMonth.toString(), maxLines = 1, softWrap = false, style = MaterialTheme.typography.titleSmall)
                                         Row(Modifier.height(6.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                             repeat(count.coerceAtMost(3)) { Box(Modifier.size(4.dp).background(LocalContentColor.current.copy(alpha = .8f), CircleShape)) }
                                         }
                                     }
                                 }
                             }
-                        }
+                        } }
                     }
                     if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { heading(Modifier.weight(.42f)); strip(Modifier.weight(.58f)) }
                     else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { heading(Modifier.fillMaxWidth()); strip(Modifier.fillMaxWidth()) }

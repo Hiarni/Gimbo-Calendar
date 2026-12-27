@@ -34,7 +34,7 @@ internal val settingsRequest = mutableStateOf<String?>(null)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onBack: () -> Unit, onNotifications: () -> Unit,
-    onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (Boolean) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onFetchHolidays: (Int) -> Unit, onRemoveHolidayImport: () -> Unit, onManageCalendars: () -> Unit, onManageSeries: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onManageTemplates: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onManageSources: () -> Unit = {}, onAutoBackup: () -> Unit = {}, onManageCategories: () -> Unit = {}, onSharedCalendars: () -> Unit = {}, onShifts: () -> Unit = {}, onSubscriptions: () -> Unit = {}, onTrash: () -> Unit = {}, model: de.luma.calendar.CalendarViewModel? = null) {
+    onPrecise: () -> Unit, onBackup: () -> Unit, onRestore: () -> Unit, onIcs: () -> Unit, onWidget: (de.luma.calendar.widget.WidgetKind) -> Unit, onLanguage: (AppLanguage) -> Unit, onHolidayImport: () -> Unit, onFetchHolidays: (Int) -> Unit, onRemoveHolidayImport: () -> Unit, onManageCalendars: () -> Unit, onManageSeries: () -> Unit, onEventImport: () -> Unit = {}, onDeviceCalendars: () -> Unit = {}, onManageTemplates: () -> Unit = {}, onContactBirthdays: () -> Unit = {}, onManageSources: () -> Unit = {}, onAutoBackup: () -> Unit = {}, onManageCategories: () -> Unit = {}, onSharedCalendars: () -> Unit = {}, onShifts: () -> Unit = {}, onSubscriptions: () -> Unit = {}, onTrash: () -> Unit = {}, model: de.luma.calendar.CalendarViewModel? = null) {
     val t = texts()
     val locale = t.locale
     val settings = state.settings
@@ -67,7 +67,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         SettingsGroup("tasks", Icons.TaskBox, t("Aufgaben"), t("Wischen nach links und rechts"), pages, words("Gesten", "Nach rechts wischen", "Nach links wischen")),
         SettingsGroup("gestures", Icons.Gesture, t("Gesten im Kalender"), t("Wischen, Tippen und Zoomen"), handling, words("Gesten", "Wischen", "Doppeltippen", "Lange drücken", "Zoomen")),
         SettingsGroup("reminders", Icons.Bell, t("Erinnerungen & Hinweise"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), handling, words("Benachrichtigungen erlauben", "Genaue Alarme erlauben", "Akku nicht einschränken") + de.luma.calendar.reminders.Notices.Kind.entries.map { t(it.label) }),
-        SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Für den Startbildschirm hinzufügen"), handling, words("Agenda-Widget hinzufügen", "Monats-Widget hinzufügen")),
+        SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Für den Startbildschirm hinzufügen"), handling, de.luma.calendar.widget.WidgetKind.entries.map { t(it.label) }),
         SettingsGroup("connect", Icons.People, t("Verbindungen"), if ("connect" in problems) t("Ein Abo oder eine Kalenderfreigabe braucht Aufmerksamkeit") else t("Abos, gemeinsam planen, Gerätekalender"), data, words("Gemeinsam planen", "Verbundene Gerätekalender", "Kalender abonnieren", "Wetter")),
         SettingsGroup("backup", Icons.Archive, t("Sicherung"), if ("backup" in problems) t("Letzte automatische Sicherung fehlgeschlagen") else t("Automatisch, speichern, wiederherstellen"), data, words("Sichern & Übertragen", "Wöchentlich automatisch sichern (ZIP mit Anhängen)", "ZIP-Sicherung mit Anhängen speichern", "Terminsicherung speichern", "Verschlüsselte Sicherung speichern", "ZIP-Sicherung importieren", "Gimbo-Sicherung importieren")),
         SettingsGroup("transfer", Icons.Share, t("Import & Export"), t("ICS-Dateien, Geburtstage, Gerätekalender"), data, words("Sichern & Übertragen", "Termine importieren (.ics)", "Kalender exportieren (.ics)", "Gerätekalender importieren", "Geburtstage aus Kontakten importieren", "Aufgaben exportieren (.ics)", "Aufgaben importieren (.ics)")),
@@ -86,7 +86,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onBack, Modifier.testTag("settings-back")) { Icon(Icons.Back, t("Zurück")) }
-            Text(t("Einstellungen"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            LimitText(1.2f) { Text(t("Einstellungen"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
         }
         CompactSearch(query, { query = it; if (it.isEmpty()) section = null }, t("Einstellung suchen"), Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 4.dp), "settings-search")
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -217,16 +217,9 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 }
                                     }
                                     "widgets" -> {
-                                Surface(shape = RoundedCornerShape(20.dp), color = cardFill(), border = cardBorder()) {
-                                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(t("Deine Pläne im Blick."), fontWeight = FontWeight.SemiBold)
-                                Text(t("Monat, Woche, Tag oder Agenda – individuell für jedes Widget."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                SettingRow(t("Agenda-Widget hinzufügen"), onClick = { onWidget(false) })
-                                SettingRow(t("Monats-Widget hinzufügen"), onClick = { onWidget(true) })
-                                Text(t("Ansicht, Kalender, Transparenz, Farben, Schriftgröße, Abstände und Aufgaben lassen sich pro Widget einstellen. Größe und Position änderst du auf dem Startbildschirm."), style = MaterialTheme.typography.bodySmall)
-                                }
-                                }
-                        }
+                                        SettingNote(t("Antippen und auf dem Startbildschirm ablegen. Inhalt, Farben und Schrift stellst du je Widget ein."))
+                                        WidgetTiles(onWidget)
+                                    }
                                     "backup" -> {
                                 val autoFolder = remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.folderName(context) }
                                 SettingSwitch(t("Wöchentlich automatisch sichern (ZIP mit Anhängen)"), autoFolder != null) { on -> if (on) onAutoBackup() else { de.luma.calendar.data.AutoBackup.disable(context); permissionsRevision++ } }

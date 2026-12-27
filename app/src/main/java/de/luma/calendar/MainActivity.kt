@@ -24,7 +24,7 @@ import de.luma.calendar.widget.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-data class LaunchTarget(val date: LocalDate = LocalDate.now(), val eventId: Long = -1, val add: Boolean = false, val token: Long = System.nanoTime(), val navigate: Boolean = false, val occurrenceKey: String? = null, val page: String? = null, val sharedTitle: String? = null, val sharedNotes: String? = null, val note: Boolean = false, val noteId: Long = -1)
+data class LaunchTarget(val date: LocalDate = LocalDate.now(), val eventId: Long = -1, val add: Boolean = false, val token: Long = System.nanoTime(), val navigate: Boolean = false, val occurrenceKey: String? = null, val page: String? = null, val sharedTitle: String? = null, val sharedNotes: String? = null, val note: Boolean = false, val noteId: Long = -1, val task: Boolean = false)
 class MainActivity : ComponentActivity() {
     private val model: CalendarViewModel by viewModels { androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(application) }
     private var target by mutableStateOf(LaunchTarget())
@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
                     onBackup = { backup.launch("Gimbo-Kalender-${LocalDate.now()}.json") },
                     onRestore = { restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     onIcs = { ics.launch("Gimbo-Kalender-Serien.ics") },
-                    onWidget = { month -> pinWidget(month) },
+                    onWidget = ::pinWidget,
                     onLanguage = { language ->
                         model.settings(state.settings.copy(language = language))
                         AppLocale.set(this, language)
@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
         if (token == null && intent.getStringExtra("page") == "settings") de.luma.calendar.ui.settingsRequest.value = intent.getStringExtra("section")?.takeIf { section -> de.luma.calendar.reminders.Notices.Kind.entries.any { it.section == section } }
         target = runCatching { LaunchTarget(runCatching { LocalDate.parse(intent.getStringExtra("date")).coerceIn(LocalDate.of(1900, 1, 1), LocalDate.of(2100, 12, 31)) }.getOrDefault(LocalDate.now()),
             intent.getLongExtra("eventId", -1), intent.getBooleanExtra("add", false), token ?: System.nanoTime(),
-            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page") || intent.hasExtra("note") || intent.hasExtra("noteId"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" || it == "notes" || it == "overview" || it == "settings" }, note = intent.getBooleanExtra("note", false), noteId = intent.getLongExtra("noteId", -1)) }
+            intent.hasExtra("date") || intent.hasExtra("eventId") || intent.hasExtra("add") || intent.hasExtra("page") || intent.hasExtra("note") || intent.hasExtra("noteId"), intent.getStringExtra("occurrenceKey"), intent.getStringExtra("page")?.takeIf { it == "tasks" || it == "notes" || it == "overview" || it == "settings" }, note = intent.getBooleanExtra("note", false), noteId = intent.getLongExtra("noteId", -1), task = intent.getBooleanExtra("newTask", false)) }
             .getOrElse { LaunchTarget(token = token ?: System.nanoTime()) }
     }
     private fun receiveShare(intent: Intent) { runCatching {
@@ -187,9 +187,9 @@ class MainActivity : ComponentActivity() {
             shortcut("note", "Neue Notiz", R.drawable.ic_shortcut_note) { putExtra("note", true) },
             shortcut("today", "Heute", R.drawable.ic_shortcut_today) { putExtra("page", "overview") }))
     }
-    private fun pinWidget(month: Boolean) {
+    private fun pinWidget(kind: WidgetKind) {
         val manager = AppWidgetManager.getInstance(this)
-        if (manager.isRequestPinAppWidgetSupported) manager.requestPinAppWidget(ComponentName(this, if (month) MonthWidget::class.java else AgendaWidget::class.java), null, null)
+        if (manager.isRequestPinAppWidgetSupported) manager.requestPinAppWidget(ComponentName(this, kind.provider), null, null)
         else permissionMessage = AppLocale.wrap(this).text("Homescreen lange berühren → Widgets → Gimbo Kalender.")
     }
     private companion object { var notificationHintShown = false }

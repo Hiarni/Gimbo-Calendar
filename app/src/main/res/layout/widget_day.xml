@@ -5,7 +5,7 @@
             <ImageView android:id="@+id/widget_day_mark" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_chip" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no"/>
             <TextView android:id="@+id/widget_day_number" android:layout_width="wrap_content" android:layout_height="match_parent" android:minWidth="22dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:gravity="center" android:textSize="14sp" android:maxLines="1" android:includeFontPadding="false" android:importantForAccessibility="no"/>
         </FrameLayout>
-        <TextView android:id="@+id/widget_day_dots" android:layout_width="match_parent" android:layout_height="12dp" android:gravity="center" android:textSize="11sp" android:includeFontPadding="false" android:importantForAccessibility="no"/>
+        <TextView android:id="@+id/widget_day_dots" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="11sp" android:includeFontPadding="false" android:importantForAccessibility="no"/>
         <LinearLayout android:id="@+id/widget_day_chips" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
     </LinearLayout>
     <FrameLayout android:id="@+id/widget_day_code" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginTop="1dp" android:visibility="gone">

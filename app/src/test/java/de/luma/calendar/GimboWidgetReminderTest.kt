@@ -51,7 +51,7 @@ class GimboWidgetReminderTest {
         assertEquals(32f * context.resources.displayMetrics.density, (surface.drawable as android.graphics.drawable.GradientDrawable).cornerRadius, .5f)
         assertEquals(0f, (second.findViewById<ImageView>(R.id.widget_surface).drawable as android.graphics.drawable.GradientDrawable).cornerRadius, .01f)
         assertEquals(0xFFF4F4FA.toInt(), first.findViewById<TextView>(R.id.widget_title).currentTextColor)
-        assertEquals(0xFF20202A.toInt(), second.findViewById<TextView>(R.id.widget_title).currentTextColor)
+        assertEquals(0xFF14181F.toInt(), second.findViewById<TextView>(R.id.widget_title).currentTextColor)
         assertTrue(first.findViewById<TextView>(R.id.widget_title).textSize > second.findViewById<TextView>(R.id.widget_title).textSize)
         context.getSharedPreferences("widget-settings", 0).edit().putString("3", "{\"calendars\":null,\"holidays\":true,\"opacity\":40,\"entries\":7}").commit()
         assertEquals(40, store.read(3).opacity); assertEquals(WidgetLayout.DEFAULT, store.read(3).layout); assertEquals(100, store.read(3).textScale)

@@ -96,7 +96,7 @@ import java.time.*
         NoteColors(fill) { Surface(Modifier.fillMaxSize(), color = fill, contentColor = LocalContentColor.current) {
             val bare = plainField()
             if (note.locked && !unlocked) LockedNote(note, { close() }, onUnlock) else Column(Modifier.safeDrawingPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                LimitText(1.2f) { Row(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ close() }, enabled = !busy) { Icon(Icons.Back, t("Zurück")) }
                     Spacer(Modifier.weight(1f))
                     IconButton({ palette = !palette }, Modifier.size(44.dp).testTag("note-palette"), enabled = !busy) { Icon(Icons.Palette, t("Farbe")) }
@@ -121,7 +121,7 @@ import java.time.*
                         } }
                     }
                     Button({ save() }, Modifier.padding(start = 6.dp, end = 4.dp), enabled = !busy && !loading, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(t("Speichern"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
+                } }
                 if (error != null || remoteError != null) Text(error ?: remoteError!!, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
                 if (palette) Surface(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 12.dp).heightIn(max = 260.dp), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) { Box(Modifier.verticalScroll(rememberScrollState()).padding(14.dp)) { ColorPicker(color, !busy) { color = it } } }
                 LazyColumn(Modifier.weight(1f).widthIn(max = 840.dp).fillMaxWidth().testTag("note-editor").pointerInput(kind, busy) {

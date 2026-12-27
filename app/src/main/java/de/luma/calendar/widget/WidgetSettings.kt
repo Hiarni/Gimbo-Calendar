@@ -16,6 +16,8 @@ enum class WidgetChips(val label: String) { FILLED("Farbige Kästchen"), TEXT("F
 enum class WidgetShiftStyle(val label: String) { APP("Wie in der App"), CHIP("Als Eintrag"), TINT("Als Tagesfarbe"), CODE("Als Kürzel") }
 enum class WidgetPart(val label: String) { MONTH("Monat"), WEEK("Woche"), EVENTS("Termine"), TASKS("Aufgaben"), NOTES("Notizen") }
 internal val WidgetPart.calendar get() = this == WidgetPart.MONTH || this == WidgetPart.WEEK
+enum class WidgetNotes(val label: String) { ALL("Alle"), PINNED("Angeheftete"), LABEL("Ein Etikett"), ONE("Eine Notiz") }
+enum class WidgetTasks(val label: String) { ALL("Alle"), DUE("Fällige"), IMPORTANT("Wichtige") }
 enum class WidgetTitleAlign(val label: String) { START("Links"), CENTER("Mitte") }
 
 data class WidgetSettings(
@@ -33,7 +35,7 @@ data class WidgetSettings(
     val headerScale: Int = textScale, val listScale: Int = textScale,
     val background: Long? = null, val foregroundColor: Long? = null, val accentColor: Long? = null, val weekendColor: Long? = null,
     val sectionTitles: Boolean = true, val endTimes: Boolean = false, val dayHeaders: Boolean = false, val titleLines: Int = 1,
-    val outsideDays: Boolean = true, val taskDueOnly: Boolean = false, val notesPinnedOnly: Boolean = false, val titleAlign: WidgetTitleAlign = WidgetTitleAlign.START,
+    val outsideDays: Boolean = true, val taskMode: WidgetTasks = WidgetTasks.ALL, val noteMode: WidgetNotes = WidgetNotes.ALL, val noteLabel: String = "", val noteId: Long = 0, val titleAlign: WidgetTitleAlign = WidgetTitleAlign.START,
     val top: List<WidgetPart> = emptyList(), val side: List<WidgetPart> = emptyList(), val sideRatio: Int = 40, val noteLines: Int = 3, val inks: TextInks = TextInks(),
 ) : java.io.Serializable {
     fun includesEvent(event: Event) = if (ShiftEngine.isShift(event)) shifts else if (event.category == Category.HOLIDAY) holidays else calendars == null || event.calendarId in calendars
@@ -41,6 +43,7 @@ data class WidgetSettings(
         require(opacity in 0..100 && entries in 1..30 && corners in 0..32 && horizon in 1..90 && listOf(textScale, headerScale, listScale).all { it in 70..160 })
         require(ratio in 30..70 && split in 30..85 && titleLines in 1..3)
         require(left == null || (top + left + right + side).let { it.isNotEmpty() && it.distinct().size == it.size && it.count { p -> p.calendar } <= 1 })
+        require(noteLabel.length <= 40 && noteId >= 0)
         require(sideRatio in 30..50 && noteLines in 0..8); inks.checked()
         require(listOf(background, foregroundColor, accentColor, weekendColor).all { it == null || it in 0xFF000000L..0xFFFFFFFFL })
         require(calendars == null || calendars.size <= 110 && calendars.all { it != 0L })
@@ -53,8 +56,8 @@ private fun JSONObject.color(key: String): Long? = if (isNull(key) || !has(key))
 private fun JSONObject.parts(key: String): List<WidgetPart>? = optJSONArray(key)?.let { array -> (0 until array.length()).mapNotNull { i -> WidgetPart.entries.firstOrNull { it.name == array.optString(i) } }.distinct() }
 class WidgetSettingsStore(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences("widget-settings", Context.MODE_PRIVATE)
-    fun read(id: Int): WidgetSettings = runCatching {
-        val r = JSONObject(preferences.getString(id.toString(), null) ?: return WidgetSettings())
+    fun read(id: Int, fallback: WidgetSettings = WidgetSettings()): WidgetSettings = runCatching {
+        val r = JSONObject(preferences.getString(id.toString(), null) ?: return fallback)
         val array = if (r.isNull("calendars")) null else r.getJSONArray("calendars")
         val actions = r.optBoolean("actions", true)
         WidgetSettings(
@@ -77,11 +80,11 @@ class WidgetSettingsStore(context: Context) {
             headerScale = r.optInt("headerScale", r.optInt("textScale", 100)), listScale = r.optInt("listScale", r.optInt("textScale", 100)),
             background = r.color("background"), foregroundColor = r.color("foregroundColor"), accentColor = r.color("accentColor"), weekendColor = r.color("weekendColor"),
             sectionTitles = r.optBoolean("sectionTitles", true), endTimes = r.optBoolean("endTimes", false), dayHeaders = r.optBoolean("dayHeaders", false),
-            titleLines = r.optInt("titleLines", 1), outsideDays = r.optBoolean("outsideDays", true), taskDueOnly = r.optBoolean("taskDueOnly", false),
-            notesPinnedOnly = r.optBoolean("notesPinnedOnly", false), titleAlign = r.choice("titleAlign", WidgetTitleAlign.START),
+            titleLines = r.optInt("titleLines", 1), outsideDays = r.optBoolean("outsideDays", true), taskMode = r.choice("taskMode", if (r.optBoolean("taskDueOnly", false)) WidgetTasks.DUE else WidgetTasks.ALL),
+            noteMode = r.choice("noteMode", if (r.optBoolean("notesPinnedOnly", false)) WidgetNotes.PINNED else WidgetNotes.ALL), noteLabel = r.optString("noteLabel", ""), noteId = r.optLong("noteId", 0), titleAlign = r.choice("titleAlign", WidgetTitleAlign.START),
         ).let { if (it.left == null || (it.top + it.left + it.right + it.side).isEmpty()) it.copy(left = null, top = emptyList(), right = emptyList(), side = emptyList())
             else it.copy(left = it.left - it.top.toSet(), right = it.right - (it.top + it.left).toSet(), side = it.side - (it.top + it.left + it.right).toSet()) }.checked()
-    }.getOrDefault(WidgetSettings())
+    }.getOrDefault(fallback)
     fun replaceCalendar(source: Long, target: Long) = preferences.all.keys.mapNotNull(String::toIntOrNull).filter { it > 0 }.forEach { id ->
         val value = read(id)
         if (value.calendars?.contains(source) == true || value.countdownCalendar == source)
@@ -105,7 +108,7 @@ class WidgetSettingsStore(context: Context) {
             .put("background", value.background ?: JSONObject.NULL).put("foregroundColor", value.foregroundColor ?: JSONObject.NULL)
             .put("accentColor", value.accentColor ?: JSONObject.NULL).put("weekendColor", value.weekendColor ?: JSONObject.NULL)
             .put("sectionTitles", value.sectionTitles).put("endTimes", value.endTimes).put("dayHeaders", value.dayHeaders).put("titleLines", value.titleLines)
-            .put("outsideDays", value.outsideDays).put("taskDueOnly", value.taskDueOnly).put("notesPinnedOnly", value.notesPinnedOnly).put("titleAlign", value.titleAlign.name)
+            .put("outsideDays", value.outsideDays).put("taskMode", value.taskMode.name).put("noteMode", value.noteMode.name).put("noteLabel", value.noteLabel).put("noteId", value.noteId).put("titleAlign", value.titleAlign.name)
         check(preferences.edit().putString(id.toString(), json.toString()).commit())
     }
     fun month(id: Int, today: LocalDate = LocalDate.now()): YearMonth = preferences.getString("month-$id", null)?.split('@')

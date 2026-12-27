@@ -149,8 +149,9 @@ import de.luma.calendar.model.*
     } else Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SmallFloatingActionButton({ if (canAdd) create(NoteKind.CHECKLIST) }, Modifier.testTag("notebook-add-checklist").semantics { contentDescription = t("Neue Checkliste") },
             containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) { Icon(Icons.Check, null) }
-        ExtendedFloatingActionButton({ Text(t("Neue Notiz")) }, { Icon(Icons.Add, null) }, { if (canAdd) create(NoteKind.TEXT) },
-            Modifier.testTag("notebook-add"), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+        val roomy = textRoom() >= 300
+        ExtendedFloatingActionButton({ Text(t("Neue Notiz")) }, { Icon(Icons.Add, if (roomy) null else t("Neue Notiz")) }, { if (canAdd) create(NoteKind.TEXT) },
+            Modifier.testTag("notebook-add"), expanded = roomy, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     }
     }
     editing?.let { note -> key(note.id, session) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, { value -> reminded = value.reminder != null && value.reminder != note.reminder; model.saveNote(value) }, { editorChanged = it }, { shareNote(context, t, it) }, { removing = note }, { transferring = note }, model.unlockedNote == note.id, { guarded(note) {} }, remember(state.notes) { state.notes.flatMap { it.labels }.distinct().sorted() }, state.defaultCalendarId(), model.pictures, model::leaveForPicker, model::pickerClosed) } }

@@ -18,7 +18,12 @@
 - Widgets have up to four areas whose blocks you arrange by dragging, lists you can swipe through and coloured note cards
 - Events and tasks repeat every few days, weeks or months, on several weekdays or by rules such as "2nd Sunday of the month"
 - The text colour can be set per area, in the app and in widgets; "Automatic" always picks a readable one
-- Backups that use the new repeat rules can only be restored with version 2.51.0 or later
+- Removed events, notes and tasks stay in the trash for 30 days and can be restored from there
+- Notes hold up to ten pictures, can be locked with your fingerprint and turned into tasks or events
+- Tasks have subtasks to tick off
+- The shift plan calculates surcharges for night, Sunday and holiday, with your hourly wage if you like, also in the export
+- Quick entry understands series such as "yoga every Monday 6pm" or "every 2 weeks"
+- Backups with this new content can only be restored with version 2.51.0 or later; pictures are saved in the ZIP file only
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-18.svg" alt="18 bug fixes – Show list"></picture></summary>

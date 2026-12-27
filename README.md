@@ -31,11 +31,12 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 ## Highlights
 
-- **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto mit Export als CSV oder PDF, Plan der Partnerin oder des Partners daneben
+- **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto mit Zuschlägen und Export als CSV oder PDF, Plan der Partnerin oder des Partners daneben
 - **Gemeinsame Kalender:** Google-, Microsoft- und CalDAV-Kalender vom Gerät einbinden und zusammen planen, Kalender von Schule, Verein oder Müllabfuhr per Link abonnieren
 - **Mein Tag:** Schicht, Termine und fällige Aufgaben auf einen Blick, Aufgaben in die nächste freie Zeit einplanen
 - **Widgets nach Wunsch:** Kalender, Termine, Aufgaben und Notizen in bis zu vier Bereichen mit dem Finger anordnen, Listen durchwischen, eigene Farben und Schriftfarben, Aufgaben direkt abhaken
-- **Notizen als farbige Karten:** Text oder Checkliste, mit Erinnerung, per Finger sortiert, auch im Widget
+- **Notizen als farbige Karten:** Text, Checkliste und Bilder, mit Erinnerung, per Fingerabdruck sperrbar, per Finger sortiert, auch im Widget
+- **Nichts geht verloren:** Entferntes bleibt 30 Tage im Papierkorb
 
 <p align="center">
   <img src="docs/screenshots/de/01-month.png" width="19%" alt="Monat">
@@ -50,17 +51,20 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | Bereich | Was es tut |
 | :--- | :--- |
 | **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche, Blättern per Wischen, Zoom mit zwei Fingern; Jahresübersicht mit Terminfarben und Schichtstrichen |
-| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“, „Urlaub 18.10.-20.10.“, „Messe 9-17 Uhr“), Vorlagen, Serien (alle paar Tage, mehrere Wochentage, „2. Sonntag im Monat“), Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
-| **Notizen & Aufgaben** | Farbige Karten mit Text oder Checkliste, Erinnerung, Etiketten, Archiv; Aufgaben mit Fälligkeit, Serie, Stern und Notiz, Wischen zum Erledigen; beides mit dem Finger verschieben |
+| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“, „Yoga jeden Montag 18 Uhr“, „Urlaub 18.10.-20.10.“, „Messe 9-17 Uhr“), Vorlagen, Serien (alle paar Tage, mehrere Wochentage, „2. Sonntag im Monat“), Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
+| **Notizen & Aufgaben** | Farbige Karten mit Text, Checkliste und bis zu zehn Bildern, Erinnerung, Etiketten, Archiv, Sperre, in Aufgabe oder Termin umwandelbar; Aufgaben mit Unteraufgaben, Fälligkeit, Serie, Stern und Notiz, Wischen zum Erledigen; beides mit dem Finger verschieben |
 | **Widgets** | Monat, Woche, Tag, Agenda, Nächster Termin und Countdown; vier Bereiche samt Seitenspalte in voller Höhe, freie Farben samt Deckkraft, Schriftgröße und Schriftfarbe je Bereich |
+| **Schichten** | Stundenkonto mit Soll und Saldo; Zuschläge für Nacht, Sonntag und Feiertag mit eigenem Satz und eigener Nachtzeit, auf Wunsch mit Stundenlohn; Export als CSV oder PDF |
 | **Extras** | Feiertage für 43 Länder, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
-| **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Austausch per ICS und VTODO, Abos per Link |
+| **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Papierkorb für 30 Tage, Austausch per ICS und VTODO, Abos per Link |
 | **Bedienung** | Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat (auch mit Notch), Einstellungen mit Suche; Deutsch und Englisch |
 
 ## Was geht, was nicht
 
 - **Android 10 oder neuer**, Handy und Tablet.
-- Bis zu 100 Kalender und 2.000 Notizen, Sicherungen bis 64 MB.
+- Bis zu 100 Kalender und 2.000 Notizen, Sicherungen bis 64 MB; Bilder und Anhänge sichert nur die ZIP-Datei.
+- Die Sperre schützt Notizen vor Blicken in der App und im Widget, sie verschlüsselt sie nicht. Sicherungen enthalten auch gesperrte Notizen.
+- Zuschläge und Lohn sind eine Orientierung aus den geplanten Zeiten, keine Lohnabrechnung.
 - Kontokalender gleicht Android selbst ab; die App hat keinen eigenen Cloud-Dienst.
 - Hersteller mit strengem Energiesparen (etwa Samsung) können Erinnerungen bremsen, bis „Akku nicht einschränken“ erlaubt ist.
 

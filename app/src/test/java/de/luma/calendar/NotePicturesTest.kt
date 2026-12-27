@@ -80,6 +80,14 @@ class NotePicturesTest {
         assertTrue(stored(images[1]).isFile); assertTrue(runBlocking { CalendarDatabase.get(context).storedFiles() }.map { it.first } == listOf(images[1].id))
     }
 
+    @Test fun removedFilesGo() = runBlocking {
+        val images = List(2) { NoteImages.stage(context, Bitmap.createBitmap(6, 4, Bitmap.Config.ARGB_8888)) }
+        val store = AttachmentStore(context); val id = store.saveNote(CalendarNote(title = "Rezept", images = images))
+        assertTrue(images.all { stored(it).isFile })
+        store.saveNote(CalendarNote(id = id, title = "Rezept", images = images.drop(1))); store.collectGarbage()
+        assertFalse(stored(images[0]).exists()); assertTrue(stored(images[1]).isFile)
+    }
+
     @Test fun picturesOnly() {
         val image = NoteImages.stage(context, Bitmap.createBitmap(6, 4, Bitmap.Config.ARGB_8888))
         val note = CalendarNote(images = listOf(image)); assertEquals("Bild", note.checked().untitled); assertEquals("image/png", image.mime)

@@ -81,6 +81,19 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
     private fun allDay(title: String, day: LocalDate, category: Category, repeat: Repeat = Repeat.NONE, days: Long = 1) =
         Event(title = title, start = day.atStartOfDay().toString(), end = day.plusDays(days).atStartOfDay().toString(), allDay = true, category = category, repeat = repeat)
 
+    private fun picture(): NoteImage {
+        val bitmap = Bitmap.createBitmap(1200, 800, Bitmap.Config.ARGB_8888).apply { setHasAlpha(false) }
+        val canvas = android.graphics.Canvas(bitmap); val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, 520f, 0xFF7EC8F2.toInt(), 0xFFFFE0B8.toInt(), android.graphics.Shader.TileMode.CLAMP); canvas.drawRect(0f, 0f, 1200f, 800f, paint)
+        paint.shader = null; paint.color = 0xFFFFF3C4.toInt(); canvas.drawCircle(880f, 210f, 80f, paint)
+        fun hills(color: Long, vararg points: Float) { paint.color = color.toInt(); canvas.drawPath(android.graphics.Path().apply { moveTo(0f, 800f); points.toList().chunked(2).forEach { lineTo(it[0], it[1]) }; lineTo(1200f, 800f); close() }, paint) }
+        hills(0xFF6E8FB5, 0f, 430f, 260f, 230f, 470f, 420f, 700f, 270f, 960f, 460f, 1200f, 330f); hills(0xFF4C7A6B, 0f, 540f, 330f, 440f, 640f, 560f, 930f, 470f, 1200f, 560f)
+        hills(0xFF3A8FB0, 0f, 610f, 1200f, 610f)
+        return de.luma.calendar.integrations.NoteImages.stage(compose.activity, bitmap).also { image ->
+            de.luma.calendar.integrations.NoteImages.file(compose.activity, image.id)!!.copyTo(File(File(compose.activity.filesDir, "attachments").apply { mkdirs() }, image.id))
+        }
+    }
+
     @Before fun seed() {
         Shadows.shadowOf(compose.activity.application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
@@ -117,7 +130,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
                 CalendarTask(title = s("Rechnungen prüfen", "Check bills"), due = today.toString(), important = true, notes = s("Strom und Internet", "Power and internet")),
                 CalendarTask(title = s("Paket abholen", "Pick up parcel"), due = today.minusDays(1).toString(), reminderTime = "17:00"),
                 CalendarTask(title = s("Ideen für den Urlaub sammeln", "Collect holiday ideas")),
-                CalendarTask(title = s("Geschenk besorgen", "Buy a present"), due = monday.plusDays(8).toString()),
+                CalendarTask(title = s("Geschenk besorgen", "Buy a present"), due = monday.plusDays(8).toString(), steps = listOf(NoteItem(text = s("Idee notieren", "Note an idea"), checked = true), NoteItem(text = s("Bestellen", "Order it")), NoteItem(text = s("Einpacken", "Wrap it")))),
                 CalendarTask(title = s("Pflanzen gießen", "Water the plants"), due = today.plusDays(1).toString(), repeat = Repeat.WEEKLY),
                 CalendarTask(title = s("Fahrrad zur Inspektion", "Bike service"), due = monday.plusDays(12).toString()),
                 CalendarTask(title = s("Altpapier rausstellen", "Put out recycling"), due = today.minusDays(2).toString(), completed = true),
@@ -125,7 +138,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
             val now = System.currentTimeMillis()
             listOf(
                 CalendarNote(title = s("Einkauf", "Shopping"), kind = NoteKind.CHECKLIST, items = listOf(NoteItem(text = s("Brot", "Bread")), NoteItem(text = s("Äpfel", "Apples")), NoteItem(text = s("Milch", "Milk"), checked = true), NoteItem(text = s("Kaffee", "Coffee"))), labels = listOf(s("Haushalt", "Home")), color = 0xFFA5D6BE, pinned = true, createdAt = now - 4000, updatedAt = now - 4000),
-                CalendarNote(title = s("Urlaubsideen", "Holiday ideas"), body = s("Wanderung am See\nStädtetrip im Frühling\nFerienhaus am Meer", "Lakeside hike\nCity trip in spring\nCottage by the sea"), labels = listOf(s("Reisen", "Travel")), color = 0xFF9DCBEA, createdAt = now - 3000, updatedAt = now - 3000),
+                CalendarNote(title = s("Urlaubsideen", "Holiday ideas"), body = s("Wanderung am See\nStädtetrip im Frühling\nFerienhaus am Meer", "Lakeside hike\nCity trip in spring\nCottage by the sea"), labels = listOf(s("Reisen", "Travel")), images = listOf(picture()), color = 0xFF9DCBEA, createdAt = now, updatedAt = now),
                 CalendarNote(title = s("Buchtipps", "Book tips"), body = s("Drei Romane für den Winter notieren und in der Bibliothek reservieren.", "Note three novels for winter and reserve them at the library."), color = 0xFFB9A7FF, createdAt = now - 2000, updatedAt = now - 2000),
                 CalendarNote(title = s("Projekt-Ideen", "Project ideas"), kind = NoteKind.CHECKLIST, items = listOf(NoteItem(text = s("Entwurf skizzieren", "Sketch a draft"), checked = true), NoteItem(text = s("Feedback einholen", "Collect feedback")), NoteItem(text = s("Zeitplan festlegen", "Set a schedule"))), labels = listOf(s("Arbeit", "Work")), color = 0xFFF0BD91, createdAt = now - 1000, updatedAt = now - 1000),
             ).forEach { db.notes().insert(it) }
@@ -275,7 +288,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.onNodeWithTag("nav-overview").performClick()
         capture("04-overview")
         compose.onNodeWithTag("nav-tasks").performClick()
-        capture("05-notes")
+        settle(); Thread.sleep(600); capture("05-notes")
         compose.onNodeWithTag("notebook-tasks-tab").performClick()
         capture("06-tasks")
         compose.onNodeWithTag("nav-calendar").performClick()

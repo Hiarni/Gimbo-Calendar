@@ -186,7 +186,7 @@ private val TaskSection.label get() = when (this) {
                 customActions = listOfNotNull(CustomAccessibilityAction(t("Entfernen")) { if (!state.busy) onRemove(); !state.busy },
                     if (canPostpone) CustomAccessibilityAction(t("Einen Tag später")) { if (!state.busy) onPostpone(); !state.busy } else null,
                     CustomAccessibilityAction(t("Nach oben")) { step(-1); true }, CustomAccessibilityAction(t("Nach unten")) { step(1); true })
-            }.dragOnHold(order, task.id) { if (!state.busy) onRemove() }.clickable { if (order.key == null) onOpen() }, verticalAlignment = Alignment.CenterVertically) {
+            }.dragOnHold(order, task.id) { if (!state.busy) onRemove() }.clickable { if (order.key == null) onOpen() }, verticalAlignment = if (opened && task.steps.isNotEmpty()) Alignment.Top else Alignment.CenterVertically) {
                 Checkbox(task.completed, { onToggle() }, Modifier.semantics { contentDescription = task.title }, enabled = !state.busy)
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                     Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textDecoration = if (task.completed) TextDecoration.LineThrough else null,

@@ -18,9 +18,12 @@ Hiarni · Contact via [github.com/Hiarni](https://github.com/Hiarni)
 
 ## Data on your device
 
-- Events, calendars, categories, tasks, notes, templates and attachment copies are stored in the app on your device.
+- Events, calendars, categories, tasks, notes with their pictures, shift plans, templates and attachment copies are stored in the app on your device.
+- You choose pictures one by one in the Android picture picker; the app gets no access to your gallery. It stores a smaller copy without the place where it was taken.
+- Removed events, notes and tasks stay in the trash on your device for 30 days unless you delete them for good earlier.
+- Locked notes are hidden in the app and in widgets but not encrypted. Backups contain them as plain text if you do not set a password.
 - Android app backup is disabled. Uninstalling the app deletes the data.
-- Backups (JSON, ZIP) and exports (ICS, VTODO) are only created when you start them. They are unencrypted and saved where you choose.
+- Backups (JSON, ZIP) and exports (ICS, VTODO) are created when you start them or turn on automatic backups. They are saved where you choose; only backups with a password are encrypted.
 
 ## Permissions
 
@@ -32,6 +35,7 @@ All permissions are optional and only needed for the respective feature:
 | Calendar, sync settings | Show, edit and synchronise account calendars |
 | Contacts | One-time birthday import |
 | Approximate location | Determine the place for weather |
+| Fingerprint, screen lock | Open locked notes; Android does the check, the app only learns the result |
 | Internet | Optional online services and update check (see below) |
 | Install apps | Install updates from GitHub directly in the app |
 | Unrestricted battery | Deliver reminders on time, even when the manufacturer restricts apps heavily |

@@ -18,7 +18,12 @@
 - Widgets haben bis zu vier Bereiche, deren Bausteine du mit dem Finger anordnest, Listen zum Durchwischen und farbige Notizkarten
 - Termine und Aufgaben wiederholen sich alle paar Tage, Wochen oder Monate, an mehreren Wochentagen oder nach Regeln wie „2. Sonntag im Monat“
 - Die Schriftfarbe ist je Bereich einstellbar, in App und Widget; „Automatisch“ wählt immer eine gut lesbare
-- Sicherungen mit den neuen Wiederholungen lassen sich nur ab Version 2.51.0 wiederherstellen
+- Entfernte Termine, Notizen und Aufgaben liegen 30 Tage im Papierkorb und lassen sich dort zurückholen
+- Notizen nehmen bis zu zehn Bilder auf, lassen sich per Fingerabdruck sperren und in Aufgaben oder Termine umwandeln
+- Aufgaben haben Unteraufgaben zum Abhaken
+- Der Schichtplan rechnet Zuschläge für Nacht, Sonntag und Feiertag, auf Wunsch mit Stundenlohn, auch im Export
+- Die Schnelleingabe versteht Serien wie „Yoga jeden Montag 18 Uhr“ oder „alle 2 Wochen“
+- Sicherungen mit diesen neuen Inhalten lassen sich nur ab Version 2.51.0 wiederherstellen; Bilder sichert nur die ZIP-Datei
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-18.svg" alt="18 Fehlerbehebungen – Liste anzeigen"></picture></summary>

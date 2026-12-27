@@ -19,6 +19,7 @@ class QuickRepeatTest {
     }
 
     @Test fun germanSeries() = check(Locale.GERMAN,
+        "Yoga jeden Montag 18 Uhr" to "Yoga | 2026-12-21 | 18:00 | WEEKLY/1",
         "Müll jeden Dienstag 7 Uhr" to "Müll | 2026-12-22 | 07:00 | WEEKLY/1",
         "Training alle 2 Wochen Mo und Do" to "Training | 2026-12-17 | WEEKLY/2 | MO,TH",
         "Training alle zwei Wochen am Montag und Donnerstag 18-20 Uhr" to "Training | 2026-12-17 | 18:00 | 20:00 | WEEKLY/2 | MO,TH",
@@ -59,6 +60,7 @@ class QuickRepeatTest {
     )
 
     @Test fun englishSeries() = check(Locale.ENGLISH,
+        "yoga every Monday 6pm" to "yoga | 2026-12-21 | 18:00 | WEEKLY/1",
         "Trash every Tuesday 7am" to "Trash | 2026-12-22 | 07:00 | WEEKLY/1",
         "Training every 2 weeks on Mon and Thu" to "Training | 2026-12-17 | WEEKLY/2 | MO,TH",
         "Gym every other Friday at 6pm" to "Gym | 2026-12-18 | 18:00 | WEEKLY/2",

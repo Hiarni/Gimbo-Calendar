@@ -18,9 +18,12 @@ Hiarni · Kontakt über [github.com/Hiarni](https://github.com/Hiarni)
 
 ## Daten auf deinem Gerät
 
-- Termine, Kalender, Kategorien, Aufgaben, Notizen, Vorlagen und Anhangkopien liegen in der App auf deinem Gerät.
+- Termine, Kalender, Kategorien, Aufgaben, Notizen samt Bildern, Schichtpläne, Vorlagen und Anhangkopien liegen in der App auf deinem Gerät.
+- Bilder wählst du einzeln in der Bildauswahl von Android aus; die App bekommt keinen Zugriff auf deine Galerie. Gespeichert wird eine verkleinerte Kopie ohne Aufnahmeort.
+- Entfernte Termine, Notizen und Aufgaben bleiben 30 Tage im Papierkorb auf deinem Gerät, wenn du sie nicht vorher endgültig löschst.
+- Gesperrte Notizen sind in App und Widget verdeckt, aber nicht verschlüsselt. Sicherungen enthalten sie im Klartext, wenn du kein Passwort setzt.
 - Das Android-Appbackup ist deaktiviert. Bei der Deinstallation werden die Daten gelöscht.
-- Sicherungen (JSON, ZIP) und Exporte (ICS, VTODO) entstehen nur, wenn du sie startest. Sie sind unverschlüsselt und werden dort gespeichert, wo du es auswählst.
+- Sicherungen (JSON, ZIP) und Exporte (ICS, VTODO) entstehen, wenn du sie startest oder die automatische Sicherung einschaltest. Sie werden dort gespeichert, wo du es auswählst; verschlüsselt sind nur Sicherungen mit Passwort.
 
 ## Berechtigungen
 
@@ -32,6 +35,7 @@ Alle Berechtigungen sind freiwillig und nur für die jeweilige Funktion nötig:
 | Kalender, Synchronisierungseinstellungen | Kontokalender anzeigen, bearbeiten und abgleichen |
 | Kontakte | Geburtstage einmalig importieren |
 | Ungefährer Standort | Ort für das Wetter bestimmen |
+| Fingerabdruck, Bildschirmsperre | Gesperrte Notizen öffnen; die Prüfung macht Android, die App erfährt nur das Ergebnis |
 | Internet | Optionale Online-Dienste und Update-Prüfung (siehe unten) |
 | Apps installieren | Updates von GitHub direkt in der App installieren |
 | Akku nicht einschränken | Erinnerungen pünktlich zustellen, auch wenn der Hersteller Apps stark einschränkt |

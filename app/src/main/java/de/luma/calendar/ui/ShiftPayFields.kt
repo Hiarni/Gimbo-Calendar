@@ -34,7 +34,7 @@ internal fun hundredths(text: String, digits: Int): Int? =
 
 private fun money(value: Long, locale: Locale) = NumberFormat.getCurrencyInstance(locale).apply { currency = payCurrency(); payCurrency().defaultFractionDigits.coerceAtLeast(0).let { minimumFractionDigits = it; maximumFractionDigits = it } }.format(value / 100.0)
 
-private fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(value / 100.0)
+private fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberFormat.getNumberInstance(locale).apply { minimumFractionDigits = if (value % 100 == 0) 0 else 2; maximumFractionDigits = 2; isGroupingUsed = false }.format(value / 100.0)
 
 @Composable internal fun paySummary(pay: ShiftPay): String {
     val t = texts()

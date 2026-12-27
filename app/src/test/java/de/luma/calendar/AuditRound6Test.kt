@@ -118,6 +118,7 @@ class CalendarFilterTest {
         assertEquals(false, de.luma.calendar.ui.calendarFilterGone(1, calendars, false))
         assertEquals(true, de.luma.calendar.ui.calendarFilterGone(2, calendars, false))
         assertEquals(false, de.luma.calendar.ui.calendarFilterGone(null, calendars, false))
+        assertEquals(listOf(false, true), listOf(true, false).map { de.luma.calendar.ui.calendarFilterGone(0, calendars, true, it) })
     }
 }
 

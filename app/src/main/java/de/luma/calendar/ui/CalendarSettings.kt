@@ -210,7 +210,9 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 Text(t(if (keyMissing) de.luma.calendar.data.AutoBackupKey.MISSING else "Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                                 if (!keyMissing) TextButton(onAutoBackup) { Text(t("Ordner wählen")) }
                                 }
-                                TextButton({ de.luma.calendar.data.AutoBackup.now(context) }) { Text(t("Jetzt sichern")) }
+                                var backups by remember { mutableIntStateOf(0) }
+                                LaunchedEffect(backups) { if (backups > 0) de.luma.calendar.data.AutoBackup.finished(context).collect { permissionsRevision++ } }
+                                TextButton({ de.luma.calendar.data.AutoBackup.now(context); backups++ }) { Text(t("Jetzt sichern")) }
                                 }
                                 Text(t("Die Gimbo-Sicherung enthält lokale Kalender, Kategorien, Termine mit Serien und Einzeländerungen, Notizen und Checklisten, Aufgaben mit Erinnerungen, Vorlagen und Abfahrtserinnerungen. Für Anhangdateien die ZIP-Sicherung unter Verbindungen & Erweiterungen verwenden."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 SettingRow(t("Terminsicherung speichern"), enabled = !state.busy && !state.loading && state.error == null, onClick = onBackup)

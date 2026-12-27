@@ -81,8 +81,8 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
     var setupHidden by remember { mutableStateOf(setupPrefs.getBoolean("setup-hidden", false)) }
     var quick by rememberSaveable { mutableStateOf("") }
     var taskMode by rememberSaveable { mutableStateOf(false) }
-    val zone = ZoneId.systemDefault()
-    val todayEvents = remember(events, today) { events.filter { overlapsDay(it, today) && !ShiftEngine.isShift(it.event) }.sortedWith(compareBy<Occurrence> { !it.event.allDay }.thenBy { it.start.toInstant() }) }
+    val zone = rememberZone()
+    val todayEvents = remember(events, today, zone) { events.filter { overlapsDay(it, today) && !ShiftEngine.isShift(it.event) }.sortedWith(compareBy<Occurrence> { !it.event.allDay }.thenBy { it.start.toInstant() }) }
     val shiftDays = remember(state.shifts, today) { overviewShifts(state.shifts, today) }
     val tasks = state.tasks.filter { !it.completed }
     val dueToday = remember(tasks, today) { tasks.filter { it.due?.let(LocalDate::parse)?.let { d -> !d.isAfter(today) } == true }.sortedWith(compareBy<CalendarTask> { !it.important }.thenBy { it.due }.thenBy { it.id }) }

@@ -42,7 +42,8 @@ import java.time.*
     val hourHeight = 64.dp * zoom; val density = LocalDensity.current; val pixelsPerMinute = with(density) { hourHeight.toPx() } / 60
     val days = remember(start, count) { (0L until count).map(start::plusDays) }
     val shifts = remember(occurrences) { occurrences.filter { de.luma.calendar.model.ShiftEngine.isShift(it.event) } }
-    val shiftDays = remember(shifts, days) { days.associateWith { day -> shifts.filter { onDay(it, day) } } }
+    val zone = rememberZone()
+    val shiftDays = remember(shifts, days, zone) { days.associateWith { day -> shifts.filter { onDay(it, day) } } }
     val timed = remember(occurrences) { occurrences.filterNot { de.luma.calendar.model.ShiftEngine.isShift(it.event) } }
     val allDay = remember(timed, days) { val whole = timed.filter { it.event.allDay }; days.associateWith { day -> whole.filter { overlapsDay(it, day) } } }
     val partner = remember(plans, start, count) { ShiftPartner.view(plans, start, start.plusDays(count.toLong())) }
@@ -95,7 +96,7 @@ import java.time.*
             Row(Modifier.pointerInput(settings.pinchZoom) { if (settings.pinchZoom) pinch { val next = (zoom * it).coerceIn(.5f, 2.5f); if (next != zoom) { if (anchor < 0f) anchor = scroll.value / (64.dp.toPx() * zoom / 60); if (next == .5f || next == 2.5f) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate); zoom = next } } }.verticalScroll(scroll)) {
                 Column(Modifier.width(40.dp)) { (0..23).forEach { hour -> Text(if (hour == 0) "" else LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.height(hourHeight).offset(y = (-7).dp).padding(end = 6.dp).fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End) } }
                 days.forEach { day ->
-                    val blocks = remember(timed, day) { TimelineLayout.blocks(timed, day) }
+                    val blocks = remember(timed, day, zone) { TimelineLayout.blocks(timed, day) }
                     var lifted by remember(day) { mutableStateOf(false) }
                     Box(Modifier.zIndex(if (lifted) 1f else 0f).width(dayWidth).height(hourHeight * 24).background(dayTint(day))) {
                         (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale) + ", " + LocalTime.of(hour, 0).format(Formats.time(t.context, t.locale))), onClick = { onAdd(day, hour) })) { HorizontalDivider(color = line); VerticalDivider(Modifier.align(Alignment.TopStart), color = line) } }

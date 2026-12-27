@@ -142,8 +142,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         if (!state.sourcesLoading && selected?.event?.let { it.calendarId < 0 && !ShiftEngine.isShift(it) } == true && state.deviceSources.events.none { it.id == selected?.event?.id }) selected = null
     }
     LaunchedEffect(state.categories) { if (!state.loading && activeCategory != null && state.categories.none { it.id == activeCategory }) activeCategory = null }
-    LaunchedEffect(displayCalendars, state.loading, state.sourcesLoading, state.shifts) {
-        if (!state.loading && !state.sourcesLoading && calendarFilterGone(activeCalendar, displayCalendars, ShiftEngine.own(state.shifts).isNotEmpty())) activeCalendar = null
+    LaunchedEffect(displayCalendars, state.loading, state.sourcesLoading, state.shifts, state.holidaysLoaded, calendarEvents) {
+        if (!state.loading && !state.sourcesLoading && calendarFilterGone(activeCalendar, displayCalendars, ShiftEngine.own(state.shifts).isNotEmpty(), !state.holidaysLoaded || calendarEvents.any { it.category == Category.HOLIDAY })) activeCalendar = null
     }
     LaunchedEffect(model) { model.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(permissionMessage) { if (permissionMessage != null) { snackbar.showSnackbar(permissionMessage); clearPermission() } }
@@ -154,7 +154,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     LaunchedEffect(target, state.loading, state.holidaysLoaded, state.sourcesLoading, calendarEvents, editor == null, editorDirty) {
         if (!state.loading && state.holidaysLoaded && !state.sourcesLoading && launchConsumed != target.token) {
             if ((target.add || target.eventId != -1L) && editor != null && editorDirty) { replaceDraft = true; return@LaunchedEffect }
-            if (target.navigate) { dateText = target.date.toString(); navigate(if (target.note || target.noteId > 0 || target.page == "notes") "tasks" else target.page ?: "calendar", root = true); if (target.noteId > 0) noteOpen = target.token to target.noteId else if (target.page == "notes") noteOpen = target.token to -1L else if (target.page == "tasks") taskTabRequest++; if (target.note) noteCreation++ }
+            if (target.navigate) { dateText = target.date.toString(); if (view == CalendarView.YEAR.name && !target.add && target.date != today) view = CalendarView.MONTH.name; navigate(if (target.note || target.noteId > 0 || target.page == "notes") "tasks" else target.page ?: "calendar", root = true); if (target.noteId > 0) noteOpen = target.token to target.noteId else if (target.page == "notes") noteOpen = target.token to -1L else if (target.page == "tasks") taskTabRequest++; if (target.note) noteCreation++ }
             if (target.add) openEditor(draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) }, shared = target.sharedTitle != null || target.sharedNotes != null)
             if (target.eventId != -1L && !target.add) { editor = null; futurePending = null; resetSeries = null; occurrenceEdit = null }
             if (target.eventId != -1L) selected = EventEngine.occurrences(calendarEvents.filter { it.id == target.eventId }, target.date, target.date.plusDays(1), exceptions = state.exceptions).firstOrNull { target.occurrenceKey == null || it.key == target.occurrenceKey }
@@ -227,7 +227,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         Column(Modifier.widthIn(max = if (page == "calendar" || page == "search") 1400.dp else 960.dp).fillMaxSize().graphicsLayer { alpha = fade.value }) {
             if (page == "overview") {
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                else PlanningOverview(state, remember(calendarEvents, state.exceptions, today, deviceZone) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
+                else PlanningOverview(state, remember(calendarEvents, state.exceptions, today, deviceZone) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); if (view == CalendarView.YEAR.name) { view = CalendarView.MONTH.name; prevView = CalendarView.YEAR.name }; navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
                     onQuickAdd = { text -> QuickAdd.parse(text, today, locale, allowEmpty = true)?.let { parsed -> openEditor(draft(parsed.date, parsed.time?.hour ?: 9).let { event -> if (parsed.endDate != null && parsed.time == null) event.copy(title = parsed.title, allDay = true, allDayReminderTime = "09:00", start = parsed.date.atStartOfDay().toString(), end = parsed.endDate.plusDays(1).atStartOfDay().toString()) else if (parsed.time == null) event.copy(title = parsed.title) else quickTimes(parsed.date, parsed.time, end = parsed.end, endDate = parsed.endDate).let { (start, end) -> event.copy(title = parsed.title, start = start.toString(), end = end.toString()) } }) } },
                     onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { navigate("settings") }, onFinishTask = { task ->
                         model.finishTask(task, today) { message, action ->
@@ -674,12 +674,12 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
     val categoryColors = remember(categories) { categories.associate { it.id to it.color } }
     val weekendSet = remember(locale) { weekendDays(locale) }
     fun paint(event: Event) = categoryColors[event.categoryId] ?: event.calendarColor(calendars)
-    val zone = ZoneId.systemDefault()
+    val zone = rememberZone()
     fun act(gesture: DayGesture, day: LocalDate) = when (gesture) { DayGesture.SELECT -> onSelect(day); DayGesture.OPEN -> onOpen(day); DayGesture.CREATE -> onCreate(day); DayGesture.NONE -> Unit }
     fun gestureLabel(gesture: DayGesture) = when (gesture) { DayGesture.OPEN -> t("Tagesansicht öffnen"); DayGesture.CREATE -> t("Termin hinzufügen"); else -> null }
-    val spans = remember(events) { events.associate { it.key to daySpan(it, zone) } }
+    val spans = remember(events, zone) { events.associate { it.key to daySpan(it, zone) } }
     val partner = rememberPartnerDraw(remember(plans, start) { ShiftPartner.view(plans, start, start.plusDays(42)) })
-    val byDay = remember(events, start) {
+    val byDay = remember(events, start, zone) {
         val last = start.plusDays(41)
         val found = HashMap<LocalDate, MutableList<Occurrence>>()
         events.forEach { o ->
@@ -889,8 +889,9 @@ internal fun weekViewStart(date: LocalDate, count: Int, mondayFirst: Boolean): L
     if (size >= 10000) Text(texts()("Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern."), Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall)
 }
 
-internal fun calendarFilterGone(active: Long?, calendars: List<UserCalendar>, hasShifts: Boolean) = when (active) {
-    null, 0L -> false
+internal fun calendarFilterGone(active: Long?, calendars: List<UserCalendar>, hasShifts: Boolean, hasHolidays: Boolean = true) = when (active) {
+    null -> false
+    0L -> !hasHolidays
     ShiftEngine.CALENDAR_BASE -> !hasShifts
     else -> calendars.none { it.id == active }
 }

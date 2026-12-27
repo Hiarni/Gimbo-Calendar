@@ -31,4 +31,17 @@ class ZoneResumeUiTest {
         compose.waitForIdle()
         compose.onNodeWithText("America/New_York").assertExists()
     }
+
+    @Test fun theWeekMovesAppointmentsIntoTheNewTimeZone() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"))
+        val day = java.time.LocalDate.of(2026, 1, 5)
+        val event = de.luma.calendar.model.Event(id = 1, title = "Flug", start = "2026-01-05T22:00", end = "2026-01-05T23:00", zone = "Europe/Berlin")
+        compose.setContent { de.luma.calendar.ui.WeekTimeline(day, de.luma.calendar.model.EventEngine.occurrences(listOf(event), day, day.plusDays(2)), day.plusYears(1), {}, { _, _ -> }, {}, count = 2) { _, _ -> } }
+        fun left() = compose.onNodeWithText("Flug", substring = true, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
+        val before = left()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED); compose.waitForIdle()
+        org.junit.Assert.assertTrue(left() > before + 50)
+    }
 }

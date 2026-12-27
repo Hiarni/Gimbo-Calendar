@@ -85,7 +85,7 @@ import java.time.format.DateTimeFormatter
             catch (e: Exception) { weather = withContext(Dispatchers.IO) { WeatherStore(context).read(p, date, event.zone) }; error = t.error(e.message) }
             finally { busy = false }
         } }, enabled = !busy && valid) { Text(t("Wetter für %1\$s laden", date.pretty(t.locale))) }
-        TextButton({ val p = point(); busy = true; scope.launch { try { weather = withContext(Dispatchers.IO) { WeatherStore(context).read(p, date, event.zone) }; if (weather == null) error = t("Keine gespeicherte Wettervorhersage.") } finally { busy = false } } }, enabled = !busy && valid) { Text(t("Gespeichertes Wetter anzeigen")) }
+        TextButton({ val p = point(); busy = true; error = null; scope.launch { try { weather = withContext(Dispatchers.IO) { WeatherStore(context).read(p, date, event.zone) }; if (weather == null) error = t("Keine gespeicherte Wettervorhersage.") } finally { busy = false } } }, enabled = !busy && valid) { Text(t("Gespeichertes Wetter anzeigen")) }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         weather?.let { w ->
             Text(t("Vorhersage verfügbarer Stunden: %1\$s bis %2\$s °C", String.format(t.locale, "%.1f", w.minimum), String.format(t.locale, "%.1f", w.maximum)))

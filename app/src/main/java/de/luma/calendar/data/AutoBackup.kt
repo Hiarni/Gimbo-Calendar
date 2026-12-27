@@ -9,6 +9,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.flow.*
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
@@ -42,6 +43,8 @@ object AutoBackup {
     private fun release(context: Context, tree: Uri) = runCatching { context.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
 
     fun now(context: Context) { WorkManager.getInstance(context).enqueueUniqueWork("$WORK-now", androidx.work.ExistingWorkPolicy.KEEP, androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>().build()) }
+
+    fun finished(context: Context) = WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("$WORK-now").map { works -> works.isNotEmpty() && works.all { it.state.isFinished } }.distinctUntilChanged().filter { it }
 
     fun folderName(context: Context): String? = folder(context)?.let { runCatching { DocumentsContract.getTreeDocumentId(it).substringAfter(':').ifBlank { "/" } }.getOrNull() }
 

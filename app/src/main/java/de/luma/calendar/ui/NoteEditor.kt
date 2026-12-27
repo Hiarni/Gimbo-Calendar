@@ -50,14 +50,14 @@ import java.time.*
     val pick = rememberPicturePicker(images.size, intake, { error = null; onPick() }, onPicked) { error = it }
     LaunchedEffect(intake.result) { intake.result?.let { taken -> images = images + taken.images; error = taken.problem?.let(t::error); intake.clear() } }
     val changed = title != note.title || body != note.body || items != note.items || kind != note.kind || labels != note.labels.joinToString(", ") || color != note.color || pinned != note.pinned || calendar != note.calendarId || reminder != note.reminder || locked != note.locked || images != note.images || entry.isNotBlank()
-    SideEffect { onChanged(changed) }
-    fun close() { if (!busy) { if (changed) discard = true else onDismiss() } }
+    SideEffect { onChanged(changed || loading) }
+    fun close() { if (!busy) { if (changed || loading) discard = true else onDismiss() } }
     fun addEntry() { if (entry.isNotBlank() && items.size < 200) { items = items + NoteItem(text = entry.trim()); entry = "" } }
     fun draft(archived: Boolean = note.archived): CalendarNote {
         val points = items.filter { it.text.isNotBlank() } + listOfNotNull(entry.takeIf { it.isNotBlank() && kind == NoteKind.CHECKLIST }?.let { NoteItem(text = it) })
         return note.copy(title = title, body = body, kind = kind, items = points, labels = labels.split(',', '،').map(String::trim).filter(String::isNotBlank), color = color, pinned = pinned, archived = archived, calendarId = calendar, reminder = reminder, locked = locked, images = images)
     }
-    fun save(archived: Boolean = note.archived) { try { onSave(draft(archived).checked()) } catch (e: Exception) { error = t.error(e.message) } }
+    fun save(archived: Boolean = note.archived) { if (loading) error = t("Die Bilder werden noch eingelesen.") else try { onSave(draft(archived).checked()) } catch (e: Exception) { error = t.error(e.message) } }
     fun convert() {
         val all = items + listOfNotNull(entry.takeIf { it.isNotBlank() }?.let { NoteItem(text = it.trim()) })
         if (kind == NoteKind.TEXT) { if (!NoteConvert.fitsChecklist(body, items)) error = t("Zu lang für eine Checkliste: höchstens 200 Punkte mit je 500 Zeichen.") else { items = NoteConvert.toChecklist(body, items); body = ""; kind = NoteKind.CHECKLIST } }
@@ -90,9 +90,9 @@ import java.time.*
                     if (note.id != 0L) Box {
                         IconButton({ menu = true }, Modifier.size(44.dp).testTag("note-more"), enabled = !busy) { Icon(Icons.More, t("Notizaktionen")) }
                         MaterialTheme(colorScheme = outer) { DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem({ Text(t("Teilen")) }, { menu = false; onShare(draft()) }, Modifier.testTag("note-share"), enabled = images == note.images, leadingIcon = { Icon(Icons.Share, null) })
-                            if (onTransfer != null) DropdownMenuItem({ Text(t("In Aufgabe oder Termin umwandeln")) }, { menu = false; onTransfer() }, Modifier.testTag("note-transfer"), enabled = !changed, leadingIcon = { Icon(Icons.Check, null) })
-                            DropdownMenuItem({ Text(t(if (note.archived) "Wiederherstellen" else "Archivieren")) }, { menu = false; save(!note.archived) }, leadingIcon = { Icon(Icons.Archive, null) })
+                            DropdownMenuItem({ Text(t("Teilen")) }, { menu = false; onShare(draft()) }, Modifier.testTag("note-share"), enabled = !loading && images == note.images, leadingIcon = { Icon(Icons.Share, null) })
+                            if (onTransfer != null) DropdownMenuItem({ Text(t("In Aufgabe oder Termin umwandeln")) }, { menu = false; onTransfer() }, Modifier.testTag("note-transfer"), enabled = !changed && !loading, leadingIcon = { Icon(Icons.Check, null) })
+                            DropdownMenuItem({ Text(t(if (note.archived) "Wiederherstellen" else "Archivieren")) }, { menu = false; save(!note.archived) }, Modifier.testTag("note-archive"), enabled = !loading, leadingIcon = { Icon(Icons.Archive, null) })
                             if (onRemove != null) DropdownMenuItem({ Text(t("Entfernen")) }, { menu = false; onRemove() }, leadingIcon = { Icon(Icons.Delete, null) })
                         } }
                     }

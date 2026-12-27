@@ -1437,4 +1437,5 @@
     <string name="gimbo_1c85bac08f42">Calculated from the planned times, without breaks, before taxes and deductions.</string>
     <string name="gimbo_f60844652e67">Night is added on top of Sunday or holiday. If a holiday falls on a Sunday, only the higher rate counts. Without an hourly wage, surcharges are shown in hours.</string>
     <string name="gimbo_40fead1a567a">A new picture is no longer available. Please remove it and add it again.</string>
+    <string name="gimbo_0db1ea5913b6">The pictures are still being read.</string>
 </resources>

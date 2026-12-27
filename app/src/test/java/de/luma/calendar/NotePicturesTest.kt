@@ -105,6 +105,10 @@ class NotePicturesTest {
         before.pictures.read = { gate.await(20, java.util.concurrent.TimeUnit.SECONDS); NoteImages.stage(app, Bitmap.createBitmap(6, 4, Bitmap.Config.ARGB_8888)) }
         compose.runOnUiThread { before.pictures.take(List(3) { Uri.parse("content://x/$it") }, 2) }
         compose.onNodeWithText("Speichern").assertIsNotEnabled()
+        compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithTag("note-archive").assertIsNotEnabled(); compose.onNodeWithTag("note-transfer").assertIsNotEnabled()
+        compose.onNode(isPopup()).performKeyPress(androidx.compose.ui.input.key.KeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ESCAPE))); compose.waitForIdle()
+        compose.onAllNodesWithContentDescription("Zurück").onLast().performClick(); compose.waitForIdle(); assertTrue(shown("note-editor"))
+        compose.onNodeWithText("Weiter bearbeiten").performClick(); compose.waitForIdle()
         compose.activityRule.scenario.recreate(); await { shown("note-editor") }; assertSame(before, model)
         gate.countDown(); await { shown("note-pictures") }
         compose.onNodeWithText("Höchstens 10 Bilder je Notiz.").assertExists()

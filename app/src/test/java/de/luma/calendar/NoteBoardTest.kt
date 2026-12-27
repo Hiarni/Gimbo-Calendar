@@ -137,4 +137,22 @@ class NoteBoardTest {
         val days = (0L..6L).map { LocalDate.of(2026, 12, 21).plusDays(it) }
         assertEquals(days[4], weekMoveDay(days, days[2], 1.6f)); assertEquals(days[0], weekMoveDay(days, days[1], -5f)); assertEquals(days[3], weekMoveDay(days, days[3], .4f))
     }
+
+    @Test fun aDragBackToTheStartDoesNotBlockTheArchive() {
+        add("A", "B", "X", "Y")
+        listOf("X", "Y").forEach { title -> model.saveNote(model.state.value.notes.single { it.title == title }.copy(archived = true)); await { model.state.value.notes.single { it.title == title }.archived && !model.state.value.busy } }
+        compose.onNodeWithTag("nav-tasks").performClick()
+        fun shown() = order().filter { it in setOf("A", "B") }
+        drag(compose.onNodeWithTag("note-${id("B")}"), compose.onNodeWithTag("note-${id("A")}")); await { !model.state.value.busy && shown() == listOf("A", "B") }
+        val first = compose.onNodeWithTag("note-${id("A")}")
+        val distance = compose.onNodeWithTag("note-${id("B")}").fetchSemanticsNode().boundsInRoot.center - first.fetchSemanticsNode().boundsInRoot.center
+        first.performTouchInput { down(center) }; compose.mainClock.advanceTimeBy(800)
+        listOf(1f, -1f).forEach { way -> repeat(20) { first.performTouchInput { moveBy(distance * (way * 1.1f / 20)) }; compose.waitForIdle() } }
+        first.performTouchInput { up() }; compose.waitForIdle(); await { !model.state.value.busy }
+        assertEquals(listOf("A", "B"), shown())
+        compose.onNodeWithText("Archiv").performClick(); compose.waitForIdle()
+        val before = order().filter { it in setOf("X", "Y") }
+        drag(compose.onNodeWithTag("note-${id(before[0])}"), compose.onNodeWithTag("note-${id(before[1])}"))
+        await { !model.state.value.busy && order().filter { it in setOf("X", "Y") } == before.reversed() }
+    }
 }

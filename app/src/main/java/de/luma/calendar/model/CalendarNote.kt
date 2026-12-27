@@ -52,7 +52,7 @@ object NoteCodec {
 }
 
 object NoteConvert {
-    private val marker = Regex("""^\s*(☑|☐|\[[xX ]\]|[-•*])\s*""")
+    private val marker = Regex("""^\s*(☑|☐|•|\[[xX ]\]|[-*](?=\s|$))\s*""")
     fun fitsChecklist(body: String, items: List<NoteItem>): Boolean = body.lines().all { it.trim().length <= 500 } && items.size + body.lines().count { it.isNotBlank() } <= 200
     fun fitsText(body: String, items: List<NoteItem>): Boolean = toTextRaw(body, items).length <= 20000
     private fun toTextRaw(body: String, items: List<NoteItem>) = (listOf(body.trimEnd()) + items.map { (if (it.checked) "☑ " else "☐ ") + it.text }).filter(String::isNotBlank).joinToString("\n")
@@ -73,7 +73,7 @@ object NoteOrder {
         NoteSort.MANUAL -> compareBy<CalendarNote> { it.position }.thenByDescending { it.updatedAt }
         NoteSort.CHANGED -> compareByDescending { it.updatedAt }
         NoteSort.CREATED -> compareByDescending { it.createdAt }
-        NoteSort.TITLE -> compareBy { it.preview().first.lowercase(Locale.ROOT) }
+        NoteSort.TITLE -> compareBy(java.text.Collator.getInstance(Locale.getDefault())) { it.preview().first }
         NoteSort.COLOR -> compareBy<CalendarNote> { hue(it.color) }.thenBy { it.color }.thenByDescending { it.updatedAt }
     }).thenByDescending { it.id })
     fun <T> arrange(all: List<T>, visible: List<T>): List<T> {

@@ -116,7 +116,7 @@ import de.luma.calendar.model.*
             val pinned = notes.filter { it.pinned }; val others = notes.filterNot { it.pinned }
             val listState = rememberLazyListState(); val gridState = rememberLazyGridState()
             val listOrder = rememberDragOrder(listState); val gridOrder = rememberDragOrder(gridState)
-            LaunchedEffect(state.notes, sort) { if (listOrder.key == null && gridOrder.key == null) local = null }
+            LaunchedEffect(state.notes, sort, archive, label, query) { if (listOrder.key == null && gridOrder.key == null) local = null }
             val freshSorted by rememberUpdatedState(sorted); val freshNotes by rememberUpdatedState(notes)
             fun keep(ids: List<Long>) {
                 local = ids

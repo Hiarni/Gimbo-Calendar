@@ -23,7 +23,7 @@ import java.time.LocalDateTime
     val scheme = MaterialTheme.colorScheme
     fun tone(alpha: Float) = ink.copy(alpha = alpha).compositeOver(fill)
     MaterialTheme(colorScheme = scheme.copy(primary = ink, onPrimary = fill, surface = fill, onSurface = ink, onSurfaceVariant = tone(.85f), outline = tone(.6f), outlineVariant = tone(.3f), secondaryContainer = tone(.18f), onSecondaryContainer = ink,
-        surfaceContainerHighest = tone(.12f), error = Color(readableAccent(scheme.error.toArgb(), fill.toArgb())))) { CompositionLocalProvider(LocalContentColor provides ink, content = content) }
+        surfaceContainerHighest = tone(.12f), surfaceContainerHigh = tone(.08f), error = Color(readableAccent(scheme.error.toArgb(), fill.toArgb())))) { CompositionLocalProvider(LocalContentColor provides ink, content = content) }
 }
 
 internal fun noteMoment(t: Texts, value: LocalDateTime, today: java.time.LocalDate = java.time.LocalDate.now()): String =

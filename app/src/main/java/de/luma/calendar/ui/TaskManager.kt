@@ -104,7 +104,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
         val groups = remember(visible, today, local) { TaskGroups.group(visible, today).mapValues { (_, tasks) -> local?.let { ids -> tasks.sortedBy { task -> ids.indexOf(task.id).let { if (it < 0) Int.MAX_VALUE else it } } } ?: tasks } }
         val listState = rememberLazyListState()
         val order = rememberDragOrder(listState)
-        LaunchedEffect(state.tasks) { if (order.key == null) local = null }
+        LaunchedEffect(state.tasks, onlyImportant, calendar) { if (order.key == null) local = null }
         val freshTasks by rememberUpdatedState(state.tasks); val freshGroups by rememberUpdatedState(groups)
         fun find(id: Any) = freshTasks.firstOrNull { it.id == id }
         fun same(a: CalendarTask?, b: CalendarTask?) = a != null && b != null && !a.completed && !b.completed && a.due == b.due && a.important == b.important

@@ -383,8 +383,8 @@ object CalendarWidgets {
         week: LocalDate = WidgetSettingsStore(context).week(id), plans: List<ShiftPlan> = emptyList(), notes: List<CalendarNote> = emptyList(), sdk: Int = android.os.Build.VERSION.SDK_INT, preview: Boolean = false): WidgetFrame {
         val pinned = !reconfigurable(sdk)
         val given = options
-        val chosen = if (given.noteMode == WidgetNotes.ONE) notes.firstOrNull { it.id == given.noteId } else null
-        @Suppress("NAME_SHADOWING") val options = if (chosen == null || given.background != null || partsOf(given, monthProvider).singleOrNull() != WidgetPart.NOTES) given
+        val chosen = if (given.noteMode == WidgetNotes.ONE) notes.firstOrNull { it.id == given.noteId && !it.archived } else null
+        @Suppress("NAME_SHADOWING") val options = if (chosen == null || given.background != null || given.palette != WidgetPalette.SYSTEM || partsOf(given, monthProvider).singleOrNull() != WidgetPart.NOTES) given
             else (chosen.color or 0xFF000000).let { color -> given.copy(background = color, foregroundColor = given.foregroundColor ?: (textOnAccent(color.toInt()).toLong() and 0xFFFFFFFF), accentColor = given.accentColor ?: (textOnAccent(color.toInt()).toLong() and 0xFFFFFFFF)) }
         val configuration = context.resources.configuration
         val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider)
@@ -461,7 +461,7 @@ object CalendarWidgets {
         }
         views.setTextViewText(R.id.widget_title, if (showMonth) first.format(if (width / font < 230) Formats.pattern(locale, "LLL") else Formats.monthTitle(locale)) else if (showWeek) weekTitle else if (only == WidgetPart.NOTES) when (options.noteMode) {
             WidgetNotes.ALL -> context.text("Alle Notizen"); WidgetNotes.PINNED -> context.text("Angeheftete Notizen"); WidgetNotes.LABEL -> options.noteLabel.ifBlank { context.text("Alle Notizen") }
-            WidgetNotes.ONE -> chosen?.let { it.preview().first.ifBlank { context.text(it.untitled) } } ?: context.text("Notiz")
+            WidgetNotes.ONE -> chosen?.let { it.title.ifBlank { context.text(it.untitled) } } ?: context.text("Notiz")
         } else if (only == WidgetPart.TASKS) context.text(when (options.taskMode) { WidgetTasks.ALL -> "Aufgaben"; WidgetTasks.DUE -> "Fällige Aufgaben"; WidgetTasks.IMPORTANT -> "Wichtige Aufgaben" }) else today.format(Formats.pattern(locale, "MMMMEEEd")))
         views.setTextViewText(R.id.widget_subtitle, subtitle)
         views.setOnClickPendingIntent(R.id.widget_configure, configure(context, id))
@@ -695,12 +695,12 @@ object CalendarWidgets {
             }
         }
         fun noteLines(note: CalendarNote): List<RemoteViews> = buildList {
-            if (only != WidgetPart.NOTES || !showHeader || !options.title) add(textRow(note, note.preview().first.ifBlank { context.text(note.untitled) }, bold = true))
+            if ((only != WidgetPart.NOTES || !showHeader || !options.title) && (note.locked || note.title.isNotBlank())) add(textRow(note, note.title.ifBlank { context.text(note.untitled) }, bold = true))
             if (note.locked) { add(textRow(note, context.text("Gesperrt. Zum Öffnen antippen."))); return@buildList }
             runCatching { de.luma.calendar.integrations.NoteImages.thumbnail(context, note, NOTE_PICTURE_SIDE) }.getOrNull()?.let { add(textRow(note, "", picture = it)) }
-            val body = if (note.title.isBlank()) note.body.trim().substringAfter('\n', "").trim() else note.body.trim()
+            val body = note.body.trim()
             if (body.isNotEmpty()) add(textRow(note, body.take(4000)))
-            note.items.take(MAX_LINES).forEach { add(textRow(note, it.text, it)) }
+            (if (note.items.size > MAX_LINES) NoteConvert.checkedLast(note.items) else note.items).take(MAX_LINES).forEach { add(textRow(note, it.text, it)) }
             if (note.items.size > MAX_LINES || body.length > 4000) add(textRow(note, context.text("Weiter in Gimbo Kalender")))
             if (isEmpty()) add(textRow(note, context.text("Die Notiz ist leer.")))
         }

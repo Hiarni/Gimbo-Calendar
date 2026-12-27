@@ -327,7 +327,8 @@ private fun LazyListScope.colors(options: WidgetSettings, countdown: Boolean, ch
     item { WidgetSection("Hintergrund") {
         val t = texts()
         val choice = if (options.background != null) 3 else options.palette.ordinal
-        WidgetChoices(listOf(0, 1, 2, 3), choice, { t(listOf("Wie die App", "Hell", "Dunkel", "Eigene Farbe")[it]) }) {
+        val oneNote = options.noteMode == WidgetNotes.ONE && CalendarWidgets.partsOf(options, false).singleOrNull() == WidgetPart.NOTES
+        WidgetChoices(listOf(0, 1, 2, 3), choice, { t(listOf(if (oneNote) "Wie die Notiz" else "Wie die App", "Hell", "Dunkel", "Eigene Farbe")[it]) }) {
             change(if (it == 3) options.copy(background = options.background ?: 0xFF1D1D24L) else options.copy(background = null, palette = WidgetPalette.entries[it]))
         }
         if (options.background != null) WidgetColors(options.background, neutrals + gimboPalette, "widget-background") { change(options.copy(background = it)) }

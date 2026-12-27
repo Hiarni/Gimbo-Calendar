@@ -3,6 +3,7 @@ package de.luma.calendar.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.luma.calendar.*
 import de.luma.calendar.i18n.*
@@ -21,7 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun SharedCalendarHub(state: CalendarState, model: CalendarViewModel, onAdd: () -> Unit) {
+@Composable fun SharedCalendarHub(state: CalendarState, model: CalendarViewModel, onAdd: () -> Unit, onSubscribe: () -> Unit) {
     val t = texts()
     val context = LocalContext.current
     val store = remember(context) { SharedCalendarStore(context) }
@@ -54,6 +56,7 @@ import kotlinx.coroutines.withContext
                 }
             }
         }
+        item { PhoneGuide(onSubscribe) }
         item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ChoiceChip(selectedPurpose == null, { selectedPurpose = null }, { Text(t("Alle")) })
             CalendarPurpose.entries.forEach { purpose -> ChoiceChip(selectedPurpose == purpose.name, { selectedPurpose = purpose.name }, { Text(t(purpose.label)) }) }
@@ -104,4 +107,33 @@ import kotlinx.coroutines.withContext
         text = { Text(t("Die Verbindung zu „%1\$s“ wird entfernt. Der Kalender und seine Termine bleiben beim Anbieter erhalten.", calendar.name)) },
         confirmButton = { TextButton({ model.disconnectDeviceCalendar(calendar.displayId); revision++; removing = null }, enabled = !state.busy) { Text(t("Verbindung entfernen")) } },
         dismissButton = { TextButton({ removing = null }) { Text(t("Abbrechen")) } }) }
+}
+
+@Composable private fun PhoneGuide(onSubscribe: () -> Unit) {
+    val t = texts()
+    var open by rememberSaveable { mutableStateOf(false) }
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
+        Column {
+            Row(Modifier.fillMaxWidth().toggleable(open, role = Role.Button) { open = it }.testTag("iphone-guide").padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(t("Mit dem iPhone planen"), style = MaterialTheme.typography.titleMedium)
+                    Text(t("So siehst du Termine von einem iPhone und trägst sie gemeinsam ein"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(if (open) Icons.Up else Icons.Down, null, Modifier.padding(start = 12.dp).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (open) Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                GuideStep(t("Beide tragen ein: Google-Kalender"), t("1. Bei Google einen Kalender anlegen und die andere Person mit Schreibrecht einladen.\n2. Am iPhone: Einstellungen > Apps > Kalender > Kalender-Accounts > Account hinzufügen > Google.\n3. Hier oben auf „Kalender verbinden“ tippen und den Kalender wählen."))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GuideStep(t("Nur ansehen: iCloud-Kalender per Link"), t("1. Am iPhone in der Kalender-App auf „Kalender“ tippen, dann auf das Info-Zeichen neben dem iCloud-Kalender.\n2. „Öffentlicher Kalender“ einschalten und mit „Link teilen“ schicken.\n3. Den Link hier als Abo hinzufügen. Er wird etwa alle 6 Stunden aktualisiert.\nWer den Link kennt, kann den Kalender lesen."))
+                    OutlinedButton(onSubscribe, Modifier.testTag("iphone-subscribe")) { Text(t("Kalender abonnieren")) }
+                }
+                GuideStep(t("iCloud direkt verbinden"), t("Android kann iCloud-Kalender nicht von selbst abgleichen. Mit einer CalDAV-App wie DAVx⁵ und einem app-spezifischen Passwort von Apple erscheint der Kalender danach unter „Kalender verbinden“."))
+            }
+        }
+    }
+}
+
+@Composable private fun GuideStep(title: String, text: String) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Text(text, style = MaterialTheme.typography.bodyMedium)
 }

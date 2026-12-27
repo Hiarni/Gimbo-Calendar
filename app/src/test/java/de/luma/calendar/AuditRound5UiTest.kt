@@ -36,6 +36,42 @@ class AuditRound5UiTest {
     private fun deliver(intent: Intent) = compose.runOnUiThread { if (started == null) started = compose.activity.intent; MainActivity::class.java.getDeclaredMethod("onNewIntent", Intent::class.java).apply { isAccessible = true }.invoke(compose.activity, intent) }
     private fun openNote(id: Long) = deliver(Shadows.shadowOf(CalendarWidgets.open(compose.activity, LocalDate.now(), page = "tasks", noteId = id)).savedIntent)
 
+    private fun newNote() = deliver(Intent(compose.activity, MainActivity::class.java).putExtra("note", true))
+    @Test fun aNoteDraftSurvivesTheTripThroughTheTasksWidgetAndIsAskedFor() {
+        newNote(); await { exists(hasText("Inhalt")) }
+        compose.onNodeWithText("Inhalt").performTextInput("Entwurf")
+        deliver(Intent(compose.activity, MainActivity::class.java).putExtra("page", "tasks")); await { exists(hasTestTag("tasks-page")) }
+        newNote(); await { exists(hasText("Änderungen verwerfen?")) }
+        compose.onNodeWithText("Verwerfen").performClick()
+        await { !exists(hasText("Änderungen verwerfen?")) }
+    }
+    @Test fun theIphoneGuideOpensAndLeadsToTheSubscriptions() {
+        compose.onAllNodesWithTag("nav-settings").onFirst().performClick()
+        await { exists(hasTestTag("settings-group-connect")) || runCatching { compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasTestTag("settings-group-connect")) }.isSuccess }
+        compose.onNodeWithTag("settings-group-connect").performScrollTo().performClick(); await { exists(hasText("Gemeinsam planen")) }
+        compose.onNodeWithText("Gemeinsam planen").performScrollTo().performClick(); await { exists(hasTestTag("shared-calendars")) }
+        compose.onNodeWithTag("shared-calendars").performScrollToNode(hasTestTag("iphone-guide"))
+        Assert.assertFalse(exists(hasTestTag("iphone-subscribe")))
+        compose.onNodeWithTag("iphone-guide").performClick(); await { exists(hasTestTag("iphone-subscribe")) }
+        compose.onNodeWithTag("iphone-subscribe").performScrollTo()
+        compose.onNodeWithTag("iphone-subscribe").performClick(); await { !exists(hasTestTag("shared-calendars")) && exists(hasText("Kalender abonnieren")) }
+    }
+    @Test fun plusInTheTasksWidgetKeepsAnOpenDraftAndOtherwiseStartsEmpty() {
+        val db = CalendarDatabase.get(compose.activity)
+        runBlocking { db.tasks().all().forEach { db.tasks().delete(it.id) }; db.tasks().insert(CalendarTask(title = "Reifen")) }
+        fun plus() = deliver(Intent(compose.activity, MainActivity::class.java).putExtra("page", "tasks").putExtra("newTask", true))
+        deliver(Intent(compose.activity, MainActivity::class.java).putExtra("page", "tasks")); await { exists(hasText("Reifen")) }
+        compose.onNodeWithText("Reifen").performClick(); await { exists(hasText("Aufgabe bearbeiten")) }
+        compose.onNode(hasSetTextAction() and hasText("Reifen")).performTextInput("Neue ")
+        plus(); compose.waitForIdle()
+        Assert.assertTrue(exists(hasText("Aufgabe bearbeiten")))
+        compose.onNodeWithText("Speichern").performClick()
+        await { runBlocking { db.tasks().all().single().title.length } > 6 && !exists(hasText("Aufgabe bearbeiten")) }
+        compose.onNode(hasText("Reifen", substring = true)).performClick(); await { exists(hasText("Aufgabe bearbeiten")) }
+        plus(); await { !exists(hasText("Aufgabe bearbeiten")) && exists(hasText("Speichern")) }
+        Assert.assertFalse(exists(hasSetTextAction() and hasText("Reifen", substring = true) and hasAnyAncestor(isDialog())))
+        runBlocking { db.tasks().all().forEach { db.tasks().delete(it.id) } }
+    }
     @Test fun widgetNoteTapAsksBeforeReplacingAnUnsavedNote() {
         val calendar = model.state.value.defaultCalendarId()
         model.saveNote(CalendarNote(title = "Erste Notiz", calendarId = calendar)); await { model.state.value.notes.size == 1 && !model.state.value.busy }

@@ -10,7 +10,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.*
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.*
 
@@ -45,12 +45,13 @@ import androidx.compose.ui.unit.*
     }
 }
 
-@Composable internal fun RailEntry(selected: Boolean, label: String, tag: String, low: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
-    if (!low) { NavigationRailItem(selected, onClick, icon, Modifier.testTag(tag), label = { Text(label, maxLines = 1, softWrap = false) }); return }
+@Composable internal fun RailEntry(selected: Boolean, label: String, tag: String, low: Boolean, hint: String? = null, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    val spoken = Modifier.testTag(tag).semantics { hint?.let { contentDescription = "$label · $it" } }
+    if (!low) { NavigationRailItem(selected, onClick, icon, spoken, label = { Text(label, maxLines = 1, softWrap = false) }); return }
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().height(46.dp).selectable(selected, role = Role.Tab, onClick = onClick).testTag(tag), Arrangement.Center, Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().height(46.dp).selectable(selected, role = Role.Tab, onClick = onClick).then(spoken), Arrangement.Center, Alignment.CenterHorizontally) {
         CompositionLocalProvider(LocalContentColor provides if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant) {
-            Box(Modifier.size(48.dp, 26.dp).background(if (selected) scheme.secondaryContainer else Color.Transparent, RoundedCornerShape(50)), Alignment.Center) { Box(Modifier.size(20.dp), propagateMinConstraints = true) { icon() } }
+            Box(Modifier.size(48.dp, 26.dp).background(if (selected) scheme.secondaryContainer else Color.Transparent, RoundedCornerShape(50)), Alignment.Center) { Box(Modifier.size(20.dp).clearAndSetSemantics { }, propagateMinConstraints = true) { icon() } }
             Text(label, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false)
         }
     }

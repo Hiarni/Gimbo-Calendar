@@ -3,13 +3,19 @@ package de.luma.calendar
 import android.content.Context
 import android.view.View
 import android.widget.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.*
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import de.luma.calendar.model.*
+import de.luma.calendar.ui.*
 import de.luma.calendar.widget.*
 import org.junit.*
 import org.junit.Assert.*
@@ -69,6 +75,28 @@ class SmallLandscapeFitTest : DeviceFit(1f)
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = CalendarApplication::class, qualifiers = "de-rDE-w1280dp-h800dp-land-hdpi")
 class TabletLargeTextFitTest : DeviceFit(1.5f)
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "de-rDE-w800dp-h800dp-xhdpi")
+class PageHeadFitTest {
+    @get:Rule val compose = createComposeRule()
+    @Test fun aSearchStaysVisibleWhenTheScreenGetsNarrow() {
+        var width by mutableStateOf(700.dp); var query by mutableStateOf("")
+        compose.setContent { Box(Modifier.width(width)) { PageHead("Notizen", 3, query, { query = it }, "Suchen", "notes-search") } }
+        compose.onNodeWithTag("notes-search").performTextInput("abc")
+        width = 360.dp; compose.waitForIdle()
+        compose.onNodeWithTag("notes-search").assertIsDisplayed()
+        compose.onNodeWithTag("notes-search").performTextClearance(); compose.waitForIdle()
+        compose.onNodeWithTag("notes-search").assertIsDisplayed()
+        compose.onNodeWithTag("notes-search-open").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("notes-search").assertDoesNotExist()
+    }
+    @Test fun aLowRailEntryIsReadOnceAndNamesTheHint() {
+        compose.setContent { Column { RailEntry(false, "Notizen", "a", true, onClick = {}) { Icon(Icons.Add, "Notizen") }; RailEntry(false, "Einstellungen", "b", true, "Bitte prüfen", {}) { Icon(Icons.Add, "Einstellungen") } } }
+        compose.onNodeWithTag("a").fetchSemanticsNode().config.let { assertEquals("Notizen", it[SemanticsProperties.Text].single().text); assertFalse(it.contains(SemanticsProperties.ContentDescription)) }
+        assertEquals(listOf("Einstellungen · Bitte prüfen"), compose.onNodeWithTag("b").fetchSemanticsNode().config[SemanticsProperties.ContentDescription])
+    }
+}
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = android.app.Application::class, qualifiers = "de-rDE-xhdpi")

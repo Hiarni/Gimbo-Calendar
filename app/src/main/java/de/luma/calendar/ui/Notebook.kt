@@ -46,7 +46,7 @@ import de.luma.calendar.model.*
     var removing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
     var consumed by rememberSaveable { mutableLongStateOf(0) }
     var noteConsumed by rememberSaveable { mutableLongStateOf(0) }
-    var editorChanged by remember { mutableStateOf(false) }
+    var editorChanged by rememberSaveable { mutableStateOf(false) }
     var replacing by rememberSaveable { mutableStateOf<CalendarNote?>(null) }
     var session by rememberSaveable { mutableIntStateOf(0) }
     fun guarded(note: CalendarNote, action: () -> Unit) { if (note.locked && model.unlockedNote != note.id) NoteLock.open(context, note.title, t("Notiz entsperren")) { model.unlockNote(note.id); action() } else action() }

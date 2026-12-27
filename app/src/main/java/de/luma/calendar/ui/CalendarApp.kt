@@ -222,8 +222,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Add, null) }
         }) {
             LimitText(1.2f) { Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(if (low) 0.dp else 4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                navItems.forEach { (key, label, icon) -> RailEntry(page == key || (key == "calendar" && page == "search"), label, "nav-$key", low, { navigate(key, root = true) }) { Icon(icon, label) } }
-                RailEntry(page == "settings", t("Einstellungen"), "nav-settings", low, { navigate("settings", root = true) }) { SettingsIcon() }
+                navItems.forEach { (key, label, icon) -> RailEntry(page == key || (key == "calendar" && page == "search"), label, "nav-$key", low, onClick = { navigate(key, root = true) }) { Icon(icon, label) } }
+                RailEntry(page == "settings", t("Einstellungen"), "nav-settings", low, settingsHint(), { navigate("settings", root = true) }) { SettingsIcon() }
             } }
         }
         Box(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier.padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding(), end = padding.calculateEndPadding(direction)) else Modifier), contentAlignment = Alignment.TopCenter) {
@@ -241,7 +241,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     model.save(plannedEvent(task.title, start, minutes, calendar, state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL), inline = false)
                 })
             }
-            else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars)
+            else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars) { navigate("subscriptions") }
             else if (page == "categories") CategoryManager(state, model) { back() }
             else if (page == "shifts") ShiftPlanner(state, model) { back() }
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
@@ -517,14 +517,20 @@ internal fun searchOrder(occurrences: List<Occurrence>, now: Instant, cap: Int =
     val (upcoming, past) = occurrences.distinctBy { it.key }.partition { it.end.toInstant() > now }
     return (upcoming.sortedBy { it.start.toInstant() } + past.sortedByDescending { it.start.toInstant() }).take(cap)
 }
+@Composable private fun settingsHint(): String? = when {
+    de.luma.calendar.reminders.Notices.problems.isNotEmpty() -> texts()("Bitte prüfen")
+    de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) != null -> texts()("Update")
+    else -> null
+}
+
 @Composable
 private fun SettingsIcon() {
     val t = texts()
-    val update = de.luma.calendar.Updater.infoOf(de.luma.calendar.Updater.state) != null
+    val hint = settingsHint()
     val problem = de.luma.calendar.reminders.Notices.problems.isNotEmpty()
-    if (!update && !problem) Icon(Icons.Settings, t("Einstellungen"))
+    if (hint == null) Icon(Icons.Settings, t("Einstellungen"))
     else Box(Modifier.size(24.dp)) {
-        Icon(Icons.Settings, t("Einstellungen") + " · " + if (problem) t("Bitte prüfen") else t("Update"))
+        Icon(Icons.Settings, t("Einstellungen") + " · " + hint)
         AttentionDot(problem, Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp).testTag(if (problem) "problem-badge" else "update-badge"), MaterialTheme.colorScheme.surface, 10.dp)
     }
 }

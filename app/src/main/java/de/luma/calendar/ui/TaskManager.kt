@@ -77,7 +77,9 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     val haptic = LocalHapticFeedback.current
     val undo = remember { SnackbarHostState() }
     var consumed by rememberSaveable { mutableLongStateOf(createRequest) }
-    LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; model.clearFormError(); edit = CalendarTask(title = "", calendarId = defaultCalendar) } }
+    var session by rememberSaveable { mutableIntStateOf(0) }
+    var draft by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; if (edit != null && draft) return@LaunchedEffect; session++; model.clearFormError(); edit = CalendarTask(title = "", calendarId = defaultCalendar) } }
     val scope = rememberCoroutineScope()
     fun offerUndo(message: String, action: () -> Unit) {
         undo.currentSnackbarData?.dismiss()
@@ -158,7 +160,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     }
     SnackbarHost(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
     }
-    edit?.let { task -> TaskEditor(task, state.calendars, state.busy, today, { edit = null }, state.formError, onDelete = { edit = null; removeWithUndo(task) }) { savedReminder = it.reminderTime != null; model.saveTask(it, task) } }
+    edit?.let { task -> key(session) { TaskEditor(task, state.calendars, state.busy, today, { edit = null }, state.formError, { draft = it }, onDelete = { edit = null; removeWithUndo(task) }) { savedReminder = it.reminderTime != null; model.saveTask(it, task) } } }
     remove?.let { task -> AlertDialog(onDismissRequest = { remove = null }, title = { Text(t("Aufgabe entfernen?")) }, text = { Text(t("„%1\$s“ bleibt noch 30 Tage im Papierkorb.", task.title)) }, confirmButton = { TextButton({ removeWithUndo(task); remove = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ remove = null }) { Text(t("Abbrechen")) } }) }
 }
 
@@ -237,7 +239,7 @@ private val TaskSection.label get() = when (this) {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun TaskEditor(task: CalendarTask, calendars: List<UserCalendar>, busy: Boolean, today: LocalDate, onDismiss: () -> Unit, saveError: String? = null, onDelete: () -> Unit = {}, onSave: (CalendarTask) -> Unit) {
+@Composable private fun TaskEditor(task: CalendarTask, calendars: List<UserCalendar>, busy: Boolean, today: LocalDate, onDismiss: () -> Unit, saveError: String? = null, onChanged: (Boolean) -> Unit = {}, onDelete: () -> Unit = {}, onSave: (CalendarTask) -> Unit) {
     val t = texts()
     var title by rememberSaveable { mutableStateOf(task.title) }
     var due by rememberSaveable { mutableStateOf(task.due) }
@@ -255,6 +257,7 @@ private val TaskSection.label get() = when (this) {
     var discard by rememberSaveable { mutableStateOf(false) }
     val changed = title != task.title || due != task.due || repeating != RepeatChoice.of(task) || calendar != task.calendarId || reminder != (task.reminderTime != null) ||
         reminderTime != (task.reminderTime ?: "09:00") || important != task.important || notes != task.notes || steps != task.steps || entry.isNotBlank()
+    SideEffect { onChanged(changed) }
     fun choose(day: LocalDate) { due?.let { repeating = repeating.moved(LocalDate.parse(it), day) }; due = day.toString() }
     val nextWeek = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)).let { if (it == today.plusDays(1)) it.plusWeeks(1) else it }
     AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { if (!busy) { if (changed) discard = true else onDismiss() } }, title = { Text(t(if (task.id == 0L) "Neue Aufgabe" else "Aufgabe bearbeiten")) }, text = {

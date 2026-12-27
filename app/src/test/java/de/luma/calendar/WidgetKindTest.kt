@@ -89,6 +89,26 @@ class WidgetKindTest {
         lines(render(one.copy(noteId = 5), listOf(long))).let { assertEquals(61, it.size); assertEquals("Weiter in Gimbo Kalender", it.last()) }
     }
 
+    @Test fun aNoteWithoutTitleIsShownCompletelyAndOnlyOnce() {
+        val one = WidgetKind.NOTE.defaults.copy(noteId = 8)
+        val text = "Ein langer Absatz ".repeat(12).trim()
+        render(one, listOf(CalendarNote(id = 8, body = text))).let { assertEquals("Textnotiz", title(it)); assertEquals(listOf(text), lines(it)) }
+        assertEquals(listOf(text), lines(render(one.copy(title = false), listOf(CalendarNote(id = 8, body = text)))))
+        render(one, listOf(list.copy(id = 8, title = ""))).let { assertEquals("Checkliste", title(it)); assertEquals(listOf("Brot", "Käse"), lines(it)) }
+    }
+
+    @Test fun openItemsComeFirstWhenTheListIsCut() {
+        val long = list.copy(items = List(80) { NoteItem("$it", "Punkt $it", it < 60) })
+        assertEquals("Punkt 60", lines(render(WidgetKind.NOTE.defaults.copy(noteId = 5), listOf(long))).first())
+    }
+
+    @Test fun anArchivedNoteLeavesTheWidgetAndAChosenBackgroundWins() {
+        val one = WidgetKind.NOTE.defaults.copy(noteId = 5)
+        assertEquals(emptyList<String>(), lines(render(one, listOf(list.copy(archived = true)))))
+        val dark = render(one.copy(palette = WidgetPalette.DARK)).findViewById<ImageView>(R.id.widget_surface).colorFilter
+        assertNotEquals(PorterDuffColorFilter(0xFFFFE082.toInt(), PorterDuff.Mode.SRC_ATOP), dark)
+    }
+
     @Test fun aTickInTheWidgetChangesExactlyThatItemOnce() = runBlocking {
         val db = CalendarDatabase.get(context); db.notes().all().forEach { db.notes().delete(it.id) }
         val id = db.notes().insert(list.copy(id = 0)); val locked = db.notes().insert(list.copy(id = 0, locked = true))
@@ -97,6 +117,7 @@ class WidgetKindTest {
         assertFalse(CalendarWidgets.checkItem(context, id, "b", true)); assertEquals(listOf(true, true), checked(id))
         assertFalse(CalendarWidgets.checkItem(context, id, "weg", true)); assertFalse(CalendarWidgets.checkItem(context, 999, "b", true))
         assertFalse(CalendarWidgets.checkItem(context, locked, "b", true)); assertEquals(listOf(true, false), checked(locked))
+        val archived = db.notes().insert(list.copy(id = 0, archived = true)); assertFalse(CalendarWidgets.checkItem(context, archived, "b", true))
         db.notes().all().forEach { db.notes().delete(it.id) }
     }
 

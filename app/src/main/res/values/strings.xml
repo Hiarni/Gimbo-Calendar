@@ -1482,4 +1482,13 @@
     <string name="gimbo_4327b1907cda">Choose a note</string>
     <string name="gimbo_fc0140b5be4b">Tap to choose a note for this widget</string>
     <string name="gimbo_d14109ce559f">Plus button for adding</string>
+    <string name="gimbo_2cad64049d0a">Like the note</string>
+    <string name="gimbo_b72a0f20762d">Plan with an iPhone</string>
+    <string name="gimbo_a2e5ea5eb370">See events from an iPhone and add them together</string>
+    <string name="gimbo_2284459e6e6e">Both can add events: Google Calendar</string>
+    <string name="gimbo_b66cbd3ec7a8">1. Create a calendar with Google and invite the other person with permission to edit.\n2. On the iPhone: Settings &gt; Apps &gt; Calendar &gt; Calendar Accounts &gt; Add Account &gt; Google.\n3. Tap “Connect calendar” above and choose the calendar.</string>
+    <string name="gimbo_16058a74710b">View only: iCloud calendar by link</string>
+    <string name="gimbo_904408483bfb">1. In the Calendar app on the iPhone, tap “Calendars”, then the info button next to the iCloud calendar.\n2. Turn on “Public Calendar” and send it with “Share Link”.\n3. Add the link here as a subscription. It updates about every 6 hours.\nAnyone who knows the link can read the calendar.</string>
+    <string name="gimbo_a6d5d7d3a625">Connect iCloud directly</string>
+    <string name="gimbo_fb557927698d">Android cannot sync iCloud calendars on its own. With a CalDAV app such as DAVx⁵ and an app-specific password from Apple, the calendar then appears under “Connect calendar”.</string>
 </resources>

@@ -1482,4 +1482,13 @@
     <string name="gimbo_4327b1907cda">Notiz wählen</string>
     <string name="gimbo_fc0140b5be4b">Tippen, um eine Notiz für dieses Widget zu wählen</string>
     <string name="gimbo_d14109ce559f">Plus zum Hinzufügen</string>
+    <string name="gimbo_2cad64049d0a">Wie die Notiz</string>
+    <string name="gimbo_b72a0f20762d">Mit dem iPhone planen</string>
+    <string name="gimbo_a2e5ea5eb370">So siehst du Termine von einem iPhone und trägst sie gemeinsam ein</string>
+    <string name="gimbo_2284459e6e6e">Beide tragen ein: Google-Kalender</string>
+    <string name="gimbo_b66cbd3ec7a8">1. Bei Google einen Kalender anlegen und die andere Person mit Schreibrecht einladen.\n2. Am iPhone: Einstellungen &gt; Apps &gt; Kalender &gt; Kalender-Accounts &gt; Account hinzufügen &gt; Google.\n3. Hier oben auf „Kalender verbinden“ tippen und den Kalender wählen.</string>
+    <string name="gimbo_16058a74710b">Nur ansehen: iCloud-Kalender per Link</string>
+    <string name="gimbo_904408483bfb">1. Am iPhone in der Kalender-App auf „Kalender“ tippen, dann auf das Info-Zeichen neben dem iCloud-Kalender.\n2. „Öffentlicher Kalender“ einschalten und mit „Link teilen“ schicken.\n3. Den Link hier als Abo hinzufügen. Er wird etwa alle 6 Stunden aktualisiert.\nWer den Link kennt, kann den Kalender lesen.</string>
+    <string name="gimbo_a6d5d7d3a625">iCloud direkt verbinden</string>
+    <string name="gimbo_fb557927698d">Android kann iCloud-Kalender nicht von selbst abgleichen. Mit einer CalDAV-App wie DAVx⁵ und einem app-spezifischen Passwort von Apple erscheint der Kalender danach unter „Kalender verbinden“.</string>
 </resources>

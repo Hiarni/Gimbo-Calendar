@@ -37,6 +37,7 @@ android {
         unitTests.all {
             it.dependsOn(prepareRobolectricSdk)
             it.maxHeapSize = "2g"
+            if (providers.environmentVariable("CI").isPresent) it.testLogging { events("started", "failed") }
             it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-sdk").get().asFile.absolutePath)
             if (providers.gradleProperty("screenshots").isPresent) {
                 it.systemProperty("screenshots.dir", rootProject.file("docs/screenshots").absolutePath)

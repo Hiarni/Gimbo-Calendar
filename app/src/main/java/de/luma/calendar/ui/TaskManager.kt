@@ -137,7 +137,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     SnackbarHost(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
     }
     edit?.let { task -> TaskEditor(task, state.calendars, state.busy, today, { edit = null }, state.formError, onDelete = { edit = null; removeWithUndo(task) }) { savedReminder = it.reminderTime != null; model.saveTask(it, task) } }
-    remove?.let { task -> AlertDialog(onDismissRequest = { remove = null }, title = { Text(t("Aufgabe entfernen?")) }, text = { Text(task.title) }, confirmButton = { TextButton({ removeWithUndo(task); remove = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ remove = null }) { Text(t("Abbrechen")) } }) }
+    remove?.let { task -> AlertDialog(onDismissRequest = { remove = null }, title = { Text(t("Aufgabe entfernen?")) }, text = { Text(t("„%1\$s“ bleibt noch 30 Tage im Papierkorb.", task.title)) }, confirmButton = { TextButton({ removeWithUndo(task); remove = null }, enabled = !state.busy) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ remove = null }) { Text(t("Abbrechen")) } }) }
 }
 
 private val TaskSection.label get() = when (this) {

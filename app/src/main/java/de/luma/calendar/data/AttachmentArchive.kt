@@ -11,7 +11,7 @@ import java.security.MessageDigest
 import java.util.zip.*
 
 object AttachmentArchive {
-    data class Read(val backup: CalendarBackup, val attachments: List<Pair<EventAttachment, File>>, val directory: File? = null) {
+    data class Read(val backup: CalendarBackup, val attachments: List<Pair<EventAttachment, File>>, val directory: File? = null, val images: List<Pair<NoteImage, File>> = emptyList()) {
         fun discard() { directory?.let { open.remove(it.absolutePath); it.deleteRecursively() } }
     }
     private val open: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
@@ -22,28 +22,30 @@ object AttachmentArchive {
         return store.locked { writeLocked(db, store, output, shifts) }
     }
     private suspend fun writeLocked(db: CalendarDatabase, store: AttachmentStore, output: OutputStream, shifts: List<de.luma.calendar.model.ShiftPlan>): Int {
-        val (json, listed) = db.withTransaction {
+        val (json, listed, pictures) = db.withTransaction {
             val events = db.events().all(); val ids = events.mapIndexed { i, e -> e.id to i + 1L }.toMap()
             val attachments = db.integrations().attachments().map { it.copy(eventId = ids[it.eventId] ?: error("Ungültiger Anhang.")) }
-            db.backupJson(events, shifts) to attachments
+            Triple(db.backupJson(events, shifts), attachments, db.notes().images().flatMap { NotePayloadConverter().readImages(it) })
         }
         val attachments = listed.filter { store.file(it.fileId).let { file -> file.isFile && file.length() == it.bytes } }
-        require(attachments.size <= 10000 && attachments.sumOf { it.bytes } <= AttachmentStore.MAX_TOTAL)
+        val images = pictures.distinctBy { it.id }.filter { store.file(it.id).let { file -> file.isFile && file.length() == it.bytes } }
+        require(attachments.size + images.size <= 10000 && attachments.sumOf { it.bytes } + images.sumOf { it.bytes } <= AttachmentStore.MAX_TOTAL)
         val hashes = mutableMapOf<String, String>()
         ZipOutputStream(output).use { zip ->
             fun entry(name: String, bytes: ByteArray) { zip.putNextEntry(ZipEntry(name)); zip.write(bytes); zip.closeEntry() }
             entry("calendar.json", json.toByteArray(Charsets.UTF_8))
-            attachments.forEach { a ->
-                val digest = MessageDigest.getInstance("SHA-256"); zip.putNextEntry(ZipEntry("attachments/${a.fileId}"))
-                val size = store.file(a.fileId).inputStream().use { AttachmentStore.bounded(it, DigestOutputStream(zip, digest), AttachmentStore.MAX_FILE) }
-                zip.closeEntry(); require(size == a.bytes); hashes[a.fileId] = de.luma.calendar.model.hex(digest.digest())
+            (attachments.map { it.fileId to it.bytes } + images.map { it.id to it.bytes }).forEach { (id, bytes) ->
+                val digest = MessageDigest.getInstance("SHA-256"); zip.putNextEntry(ZipEntry("attachments/$id"))
+                val size = store.file(id).inputStream().use { AttachmentStore.bounded(it, DigestOutputStream(zip, digest), AttachmentStore.MAX_FILE) }
+                zip.closeEntry(); require(size == bytes); hashes[id] = de.luma.calendar.model.hex(digest.digest())
             }
             val manifest = JSONObject().put("format", "luma-calendar-archive").put("version", 1)
                 .put("attachments", JSONArray().also { array -> attachments.forEach { a -> array.put(JSONObject().put("id", a.fileId).put("eventId", a.eventId).put("name", a.name).put("mime", a.mime).put("bytes", a.bytes).put("sha256", hashes[a.fileId])) } })
+            if (images.isNotEmpty()) manifest.put("noteImages", JSONArray().also { array -> images.forEach { array.put(JSONObject().put("id", it.id).put("bytes", it.bytes).put("sha256", hashes[it.id])) } })
             val bytes = manifest.toString().toByteArray(Charsets.UTF_8); require(bytes.size <= HolidayStore.MAX_BYTES)
             entry("manifest.json", bytes)
         }
-        return listed.size - attachments.size
+        return listed.size - attachments.size + pictures.size - images.size
     }
     fun read(input: InputStream, directory: File): Read {
         open += directory.absolutePath
@@ -81,8 +83,17 @@ object AttachmentArchive {
             value to File(directory, value.fileId)
         }
         require(values.map { it.first.fileId }.distinct().size == values.size && values.groupBy { it.first.eventId }.values.all { it.size <= 20 } && values.sumOf { it.first.bytes } <= AttachmentStore.MAX_TOTAL)
-        require(files.keys == setOf("calendar.json", "manifest.json") && stored.keys == values.map { "attachments/${it.first.fileId}" }.toSet())
-        return Read(backup, values, directory)
+        val known = backup.notes.flatMap { it.images }.associateBy { it.id }
+        val images = manifest.optJSONArray("noteImages")?.let { a -> require(a.length() + values.size <= 10000); (0 until a.length()).map(a::getJSONObject) }.orEmpty().map { a ->
+            val image = known[a.getString("id")] ?: error("Ungültiger Anhang.")
+            val (size, sha) = stored["attachments/${image.id}"] ?: error("Ungültiger Anhang.")
+            require(image.bytes == size && a.getLong("bytes") == size && a.getString("sha256") == sha) { "Ungültiger Anhang." }
+            image to File(directory, image.id)
+        }
+        val names = values.map { "attachments/${it.first.fileId}" } + images.map { "attachments/${it.first.id}" }
+        require(names.distinct().size == names.size && values.sumOf { it.first.bytes } + images.sumOf { it.first.bytes } <= AttachmentStore.MAX_TOTAL)
+        require(files.keys == setOf("calendar.json", "manifest.json") && stored.keys == names.toSet())
+        return Read(backup, values, directory, images)
     }
 }
 

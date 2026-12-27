@@ -49,5 +49,6 @@ object Icons {
     val Sort by lazy { icon("Sortieren", "M7,4V20M7,20L3,16M7,20L11,16M17,20V4M17,4L13,8M17,4L21,8") }
     val Drag by lazy { icon("Verschieben", "M5,9H19M5,15H19") }
     val Filter by lazy { icon("Filter", "M3,5H21M6,12H18M10,19H14") }
+    val Undo by lazy { icon("Wiederherstellen", "M9,14L4,9L9,4M4,9H14A6,6 0,0 1,14,21H10") }
     val Check by lazy { icon("Ausgewählt", "M4,12L9,17L20,6") }
 }

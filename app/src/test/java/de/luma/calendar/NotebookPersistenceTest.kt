@@ -91,7 +91,7 @@ class NotebookPersistenceTest {
             assertEquals("08:30", migrated.tasks().find(42)!!.reminderTime)
             assertTrue(migrated.notes().all().isEmpty())
             assertTrue(NoteRepository(migrated).save(CalendarNote(title = "After migration")) > 0)
-            assertEquals(11, migrated.openHelper.readableDatabase.version)
+            assertEquals(12, migrated.openHelper.readableDatabase.version)
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun schemaEightMigrationAddsTaskPriorityAndNotesWithDefaults(): Unit = runBlocking {
@@ -115,7 +115,28 @@ class NotebookPersistenceTest {
             assertEquals("08:30", task.reminderTime); assertFalse(task.important); assertEquals("", task.notes)
             migrated.tasks().update(task.copy(important = true, notes = "Belege"))
             assertEquals(task.copy(important = true, notes = "Belege"), migrated.tasks().find(42))
-            assertEquals(11, migrated.openHelper.readableDatabase.version)
+            assertEquals(12, migrated.openHelper.readableDatabase.version)
+        } finally { migrated.close(); context.deleteDatabase(name) }
+    }
+    @Test fun schemaElevenMigrationAddsLockPicturesStepsAndTheTrash(): Unit = runBlocking {
+        val name = "trash-schema-eleven"
+        context.deleteDatabase(name)
+        val schema = javaClass.classLoader!!.getResourceAsStream("de.luma.calendar.data.CalendarDatabase/11.json")!!.use { JSONObject(it.bufferedReader().readText()).getJSONObject("database") }
+        val old = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name), null)
+        val entities = schema.getJSONArray("entities")
+        for (i in 0 until entities.length()) entities.getJSONObject(i).let { old.execSQL(it.getString("createSql").replace("\${TABLE_NAME}", it.getString("tableName"))) }
+        for (i in 0 until entities.length()) entities.getJSONObject(i).let { entity -> val indices = entity.optJSONArray("indices")
+            for (j in 0 until (indices?.length() ?: 0)) old.execSQL(indices!!.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", entity.getString("tableName"))) }
+        old.execSQL("INSERT INTO calendars (id,name,color,defaultCategory) VALUES(1,'Keep',4288539626,NULL)")
+        old.execSQL("INSERT INTO tasks (id,title,completed,repeat,interval,calendarId) VALUES(42,'Keep task',0,'NONE',1,1)")
+        old.version = 11; old.close()
+        val migrated = CalendarDatabase.builder(context, name).build()
+        try {
+            assertTrue(migrated.tasks().find(42)!!.steps.isEmpty())
+            val note = NoteRepository(migrated).save(CalendarNote(title = "Privat", locked = true))
+            assertTrue(migrated.notes().find(note)!!.locked)
+            TrashRepository(migrated).task(42); assertEquals("Keep task", migrated.trash().all().single().title)
+            assertEquals(12, migrated.openHelper.readableDatabase.version)
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun everyLanguageHasNativeNavigationAndUnsupportedTextFallsBackToEnglish() {

@@ -1,14 +1,16 @@
 package de.luma.calendar.model
 
 import androidx.room.*
+import org.json.*
 import java.time.*
 
 @Entity(tableName = "tasks", foreignKeys = [ForeignKey(entity = UserCalendar::class, parentColumns = ["id"], childColumns = ["calendarId"], onDelete = ForeignKey.RESTRICT)], indices = [Index("calendarId")])
+@TypeConverters(NotePayloadConverter::class)
 data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val title: String, val due: String? = null,
     val completed: Boolean = false, val repeat: Repeat = Repeat.NONE, val interval: Int = 1, val anchor: String? = due, val calendarId: Long = 1, val reminderTime: String? = null,
     @ColumnInfo(defaultValue = "0") val important: Boolean = false, @ColumnInfo(defaultValue = "''") val notes: String = "",
     @ColumnInfo(defaultValue = "''") val repeatOn: String = "", @ColumnInfo(defaultValue = "NULL") val until: String? = null, @ColumnInfo(defaultValue = "0") val fromDone: Boolean = false,
-    @ColumnInfo(defaultValue = "0") val position: Long = 0) : java.io.Serializable {
+    @ColumnInfo(defaultValue = "0") val position: Long = 0, @ColumnInfo(defaultValue = "'[]'") val steps: List<NoteItem> = emptyList()) : java.io.Serializable {
     fun mergedWith(initial: CalendarTask, current: CalendarTask): CalendarTask {
         val dateEdited = due != initial.due || anchor != initial.anchor || repeat != initial.repeat || interval != initial.interval ||
             repeatOn != initial.repeatOn || until != initial.until || fromDone != initial.fromDone
@@ -27,6 +29,7 @@ data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
             important = if (important == initial.important) current.important else important,
             notes = if (notes == initial.notes) current.notes else notes,
             position = current.position,
+            steps = if (steps == initial.steps) current.steps else steps,
         )
     }
     fun checked(): CalendarTask {
@@ -34,6 +37,7 @@ data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
         require(reminderTime == null || due != null && reminderTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && runCatching { LocalTime.parse(reminderTime) }.isSuccess) { "Für eine Aufgabenerinnerung Datum und gültige Uhrzeit wählen." }
         require(interval in 1..Recurrence.MAX_INTERVAL) { "Wiederholungsintervall: 1 bis 999." }
         require(notes.length <= MAX_NOTES) { "Notiz ist zu groß." }
+        require(steps.size <= MAX_STEPS && steps.map { it.id }.distinct().size == steps.size && steps.all { it.id.length in 1..64 && it.text.isNotBlank() && it.text.length <= 200 }) { "Unteraufgaben: höchstens 50 mit je 200 Zeichen." }
         require(repeat == Repeat.NONE || due != null && anchor != null && !completed) { "Wiederholende Aufgaben benötigen ein Datum." }
         for (value in listOfNotNull(due, anchor)) require(LocalDate.parse(value).year in 1900..2100) { "Termine müssen zwischen 1900 und 2100 beginnen." }
         val pattern = if (repeat == Repeat.NONE || fromDone) "" else repeatOn
@@ -41,7 +45,7 @@ data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
             end = LocalDate.parse(anchor).plusDays(1).atStartOfDay().toString(), allDay = true, repeat = repeat, interval = interval, repeatOn = pattern), LocalDate.parse(due).atStartOfDay()) && Recurrence.valid(repeat, pattern)) { "Der Beginn passt nicht zur gewählten Wiederholung." }
         require(repeat == Repeat.NONE || until == null || runCatching { LocalDate.parse(until) }.getOrNull()?.let { it.year <= 2100 && it >= LocalDate.parse(due) } == true) { "Das Serienende liegt vor dem Beginn." }
         val repeating = repeat != Repeat.NONE
-        return copy(title = title.trim(), notes = notes.trimEnd(), repeatOn = if (repeating) Recurrence.plain(LocalDate.parse(anchor), repeat, pattern) else pattern, until = until.takeIf { repeating }, fromDone = fromDone && repeating)
+        return copy(title = title.trim(), notes = notes.trimEnd(), repeatOn = if (repeating) Recurrence.plain(LocalDate.parse(anchor), repeat, pattern) else pattern, until = until.takeIf { repeating }, fromDone = fromDone && repeating, steps = steps.map { it.copy(text = it.text.trim()) })
     }
     fun postponed(to: LocalDate): CalendarTask {
         require(repeat == Repeat.NONE && !completed) { "Bitte Eingaben prüfen." }
@@ -56,9 +60,20 @@ data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
         val next = Recurrence.sequence(from.atStartOfDay(), repeat, pattern, interval, current).firstOrNull()?.toLocalDate()
         if (next == null && last == null) error("Serienende: maximal 2100.")
         if (next == null || last != null && next > last) return copy(completed = true, repeat = Repeat.NONE, interval = 1, anchor = due, repeatOn = "", until = null, fromDone = false).checked()
-        return copy(due = next.toString(), anchor = if (fromDone) next.toString() else anchor).checked()
+        return copy(due = next.toString(), anchor = if (fromDone) next.toString() else anchor, steps = steps.map { it.copy(checked = false) }).checked()
     }
-    companion object { const val MAX_NOTES = 2000 }
+    companion object { const val MAX_NOTES = 2000; const val MAX_STEPS = 50 }
+}
+
+object TaskCodec {
+    fun json(task: CalendarTask, id: Long = task.id): JSONObject = JSONObject().put("id", id).put("title", task.title).put("due", task.due ?: JSONObject.NULL)
+        .put("reminderTime", task.reminderTime ?: JSONObject.NULL).put("completed", task.completed).put("repeat", task.repeat.name).put("interval", task.interval).put("anchor", task.anchor ?: JSONObject.NULL).put("calendarId", task.calendarId).put("important", task.important).put("notes", task.notes)
+        .put("repeatOn", task.repeatOn).put("until", task.until ?: JSONObject.NULL).put("fromDone", task.fromDone).put("position", task.position)
+        .apply { if (task.steps.isNotEmpty()) put("steps", JSONArray(NotePayloadConverter().items(task.steps))) }
+    fun read(task: JSONObject, id: Long = task.getLong("id"), reminder: Boolean = true): CalendarTask = CalendarTask(id = id, title = task.getString("title"), due = if (task.isNull("due")) null else task.getString("due"), completed = task.getBoolean("completed"),
+        reminderTime = if (!reminder || task.isNull("reminderTime")) null else task.getString("reminderTime"), repeat = Repeat.valueOf(task.getString("repeat")), interval = task.getInt("interval"), anchor = if (task.isNull("anchor")) null else task.getString("anchor"),
+        calendarId = task.getLong("calendarId"), important = task.optBoolean("important", false), notes = task.optString("notes", ""), repeatOn = task.optString("repeatOn", ""), until = if (task.isNull("until")) null else task.getString("until"),
+        fromDone = task.optBoolean("fromDone", false), position = task.optLong("position", 0), steps = task.optJSONArray("steps")?.let { NotePayloadConverter().readItems(it.toString()) }.orEmpty()).checked()
 }
 
 object TaskQuickAdd {

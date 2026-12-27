@@ -1,0 +1,93 @@
+package de.luma.calendar.data
+
+import androidx.room.*
+import de.luma.calendar.model.*
+import org.json.JSONObject
+
+@Dao
+interface TrashDao {
+    @Query("SELECT id, kind, itemId, title, files, bytes, deletedAt FROM trash ORDER BY deletedAt DESC, id DESC") suspend fun all(): List<TrashEntry>
+    @Query("SELECT id, kind, itemId, title, files, bytes, deletedAt FROM trash ORDER BY deletedAt DESC, id DESC") fun observe(): kotlinx.coroutines.flow.Flow<List<TrashEntry>>
+    @Query("SELECT * FROM trash WHERE id = :id") suspend fun find(id: Long): TrashItem?
+    @Query("SELECT id FROM trash WHERE kind = :kind AND itemId = :item ORDER BY deletedAt DESC, id DESC LIMIT 1") suspend fun latest(kind: TrashKind, item: Long): Long?
+    @Insert suspend fun insert(value: TrashItem): Long
+    @Query("DELETE FROM trash WHERE id = :id") suspend fun delete(id: Long): Int
+    @Query("DELETE FROM trash") suspend fun clear(): Int
+}
+
+class TrashRepository(private val db: CalendarDatabase) {
+    private suspend fun keep(kind: TrashKind, id: Long, title: String, value: JSONObject, files: List<Pair<String, Long>>, now: Long) {
+        val payload = Trash.pack(value)
+        if (payload.size <= Trash.MAX_PAYLOAD) db.trash().insert(TrashItem(kind = kind, itemId = id, title = title.take(200), payload = payload, files = files.joinToString(",") { it.first }, bytes = files.sumOf { it.second }, deletedAt = now))
+        purge(now)
+    }
+    suspend fun event(id: Long, now: Long = System.currentTimeMillis()): Unit = db.withTransaction {
+        val event = db.events().find(id) ?: return@withTransaction
+        val attachments = db.integrations().attachments().filter { it.eventId == id }
+        val value = TrashedEvent(event, db.exceptions().forEvent(id), db.integrations().travel().firstOrNull { it.eventId == id }, attachments)
+        keep(TrashKind.EVENT, id, event.title, Trash.event(value), attachments.map { it.fileId to it.bytes }, now)
+        db.events().delete(id); Unit
+    }
+    suspend fun note(id: Long, now: Long = System.currentTimeMillis()): Unit = db.withTransaction {
+        val note = db.notes().find(id) ?: return@withTransaction
+        keep(TrashKind.NOTE, id, note.preview().first, Trash.note(note), note.images.map { it.id to it.bytes }, now)
+        db.notes().delete(id); Unit
+    }
+    suspend fun task(id: Long, now: Long = System.currentTimeMillis()): Unit = db.withTransaction {
+        val task = db.tasks().find(id) ?: return@withTransaction
+        keep(TrashKind.TASK, id, task.title, Trash.task(TrashedTask(task, db.integrations().originOf(id))), emptyList(), now)
+        db.tasks().delete(id); Unit
+    }
+
+    private suspend fun calendar(id: Long): Long = if (db.calendars().find(id) != null && !db.subscriptions().subscribed(id)) id
+        else db.calendars().all().firstOrNull { !db.subscriptions().subscribed(it.id) }?.id ?: error("Bitte einen vorhandenen Kalender wählen.")
+    private suspend fun usable(event: Event) = event.copy(calendarId = calendar(event.calendarId), categoryId = event.categoryId?.takeIf { db.categories().find(it) != null })
+
+    suspend fun restore(id: Long): Unit = db.withTransaction {
+        val item = db.trash().find(id) ?: error("Dieser Eintrag ist nicht mehr im Papierkorb.")
+        when (item.kind) {
+            TrashKind.EVENT -> {
+                val value = Trash.readEvent(item.payload)
+                db.requireRoom(value.attachments.map { it.bytes })
+                val event = usable(value.event).let { if (db.events().find(it.id) == null) it else it.copy(id = 0) }
+                val target = db.events().insert(event)
+                require(db.exceptions().count() + value.exceptions.size <= 10000) { "Maximal 10.000 Serienausnahmen." }
+                value.exceptions.forEach { change -> val replacement = change.replacement?.let { usable(it).copy(id = target) }
+                    db.exceptions().save(EventException(target, change.originalStart, replacement)) }
+                value.travel?.takeIf { !event.allDay }?.let { db.integrations().travel(it.copy(eventId = target)) }
+                value.attachments.forEach { db.integrations().attach(it.copy(eventId = target)) }
+            }
+            TrashKind.NOTE -> {
+                val note = Trash.readNote(item.payload)
+                require(db.notes().count() < CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
+                db.requireRoom(note.images.map { it.bytes })
+                db.notes().insert(note.copy(id = if (db.notes().find(note.id) == null) note.id else 0, calendarId = calendar(note.calendarId)))
+            }
+            TrashKind.TASK -> {
+                val (task, origin) = Trash.readTask(item.payload)
+                require(db.tasks().count() < 10000) { "Maximal 10.000 Aufgaben." }
+                val target = db.tasks().insert(task.copy(id = if (db.tasks().find(task.id) == null) task.id else 0, calendarId = calendar(task.calendarId)))
+                if (origin != null && db.integrations().origin(origin.uid) == null) db.integrations().origin(origin.copy(taskId = target))
+            }
+        }
+        db.trash().delete(id); Unit
+    }
+    suspend fun undo(kind: TrashKind, item: Long) { restore(db.trash().latest(kind, item) ?: error("Dieser Eintrag ist nicht mehr im Papierkorb.")) }
+    suspend fun remove(id: Long) { db.trash().delete(id) }
+    suspend fun clear() { db.trash().clear() }
+    suspend fun purge(now: Long = System.currentTimeMillis()): Unit = db.withTransaction {
+        var bytes = 0L
+        db.trash().all().forEachIndexed { index, item ->
+            bytes += item.bytes
+            if (now - item.deletedAt >= Trash.KEEP || index >= Trash.MAX_COUNT || index > 0 && bytes > MAX_FILES) db.trash().delete(item.id)
+        }
+    }
+    companion object { const val MAX_FILES = 100L * 1024 * 1024 }
+}
+
+internal suspend fun CalendarDatabase.storedFiles(): List<Pair<String, Long>> = integrations().attachments().map { it.fileId to it.bytes } + notes().images().flatMap { NotePayloadConverter().readImages(it) }.map { it.id to it.bytes }
+internal suspend fun CalendarDatabase.requireRoom(added: List<Long>) {
+    if (added.isEmpty()) return
+    val stored = storedFiles()
+    require(stored.sumOf { it.second } + added.sum() <= de.luma.calendar.integrations.AttachmentStore.MAX_TOTAL && stored.size + added.size <= 10000) { "Anhänge und Bilder: insgesamt höchstens 100 MB." }
+}

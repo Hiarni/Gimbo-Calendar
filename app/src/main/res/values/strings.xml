@@ -165,7 +165,6 @@
     <string name="text_bis_1_s_9d233">Until %1$s</string>
     <string name="text_zeitzone_1_s_85ee8">Time zone: %1$s</string>
     <string name="text_ort_1_s_6b705">Location: %1$s</string>
-    <string name="text_1_s_wird_endgultig_entfernt_15150">“%1$s” will be permanently deleted.</string>
     <string name="text_auch_alle_vergangenen_und_zukunftigen_wiederholungen_werden_entf_130b0">All past and future occurrences will also be deleted.</string>
     <string name="text_1_s_kopie_ab32b">%1$s (copy)</string>
     <string name="text_land_1_s_29ebe">Country: %1$s</string>
@@ -416,7 +415,6 @@
     <string name="next_bb806de9bd">Please open a file using the document picker.</string>
     <string name="next_8e098b1262">Unsupported file type.</string>
     <string name="next_45a24d3f53">Only images, PDFs and text files are allowed.</string>
-    <string name="next_c62652cc52">Attachments: 100 MB total limit.</string>
     <string name="next_5bddfa97cd">Maximum 20 attachments per event.</string>
     <string name="next_76b5f74745">The file is too large.</string>
     <string name="next_31d219fc96">Invalid attachment.</string>
@@ -783,7 +781,6 @@
     <string name="gimbo_496462862208">Shift plan</string>
     <string name="gimbo_443f3a4d98f9">Rotations, special phases, hours</string>
     <string name="gimbo_f1a61a2b1b6e">Organise</string>
-    <string name="gimbo_838ff5744391">Calendars, categories, templates, series</string>
     <string name="gimbo_9bc993d5ee8d">Connections</string>
     <string name="gimbo_5d7bb869bb9f">Reminders</string>
     <string name="gimbo_7547439bddf5">Notifications and exact alarms active</string>
@@ -1374,4 +1371,29 @@
     <string name="gimbo_4111e7723afe">Empty – drag here</string>
     <string name="gimbo_17e720182f59">Shift plans not imported</string>
     <string name="gimbo_7484b1db06f2">e.g. “Dentist tomorrow 10am” or “Trash every Tuesday”</string>
+    <plurals name="count_days_left">
+        <item quantity="one">%1$s day left</item>
+        <item quantity="other">%1$s days left</item>
+    </plurals>
+    <plurals name="count_trash_cleared">
+        <item quantity="one">%1$s item will be deleted permanently.</item>
+        <item quantity="other">%1$s items will be deleted permanently.</item>
+    </plurals>
+    <string name="gimbo_a95e6de6d5de">Trash</string>
+    <string name="gimbo_7bb209425a7c">Empty</string>
+    <string name="gimbo_97e59742db39">Empty trash?</string>
+    <string name="gimbo_9df6718de96c">Delete permanently</string>
+    <string name="gimbo_7db0a3543914">Delete permanently?</string>
+    <string name="gimbo_e2d11370db7c">The trash is empty.</string>
+    <string name="gimbo_e339be8e30cd">Restored</string>
+    <string name="gimbo_c58207826891">Untitled note</string>
+    <string name="gimbo_d42485349869">Picture</string>
+    <string name="gimbo_1e4e257865cc">Removed events, notes and tasks stay here for 30 days and are then deleted permanently. Backups do not include the trash.</string>
+    <string name="gimbo_e998da24ec53">“%1$s” stays in the trash for 30 days.</string>
+    <string name="gimbo_86ee336ea31f">This item is no longer in the trash.</string>
+    <string name="gimbo_1a04354b48b9">Attachments and pictures: at most 100 MB in total.</string>
+    <string name="gimbo_5be5cd991a2e">At most 10 pictures per note.</string>
+    <string name="gimbo_9c3dcf46c221">Subtasks: at most 50 with 200 characters each.</string>
+    <string name="gimbo_42da340e9eda">This picture cannot be read.</string>
+    <string name="gimbo_514a897a2fbb">Calendars, categories, templates, series, trash</string>
 </resources>

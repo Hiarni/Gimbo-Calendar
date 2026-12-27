@@ -25,7 +25,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
         check(database.calendars().delete(source) == 1) { "Dieser Kalender wurde bereits entfernt." }
         moved
     }
-    suspend fun import(backup: CalendarBackup, onEvents: suspend (Map<Long, Long>) -> Unit = {}, translate: (String) -> String = { it }): Int = database.withTransaction {
+    suspend fun import(backup: CalendarBackup, onEvents: suspend (Map<Long, Long>) -> Unit = {}, images: Map<String, String> = emptyMap(), translate: (String) -> String = { it }): Int = database.withTransaction {
         val existing = database.calendars().all().toMutableList()
         val ids = mutableMapOf<Long, Long>()
         val created = mutableSetOf<Long>()
@@ -112,7 +112,10 @@ class CalendarRepository(private val database: CalendarDatabase) {
             if (id != null) database.integrations().travel(plan.copy(eventId = id).checked())
         }
         require(database.notes().count() + backup.notes.size <= CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
-        backup.notes.forEach { note -> database.notes().insert(note.copy(id = 0, calendarId = ids[note.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }
+        backup.notes.forEach { note ->
+            val pictures = note.images.mapNotNull { image -> images[image.id]?.let { image.copy(id = it) } }
+            if (note.images.isNotEmpty() && pictures.isEmpty() && note.title.isBlank() && note.body.isBlank() && note.items.isEmpty()) return@forEach
+            database.notes().insert(note.copy(id = 0, images = pictures, calendarId = ids[note.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }
         onEvents(eventIds)
         eventIds.size
     }

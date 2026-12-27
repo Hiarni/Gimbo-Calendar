@@ -268,7 +268,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun saveNote(note: CalendarNote) = noteOperation {
         mutableState.update { it.copy(noteError = null) }
         try {
-            NoteRepository(database).save(note)
+            de.luma.calendar.integrations.AttachmentStore(getApplication()).saveNote(note)
+            sweepFiles()
             mutableState.update { it.copy(noteCompletion = it.noteCompletion + 1) }
             mutableMessages.emit(t("Notiz gespeichert"))
         } catch (cancelled: CancellationException) { throw cancelled }
@@ -279,7 +280,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun archiveNote(id: Long) = noteOperation { NoteRepository(database).archive(id) }
     fun orderNotes(ids: List<Long>) = noteOperation { NoteRepository(database).order(ids) }
     fun orderTasks(ids: List<Long>) = operation { database.withTransaction { ids.distinct().let { list -> list.forEachIndexed { index, id -> database.tasks().place(id, index - list.size.toLong()) } } } }
-    fun deleteNote(id: Long) = noteOperation { NoteRepository(database).remove(id) }
+    fun deleteNote(id: Long) = noteOperation { trashRepository.note(id) }
     fun saveTask(task: CalendarTask, initial: CalendarTask? = null) = formOperation { database.withTransaction {
         val current = if (task.id == 0L || initial == null) null else database.tasks().find(task.id)
         val value = (if (current != null && current != initial) task.mergedWith(initial!!, current) else task).checked()
@@ -306,15 +307,14 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         database.tasks().insert(value)
         mutableMessages.emit(t("Aufgabe gespeichert"))
     }
-    private val removedOrigins = java.util.concurrent.ConcurrentHashMap<Long, de.luma.calendar.model.TaskOrigin>()
-    fun restoreTask(task: CalendarTask) = operation {
-        database.withTransaction {
-            require(database.tasks().count() < 10000) { "Maximal 10.000 Aufgaben." }
-            database.tasks().insert(task.checked())
-            removedOrigins.remove(task.id)?.let { database.integrations().origin(it) }
-        }
-    }
-    fun deleteTask(task: CalendarTask) = operation { database.integrations().originOf(task.id)?.let { removedOrigins[task.id] = it }; database.tasks().delete(task.id) }
+    private val trashRepository = TrashRepository(database)
+    val trash = database.trash().observe().retrying().stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000), null)
+    fun restoreTrash(id: Long) = operation { trashRepository.restore(id); mutableMessages.emit(t("Wiederhergestellt")) }
+    fun removeTrash(id: Long) = operation { trashRepository.remove(id); sweepFiles() }
+    fun clearTrash() = operation { trashRepository.clear(); sweepFiles() }
+    private suspend fun sweepFiles() = logged("Cannot clean attachments") { de.luma.calendar.integrations.AttachmentStore(getApplication()).collectGarbageIfIdle() }
+    fun restoreTask(task: CalendarTask) = operation { trashRepository.undo(TrashKind.TASK, task.id) }
+    fun deleteTask(task: CalendarTask) = operation { trashRepository.task(task.id) }
     fun save(event: Event, inline: Boolean = true) = if (inline) eventOperation { saveEvent(event) } else operation { saveEvent(event) }
     private fun dismissReminder(id: Long, affects: (String?) -> Boolean = { true }) {
         if (id <= 0) return
@@ -364,8 +364,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun delete(event: Event) = operation {
         require(event.id > 0) { "Ungültige Feiertagsdaten." }
         require(!database.subscriptions().subscribed(database.events().find(event.id)?.calendarId ?: event.calendarId)) { SubscriptionRepository.READ_ONLY }
-        database.events().delete(event.id)
-        logged("Cannot clean attachments") { de.luma.calendar.integrations.AttachmentStore(getApplication()).collectGarbageIfIdle() }
+        trashRepository.event(event.id)
         logged("Cannot cancel reminders") { ReminderScheduler.cancel(getApplication(), event) }
         mutableState.update { it.copy(editCompletion = it.editCompletion + 1, savedWithReminder = false) }
         mutableMessages.emit(t("Termin entfernt"))

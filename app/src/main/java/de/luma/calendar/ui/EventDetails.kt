@@ -103,7 +103,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
     })) }, text = { Text(when (selected) {
         "skip" -> t("Nur dieses Vorkommen wird ausgelassen. Die übrige Serie bleibt erhalten.")
         "restore" -> t("Die Einzeländerung wird entfernt. Das Vorkommen folgt wieder der ursprünglichen Serie.")
-        else -> t("„%1\$s“ wird endgültig entfernt.", event.title) + if (recurring) " " + t("Auch alle vergangenen und zukünftigen Wiederholungen werden entfernt.") else ""
+        else -> t("„%1\$s“ bleibt noch 30 Tage im Papierkorb.", event.title) + if (recurring) " " + t("Auch alle vergangenen und zukünftigen Wiederholungen werden entfernt.") else ""
     }) }, confirmButton = { TextButton({ when (selected) { "skip" -> onSkip(); "restore" -> onRestore(); else -> onDelete() } }, enabled = !busy) {
         Text(t(when (selected) { "skip" -> "Auslassen"; "restore" -> "Wiederherstellen"; else -> "Entfernen" }))
     } }, dismissButton = { TextButton({ action = null }, enabled = !busy) { Text(t("Abbrechen")) } }) }

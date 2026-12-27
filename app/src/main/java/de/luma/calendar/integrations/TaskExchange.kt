@@ -10,13 +10,14 @@ import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
-data class ExchangedTask(val uid: String, val task: CalendarTask)
+data class ExchangedTask(val uid: String, val task: CalendarTask, val withSteps: Boolean = true)
 enum class TaskChange { NEW, UPDATE, UNCHANGED, LOCAL_CHANGED, CONFLICT }
 data class TaskPreview(val incoming: ExchangedTask, val local: CalendarTask?, val origin: TaskOrigin?, val change: TaskChange)
 
 object TaskExchange {
+    private const val STEPS = "X-LUMA-STEPS"
     private val date = DateTimeFormatter.BASIC_ISO_DATE
-    fun fingerprint(task: CalendarTask) = JSONObject().put("title", task.title).put("due", task.due ?: JSONObject.NULL).put("completed", task.completed).put("repeat", task.repeat.name).put("interval", task.interval).put("anchor", task.anchor ?: JSONObject.NULL).put("reminderTime", task.reminderTime ?: JSONObject.NULL).apply { if (task.important) put("important", true); if (task.notes.isNotEmpty()) put("notes", task.notes); if (task.repeatOn.isNotEmpty()) put("repeatOn", task.repeatOn); if (task.until != null) put("until", task.until); if (task.fromDone) put("fromDone", true) }.toString()
+    fun fingerprint(task: CalendarTask) = JSONObject().put("title", task.title).put("due", task.due ?: JSONObject.NULL).put("completed", task.completed).put("repeat", task.repeat.name).put("interval", task.interval).put("anchor", task.anchor ?: JSONObject.NULL).put("reminderTime", task.reminderTime ?: JSONObject.NULL).apply { if (task.important) put("important", true); if (task.notes.isNotEmpty()) put("notes", task.notes); if (task.repeatOn.isNotEmpty()) put("repeatOn", task.repeatOn); if (task.until != null) put("until", task.until); if (task.fromDone) put("fromDone", true); if (task.steps.isNotEmpty()) put("steps", NotePayloadConverter().items(task.steps)) }.toString()
     fun write(tasks: List<CalendarTask>, origins: List<TaskOrigin>, namespace: String): String {
         UUID.fromString(namespace); require(tasks.size <= 10000)
         val uids = origins.associate { it.taskId to it.uid }
@@ -29,6 +30,7 @@ object TaskExchange {
             if (t.important) lines += "PRIORITY:1"
             lines += "X-GIMBO-IMPORTANT:${if (t.important) 1 else 0}"
             if (t.notes.isNotBlank()) lines += "DESCRIPTION:${IcsFiles.escape(t.notes)}"
+            lines += "$STEPS:${IcsFiles.escape(NotePayloadConverter().items(t.steps))}"
             if (t.repeat != Repeat.NONE) { lines += "DTSTART;VALUE=DATE:${LocalDate.parse(t.due).format(date)}"; lines += "X-GIMBO-ANCHOR;VALUE=DATE:${LocalDate.parse(t.anchor).format(date)}";
                 lines += "RRULE:" + de.luma.calendar.data.RepeatRules.write(t.repeat, t.interval, t.repeatOn, LocalDate.parse(t.anchor)) + (t.until?.let { ";UNTIL=" + LocalDate.parse(it).format(date) } ?: "")
                 if (t.fromDone) lines += "X-GIMBO-FROM-DONE:1" }
@@ -65,7 +67,7 @@ object TaskExchange {
             line == "END:VTODO" -> {
                 val row = p ?: throw IllegalArgumentException(invalid); p = null
                 if (broken || alarm != null) { broken = false; alarm = null; skipped++ } else runCatching {
-                require(row.keys.all { it in setOf("UID", "SUMMARY", "STATUS", "DUE;VALUE=DATE", "DTSTART;VALUE=DATE", "X-GIMBO-ANCHOR;VALUE=DATE", "RRULE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "SEQUENCE", "PERCENT-COMPLETE", "COMPLETED", "PRIORITY", "DESCRIPTION", "X-GIMBO-IMPORTANT", "X-GIMBO-FROM-DONE") }) { invalid }
+                require(row.keys.all { it in setOf(STEPS, "UID", "SUMMARY", "STATUS", "DUE;VALUE=DATE", "DTSTART;VALUE=DATE", "X-GIMBO-ANCHOR;VALUE=DATE", "RRULE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "SEQUENCE", "PERCENT-COMPLETE", "COMPLETED", "PRIORITY", "DESCRIPTION", "X-GIMBO-IMPORTANT", "X-GIMBO-FROM-DONE") }) { invalid }
                 val flag = row["X-GIMBO-IMPORTANT"]?.also { require(it == "0" || it == "1") { invalid } }
                 val priority = row["PRIORITY"]?.toIntOrNull()
                 val uid = row["UID"] ?: throw IllegalArgumentException(invalid); require(uid.isNotBlank() && uid.length <= 512 && uid.none { it.isISOControl() }) { invalid }
@@ -85,10 +87,11 @@ object TaskExchange {
                 val percent = row["PERCENT-COMPLETE"]?.toInt() ?: if (status == "COMPLETED") 100 else 0
                 require(percent in listOf(0, 100) && (percent == 100) == (status == "COMPLETED")) { invalid }
                 val task = CalendarTask(title = IcsFiles.unescape(row["SUMMARY"].orEmpty()).trim().take(200).ifBlank { untitled }, due = due, completed = status == "COMPLETED", repeat = repeat, interval = interval, repeatOn = on, until = until, fromDone = fromDone, anchor = anchor, calendarId = calendarId, reminderTime = reminder,
-                    important = flag?.let { it == "1" } ?: (priority in 1..4), notes = row["DESCRIPTION"]?.let(IcsFiles::unescape)?.take(CalendarTask.MAX_NOTES).orEmpty()).checked()
-                ExchangedTask(uid, task) }.onSuccess { result += it; require(result.size <= 10000) }.onFailure { skipped++ }
+                    important = flag?.let { it == "1" } ?: (priority in 1..4), notes = row["DESCRIPTION"]?.let(IcsFiles::unescape)?.take(CalendarTask.MAX_NOTES).orEmpty(),
+                    steps = row[STEPS]?.let { NotePayloadConverter().readItems(IcsFiles.unescape(it)) }.orEmpty()).checked()
+                ExchangedTask(uid, task, STEPS in row) }.onSuccess { result += it; require(result.size <= 10000) }.onFailure { skipped++ }
             }
-            ignored(line) -> Unit
+            ignored(line) && !(p != null && line.startsWith("$STEPS:")) -> Unit
             line.startsWith("BEGIN:") || line.startsWith("END:") -> throw IllegalArgumentException(invalid)
             p != null -> { val colon = line.indexOf(':'); require(colon > 0 && p.put(line.substring(0, colon), line.substring(colon + 1)) == null) { invalid } }
             else -> { require(!line.startsWith("METHOD:") || line == "METHOD:PUBLISH") { invalid } }
@@ -100,9 +103,10 @@ object TaskExchange {
     private fun ignored(line: String) = line.substringBefore(':').substringBefore(';').uppercase().let { key -> key.startsWith("X-") && !key.startsWith("X-GIMBO-") || key in descriptive }
     fun ownTaskId(uid: String, namespace: String?): Long? = namespace?.let { Regex(Regex.escape(it) + "-([0-9]{1,18})@luma\\.calendar").matchEntire(uid)?.groupValues?.get(1)?.toLongOrNull() }
     suspend fun preview(db: CalendarDatabase, incoming: List<ExchangedTask>, namespace: String? = null): List<TaskPreview> = db.withTransaction {
-        incoming.map { entry ->
-            val origin = db.integrations().origin(entry.uid)
-            val local = if (origin != null) db.tasks().find(origin.taskId) else ownTaskId(entry.uid, namespace)?.let { db.tasks().find(it) }
+        incoming.map { received ->
+            val origin = db.integrations().origin(received.uid)
+            val local = if (origin != null) db.tasks().find(origin.taskId) else ownTaskId(received.uid, namespace)?.let { db.tasks().find(it) }
+            val entry = if (received.withSteps || local == null) received else received.copy(task = received.task.copy(steps = local.steps))
             val remote = fingerprint(entry.task); val current = local?.let(::fingerprint)
             val change = when {
                 local == null -> TaskChange.NEW

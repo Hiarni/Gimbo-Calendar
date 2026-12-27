@@ -6,6 +6,8 @@ import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import androidx.room.withTransaction
 import de.luma.calendar.data.CalendarDatabase
+import de.luma.calendar.data.requireRoom
+import de.luma.calendar.data.storedFiles
 import de.luma.calendar.model.EventAttachment
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,7 +47,7 @@ class AttachmentStore(private val context: Context, private val database: Calend
         val created = mutableListOf<File>()
         try { database.withTransaction {
             val existing = database.integrations().attachments()
-            require(existing.sumOf { it.bytes } + values.sumOf { size(it.second) } <= MAX_TOTAL) { "Anhänge: insgesamt höchstens 100 MB." }
+            database.requireRoom(values.map { size(it.second) })
             require((existing + values.map { it.first }).groupBy { it.eventId }.values.all { it.size <= 20 }) { "Maximal 20 Anhänge pro Termin." }
             values.forEach { (value, source) ->
                 require(database.events().find(value.eventId) != null) { "Dieser Termin wurde bereits entfernt." }
@@ -63,28 +65,47 @@ class AttachmentStore(private val context: Context, private val database: Calend
             if (id != parent.id) {
                 val all = database.integrations().attachments()
                 val copies = all.filter { it.eventId == parent.id && file(it.fileId).length() == it.bytes }.map { it.copy(fileId = UUID.randomUUID().toString(), eventId = id) to file(it.fileId) }
-                if (all.sumOf { it.bytes } + copies.sumOf { it.first.bytes } <= MAX_TOTAL) saveSources(copies, { it.length() }) { source, file -> source.copyTo(file) }
+                if (database.storedFiles().sumOf { it.second } + copies.sumOf { it.first.bytes } <= MAX_TOTAL) saveSources(copies, { it.length() }) { source, file -> source.copyTo(file) }
             }
             id
         }
     }
-    suspend fun restore(archive: de.luma.calendar.data.AttachmentArchive.Read, translate: (String) -> String = { it }): Pair<Int, Int> = mutex.withLock {
-        val created = mutableListOf<EventAttachment>(); var skipped = 0
+    suspend fun saveNote(note: de.luma.calendar.model.CalendarNote): Long = mutex.withLock {
+        val created = mutableListOf<File>()
+        val staged = NoteImages.staging(context)
+        val value = note.copy(images = note.images.filter { NoteImages.file(context, it.id) != null })
         try { database.withTransaction {
-            de.luma.calendar.data.CalendarRepository(database).import(archive.backup, translate = translate, onEvents = { eventIds ->
+            val fresh = value.images.filter { !file(it.id).isFile }
+            database.requireRoom(fresh.map { it.bytes })
+            fresh.forEach { image -> val target = file(image.id); created += target; File(staged, image.id).copyTo(target, overwrite = true) }
+            de.luma.calendar.data.NoteRepository(database).save(value)
+        } } catch (error: Exception) { created.forEach { it.delete() }; throw error }
+            .also { created.forEach { File(staged, it.name).delete() } }
+    }
+    suspend fun restore(archive: de.luma.calendar.data.AttachmentArchive.Read, translate: (String) -> String = { it }): Pair<Int, Int> = mutex.withLock {
+        val created = mutableListOf<EventAttachment>(); val pictures = mutableMapOf<String, String>(); var skipped = 0
+        try { database.withTransaction {
+            var free = MAX_TOTAL - database.storedFiles().sumOf { it.second }
+            archive.images.forEach { (image, source) ->
+                if (source.length() > free) { skipped++; return@forEach }
+                free -= source.length()
+                val id = UUID.randomUUID().toString(); pictures[image.id] = id
+                file(id).let { if (!source.renameTo(it)) source.copyTo(it) }
+            }
+            de.luma.calendar.data.CalendarRepository(database).import(archive.backup, translate = translate, images = pictures, onEvents = { eventIds ->
                 val all = archive.attachments.mapNotNull { (a, source) -> eventIds[a.eventId]?.let { a.copy(fileId = UUID.randomUUID().toString(), eventId = it) to source } }
-                var room = MAX_TOTAL - database.integrations().attachments().sumOf { it.bytes }
+                var room = free
                 val values = all.filter { (_, source) -> source.length().let { size -> size <= room && run { room -= size; true } } }
-                skipped = all.size - values.size
+                skipped += all.size - values.size
                 created += values.map { it.first }; saveSources(values, File::length) { source, file -> if (!source.renameTo(file)) source.copyTo(file) }
             }) to skipped
-        } } catch (error: Exception) { created.forEach { file(it.fileId).delete() }; throw error }
+        } } catch (error: Exception) { created.forEach { file(it.fileId).delete() }; pictures.values.forEach { file(it).delete() }; throw error }
     }
     suspend fun remove(id: String) = mutex.withLock { database.integrations().removeAttachment(id); file(id).delete(); Unit }
     suspend fun collectGarbage() = mutex.withLock { sweep() }
     suspend fun collectGarbageIfIdle() { if (mutex.tryLock()) try { sweep() } finally { mutex.unlock() } }
     private suspend fun sweep() {
-        val active = database.integrations().attachments().map { it.fileId }.toSet()
+        val active = database.withTransaction { (database.storedFiles().map { it.first } + database.trash().all().flatMap { it.files.split(',') }).toSet() }
         directory.listFiles().orEmpty().filter { it.name.matches(ID) && it.name !in active }.forEach { it.delete() }
         context.cacheDir?.listFiles().orEmpty().filter { it.name.startsWith("restore-") && !de.luma.calendar.data.AttachmentArchive.isOpen(it) }.forEach { it.deleteRecursively() }
     }

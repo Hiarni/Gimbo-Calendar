@@ -348,7 +348,7 @@ class CalendarSubscriptionTest {
         old.version = 9; old.close()
         val migrated = CalendarDatabase.builder(context, name).build()
         try {
-            assertEquals(11, migrated.openHelper.readableDatabase.version)
+            assertEquals(12, migrated.openHelper.readableDatabase.version)
             assertTrue(migrated.subscriptions().all().isEmpty())
             migrated.subscriptions().insert(CalendarSubscription(1, "https://example.org/a.ics"))
             assertTrue(migrated.subscriptions().subscribed(1))

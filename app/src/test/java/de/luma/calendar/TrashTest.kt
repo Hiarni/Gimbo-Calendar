@@ -1,0 +1,119 @@
+package de.luma.calendar
+
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.test.core.app.ApplicationProvider
+import de.luma.calendar.data.*
+import de.luma.calendar.integrations.*
+import de.luma.calendar.model.*
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.*
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class TrashTest {
+    private lateinit var db: CalendarDatabase
+    private val context get() = ApplicationProvider.getApplicationContext<Application>()
+    private val trash get() = TrashRepository(db)
+    private val folder get() = File(context.filesDir, "attachments").apply { mkdirs() }
+    @Before fun setup() { db = CalendarDatabase.memoryBuilder(context).build() }
+    @After fun close() { db.close(); folder.deleteRecursively(); NoteImages.staging(context).deleteRecursively() }
+
+    private fun picture(width: Int = 40, height: Int = 20) = NoteImages.stage(context, Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { setHasAlpha(false) })
+    private fun entry() = runBlocking { db.trash().all().single() }
+
+    @Test fun anEventComesBackWithSeriesChangesTravelAndAttachments() = runBlocking {
+        val event = Event(title = "Müll", start = "2027-01-12T09:00", end = "2027-01-12T10:00", repeat = Repeat.WEEKLY, reminderMinutes = 10)
+        val id = db.events().insert(event)
+        db.exceptions().save(EventException(id, "2027-01-19T09:00", null))
+        db.exceptions().save(EventException(id, "2027-01-26T09:00", event.copy(id = id, title = "Papier", repeat = Repeat.NONE)))
+        db.integrations().travel(TravelPlan(id, 20, 5))
+        val file = java.util.UUID.randomUUID().toString(); File(folder, file).writeBytes(ByteArray(6))
+        db.integrations().attach(EventAttachment(file, id, "plan.pdf", "application/pdf", 6))
+        val before = db.exceptions().forEvent(id)
+        trash.event(id)
+        assertNull(db.events().find(id)); assertEquals("Müll", entry().title); assertEquals(6L, entry().bytes)
+        AttachmentStore(context, db).collectGarbage()
+        assertTrue("files of trashed events stay", File(folder, file).isFile)
+        trash.restore(entry().id)
+        assertEquals(event.copy(id = id), db.events().find(id)); assertEquals(before.toSet(), db.exceptions().forEvent(id).toSet())
+        assertEquals(TravelPlan(id, 20, 5), db.integrations().travel().single()); assertEquals(file, db.integrations().attachments().single().fileId)
+        assertTrue(db.trash().all().isEmpty())
+    }
+
+    @Test fun aTakenNumberAndAMissingCalendarStillRestore() = runBlocking {
+        val calendar = db.calendars().insert(UserCalendar(name = "Verein", color = 0xFF4C8BF5))
+        val note = db.notes().insert(CalendarNote(title = "Alt", calendarId = calendar)); trash.note(note)
+        db.calendars().delete(calendar)
+        db.notes().insert(CalendarNote(id = note, title = "Neu"))
+        trash.restore(entry().id)
+        assertEquals(setOf("Alt", "Neu"), db.notes().all().map { it.title }.toSet())
+        assertTrue(db.notes().all().all { db.calendars().find(it.calendarId) != null })
+    }
+
+    @Test fun aTaskKeepsItsOriginSoAnImportDoesNotDoubleIt() = runBlocking {
+        val id = db.tasks().insert(CalendarTask(title = "Reifen", steps = listOf(NoteItem("a", "Termin", true), NoteItem("b", "Zahlen"))))
+        db.integrations().origin(TaskOrigin("uid-1", id, "base"))
+        val task = db.tasks().find(id)
+        trash.task(id); assertNull(db.integrations().origin("uid-1"))
+        trash.undo(TrashKind.TASK, id)
+        assertEquals(task, db.tasks().find(id)); assertEquals(id, db.integrations().origin("uid-1")!!.taskId); assertTrue(db.trash().all().isEmpty())
+    }
+
+    @Test fun entriesLeaveAfterThirtyDaysAndTheirFilesWithThem() = runBlocking {
+        val image = picture(); val store = AttachmentStore(context, db)
+        val id = store.saveNote(CalendarNote(title = "Bild", images = listOf(image)))
+        assertTrue(File(folder, image.id).isFile); assertFalse(File(NoteImages.staging(context), image.id).exists())
+        val start = 1_800_000_000_000L
+        trash.note(id, start)
+        assertEquals(30, entry().daysLeft(start)); assertEquals(1, entry().daysLeft(start + Trash.KEEP - 1))
+        trash.purge(start + Trash.KEEP - 1); assertEquals(1, db.trash().all().size)
+        trash.purge(start + Trash.KEEP); assertTrue(db.trash().all().isEmpty())
+        store.collectGarbage(); assertFalse(File(folder, image.id).exists())
+    }
+
+    @Test fun aLockedNoteShowsOnlyItsTitleInTheTrash() = runBlocking {
+        val id = db.notes().insert(CalendarNote(body = "geheime PIN", locked = true)); trash.note(id)
+        assertEquals("", entry().title)
+        trash.restore(entry().id); assertEquals("geheime PIN", db.notes().find(id)!!.body)
+    }
+
+    @Test fun tooManyPicturesInTotalAreRefusedAndLeaveNothingBehind() = runBlocking {
+        val event = db.events().insert(Event(title = "Voll", start = "2027-01-12T09:00", end = "2027-01-12T10:00"))
+        db.integrations().attach(EventAttachment(java.util.UUID.randomUUID().toString(), event, "a.pdf", "application/pdf", AttachmentStore.MAX_TOTAL))
+        val image = picture()
+        assertTrue(runCatching { AttachmentStore(context, db).saveNote(CalendarNote(title = "x", images = listOf(image))) }.isFailure)
+        assertFalse(File(folder, image.id).exists()); assertTrue(File(NoteImages.staging(context), image.id).isFile); assertTrue(db.notes().all().isEmpty())
+    }
+
+    @Test fun zipBackupsCarryNotePicturesAndJsonBackupsLeaveThemOut() = runBlocking {
+        val image = picture(); val store = AttachmentStore(context, db)
+        store.saveNote(CalendarNote(title = "Rezept", locked = true, images = listOf(image)))
+        db.tasks().insert(CalendarTask(title = "Umzug", steps = listOf(NoteItem("a", "Kisten"))))
+        val out = ByteArrayOutputStream(); assertEquals(0, AttachmentArchive.write(context, out, db))
+        val target = File(context.cacheDir, "restore-${java.util.UUID.randomUUID()}")
+        val read = AttachmentArchive.read(ByteArrayInputStream(out.toByteArray()), target)
+        assertEquals(1, read.images.size)
+        val bytes = File(folder, image.id).readBytes()
+        db.notes().clearAll(); db.tasks().all().forEach { db.tasks().delete(it.id) }
+        try { assertEquals(0, store.restore(read).second) } finally { read.discard() }
+        val note = db.notes().all().single()
+        assertTrue(note.locked); assertNotEquals(image.id, note.images.single().id); assertArrayEquals(bytes, File(folder, note.images.single().id).readBytes())
+        assertEquals("Kisten", db.tasks().all().single().steps.single().text)
+        val json = CalendarFiles.readCalendarBackup(db.withJson())
+        CalendarRepository(db).import(json)
+        assertEquals(listOf(0, 1), db.notes().all().map { it.images.size }.sorted())
+    }
+
+    @Test fun picturesAreScaledToFit() {
+        assertEquals(1600 to 800, NoteImages.scaled(4000, 2000, 1600)); assertEquals(300 to 200, NoteImages.scaled(300, 200, 1600)); assertEquals(1600 to 1, NoteImages.scaled(100000, 10, 1600))
+    }
+
+    private suspend fun NoteDao.clearAll() = all().forEach { delete(it.id) }
+    private suspend fun CalendarDatabase.withJson(): String = backupJson(events().all(), emptyList())
+}

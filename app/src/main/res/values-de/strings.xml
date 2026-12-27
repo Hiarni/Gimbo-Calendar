@@ -165,7 +165,6 @@
     <string name="text_bis_1_s_9d233">Bis %1$s</string>
     <string name="text_zeitzone_1_s_85ee8">Zeitzone: %1$s</string>
     <string name="text_ort_1_s_6b705">Ort: %1$s</string>
-    <string name="text_1_s_wird_endgultig_entfernt_15150">„%1$s“ wird endgültig entfernt.</string>
     <string name="text_auch_alle_vergangenen_und_zukunftigen_wiederholungen_werden_entf_130b0">Auch alle vergangenen und zukünftigen Wiederholungen werden entfernt.</string>
     <string name="text_1_s_kopie_ab32b">%1$s (Kopie)</string>
     <string name="text_land_1_s_29ebe">Land: %1$s</string>
@@ -416,7 +415,6 @@
     <string name="next_bb806de9bd">Bitte eine Datei über die Dateiauswahl öffnen.</string>
     <string name="next_8e098b1262">Nicht unterstützter Dateityp.</string>
     <string name="next_45a24d3f53">Nur Bilder, PDF und Textdateien sind erlaubt.</string>
-    <string name="next_c62652cc52">Anhänge: insgesamt höchstens 100 MB.</string>
     <string name="next_5bddfa97cd">Maximal 20 Anhänge pro Termin.</string>
     <string name="next_76b5f74745">Die Datei ist zu groß.</string>
     <string name="next_31d219fc96">Ungültiger Anhang.</string>
@@ -783,7 +781,6 @@
     <string name="gimbo_496462862208">Schichtplan</string>
     <string name="gimbo_443f3a4d98f9">Rotationen, Sonderphasen, Stunden</string>
     <string name="gimbo_f1a61a2b1b6e">Organisieren</string>
-    <string name="gimbo_838ff5744391">Kalender, Kategorien, Vorlagen, Serien</string>
     <string name="gimbo_9bc993d5ee8d">Verbindungen</string>
     <string name="gimbo_5d7bb869bb9f">Erinnerungen</string>
     <string name="gimbo_7547439bddf5">Benachrichtigungen und genaue Alarme aktiv</string>
@@ -1374,4 +1371,29 @@
     <string name="gimbo_4111e7723afe">Leer – hierher ziehen</string>
     <string name="gimbo_17e720182f59">Schichtpläne nicht übernommen</string>
     <string name="gimbo_7484b1db06f2">z. B. „Zahnarzt morgen 10 Uhr“ oder „Müll jeden Dienstag“</string>
+    <plurals name="count_days_left">
+        <item quantity="one">noch %1$s Tag</item>
+        <item quantity="other">noch %1$s Tage</item>
+    </plurals>
+    <plurals name="count_trash_cleared">
+        <item quantity="one">%1$s Eintrag wird endgültig gelöscht.</item>
+        <item quantity="other">%1$s Einträge werden endgültig gelöscht.</item>
+    </plurals>
+    <string name="gimbo_a95e6de6d5de">Papierkorb</string>
+    <string name="gimbo_7bb209425a7c">Leeren</string>
+    <string name="gimbo_97e59742db39">Papierkorb leeren?</string>
+    <string name="gimbo_9df6718de96c">Endgültig löschen</string>
+    <string name="gimbo_7db0a3543914">Endgültig löschen?</string>
+    <string name="gimbo_e2d11370db7c">Der Papierkorb ist leer.</string>
+    <string name="gimbo_e339be8e30cd">Wiederhergestellt</string>
+    <string name="gimbo_c58207826891">Notiz ohne Titel</string>
+    <string name="gimbo_d42485349869">Bild</string>
+    <string name="gimbo_1e4e257865cc">Entfernte Termine, Notizen und Aufgaben bleiben 30 Tage hier und werden dann endgültig gelöscht. Sicherungen enthalten den Papierkorb nicht.</string>
+    <string name="gimbo_e998da24ec53">„%1$s“ bleibt noch 30 Tage im Papierkorb.</string>
+    <string name="gimbo_86ee336ea31f">Dieser Eintrag ist nicht mehr im Papierkorb.</string>
+    <string name="gimbo_1a04354b48b9">Anhänge und Bilder: insgesamt höchstens 100 MB.</string>
+    <string name="gimbo_5be5cd991a2e">Höchstens 10 Bilder je Notiz.</string>
+    <string name="gimbo_9c3dcf46c221">Unteraufgaben: höchstens 50 mit je 200 Zeichen.</string>
+    <string name="gimbo_42da340e9eda">Dieses Bild kann nicht gelesen werden.</string>
+    <string name="gimbo_514a897a2fbb">Kalender, Kategorien, Vorlagen, Serien, Papierkorb</string>
 </resources>

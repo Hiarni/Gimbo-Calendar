@@ -7,13 +7,17 @@ import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import de.luma.calendar.data.CalendarDatabase
 import de.luma.calendar.model.EventAttachment
+import de.luma.calendar.model.NotePayloadConverter
 import kotlinx.coroutines.runBlocking
 
 class AttachmentProvider : FileProvider() {
     private fun stored(uri: Uri): EventAttachment? {
         val id = uri.lastPathSegment?.takeIf { it.matches(AttachmentStore.ID) } ?: return null
         val context = context ?: return null
-        return runCatching { runBlocking { CalendarDatabase.get(context).integrations().attachments() }.firstOrNull { it.fileId == id } }.getOrNull()
+        return runCatching { runBlocking {
+            val db = CalendarDatabase.get(context)
+            db.integrations().attachments().firstOrNull { it.fileId == id } ?: db.notes().images().flatMap { NotePayloadConverter().readImages(it) }.firstOrNull { it.id == id }?.let { EventAttachment(id, 0, "Bild", it.mime, it.bytes) }
+        } }.getOrNull()
     }
     override fun getType(uri: Uri): String? = stored(uri)?.mime?.takeIf { it in AttachmentStore.TYPES } ?: super.getType(uri)
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {

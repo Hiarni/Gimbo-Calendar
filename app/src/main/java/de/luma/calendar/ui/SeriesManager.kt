@@ -45,7 +45,7 @@ fun SeriesManager(state: CalendarState, model: CalendarViewModel, onBack: () -> 
         }
     }
     deleting?.let { event -> AlertDialog(onDismissRequest = { if (!state.busy) deleting = null }, title = { Text(t("Gesamte Serie entfernen?")) },
-        text = { Text(t("Auch alle vergangenen und zukünftigen Wiederholungen werden entfernt.")) },
+        text = { Text(t("„%1\$s“ bleibt noch 30 Tage im Papierkorb.", event.title) + " " + t("Auch alle vergangenen und zukünftigen Wiederholungen werden entfernt.")) },
         confirmButton = { TextButton({ model.delete(event) }, enabled = !state.busy) { Text(t("Entfernen")) } },
         dismissButton = { TextButton({ deleting = null }, enabled = !state.busy) { Text(t("Abbrechen")) } }) }
 }

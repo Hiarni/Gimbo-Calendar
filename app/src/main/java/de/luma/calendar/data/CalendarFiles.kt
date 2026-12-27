@@ -9,14 +9,15 @@ import java.util.UUID
 object CalendarFiles {
     const val MAX_BYTES = 64 * 1024 * 1024
     const val VERSION = 8
-    private const val PLAIN_REPEATS = 7
+    private const val PLAIN = 7
     private fun Event.newRepeat() = repeat != Repeat.NONE && (repeatOn.isNotEmpty() || interval > 99)
     private fun CalendarTask.newRepeat() = repeat != Repeat.NONE && (repeatOn.isNotEmpty() || interval > 99 || until != null || fromDone)
     fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList(), shifts: List<ShiftPlan> = emptyList(), subscriptions: List<CalendarSubscription> = emptyList(), subscriptionLinks: List<SubscriptionEvent> = emptyList()): String {
         val eventIds = events.mapIndexed { index, event -> event.id to index + 1L }.toMap()
         val taskIds = tasks.mapIndexed { index, task -> task.id to index + 1L }.filter { it.first > 0 }.toMap()
-        val newRepeats = events.any { it.newRepeat() } || exceptions.any { it.replacement?.newRepeat() == true } || templates.any { it.event.newRepeat() } || tasks.any { it.newRepeat() }
-        return JSONObject().put("format", "luma-calendar").put("version", if (newRepeats) VERSION else PLAIN_REPEATS).put("shifts", ShiftCodec.json(shifts))
+        val extended = notes.any { it.locked || it.images.isNotEmpty() } || tasks.any { it.steps.isNotEmpty() } ||
+            events.any { it.newRepeat() } || exceptions.any { it.replacement?.newRepeat() == true } || templates.any { it.event.newRepeat() } || tasks.any { it.newRepeat() }
+        return JSONObject().put("format", "luma-calendar").put("version", if (extended) VERSION else PLAIN).put("shifts", ShiftCodec.json(shifts))
             .put("notes", JSONArray().also { a -> notes.forEach { a.put(NoteCodec.json(it)) } })
             .put("categories", JSONArray().also { a -> categories.forEach { c -> a.put(JSONObject().put("id", c.id).put("name", c.name).put("color", c.color)) } })
             .put("calendars", JSONArray().also { array -> calendars.forEach { c ->
@@ -26,9 +27,7 @@ object CalendarFiles {
             .put("subscriptions", JSONArray().also { a -> subscriptions.filter { s -> calendars.any { it.id == s.calendarId } }.forEach { s -> a.put(JSONObject().put("calendarId", s.calendarId).put("url", s.url)
                 .put("links", JSONArray().also { l -> subscriptionLinks.filter { it.calendarId == s.calendarId }.forEach { link -> eventIds[link.eventId]?.let { l.put(JSONObject().put("uid", link.uid).put("event", it)) } } })) } })
             .put("templates", JSONArray().also { array -> templates.forEach { template -> array.put(JSONObject().put("name", template.name).put("event", EventCodec.json(template.event))) } })
-            .put("tasks", JSONArray().also { array -> tasks.forEachIndexed { index, task -> array.put(JSONObject().put("id", index + 1L).put("title", task.title).put("due", task.due ?: JSONObject.NULL)
-                .put("reminderTime", task.reminderTime ?: JSONObject.NULL).put("completed", task.completed).put("repeat", task.repeat.name).put("interval", task.interval).put("anchor", task.anchor ?: JSONObject.NULL).put("calendarId", task.calendarId).put("important", task.important).put("notes", task.notes)
-                .put("repeatOn", task.repeatOn).put("until", task.until ?: JSONObject.NULL).put("fromDone", task.fromDone).put("position", task.position)) } })
+            .put("tasks", JSONArray().also { array -> tasks.forEachIndexed { index, task -> array.put(TaskCodec.json(task, index + 1L)) } })
             .put("taskOrigins", JSONArray().also { a -> origins.forEach { o -> taskIds[o.taskId]?.let { id -> a.put(JSONObject().put("uid", o.uid).put("task", id).put("baseline", o.baseline)) } } })
             .put("travel", JSONArray().also { a -> travel.forEach { p -> a.put(JSONObject().put("eventId", eventIds[p.eventId] ?: error("Ungültige Abfahrtserinnerung.")).put("minutes", p.minutes).put("buffer", p.buffer)) } })
             .put("events", JSONArray().also { array -> events.forEachIndexed { index, event -> array.put(EventCodec.json(event.copy(id = index + 1L))) } })
@@ -83,10 +82,7 @@ object CalendarFiles {
         val tasks = if (version < 4) emptyList() else root.getJSONArray("tasks").let { values ->
             require(values.length() <= 10000) { "Maximal 10.000 Aufgaben." }
             (0 until values.length()).map { i -> val task = values.getJSONObject(i)
-                CalendarTask(title = task.getString("title"), due = if (task.isNull("due")) null else task.getString("due"), completed = task.getBoolean("completed"), reminderTime = if (version < 5 || task.isNull("reminderTime")) null else task.getString("reminderTime"),
-                    repeat = Repeat.valueOf(task.getString("repeat")), interval = task.getInt("interval"), anchor = if (task.isNull("anchor")) null else task.getString("anchor"), calendarId = task.getLong("calendarId"),
-                    important = task.optBoolean("important", false), notes = task.optString("notes", ""),
-                    repeatOn = task.optString("repeatOn", ""), until = if (task.isNull("until")) null else task.getString("until"), fromDone = task.optBoolean("fromDone", false), position = task.optLong("position", 0)).checked().also {
+                TaskCodec.read(task, id = 0, reminder = version >= 5).also {
                     require(it.calendarId in calendarIds) { "Ungültige Kalenderzuordnung in der Sicherung." }
                 }
             }

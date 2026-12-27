@@ -144,7 +144,7 @@ class RecurrenceTest {
             val event = db.events().find(9)!!; assertEquals("", event.repeatOn); assertEquals(event, event.checked())
             val task = db.tasks().find(4)!!; assertEquals(task, task.checked()); assertFalse(task.fromDone); assertNull(task.until)
             val note = db.notes().find(5)!!; assertEquals(0L, note.position); assertNull(note.reminder)
-            assertEquals(11, db.openHelper.readableDatabase.version)
+            assertEquals(12, db.openHelper.readableDatabase.version)
         } finally { db.close(); context.deleteDatabase(name) }
     }
 

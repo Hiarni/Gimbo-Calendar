@@ -34,7 +34,7 @@ object ExtraReminderScheduler {
             .asSequence().filter { !it.event.allDay }.map { it to it.start.toInstant().minusSeconds((plan.minutes + plan.buffer) * 60L) }.firstOrNull { it.second > now }
     }
     internal fun noteTime(note: CalendarNote, zone: ZoneId = ZoneId.systemDefault()): Instant? = if (note.archived) null else note.reminder?.let { LocalDateTime.parse(it).atZone(zone).toInstant() }
-    private fun noteKey(note: CalendarNote, time: Instant) = ReminderLedger.key("note", note.id, time, "note:${note.reminder}")
+    private fun noteKey(note: CalendarNote, time: Instant) = ReminderLedger.key("note", note.id, time, "day:${note.reminder}")
     private fun noteEnd(time: Instant) = time.plusSeconds(86_400)
     internal fun taskKey(task: de.luma.calendar.model.CalendarTask, time: Instant) = ReminderLedger.key("task", task.id, time, "day:${task.due}T${task.reminderTime}")
     suspend fun rebuild(context: Context) = mutex.withLock {
@@ -74,7 +74,7 @@ object ExtraReminderScheduler {
         runCatching { context.getSystemService(NotificationManager::class.java).activeNotifications.filter { it.notification.extras.containsKey(TASK_DUE) } }.getOrDefault(emptyList())
             .filter { it.notification.extras.getString(TASK_DUE) != marks[it.tag] }.forEach { NotificationManagerCompat.from(context).cancel(it.tag, it.id) }
         tasks.filter { task -> taskTime(task)?.let { it > now && !ReminderLedger.has(delivered, taskKey(task, it)) } == true }.forEach { NotificationManagerCompat.from(context).cancel(identity("task", it.id), 1) }
-        notes.filter { note -> noteTime(note)?.let { it > now } == true }.forEach { NotificationManagerCompat.from(context).cancel(identity("note", it.id), 1) }
+        notes.filter { note -> noteTime(note)?.let { it > now && !ReminderLedger.has(delivered, noteKey(note, it)) } == true }.forEach { NotificationManagerCompat.from(context).cancel(identity("note", it.id), 1) }
         if (!prefs.edit().putStringSet("scheduled", alive).putStringSet("alarms", current).commit()) android.util.Log.w("GimboCalendar", "Cannot store reminder state")
         AlarmBudget.plan(context, "extras", planned) { it.trigger }.forEach(::schedule)
         Notices.reminders(context, planned.isNotEmpty(), "extras")
@@ -102,7 +102,7 @@ object ExtraReminderScheduler {
         } else if (kind == "note") {
             val note = db.notes().find(id) ?: return; val expected = noteTime(note) ?: return
             if (expected != start || expected > now.plusSeconds(60) || now >= noteEnd(expected)) return
-            val delivery = noteKey(note, expected); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
+            val delivery = noteKey(note, expected); if (ReminderLedger.has(ReminderLedger.delivered(context), delivery)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
             val (heading, text) = note.preview()
             title = heading; body = text.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: context.text("Erinnerung an deine Notiz"); details = text.substringAfter('\n', "")
             date = expected.atZone(ZoneId.systemDefault()).toLocalDate()
@@ -127,10 +127,11 @@ object ExtraReminderScheduler {
         actions.forEach { (label, action) -> builder.addAction(R.drawable.ic_notification, label, action) }
         try { NotificationManagerCompat.from(context).notify(identity(kind, id), 1, builder.build()) } catch (_: SecurityException) { }
     }
-    suspend fun snoozeTask(context: Context, id: Long, due: String?, start: Instant, fireAt: Instant): Boolean = mutex.withLock {
+    suspend fun snoozeTask(context: Context, id: Long, due: String?, start: Instant, fireAt: Instant, time: String? = null): Boolean = mutex.withLock {
         val task = CalendarDatabase.get(context).tasks().find(id) ?: return false
-        if (due == null || task.due != due || taskTime(task) != start) return false
-        TaskSnoozes.put(context, TaskSnoozes.Entry(id, due, start.toEpochMilli(), fireAt.toEpochMilli(), task.reminderTime.orEmpty()))
+        val current = taskTime(task)
+        if (due == null || task.due != due || current == null || (if (time == null) current != start else task.reminderTime != time)) return false
+        TaskSnoozes.put(context, TaskSnoozes.Entry(id, due, current.toEpochMilli(), fireAt.toEpochMilli(), task.reminderTime.orEmpty()))
         true
     }
 }

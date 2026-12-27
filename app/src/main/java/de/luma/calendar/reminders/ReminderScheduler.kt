@@ -33,6 +33,7 @@ object ReminderScheduler {
     fun notificationsAllowed(context: Context): Boolean =
         (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) && NotificationManagerCompat.from(context).areNotificationsEnabled()
 
+    fun forgetArmed(context: Context) { preferences(context).edit().remove("scheduled-at").commit() }
     private fun armedAlready(context: Context, identity: String): Boolean = identity.split('/').takeIf { it.size == 2 }?.let { (id, minutes) ->
         PendingIntent.getBroadcast(context, 0, Intent(context, ReminderReceiver::class.java).setData(Uri.parse("luma://reminder/$id/$minutes")), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) != null } == true
     private fun pending(context: Context, id: Long, minutes: Int? = null, start: Instant = Instant.EPOCH, key: String? = null, snoozedAt: Long? = null): PendingIntent = PendingIntent.getBroadcast(context, 0,

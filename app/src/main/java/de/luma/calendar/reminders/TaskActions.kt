@@ -37,7 +37,7 @@ object TaskActions {
         val path = if (action == DONE) "done" else "later"
         return PendingIntent.getBroadcast(context, 0, Intent(context, TaskActionReceiver::class.java).setAction(action)
             .setData(Uri.parse(ExtraReminderScheduler.identity("task", task.id) + "/$path/${start.toEpochMilli()}"))
-            .putExtra("id", task.id).putExtra("due", task.due).putExtra("start", start.toEpochMilli()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            .putExtra("id", task.id).putExtra("due", task.due).putExtra("time", task.reminderTime).putExtra("start", start.toEpochMilli()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
     suspend fun handle(context: Context, intent: Intent, now: Instant = Instant.now()): Boolean {
         val id = intent.getLongExtra("id", -1)
@@ -46,7 +46,7 @@ object TaskActions {
             val due = intent.getStringExtra("due")
             return when (intent.action) {
                 DONE -> CalendarWidgets.completeTask(context, id, due).also { if (it) TaskSnoozes.remove(context, id) }
-                LATER -> ExtraReminderScheduler.snoozeTask(context, id, due, Instant.ofEpochMilli(intent.getLongExtra("start", 0)), now.plusSeconds(LATER_MINUTES * 60)).also {
+                LATER -> ExtraReminderScheduler.snoozeTask(context, id, due, Instant.ofEpochMilli(intent.getLongExtra("start", 0)), now.plusSeconds(LATER_MINUTES * 60), intent.getStringExtra("time")).also {
                     logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }
                 }
                 else -> false

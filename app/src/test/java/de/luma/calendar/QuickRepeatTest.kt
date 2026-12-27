@@ -93,6 +93,17 @@ class QuickRepeatTest {
         assertEquals("| 2026-12-22 | 07:00 | WEEKLY/1", read("jeden Dienstag 7 Uhr").trim())
     }
 
+    @Test fun countsPerDayAndHoursAreNoSeriesRules() {
+        check(Locale.GERMAN,
+            "Jeden Tag 3 mal Zähne putzen" to "3 mal Zähne putzen | 2026-12-16 | DAILY/1",
+            "Yoga jeden Montag 10 mal" to "Yoga | 2026-12-21 | WEEKLY/1 | bis 2027-02-22",
+            "Yoga jeden Montag 10 mal um 18 Uhr" to "Yoga | 2026-12-21 | 18:00 | WEEKLY/1 | bis 2027-02-22",
+            "Yoga jeden Montag insgesamt 10 mal Halle" to "Yoga Halle | 2026-12-21 | WEEKLY/1 | bis 2027-02-22",
+            "Tabletten jede 4. Stunde" to "Tabletten jede 4. Stunde | 2026-12-16",
+            "Gießen jedes 2. Mal" to "Gießen jedes 2. Mal | 2026-12-16")
+        check(Locale.ENGLISH, "every day 3 times stretching" to "3 times stretching | 2026-12-16 | DAILY/1", "Pills every 4th hour" to "Pills every 4th hour | 2026-12-16")
+    }
+
     @Test fun tasksBecomeRepeatingAndValid() {
         fun task(text: String) = TaskQuickAdd.parse(text, today, Locale.GERMAN, 1)!!.checked()
         assertEquals(CalendarTask(title = "Müll", due = "2026-12-22", repeat = Repeat.WEEKLY, reminderTime = "07:00"), task("Müll jeden Dienstag 7 Uhr"))

@@ -44,7 +44,8 @@ object AutoBackup {
 
     fun now(context: Context) { WorkManager.getInstance(context).enqueueUniqueWork("$WORK-now", androidx.work.ExistingWorkPolicy.KEEP, androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>().build()) }
 
-    fun finished(context: Context) = WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("$WORK-now").map { works -> (works.isNotEmpty() && works.all { it.state.isFinished }) to works.sumOf { it.runAttemptCount } }.distinctUntilChanged().filter { (done, attempts) -> done || attempts > 0 }
+    fun finished(context: Context) = WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("$WORK-now").map { works -> works.map { it.state to it.runAttemptCount } }.distinctUntilChanged()
+        .filter { works -> works.isNotEmpty() && works.all { (state, attempts) -> state.isFinished || state == androidx.work.WorkInfo.State.ENQUEUED && attempts > 0 } }
 
     fun folderName(context: Context): String? = folder(context)?.let { runCatching { DocumentsContract.getTreeDocumentId(it).substringAfter(':').ifBlank { "/" } }.getOrNull() }
 

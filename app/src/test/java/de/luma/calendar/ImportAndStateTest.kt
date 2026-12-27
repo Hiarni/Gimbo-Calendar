@@ -113,8 +113,7 @@ class ImportLimitsTest {
 class BackupNowTest {
     @Before fun ownWorkManager() {
         ApplicationProvider.getApplicationContext<CalendarApplication>().run { scope.cancel(); deviceConnections.close() }
-        androidx.work.impl.WorkManagerImpl.setDelegate(null)
-        WorkManager.initialize(ApplicationProvider.getApplicationContext(), androidx.work.Configuration.Builder().build())
+        androidx.work.impl.WorkManagerImpl.setDelegate(androidx.work.impl.createWorkManager(ApplicationProvider.getApplicationContext(), androidx.work.Configuration.Builder().build()))
     }
     @After fun stopWork() {
         WorkManager.getInstance(ApplicationProvider.getApplicationContext()).cancelAllWork().result.get(20, java.util.concurrent.TimeUnit.SECONDS)

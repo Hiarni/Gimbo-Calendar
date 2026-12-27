@@ -162,4 +162,24 @@ class RecurrenceTest {
         save()
         assertEquals("MO,TH", saved!!.repeatOn); assertEquals("2026-01-08T09:00", saved!!.start); assertEquals("2026-01-08T10:00", saved!!.end); assertEquals("2026-02-09", saved!!.until)
     }
+
+    @Test fun importedIntervalsCountFromTheWeekOrMonthOfTheirStart() {
+        fun read(rule: String, start: String) = IcsFiles.read(ics(rule, start)).events.single()
+        assertEquals("2026-01-19T09:00", read("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", "20260109T090000").start)
+        assertEquals("2026-04-14T09:00", read("FREQ=MONTHLY;INTERVAL=3;BYDAY=2TU", "20260120T090000").start)
+        assertEquals("MO,WE", read("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;WKST=SU", "20260105T090000").repeatOn)
+        assertTrue(runCatching { IcsFiles.read(ics("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU", "20260105T090000")).events }.getOrDefault(emptyList()).isEmpty())
+    }
+    @Test fun aSingleWeekdayIsStoredTheSameWayHoweverItWasChosen() {
+        val task = CalendarTask(id = 5, title = "Müll", due = "2026-01-07", anchor = "2026-01-07", repeat = Repeat.WEEKLY, repeatOn = "WE", calendarId = 1).checked()
+        assertEquals("", task.repeatOn)
+        assertEquals("", series("2026-01-07T09:00", Repeat.WEEKLY, on = "WE").checked().repeatOn); assertEquals("WE,FR", series("2026-01-07T09:00", Repeat.WEEKLY, on = "WE,FR").checked().repeatOn)
+        assertEquals("", Recurrence.retarget(Repeat.WEEKLY, task.repeatOn, LocalDate.parse("2026-01-07"), LocalDate.parse("2026-01-08")))
+    }
+    @Test fun templatesKeepTheirNumberOfAppointments() {
+        fun template(start: String, repeat: Repeat, on: String, until: String) = EventTemplate(name = "v", event = series(start, repeat, on = on, until = until).copy(id = 0))
+        val monthly = template("2026-01-13T09:00", Repeat.MONTHLY, "2TU", "2026-04-14").draft(LocalDate.parse("2026-01-20")).checked()
+        assertEquals("2026-02-10T09:00" to "2026-05-12", monthly.start to monthly.until)
+        assertEquals("2026-01-14", template("2026-01-05T09:00", Repeat.WEEKLY, "MO,WE", "2026-01-07").draft(LocalDate.parse("2026-01-08")).checked().until)
+    }
 }

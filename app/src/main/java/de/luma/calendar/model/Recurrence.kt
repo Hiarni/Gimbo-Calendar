@@ -45,11 +45,13 @@ object Recurrence {
         return dates.filter { it >= from }.map { it.atTime(start.toLocalTime()) }
     }
 
+    fun plain(start: LocalDate, repeat: Repeat, on: String): String = if (repeat == Repeat.WEEKLY && weekdays(on) == setOf(start.dayOfWeek)) "" else on
+
     fun matches(start: LocalDateTime, repeat: Repeat, on: String): Boolean = inPeriod(start, repeat, on, 0).firstOrNull() == start
 
-    fun align(start: LocalDateTime, repeat: Repeat, on: String): LocalDateTime {
+    fun align(start: LocalDateTime, repeat: Repeat, on: String, interval: Int = 1): LocalDateTime {
         if (repeat == Repeat.NONE || on.isEmpty()) return start
-        return (0L..12L).firstNotNullOfOrNull { step -> inPeriod(start, repeat, on, step).firstOrNull() } ?: start
+        return (0L..12L).firstNotNullOfOrNull { step -> inPeriod(start, repeat, on, step * interval).firstOrNull() } ?: start
     }
 
     fun sequence(start: LocalDateTime, repeat: Repeat, on: String, interval: Int, after: LocalDate? = null): Sequence<LocalDateTime> = sequence {

@@ -41,7 +41,7 @@ data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
             end = LocalDate.parse(anchor).plusDays(1).atStartOfDay().toString(), allDay = true, repeat = repeat, interval = interval, repeatOn = pattern), LocalDate.parse(due).atStartOfDay()) && Recurrence.valid(repeat, pattern)) { "Der Beginn passt nicht zur gewählten Wiederholung." }
         require(repeat == Repeat.NONE || until == null || runCatching { LocalDate.parse(until) }.getOrNull()?.let { it.year <= 2100 && it >= LocalDate.parse(due) } == true) { "Das Serienende liegt vor dem Beginn." }
         val repeating = repeat != Repeat.NONE
-        return copy(title = title.trim(), notes = notes.trimEnd(), repeatOn = pattern, until = until.takeIf { repeating }, fromDone = fromDone && repeating)
+        return copy(title = title.trim(), notes = notes.trimEnd(), repeatOn = if (repeating) Recurrence.plain(LocalDate.parse(anchor), repeat, pattern) else pattern, until = until.takeIf { repeating }, fromDone = fromDone && repeating)
     }
     fun postponed(to: LocalDate): CalendarTask {
         require(repeat == Repeat.NONE && !completed) { "Bitte Eingaben prüfen." }

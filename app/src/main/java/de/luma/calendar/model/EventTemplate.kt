@@ -10,6 +10,6 @@ data class EventTemplate(@PrimaryKey(autoGenerate = true) val id: Long = 0, val 
     fun draft(day: LocalDate): Event {
         val old = LocalDateTime.parse(event.start); val duration = Duration.between(old, LocalDateTime.parse(event.end)); val zone = ZoneId.of(event.zone); fun valid(time: LocalDateTime) = if (event.allDay) time else time.atZone(zone).toLocalDateTime()
         val start = valid(Recurrence.align(day.atTime(old.toLocalTime()), event.repeat, event.repeatOn))
-        return event.copy(id = 0, start = start.toString(), end = valid(start.plus(duration)).toString(), until = event.until?.let { day.plusDays(ChronoUnit.DAYS.between(old.toLocalDate(), LocalDate.parse(it))).coerceAtMost(LocalDate.of(2100, 12, 31)).toString() })
+        return event.copy(id = 0, start = start.toString(), end = valid(start.plus(duration)).toString(), until = event.until?.let { start.toLocalDate().plusDays(ChronoUnit.DAYS.between(old.toLocalDate(), LocalDate.parse(it))).coerceAtMost(LocalDate.of(2100, 12, 31)).toString() })
     }
 }

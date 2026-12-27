@@ -215,7 +215,7 @@ object IcsFiles {
             require(parent == null) { "Diese ICS-Funktion wird noch nicht unterstützt." }
             val r = RepeatRules.fields(rule.value)
             val (repeat, interval, on) = RepeatRules.parse(r, start.toLocalDate())
-            val first = Recurrence.align(nominal, repeat, on)
+            val first = Recurrence.align(nominal, repeat, on, interval)
             require(Recurrence.matches(first, repeat, on)) { RepeatRules.UNSUPPORTED }
             if (first != nominal) event = event.copy(start = first.toString(), end = first.plus(Duration.between(nominal, end)).toString())
             var until: LocalDate? = r["UNTIL"]?.let { value ->

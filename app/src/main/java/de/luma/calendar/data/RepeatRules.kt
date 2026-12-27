@@ -47,7 +47,7 @@ object RepeatRules {
                 require(interval == 1) { UNSUPPORTED }
                 return if (plain.size == 7) Parsed(Repeat.DAILY, 1, "") else weekly(1, plain, start)
             }
-            require(interval == 1 || plain.size == 1 || r["WKST"].let { it == null || it == "MO" }) { UNSUPPORTED }
+            require(interval == 1 || plain.size == 1 || r["WKST"].let { it == null || it == "MO" || it == "SU" && DayOfWeek.SUNDAY !in plain && start.dayOfWeek != DayOfWeek.SUNDAY }) { UNSUPPORTED }
             return weekly(interval, plain, start)
         }
         require(weekdays == null || monthDays == null) { UNSUPPORTED }

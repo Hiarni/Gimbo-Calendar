@@ -135,7 +135,7 @@ class ExtendedUiTest {
         compose.onNodeWithText("shared.txt").performScrollTo().assertExists(); assertEquals("Private file from another app",source.readText()); val a=model.state.value.attachments.single(); assertEquals(source.readText(),AttachmentStore(compose.activity).file(a.fileId).readText())
     }
     @Test fun taskReminderCanBeEnabledSavedAndCompletedThroughNativeControls() {
-        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("notebook-tasks-tab").performClick(); compose.onNodeWithTag("task-add").performClick()
+        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("task-add").performClick()
         compose.onNode(hasSetTextAction() and hasText("Title")).performTextInput("Reminder task UI")
         compose.onNodeWithTag("task-reminder-enabled").performScrollTo().performClick(); compose.onNode(hasSetTextAction() and hasText("Time (HH:mm)")).performTextReplacement("23:55")
         compose.onNodeWithText("Save").performClick(); await { !model.state.value.busy && model.state.value.tasks.singleOrNull()?.reminderTime=="23:55" }

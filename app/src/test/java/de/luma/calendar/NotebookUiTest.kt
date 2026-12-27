@@ -33,7 +33,7 @@ class NotebookUiTest {
         }
     }
     @Test fun createChecklistCheckPinArchiveAndSearchThroughNativeControls() {
-        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("nav-notes").performClick()
         compose.onNodeWithTag("notebook-add-checklist").performClick()
         compose.onNodeWithText("Title").performTextInput("Trip plan")
         compose.onNodeWithText("Content").performTextInput("Beach week")
@@ -41,8 +41,8 @@ class NotebookUiTest {
         compose.onNodeWithTag("note-new-item").performTextInput("Book flights")
         compose.onNodeWithTag("note-add-item").performClick()
         compose.onNodeWithTag("note-new-item").performTextInput("Pack bags")
-        compose.onNodeWithTag("note-editor").performScrollToNode(hasText("Labels (separated by commas)"))
-        compose.onNodeWithText("Labels (separated by commas)").performTextInput("travel, family")
+        compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithTag("note-labels").performClick()
+        compose.onNodeWithTag("note-labels-field").performTextInput("travel, family"); compose.onNodeWithTag("note-labels-done").performClick()
         compose.onNodeWithText("Save").performClick()
         await { model.state.value.notes.size == 1 && !model.state.value.busy }
         val note = model.state.value.notes.single()
@@ -59,9 +59,9 @@ class NotebookUiTest {
         compose.onNodeWithTag("note-${note.id}").assertDoesNotExist()
         compose.onNodeWithText("Archive").performClick()
         compose.onNodeWithTag("note-${note.id}").assertExists()
-        compose.onNodeWithText("Search notes").performTextInput("travel")
+        compose.onNodeWithTag("notes-search-open").performClick(); compose.onNodeWithTag("notes-search").performTextInput("travel")
         compose.onNodeWithTag("note-${note.id}").assertExists()
-        compose.onNodeWithText("Search notes").performTextReplacement("missing label")
+        compose.onNodeWithTag("notes-search").performTextReplacement("missing label")
         compose.onNodeWithText("No matching notes.").assertExists()
     }
     @Test fun settingsReturnKeepsSectionAndCustomHexColourSurvives() {
@@ -82,7 +82,7 @@ class NotebookUiTest {
         assertEquals(0xFF123456, model.state.value.settings.accent)
     }
     @Test fun failedSaveKeepsDraftAndAllowsChoosingAnExistingCalendar() {
-        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("nav-notes").performClick()
         compose.onNodeWithTag("notebook-add").performClick()
         compose.onNodeWithText("Title").performTextInput("Keep draft")
         compose.onNodeWithText("Content").performTextInput("Do not discard this text")
@@ -94,8 +94,7 @@ class NotebookUiTest {
         compose.onNodeWithTag("note-editor").assertExists()
         compose.onNodeWithTag("note-body").assertTextContains("Do not discard this text")
         compose.onNodeWithText(model.state.value.noteError!!).assertIsDisplayed()
-        compose.onNodeWithTag("note-editor").performScrollToNode(hasText("Work"))
-        compose.onNodeWithText("Work").performClick()
+        compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithTag("note-calendar").performClick(); compose.onNodeWithTag("note-calendar-2").performClick()
         compose.onNodeWithText("Save").performClick()
         await { model.state.value.notes.any { it.title == "Keep draft" } && !model.state.value.busy }
         assertEquals("Do not discard this text", model.state.value.notes.single().body)

@@ -1438,4 +1438,9 @@
     <string name="gimbo_f60844652e67">Night is added on top of Sunday or holiday. If a holiday falls on a Sunday, only the higher rate counts. Without an hourly wage, surcharges are shown in hours.</string>
     <string name="gimbo_40fead1a567a">A new picture is no longer available. Please remove it and add it again.</string>
     <string name="gimbo_0db1ea5913b6">The pictures are still being read.</string>
+    <string name="gimbo_85cf4173f3a6">Labels</string>
+    <string name="gimbo_546cdfaca6cf">Remove lock</string>
+    <string name="gimbo_121090992973">Lock</string>
+    <string name="gimbo_4dd2c336f229">Search tasks</string>
+    <string name="gimbo_23bb2a37d43e">Close search</string>
 </resources>

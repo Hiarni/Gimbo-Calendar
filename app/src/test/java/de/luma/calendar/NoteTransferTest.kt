@@ -85,12 +85,12 @@ class NoteTransferUiTest {
 
     @Test fun aChecklistCardTurnsIntoATaskWhoseSubtasksAreTickedInTheList() {
         model.saveNote(CalendarNote(title = "Umzug", kind = NoteKind.CHECKLIST, items = listOf(NoteItem("a", "Strom"), NoteItem("b", "Adresse")))); await { state.notes.size == 1 && !state.busy }
-        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("nav-notes").performClick()
         compose.onNodeWithContentDescription("Notizaktionen").performClick(); compose.onNodeWithTag("note-transfer-${state.notes.single().id}").performClick()
         compose.onNodeWithTag("transfer-TASK").performClick(); compose.onNodeWithTag("transfer-archive").performClick(); compose.onNodeWithTag("transfer-confirm").performClick()
         await { !state.busy && state.tasks.size == 1 && state.notes.single().archived }
         val task = state.tasks.single()
-        compose.onNodeWithTag("notebook-tasks-tab").performClick()
+        compose.onNodeWithTag("nav-tasks").performClick()
         compose.onNodeWithTag("task-steps-${task.id}").performClick(); compose.onNodeWithTag("task-step-${task.id}-a").performClick()
         await { !state.busy && state.tasks.single().stepsDone == 1 }
         compose.onNodeWithText("1/2").assertExists()
@@ -102,7 +102,7 @@ class NoteTransferUiTest {
 
     @Test fun aNoteOpensTheEventEditorWithItsText() {
         model.saveNote(CalendarNote(title = "Elternabend", body = "Raum 3")); await { state.notes.size == 1 && !state.busy }
-        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("note-${state.notes.single().id}").performClick()
+        compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("note-${state.notes.single().id}").performClick()
         await { compose.onAllNodesWithTag("note-editor").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithTag("note-transfer").performClick()
         compose.onNodeWithTag("transfer-EVENT").performClick(); compose.onNodeWithTag("transfer-confirm").performClick(); compose.waitForIdle()

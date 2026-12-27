@@ -1438,4 +1438,9 @@
     <string name="gimbo_f60844652e67">Nacht kommt zu Sonntag oder Feiertag dazu. Fällt ein Feiertag auf einen Sonntag, zählt nur der höhere Satz. Ohne Stundenlohn erscheinen die Zuschläge in Stunden.</string>
     <string name="gimbo_40fead1a567a">Ein neues Bild ist nicht mehr vorhanden. Bitte entfernen und noch einmal hinzufügen.</string>
     <string name="gimbo_0db1ea5913b6">Die Bilder werden noch eingelesen.</string>
+    <string name="gimbo_85cf4173f3a6">Etiketten</string>
+    <string name="gimbo_546cdfaca6cf">Sperre aufheben</string>
+    <string name="gimbo_121090992973">Sperren</string>
+    <string name="gimbo_4dd2c336f229">Aufgaben suchen</string>
+    <string name="gimbo_23bb2a37d43e">Suche schließen</string>
 </resources>

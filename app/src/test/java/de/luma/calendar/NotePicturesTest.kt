@@ -76,7 +76,7 @@ class NotePicturesTest {
         val images = List(2) { NoteImages.stage(context, Bitmap.createBitmap(60, 40, Bitmap.Config.ARGB_8888).apply { setHasAlpha(false); eraseColor(0xFF336699.toInt()) }) }
         model.saveNote(CalendarNote(title = "Rezept", images = images)); await { state.notes.size == 1 && !state.busy }
         val id = state.notes.single().id; assertTrue(images.all { stored(it).isFile })
-        compose.onNodeWithTag("nav-tasks").performClick(); await { shown("note-pictures-$id") }
+        compose.onNodeWithTag("nav-notes").performClick(); await { shown("note-pictures-$id") }
         compose.onNodeWithTag("note-$id").performTouchInput { click(androidx.compose.ui.geometry.Offset(60f, 24f)) }; await { shown("note-pictures") }
         compose.onNodeWithTag("note-picture-1").performClick(); await { shown("picture-viewer") }; compose.onNodeWithText("2/2").assertExists()
         compose.onNodeWithTag("picture-close").performClick(); await { !shown("picture-viewer") }
@@ -105,7 +105,7 @@ class NotePicturesTest {
 
     @Test fun pickedPicturesArriveAfterARotationAndSharingWaitsForTheSave() {
         model.saveNote(CalendarNote(title = "Rezept")); await { state.notes.size == 1 && !state.busy }
-        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("note-${state.notes.single().id}").performClick(); await { shown("note-editor") }
+        compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("note-${state.notes.single().id}").performClick(); await { shown("note-editor") }
         val gate = java.util.concurrent.CountDownLatch(1); val before = model; val app = context
         before.pictures.read = { gate.await(20, java.util.concurrent.TimeUnit.SECONDS); NoteImages.stage(app, Bitmap.createBitmap(6, 4, Bitmap.Config.ARGB_8888)) }
         compose.runOnUiThread { before.pictures.take(List(3) { Uri.parse("content://x/$it") }, 2) }

@@ -42,7 +42,7 @@ fun CalendarManager(state: CalendarState, model: CalendarViewModel, onBack: () -
             items(state.calendars, key = { it.id }) { calendar ->
                 val name = calendar.displayName { t(it) }
                 Surface(Modifier.fillMaxWidth().testTag("manage-calendar-${calendar.id}").clickable(enabled = !state.busy, onClickLabel = t("Kalender bearbeiten")) { open(calendar) },
-                    shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                    shape = RoundedCornerShape(18.dp), color = cardFill(), border = cardBorder()) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(16.dp).background(Color(calendar.color), CircleShape))
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

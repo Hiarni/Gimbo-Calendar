@@ -39,11 +39,13 @@ import de.luma.calendar.readable
 import de.luma.calendar.data.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
+import de.luma.calendar.ui.ChoiceChip
 import de.luma.calendar.ui.CustomColorDialog
 import de.luma.calendar.ui.DatePickerDialog
 import de.luma.calendar.ui.GimboTheme
 import de.luma.calendar.ui.Icons
 import de.luma.calendar.ui.TextInkSettings
+import de.luma.calendar.ui.cardBorder
 import de.luma.calendar.ui.gimboPalette
 import kotlinx.coroutines.*
 import java.time.LocalDate
@@ -109,7 +111,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
                             Column(modifier) {
                                 WidgetLivePreview(id, monthProvider, countdown, options, data, backdrop, Modifier.weight(1f).fillMaxWidth())
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                                    listOf("Bunt", "Hell", "Dunkel").forEachIndexed { index, label -> FilterChip(backdrop == index, { backdrop = index }, { Text(t(label)) }) }
+                                    listOf("Bunt", "Hell", "Dunkel").forEachIndexed { index, label -> ChoiceChip(backdrop == index, { backdrop = index }, { Text(t(label)) }) }
                                 }
                             }
                         }
@@ -451,7 +453,7 @@ private val backdrops = listOf(listOf(Color(0xFF486782), Color(0xFF1F2938)), lis
 
 @Composable private fun WidgetSection(label: String, raw: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val t = texts()
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (raw) label else t(label), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             content()
@@ -471,7 +473,7 @@ private val backdrops = listOf(listOf(Color(0xFF486782), Color(0xFF1F2938)), lis
 }
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun <T> WidgetChoices(values: List<T>, value: T, label: (T) -> String, select: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { values.forEach { item -> FilterChip(value == item, { select(item) }, { Text(label(item)) }) } }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { values.forEach { item -> ChoiceChip(value == item, { select(item) }, { Text(label(item)) }) } }
 }
 @Composable private fun WidgetToggle(label: String, value: Boolean, change: (Boolean) -> Unit) {
     val t = texts()

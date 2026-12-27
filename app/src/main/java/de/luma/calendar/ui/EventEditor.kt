@@ -121,7 +121,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                     if (!external) item {
                         Text(t("Kalender"), style = MaterialTheme.typography.titleSmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            calendars.forEach { item -> FilterChip(calendarId == item.id, { calendarId = item.id }, { Text(item.displayName { t(it) }) }, modifier = Modifier.testTag("editor-calendar-${item.id}")) }
+                            calendars.forEach { item -> ChoiceChip(calendarId == item.id, { calendarId = item.id }, { Text(item.displayName { t(it) }) }, modifier = Modifier.testTag("editor-calendar-${item.id}")) }
                         }
                     }
                     if (!external && kind == Category.BIRTHDAY) item {
@@ -132,8 +132,8 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                     if (!external) item {
                         Text(t("Kategorie"), style = MaterialTheme.typography.titleSmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(categoryId == null, { categoryId = null }, { Text(t("Keine")) })
-                            LocalCategories.current.forEach { category -> FilterChip(categoryId == category.id, { categoryId = category.id }, { Text(category.name) }, modifier = Modifier.testTag("editor-category-${category.id}"), leadingIcon = { Icon(Icons.Tag, null, tint = androidx.compose.ui.graphics.Color(category.color), modifier = Modifier.size(16.dp)) }) }
+                            ChoiceChip(categoryId == null, { categoryId = null }, { Text(t("Keine")) })
+                            LocalCategories.current.forEach { category -> ChoiceChip(categoryId == category.id, { categoryId = category.id }, { Text(category.name) }, modifier = Modifier.testTag("editor-category-${category.id}"), leadingIcon = { Icon(Icons.Tag, null, tint = androidx.compose.ui.graphics.Color(category.color), modifier = Modifier.size(16.dp)) }) }
                         }
                         if (LocalCategories.current.isEmpty()) Text(t("Eigene Kategorien unter Einstellungen → Kategorien anlegen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -147,7 +147,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                         Text(t("Erinnerung"), style = MaterialTheme.typography.titleSmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(-1 to t("Keine"), 0 to t("Zum Beginn"), 5 to t("5 Min."), 15 to t("15 Min."), 30 to t("30 Min."), 60 to t("1 Std."), 1440 to t("1 Tag")).forEach { (minutes, label) ->
-                                FilterChip(if (minutes < 0) chosenReminders().isEmpty() else minutes in chosenReminders(), {
+                                ChoiceChip(if (minutes < 0) chosenReminders().isEmpty() else minutes in chosenReminders(), {
                                     if (minutes < 0) chooseReminders(emptyList()) else chooseReminders(if (minutes in chosenReminders()) chosenReminders() - minutes else chosenReminders() + minutes)
                                 }, { Text(t(label)) }, enabled = minutes < 0 || minutes in chosenReminders() || chosenReminders().size < 5)
                             }
@@ -175,7 +175,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
             AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { customReminder = false }, title = { Text(t("Eigene Erinnerung")) }, text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(amount, { amount = it.filter(Char::isDigit).take(5) }, singleLine = true, label = { Text(t("Vorlauf")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = minutes == null)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(1 to "Minuten", 60 to "Stunden", 1440 to "Tage").forEach { (value, label) -> FilterChip(unit == value, { unit = value }, { Text(t(label)) }) } }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(1 to "Minuten", 60 to "Stunden", 1440 to "Tage").forEach { (value, label) -> ChoiceChip(unit == value, { unit = value }, { Text(t(label)) }) } }
                 }
             }, confirmButton = { TextButton({ minutes?.let { chooseReminders(chosenReminders() + it) }; customReminder = false }, modifier = Modifier.testTag("custom-reminder-add"), enabled = minutes != null && chosenReminders().size < 5) { Text(t("Hinzufügen")) } }, dismissButton = { TextButton({ customReminder = false }) { Text(t("Abbrechen")) } })
         }

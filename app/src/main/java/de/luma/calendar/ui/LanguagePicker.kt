@@ -10,7 +10,7 @@ import de.luma.calendar.i18n.*
     val t = texts()
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         AppLanguage.entries.forEachIndexed { index, language ->
-            SegmentedButton(selected == language, { onChange(language) }, SegmentedButtonDefaults.itemShape(index, AppLanguage.entries.size), icon = {}, label = { Text(if (language == AppLanguage.SYSTEM) t("System") else t(language.label), maxLines = 1, softWrap = false) })
+            SegmentedButton(selected == language, { onChange(language) }, SegmentedButtonDefaults.itemShape(index, AppLanguage.entries.size), colors = switchColors(), icon = {}, label = { Text(if (language == AppLanguage.SYSTEM) t("System") else t(language.label), maxLines = 1, softWrap = false) })
         }
     }
 }

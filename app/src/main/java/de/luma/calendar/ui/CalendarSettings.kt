@@ -14,6 +14,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -79,7 +80,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
             shown.forEach { group ->
                 item(key = group.key) {
                     val open = section == group.key || needle.isNotEmpty() && group.key != "shifts"
-                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().animateContentSize()) {
+                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = Modifier.fillMaxWidth().animateContentSize()) {
                         Column {
                             Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { if (group.key == "shifts") onShifts() else section = if (open) null else group.key }.semantics { if (group.key != "shifts") { if (open) collapse { section = null; true } else expand { section = group.key; true } } }.testTag("settings-group-${group.key}").padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -100,15 +101,15 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 when (group.key) {
                                     "look" -> {
                                         SectionLabel(t("DESIGN"))
-                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ThemeMode.entries.forEach { mode -> FilterChip(settings.theme == mode, { onSettings(settings.copy(theme = mode)) }, { Text(t(mode.label)) }) } }
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ThemeMode.entries.forEach { mode -> ChoiceChip(settings.theme == mode, { onSettings(settings.copy(theme = mode)) }, { Text(t(mode.label)) }) } }
                                         Text(t("Akzentfarbe"), style = MaterialTheme.typography.titleSmall)
                                         if (android.os.Build.VERSION.SDK_INT >= 31) SettingSwitch(t("Systemfarben verwenden (Material You)"), settings.dynamicColor) { onSettings(settings.copy(dynamicColor = it)) }
                                         if (!settings.dynamicColor || android.os.Build.VERSION.SDK_INT < 31) ColorPicker(settings.accent, !state.busy) { onSettings(settings.copy(accent = it)) }
                                         SettingSwitch(t("Tiefschwarz für OLED-Displays"), settings.pureBlack) { onSettings(settings.copy(pureBlack = it)) }
                                         Text(t("Anzeigegröße"), style = MaterialTheme.typography.titleSmall)
-                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(.9f to "Kompakt", 1f to "Normal", 1.1f to "Groß").forEach { (scale, label) -> FilterChip(settings.uiScale == scale, { onSettings(settings.copy(uiScale = scale)) }, { Text(t(label)) }, modifier = Modifier.testTag("ui-scale-$label")) } }
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(.9f to "Kompakt", 1f to "Normal", 1.1f to "Groß").forEach { (scale, label) -> ChoiceChip(settings.uiScale == scale, { onSettings(settings.copy(uiScale = scale)) }, { Text(t(label)) }, modifier = Modifier.testTag("ui-scale-$label")) } }
                                         Text(t("Monatsdarstellung"), style = MaterialTheme.typography.titleSmall)
-                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MonthStyle.entries.forEach { mode -> FilterChip(settings.monthStyle == mode, { onSettings(settings.copy(monthStyle = mode)) }, { Text(t(mode.label)) }) } }
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MonthStyle.entries.forEach { mode -> ChoiceChip(settings.monthStyle == mode, { onSettings(settings.copy(monthStyle = mode)) }, { Text(t(mode.label)) }) } }
                                         SectionLabel(t("MONATSANSICHT"))
                                         SettingSwitch(t("Feiertage hervorheben"), settings.highlightHolidays) { onSettings(settings.copy(highlightHolidays = it)) }
                                         SettingSwitch(t("Wochenenden hervorheben"), settings.highlightWeekends) { onSettings(settings.copy(highlightWeekends = it)) }
@@ -116,14 +117,14 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         SettingSwitch(t("Terminliste unter dem Monat"), settings.monthList) { onSettings(settings.copy(monthList = it)) }
                                         if (settings.monthStyle == MonthStyle.DETAILED) {
                                             Text(t("Termine pro Tag im Monat"), style = MaterialTheme.typography.titleSmall)
-                                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (2..4).forEach { n -> FilterChip(settings.monthEntries == n, { onSettings(settings.copy(monthEntries = n)) }, { Text("$n") }, modifier = Modifier.testTag("month-entries-$n")) } }
+                                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (2..4).forEach { n -> ChoiceChip(settings.monthEntries == n, { onSettings(settings.copy(monthEntries = n)) }, { Text("$n") }, modifier = Modifier.testTag("month-entries-$n")) } }
                                             SettingSwitch(t("Uhrzeit vor Terminen im Monat"), settings.monthTimes) { onSettings(settings.copy(monthTimes = it)) }
                                         }
                                         SettingSwitch(t("Vergangene Termine abblenden"), settings.dimPast) { onSettings(settings.copy(dimPast = it)) }
                                         SettingSwitch(t("Große Monate in der Jahresansicht"), settings.yearLarge, Modifier.testTag("year-large")) { onSettings(settings.copy(yearLarge = it)) }
                                         SectionLabel(t("SCHICHTEN"))
                                         Text(t("Schichten im Monat"), style = MaterialTheme.typography.titleSmall)
-                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ShiftStyle.entries.forEach { mode -> FilterChip(settings.shiftStyle == mode, { onSettings(settings.copy(shiftStyle = mode)) }, { Text(t(mode.label)) }, modifier = Modifier.testTag("shift-style-${mode.name}")) } }
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ShiftStyle.entries.forEach { mode -> ChoiceChip(settings.shiftStyle == mode, { onSettings(settings.copy(shiftStyle = mode)) }, { Text(t(mode.label)) }, modifier = Modifier.testTag("shift-style-${mode.name}")) } }
                                         SettingSwitch(t("Schichten auch in Agenda und Suche"), settings.shiftsInLists) { onSettings(settings.copy(shiftsInLists = it)) }
                                         SectionLabel(t("SCHRIFTFARBEN"))
                                         Text(t("Jeder Bereich kann eine eigene Schriftfarbe bekommen. Automatisch wählt helle oder dunkle Schrift passend zum Untergrund."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -135,17 +136,17 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         SectionLabel(t("ANSICHT"))
                                         Text(t("Startansicht"), style = MaterialTheme.typography.titleSmall)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        FilterChip(settings.startToday, { onSettings(settings.copy(startToday = true)) }, { Text(t("Heute")) })
-                                        CalendarView.entries.forEach { view -> FilterChip(!settings.startToday && settings.startView == view, { onSettings(settings.copy(startView = view, startToday = false)) }, { Text(t(view.label)) }) }
+                                        ChoiceChip(settings.startToday, { onSettings(settings.copy(startToday = true)) }, { Text(t("Heute")) })
+                                        CalendarView.entries.forEach { view -> ChoiceChip(!settings.startToday && settings.startView == view, { onSettings(settings.copy(startView = view, startToday = false)) }, { Text(t(view.label)) }) }
                                     }
                                         SettingSwitch(t("Woche beginnt am Montag"), settings.mondayFirst) { onSettings(settings.copy(mondayFirst = it)) }
                                         SettingSwitch(t("ISO-Kalenderwochen anzeigen"), settings.weekNumbers) { onSettings(settings.copy(weekNumbers = it)) }
                                         Text(t("Wochenansicht zeigt"), style = MaterialTheme.typography.titleSmall)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(7 to "7 Tage", 5 to "Arbeitswoche (Mo–Fr)", 3 to "3 Tage").forEach { (days, label) ->
-                                            FilterChip(settings.weekDays == days, { onSettings(settings.copy(weekDays = days)) }, { Text(t(label)) }, modifier = Modifier.testTag("week-days-$days")) } }
+                                            ChoiceChip(settings.weekDays == days, { onSettings(settings.copy(weekDays = days)) }, { Text(t(label)) }, modifier = Modifier.testTag("week-days-$days")) } }
                                         Text(t("Woche und Tag beginnen um"), style = MaterialTheme.typography.titleSmall)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(0, 6, 7, 8, 9).forEach { hour ->
-                                            FilterChip(settings.dayStart == hour, { onSettings(settings.copy(dayStart = hour)) }, { Text(java.time.LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale))) }) } }
+                                            ChoiceChip(settings.dayStart == hour, { onSettings(settings.copy(dayStart = hour)) }, { Text(java.time.LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale))) }) } }
                                         SettingSwitch(t("Tagesansicht als Zeitraster wie die Woche"), settings.dayGrid) { onSettings(settings.copy(dayGrid = it)) }
                                 HolidaySettings(state, onSettings, onHolidayImport, onFetchHolidays, onRemoveHolidayImport)
                                     }
@@ -190,7 +191,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 }
                                     }
                                     "widgets" -> {
-                                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                                Surface(shape = RoundedCornerShape(20.dp), color = cardFill(), border = cardBorder()) {
                                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(t("Deine Pläne im Blick."), fontWeight = FontWeight.SemiBold)
                                 Text(t("Monat, Woche, Tag oder Agenda – individuell für jedes Widget."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -261,7 +262,7 @@ private fun UpdateSection() {
     val changelog = remember(german) { de.luma.calendar.Changelog.load(context, german) }
     fun run(block: (android.content.Context) -> Unit) { scope.launch(kotlinx.coroutines.Dispatchers.IO) { block(context) } }
     SectionLabel(t("PROGRAMM-UPDATE"))
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -317,14 +318,14 @@ private fun UpdateSection() {
     Text(t("Alle Funktionen sind frei nutzbar. Kein Gimbo Kalender-Konto nötig. Gerätekalender verwenden vorhandene Android-Konten."), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 @Composable
-internal fun CompactSearch(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier, tag: String = "search") {
+internal fun CompactSearch(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier, tag: String = "search", focus: androidx.compose.ui.focus.FocusRequester? = null) {
     val t = texts()
-    Surface(modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, border = cardBorder()) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(Modifier.weight(1f).padding(start = 10.dp), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                androidx.compose.foundation.text.BasicTextField(value, onValue, Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = hint }, singleLine = true,
+                androidx.compose.foundation.text.BasicTextField(value, onValue, Modifier.fillMaxWidth().then(if (focus == null) Modifier else Modifier.focusRequester(focus)).testTag(tag).semantics { contentDescription = hint }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary))
             }
             if (value.isNotEmpty()) IconButton({ onValue("") }, Modifier.size(36.dp)) { Icon(Icons.Close, t("Suche leeren"), Modifier.size(18.dp)) }

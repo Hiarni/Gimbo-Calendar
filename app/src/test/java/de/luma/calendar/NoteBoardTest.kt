@@ -47,7 +47,7 @@ class NoteBoardTest {
 
     @Test fun notesAreMovedWithTheFingerInListAndGridAndStayThere() {
         add("C", "B", "A"); assertEquals(listOf("A", "B", "C"), order())
-        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("nav-notes").performClick()
         drag(compose.onNodeWithTag("note-${id("A")}"), compose.onNodeWithTag("note-${id("C")}"))
         await { !model.state.value.busy && order() == listOf("B", "C", "A") }
         compose.onNodeWithTag("note-editor").assertDoesNotExist()
@@ -61,13 +61,13 @@ class NoteBoardTest {
         assertEquals("A", order().first())
     }
     @Test fun aLongPressWithoutMovingOpensTheMenuInsteadOfTheNote() {
-        add("Eins", "Zwei"); compose.onNodeWithTag("nav-tasks").performClick()
+        add("Eins", "Zwei"); compose.onNodeWithTag("nav-notes").performClick()
         compose.onNodeWithTag("note-${id("Eins")}").performTouchInput { longClick() }; compose.waitForIdle()
         compose.onNodeWithTag("note-editor").assertDoesNotExist()
         compose.onNodeWithText("Archivieren").assertExists()
     }
     @Test fun draggingInAnotherSortTurnsThatOrderIntoTheOwnOne() {
-        add("Birne", "Apfel", "Dattel", "Clementine"); compose.onNodeWithTag("nav-tasks").performClick()
+        add("Birne", "Apfel", "Dattel", "Clementine"); compose.onNodeWithTag("nav-notes").performClick()
         compose.onNodeWithTag("notes-sort").performClick(); compose.onNodeWithTag("notes-sort-TITLE").performClick()
         await { order() == listOf("Apfel", "Birne", "Clementine", "Dattel") }
         compose.onNodeWithTag("note-${id("Dattel")}").fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Nach oben" }.action()
@@ -76,23 +76,45 @@ class NoteBoardTest {
     @Test fun checklistPointsAreDraggedAtTheirHandle() {
         val points = listOf("Eins", "Zwei", "Drei").map { NoteItem(text = it) }
         model.saveNote(CalendarNote(title = "Liste", kind = NoteKind.CHECKLIST, items = points)); await { model.state.value.notes.size == 1 && !model.state.value.busy }
-        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("note-${id("Liste")}").performTouchInput { click(Offset(60f, 24f)) }
+        compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("note-${id("Liste")}").performTouchInput { click(Offset(60f, 24f)) }
         await { compose.onAllNodesWithTag("note-editor").fetchSemanticsNodes().isNotEmpty() }
         drag(compose.onNodeWithTag("note-drag-${points[0].id}"), compose.onNodeWithTag("note-drag-${points[2].id}"), hold = false)
         compose.onNodeWithText("Speichern").performClick()
         await { !model.state.value.busy && model.state.value.notes.single().items.map { it.text } == listOf("Zwei", "Drei", "Eins") }
     }
     @Test fun editorPinsColoursAndShowsTheLastChange() {
-        add("Farbe"); compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("note-${id("Farbe")}").performClick()
+        add("Farbe"); compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("note-${id("Farbe")}").performClick()
         await { compose.onAllNodesWithTag("note-editor").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("note-pin").performClick(); compose.onNodeWithTag("note-palette").performClick()
         compose.onNodeWithContentDescription("Farbe #FFD66A").performScrollTo().performClick()
-        compose.onNodeWithTag("note-editor").performScrollToNode(hasText("Letzte Änderung", substring = true))
+        compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithText("Letzte Änderung", substring = true).assertExists(); compose.onNodeWithTag("note-calendar").performClick(); compose.onNodeWithText("Schließen").performClick()
         compose.onNodeWithText("Speichern").performClick()
         await { !model.state.value.busy && model.state.value.notes.single().let { it.pinned && it.color == 0xFFFFD66A } }
     }
+    @Test fun notesAndTasksAreSeparatePagesWithTheirOwnSearch() {
+        add("Einkauf"); listOf("Rechnung", "Paket").forEach { title -> val count = model.state.value.tasks.size; model.saveTask(CalendarTask(title = title)); await { model.state.value.tasks.size == count + 1 && !model.state.value.busy } }
+        compose.onNodeWithTag("nav-notes").performClick()
+        compose.onNodeWithTag("note-${id("Einkauf")}").assertExists(); compose.onNodeWithTag("notebook-add").assertExists(); compose.onNodeWithTag("task-add").assertDoesNotExist()
+        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("notebook-add").assertDoesNotExist(); compose.onNodeWithTag("task-add").assertExists()
+        compose.onNodeWithTag("tasks-search-open").performClick(); compose.onNodeWithTag("tasks-search").performTextInput("rech"); compose.waitForIdle()
+        fun task(title: String) = compose.onNodeWithTag("task-${model.state.value.tasks.single { it.title == title }.id}")
+        task("Rechnung").assertExists(); task("Paket").assertDoesNotExist()
+        compose.onNodeWithTag("tasks-search-open").performClick(); compose.waitForIdle(); task("Paket").assertExists()
+    }
+    @Test fun editorKeepsOnlyTheReminderBelowAndTheRestInTheMenu() {
+        add("Reise"); compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("note-${id("Reise")}").performClick()
+        await { compose.onAllNodesWithTag("note-editor").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("note-reminder").assertIsDisplayed()
+        listOf("note-lock", "note-labels", "note-calendar", "note-picture-add", "note-convert").forEach { compose.onNodeWithTag(it).assertDoesNotExist() }
+        compose.onNodeWithTag("note-more").performClick()
+        listOf("note-lock", "note-labels", "note-calendar", "note-picture-add", "note-convert").forEach { compose.onNodeWithTag(it).assertExists() }
+        compose.onNodeWithTag("note-labels").performClick(); compose.onNodeWithTag("note-labels-field").performTextInput("Urlaub"); compose.onNodeWithTag("note-labels-done").performClick()
+        compose.onNodeWithText("Urlaub").assertExists(); compose.onNodeWithText("Speichern").performClick()
+        await { !model.state.value.busy && model.state.value.notes.single().labels == listOf("Urlaub") }
+    }
     @Test fun leavingWithChangesOffersToSave() {
-        add("Alt"); compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("note-${id("Alt")}").performClick()
+        add("Alt"); compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("note-${id("Alt")}").performClick()
         await { compose.onAllNodesWithTag("note-editor").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("note-title").performTextReplacement("Neu")
         compose.onAllNodesWithContentDescription("Zurück").onLast().performClick()
@@ -103,7 +125,7 @@ class NoteBoardTest {
     @Test fun tasksOfOneDayCanBeReordered() {
         listOf("Eins", "Zwei", "Drei").forEach { title -> val count = model.state.value.tasks.size; model.saveTask(CalendarTask(title = title)); await { model.state.value.tasks.size == count + 1 && !model.state.value.busy } }
         fun task(title: String) = model.state.value.tasks.single { it.title == title }
-        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("notebook-tasks-tab").performClick()
+        compose.onNodeWithTag("nav-tasks").performClick()
         drag(compose.onNodeWithTag("task-${task("Eins").id}"), compose.onNodeWithTag("task-${task("Drei").id}"))
         await { !model.state.value.busy && TaskGroups.group(model.state.value.tasks, LocalDate.now()).values.flatten().map { it.title } == listOf("Zwei", "Drei", "Eins") }
         model.saveTask(CalendarTask(title = "Vier")); await { model.state.value.tasks.size == 4 && !model.state.value.busy }
@@ -141,7 +163,7 @@ class NoteBoardTest {
     @Test fun aDragBackToTheStartDoesNotBlockTheArchive() {
         add("A", "B", "X", "Y")
         listOf("X", "Y").forEach { title -> model.saveNote(model.state.value.notes.single { it.title == title }.copy(archived = true)); await { model.state.value.notes.single { it.title == title }.archived && !model.state.value.busy } }
-        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("nav-notes").performClick()
         fun shown() = order().filter { it in setOf("A", "B") }
         drag(compose.onNodeWithTag("note-${id("B")}"), compose.onNodeWithTag("note-${id("A")}")); await { !model.state.value.busy && shown() == listOf("A", "B") }
         val first = compose.onNodeWithTag("note-${id("A")}")

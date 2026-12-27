@@ -61,14 +61,14 @@ import java.time.*
         kotlinx.coroutines.delay(600); if (zoom != settings.timelineZoom) onZoom(zoom)
     }
     val weekendSet = remember(t.locale) { weekendDays(t.locale) }
-    val todayTint = MaterialTheme.colorScheme.primary.copy(alpha = .04f); val weekendTint = MaterialTheme.colorScheme.surfaceContainerLow; val holidayTint = Color(de.luma.calendar.model.Category.HOLIDAY.color).copy(alpha = .08f)
+    val todayTint = MaterialTheme.colorScheme.primary.copy(alpha = .04f); val weekendTint = if (lightTheme()) MaterialTheme.colorScheme.surfaceDim.copy(alpha = .7f) else MaterialTheme.colorScheme.surfaceContainerLow; val holidayTint = Color(de.luma.calendar.model.Category.HOLIDAY.color).copy(alpha = .08f)
     fun dayTint(day: LocalDate) = when {
         day == today -> todayTint
         settings.highlightHolidays && allDay[day].orEmpty().any { it.event.category == de.luma.calendar.model.Category.HOLIDAY } -> holidayTint
         settings.highlightWeekends && day.dayOfWeek in weekendSet -> weekendTint
         else -> Color.Transparent
     }
-    BoxWithConstraints(Modifier.fillMaxSize().testTag("week-timeline")) {
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (lightTheme()) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier).testTag("week-timeline")) {
         val dayWidth = (maxWidth - 40.dp) / count
         Column {
             Row(Modifier.padding(start = 40.dp)) {

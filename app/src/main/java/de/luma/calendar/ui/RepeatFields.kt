@@ -72,7 +72,7 @@ internal fun RepeatFields(choice: RepeatChoice, start: LocalDateTime, task: Bool
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Repeat.entries.forEach { item -> FilterChip(choice.repeat == item, { if (choice.repeat != item) onChange(choice.copy(repeat = item, on = "")) }, { Text(t(item.label)) }, Modifier.testTag("repeat-${item.name}")) }
+            Repeat.entries.forEach { item -> ChoiceChip(choice.repeat == item, { if (choice.repeat != item) onChange(choice.copy(repeat = item, on = "")) }, { Text(t(item.label)) }, Modifier.testTag("repeat-${item.name}")) }
         }
         if (choice.repeat == Repeat.NONE) return@Column
         val steps = choice.steps
@@ -92,8 +92,8 @@ internal fun RepeatFields(choice: RepeatChoice, start: LocalDateTime, task: Bool
                 val chosen = Recurrence.weekdays(choice.on).ifEmpty { setOf(day.dayOfWeek) }
                 fun choose(days: Set<DayOfWeek>) { if (days.isNotEmpty()) onChange(choice.copy(on = if (days == setOf(day.dayOfWeek)) "" else Recurrence.weekdayCode(days))) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DayOfWeek.entries.forEach { d -> FilterChip(d in chosen, { choose(if (d in chosen) chosen - d else chosen + d) }, { Text(d.getDisplayName(TextStyle.SHORT_STANDALONE, t.locale)) }, Modifier.testTag("repeat-day-${d.name}")) }
-                    FilterChip(chosen == Recurrence.workdays, { choose(if (chosen == Recurrence.workdays) setOf(day.dayOfWeek) else Recurrence.workdays) }, { Text(t("Werktage")) }, Modifier.testTag("repeat-workdays"))
+                    DayOfWeek.entries.forEach { d -> ChoiceChip(d in chosen, { choose(if (d in chosen) chosen - d else chosen + d) }, { Text(d.getDisplayName(TextStyle.SHORT_STANDALONE, t.locale)) }, Modifier.testTag("repeat-day-${d.name}")) }
+                    ChoiceChip(chosen == Recurrence.workdays, { choose(if (chosen == Recurrence.workdays) setOf(day.dayOfWeek) else Recurrence.workdays) }, { Text(t("Werktage")) }, Modifier.testTag("repeat-workdays"))
                 }
             }
             Repeat.MONTHLY, Repeat.YEARLY -> {
@@ -109,16 +109,16 @@ internal fun RepeatFields(choice: RepeatChoice, start: LocalDateTime, task: Bool
                     if (monthly) listOf("1WD", "-1WD").forEach { add(it to t.ordinalDay(it)!!) }
                     if (none { it.first == choice.on }) t.ordinalDay(choice.on)?.let { add(choice.on to it) }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { options.forEach { (code, label) -> FilterChip(choice.on == code, { onChange(choice.copy(on = code)) }, { Text(label) }, Modifier.testTag("repeat-on-${code.ifEmpty { "SAME" }}")) } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { options.forEach { (code, label) -> ChoiceChip(choice.on == code, { onChange(choice.copy(on = code)) }, { Text(label) }, Modifier.testTag("repeat-on-${code.ifEmpty { "SAME" }}")) } }
                 if (choice.on.isEmpty() && (monthly && day.dayOfMonth > 28 || day.dayOfMonth == 29 && day.monthValue == 2)) Text(t("Fehlende Kalendertage werden übersprungen (z. B. 31. Februar)."), style = MaterialTheme.typography.bodySmall, color = quiet)
             }
             else -> Unit
         }
         Text(t("Endet"), style = MaterialTheme.typography.labelLarge, color = quiet)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(choice.until == null && choice.count == null, { onChange(choice.copy(until = null, count = null)) }, { Text(t("Ohne Ende")) }, Modifier.testTag("repeat-endless"))
-            FilterChip(choice.until != null && choice.count == null, { picking = true }, { Text(if (choice.until != null && choice.count == null) t("Bis %1\$s", mediumDate(choice.until, t.locale)) else t("Bis Datum")) }, Modifier.testTag("repeat-until"))
-            if (!task) FilterChip(choice.count != null, { if (choice.count == null) onChange(choice.copy(count = "10", until = null)) }, { Text(t("Nach Anzahl")) }, Modifier.testTag("repeat-count"))
+            ChoiceChip(choice.until == null && choice.count == null, { onChange(choice.copy(until = null, count = null)) }, { Text(t("Ohne Ende")) }, Modifier.testTag("repeat-endless"))
+            ChoiceChip(choice.until != null && choice.count == null, { picking = true }, { Text(if (choice.until != null && choice.count == null) t("Bis %1\$s", mediumDate(choice.until, t.locale)) else t("Bis Datum")) }, Modifier.testTag("repeat-until"))
+            if (!task) ChoiceChip(choice.count != null, { if (choice.count == null) onChange(choice.copy(count = "10", until = null)) }, { Text(t("Nach Anzahl")) }, Modifier.testTag("repeat-count"))
         }
         choice.count?.let { count -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(t("Nach"))

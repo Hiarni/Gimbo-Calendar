@@ -106,8 +106,8 @@ object ShiftExportFiles {
             Text(t("Je Tag Beginn, Ende, Stunden, Nacht-, Sonntags- und Feiertagsstunden sowie Urlaub und Krank, dazu Summen, Soll und Saldo wie im Stundenkonto."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(monthly, { monthly = true }, { Text(t("Monat")) }, Modifier.testTag("shift-export-month"))
-                FilterChip(!monthly, { monthly = false }, { Text(t("Von – bis")) }, Modifier.testTag("shift-export-range"))
+                ChoiceChip(monthly, { monthly = true }, { Text(t("Monat")) }, Modifier.testTag("shift-export-month"))
+                ChoiceChip(!monthly, { monthly = false }, { Text(t("Von – bis")) }, Modifier.testTag("shift-export-range"))
             }
             if (monthly) Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ month = shown.minusMonths(1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
@@ -119,10 +119,10 @@ object ShiftExportFiles {
             }
             if (!valid) Text(t("Bitte einen Zeitraum von höchstens einem Jahr wählen."), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!pdf, { pdf = false }, { Text(t("CSV für Excel")) }, Modifier.testTag("shift-export-csv"))
-                FilterChip(pdf, { pdf = true }, { Text("PDF") }, Modifier.testTag("shift-export-pdf"))
+                ChoiceChip(!pdf, { pdf = false }, { Text(t("CSV für Excel")) }, Modifier.testTag("shift-export-csv"))
+                ChoiceChip(pdf, { pdf = true }, { Text("PDF") }, Modifier.testTag("shift-export-pdf"))
             }
-            if (plan.pay.active) FilterChip(paid, { paid = !paid }, { Text(t("Zuschläge und Lohn mitgeben")) }, Modifier.testTag("shift-export-pay"))
+            if (plan.pay.active) ChoiceChip(paid, { paid = !paid }, { Text(t("Zuschläge und Lohn mitgeben")) }, Modifier.testTag("shift-export-pay"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ status = null; if (pdf) pdfSaver.launch(name) else csvSaver.launch(name) }, Modifier.weight(1f).testTag("shift-export-save"), enabled = valid && !working) { Text(t("Speichern")) }
                 OutlinedButton({ share() }, Modifier.weight(1f).testTag("shift-export-share"), enabled = valid && !working) { Text(t("Teilen")) }

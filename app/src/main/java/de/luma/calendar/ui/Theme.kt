@@ -37,7 +37,7 @@ fun GimboTheme(settings: AppSettings, content: @Composable () -> Unit) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val scheme = (if (settings.dynamicColor && android.os.Build.VERSION.SDK_INT >= 31) (if (dark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context)) else lumaColorScheme(settings, dark)).let { if (dark && settings.pureBlack) it.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0B0B0D), surfaceContainer = Color(0xFF121215), surfaceContainerHigh = Color(0xFF19191D), surfaceContainerHighest = Color(0xFF212126)) else it }
+    val scheme = (if (settings.dynamicColor && android.os.Build.VERSION.SDK_INT >= 31) (if (dark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context).let { it.copy(background = it.surfaceContainer, surface = it.surfaceContainer, surfaceContainerLow = it.surfaceContainerLowest, surfaceContainer = it.surfaceContainerLowest, surfaceContainerHigh = it.surfaceContainerLow) }) else lumaColorScheme(settings, dark)).let { if (dark && settings.pureBlack) it.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0B0B0D), surfaceContainer = Color(0xFF121215), surfaceContainerHigh = Color(0xFF19191D), surfaceContainerHighest = Color(0xFF212126)) else it }
     val activity = LocalActivity.current
     SideEffect {
         activity?.let {
@@ -63,37 +63,39 @@ private fun shifted(color: Int, degrees: Float, saturation: Float): Int {
     return androidx.core.graphics.ColorUtils.HSLToColor(hsl)
 }
 
+internal fun deepAccent(color: Int) = shifted(color or 0xFF000000.toInt(), 0f, 1.3f)
+
 fun lumaColorScheme(settings: AppSettings, dark: Boolean): androidx.compose.material3.ColorScheme {
-    val background = if (dark) 0xFF121216.toInt() else 0xFFF8F7FA.toInt()
-    val accentInt = readableAccent(settings.accent.toInt(), background)
+    val background = if (dark) 0xFF121216.toInt() else 0xFFECEFF3.toInt()
+    val accentInt = readableAccent(if (dark) settings.accent.toInt() else deepAccent(settings.accent.toInt()), background)
     fun tone(base: Long, amount: Float = if (dark) .035f else .03f) = Color(androidx.core.graphics.ColorUtils.blendARGB(base.toInt(), accentInt, amount) or 0xFF000000.toInt())
     fun role(color: Int): Triple<Color, Color, Pair<Color, Color>> {
         val readable = readableAccent(color, background)
-        val container = androidx.core.graphics.ColorUtils.blendARGB(background, readable, if (dark) .2f else .16f) or 0xFF000000.toInt()
+        val container = androidx.core.graphics.ColorUtils.blendARGB(if (dark) background else 0xFFFFFFFF.toInt(), readable, if (dark) .2f else .22f) or 0xFF000000.toInt()
         return Triple(Color(readable), Color(textOnAccent(readable)), Color(container) to Color(readableAccent(readable, container)))
     }
     val (primary, onPrimary, primaryBox) = role(accentInt)
-    val (secondary, onSecondary, secondaryBox) = role(shifted(accentInt, -28f, .65f))
+    val (secondary, onSecondary, secondaryBox) = if (dark) role(shifted(accentInt, -28f, .65f)) else role(accentInt)
     val (tertiary, onTertiary, tertiaryBox) = role(shifted(accentInt, 42f, .9f))
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = primary, onPrimary = onPrimary, primaryContainer = primaryBox.first, onPrimaryContainer = primaryBox.second,
         secondary = secondary, onSecondary = onSecondary, secondaryContainer = secondaryBox.first, onSecondaryContainer = secondaryBox.second,
         tertiary = tertiary, onTertiary = onTertiary, tertiaryContainer = tertiaryBox.first, onTertiaryContainer = tertiaryBox.second,
-        background = Color(background), onBackground = if (dark) Color(0xFFF4F4FA) else Color(0xFF20202A),
-        surface = Color(background), onSurface = if (dark) Color(0xFFF4F4FA) else Color(0xFF20202A),
-        surfaceVariant = tone(if (dark) 0xFF30303A else 0xFFE2E1EB),
-        onSurfaceVariant = if (dark) Color(0xFFBBBAC7) else Color(0xFF5C5C6C),
-        surfaceDim = tone(if (dark) 0xFF0D0D11 else 0xFFE0DFE8),
-        surfaceBright = tone(if (dark) 0xFF36363E else 0xFFFCFCFF),
+        background = Color(background), onBackground = if (dark) Color(0xFFF4F4FA) else Color(0xFF14181F),
+        surface = Color(background), onSurface = if (dark) Color(0xFFF4F4FA) else Color(0xFF14181F),
+        surfaceVariant = tone(if (dark) 0xFF30303A else 0xFFE1E6EC),
+        onSurfaceVariant = if (dark) Color(0xFFBBBAC7) else Color(0xFF465060),
+        surfaceDim = tone(if (dark) 0xFF0D0D11 else 0xFFDFE4EA),
+        surfaceBright = if (dark) tone(0xFF36363E) else Color.White,
         surfaceContainerLowest = if (dark) Color(0xFF0D0D11) else Color.White,
-        surfaceContainerLow = tone(if (dark) 0xFF18181E else 0xFFF3F2F8),
-        surfaceContainer = tone(if (dark) 0xFF1E1E25 else 0xFFEEEDF4),
-        surfaceContainerHigh = tone(if (dark) 0xFF26262E else 0xFFE8E7EF),
-        surfaceContainerHighest = tone(if (dark) 0xFF31313B else 0xFFE2E1EB),
+        surfaceContainerLow = if (dark) tone(0xFF18181E) else Color.White,
+        surfaceContainer = if (dark) tone(0xFF1E1E25) else Color.White,
+        surfaceContainerHigh = if (dark) tone(0xFF26262E) else Color(0xFFF7F9FB),
+        surfaceContainerHighest = tone(if (dark) 0xFF31313B else 0xFFE4E9EF),
         surfaceTint = primary,
-        outline = if (dark) Color(0xFF8D8C9B) else Color(0xFF787887),
-        outlineVariant = tone(if (dark) 0xFF3B3B46 else 0xFFD3D2DE),
+        outline = if (dark) Color(0xFF8D8C9B) else Color(0xFF727C8A),
+        outlineVariant = tone(if (dark) 0xFF3B3B46 else 0xFFCBD2DB),
         inverseSurface = if (dark) Color(0xFFE8E7EF) else Color(0xFF25252D),
         inverseOnSurface = if (dark) Color(0xFF20202A) else Color(0xFFF4F4FA),
         inversePrimary = Color(readableAccent(accentInt, if (dark) 0xFFE8E7EF.toInt() else 0xFF25252D.toInt())),

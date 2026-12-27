@@ -46,7 +46,7 @@ private val inkColors = (listOf(0xFFFFFFFFL, 0xFFE9E7EFL, 0xFFBAC1CAL, 0xFF6B6B7
         val current = inks[area]
         AlertDialog({ editing = null }, title = { Text(t(area.label)) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilterChip(current == null, { onChange(inks.with(area, null)); editing = null }, { Text(t("Automatisch")) }, Modifier.testTag("ink-auto"))
+                ChoiceChip(current == null, { onChange(inks.with(area, null)); editing = null }, { Text(t("Automatisch")) }, Modifier.testTag("ink-auto"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     inkColors.forEach { value ->
                         Surface(onClick = { onChange(inks.with(area, value)) }, shape = CircleShape, color = Color(value),

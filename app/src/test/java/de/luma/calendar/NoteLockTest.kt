@@ -40,7 +40,7 @@ class NoteLockTest {
     @Test fun aLockedNoteOpensOnlyAfterTheScreenLockAndLocksAgainInTheBackground() {
         secure(true); model.saveNote(CalendarNote(title = "Bank", body = "PIN 4711", locked = true)); await { state.notes.size == 1 && !state.busy }
         val id = state.notes.single().id
-        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("nav-notes").performClick()
         compose.onNodeWithText("Bank").assertExists(); compose.onNodeWithText("PIN 4711", substring = true).assertDoesNotExist()
         compose.onNodeWithTag("note-$id").performClick(); compose.waitForIdle()
         assertEquals(1, asked); assertFalse(shown("note-editor"))
@@ -56,7 +56,7 @@ class NoteLockTest {
     @Test fun convertingClosesWithTheLockAndKeepsAPlainTitle() {
         secure(true); allow = true
         model.saveNote(CalendarNote(kind = NoteKind.CHECKLIST, items = listOf(NoteItem("a", "Tresor")), locked = true)); await { state.notes.size == 1 && !state.busy }
-        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("note-${state.notes.single().id}").performClick(); await { shown("note-editor") }
+        compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("note-${state.notes.single().id}").performClick(); await { shown("note-editor") }
         fun convert() { compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithTag("note-transfer").performClick(); await { shown("transfer-confirm") } }
         convert()
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED); compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
@@ -95,11 +95,12 @@ class NoteLockTest {
     }
 
     @Test fun lockingNeedsAScreenLock() {
-        secure(false); compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("notebook-add").performClick(); await { shown("note-editor") }
+        secure(false); compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("notebook-add").performClick(); await { shown("note-editor") }
         compose.onNodeWithTag("note-title").performTextInput("Neu")
-        compose.onNodeWithTag("note-editor").performScrollToNode(hasTestTag("note-lock")); compose.onNodeWithTag("note-lock").performClick()
+        compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithTag("note-lock").performClick()
         compose.onNodeWithText("Displaysperre", substring = true).assertExists()
-        secure(true); compose.onNodeWithTag("note-lock").performClick(); compose.onNodeWithText("Speichern").performClick()
+        secure(true); compose.onNodeWithTag("note-more").performClick(); compose.onNodeWithTag("note-lock").performClick(); compose.onNodeWithTag("note-lock-confirm").performClick()
+        compose.onNodeWithTag("note-locked-fact").assertExists(); compose.onNodeWithText("Speichern").performClick()
         await { !state.busy && state.notes.singleOrNull()?.locked == true }
         assertEquals(0, asked)
     }
@@ -108,7 +109,7 @@ class NoteLockTest {
         val note = CalendarNote(title = "", body = "Geheimnis", kind = NoteKind.CHECKLIST, items = listOf(NoteItem("a", "Tresor")), locked = true)
         assertEquals("" to "", note.preview()); assertEquals("Gesperrte Notiz", note.untitled)
         secure(true); model.saveNote(note.copy(title = "Titel")); await { state.notes.size == 1 && !state.busy }
-        compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithText("Notizen suchen").performTextInput("tresor"); compose.waitForIdle()
+        compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("notes-search-open").performClick(); compose.onNodeWithTag("notes-search").performTextInput("tresor"); compose.waitForIdle()
         compose.onNodeWithText("Keine passenden Notizen.").assertExists()
     }
 }

@@ -173,7 +173,7 @@ private val extraTypes = listOf("U", "K")
                 val day = remember(plan, today) { plan.day(today) }
                 val weekStart = today.minusDays(weekOffset(today, state.settings.mondayFirst).toLong())
                 val strip = remember(plan, weekStart) { plan.days(weekStart, weekStart.plusDays(14)) }
-                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.testTag("shift-plan-${plan.id}")) {
+                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = Modifier.testTag("shift-plan-${plan.id}")) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -232,7 +232,7 @@ private val extraTypes = listOf("U", "K")
             items(ShiftPresets.models) { preset ->
                 val sample = remember(preset) { ShiftPresets.plan(1, preset, today, { it }) }
                 Surface(onClick = { model.clearFormError(); model.shiftDraft.value = ShiftDraft(ShiftPresets.plan(nextId, preset, today, { t(it) }, if (state.shifts.isEmpty()) t("Mein Schichtplan") else t("Schichtplan %1\$s", nextId)), true); choosing = false },
-                    shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().testTag("shift-preset-${ShiftPresets.models.indexOf(preset)}")) {
+                    shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, border = cardBorder(), modifier = Modifier.fillMaxWidth().testTag("shift-preset-${ShiftPresets.models.indexOf(preset)}")) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(t(preset.name), style = MaterialTheme.typography.titleSmall)
                         Text(t(preset.hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -311,7 +311,7 @@ private val extraTypes = listOf("U", "K")
 }
 
 @Composable private fun SectionCard(title: String, hint: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = modifier) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -321,7 +321,7 @@ private val extraTypes = listOf("U", "K")
 }
 
 @Composable private fun FoldCard(title: String, summary: String, open: Boolean, tag: String, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggle).semantics { if (open) collapse { onToggle(); true } else expand { onToggle(); true } }.testTag(tag)
                 .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -341,7 +341,7 @@ private val extraTypes = listOf("U", "K")
     val t = texts()
     Text(t("Schicht wählen, dann Tage antippen:"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        types.forEach { type -> FilterChip(brush == type.id, { onBrush(type.id) }, { Text(type.name) }, leadingIcon = { Box(Modifier.size(10.dp).background(Color(type.color), CircleShape)) }, modifier = Modifier.testTag("shift-brush-${type.id}")) }
+        types.forEach { type -> ChoiceChip(brush == type.id, { onBrush(type.id) }, { Text(type.name) }, leadingIcon = { Box(Modifier.size(10.dp).background(Color(type.color), CircleShape)) }, modifier = Modifier.testTag("shift-brush-${type.id}")) }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         cells.forEachIndexed { i, id ->
@@ -383,7 +383,7 @@ private val extraTypes = listOf("U", "K")
         val first = shown.atDay(1)
         val days = remember(plan, shown) { runCatching { plan.checked().days(first, shown.plusMonths(1).atDay(1)) }.getOrDefault(emptyList()) }
         val counts = remember(plan, shown) { runCatching { ShiftWork.month(plan.checked(), shown, emptySet()) }.getOrNull() }
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) { Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(t("Vorschau"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -415,7 +415,7 @@ private val extraTypes = listOf("U", "K")
             OutlinedTextField(plan.name, { plan = plan.copy(name = it.take(40)) }, Modifier.fillMaxWidth().testTag("shift-name"), label = { Text(t("Name")) }, singleLine = true)
         }
         if (plan.partner || state.shifts.any { it.id != initial.id }) item {
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
                 Row(Modifier.fillMaxWidth().toggleable(plan.partner, role = Role.Switch) { plan = plan.copy(partner = it) }.testTag("shift-partner").padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text(t("Plan einer zweiten Person"), style = MaterialTheme.typography.titleSmall)
@@ -470,7 +470,7 @@ private val extraTypes = listOf("U", "K")
             FoldCard(t("Schichten"), plan.types.joinToString(" · ") { it.name }, isOpen("types"), "shift-fold-types", { toggle("types") }) {
                 Text(t("Zeiten, Farben und Kürzel. Frei-Tage zählen keine Stunden."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 plan.types.forEach { type ->
-                    Surface(onClick = { typeEdit = type }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.testTag("shift-type-${type.id}")) {
+                    Surface(onClick = { typeEdit = type }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, border = cardBorder(), modifier = Modifier.testTag("shift-type-${type.id}")) {
                         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ShiftCell(type, size = 32)
                             Column(Modifier.weight(1f)) {
@@ -499,7 +499,7 @@ private val extraTypes = listOf("U", "K")
             FoldCard(t("Sonderphasen"), plan.breaks.map { it.name }.distinct().joinToString(" · ").ifEmpty { t("Keine") }, isOpen("breaks"), "shift-fold-breaks", { toggle("breaks") }) {
                 Text(t("Wiederkehrende Blöcke, die den Rhythmus unterbrechen, zum Beispiel alle 3 Monate 3 Wochen Regie. Danach geht es an einer wählbaren Stelle weiter."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 plan.breaks.forEachIndexed { index, rule ->
-                    Surface(onClick = { breakEdit = index to rule }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.testTag("shift-break-$index")) {
+                    Surface(onClick = { breakEdit = index to rule }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, border = cardBorder(), modifier = Modifier.testTag("shift-break-$index")) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(rule.name, style = MaterialTheme.typography.titleSmall)
                             Text(t("%1\$s ab %2\$s · %3\$s", if (rule.every == 1) t(if (rule.unit == ShiftEvery.WEEKS) "Jede Woche" else "Jeden Monat") else t(if (rule.unit == ShiftEvery.WEEKS) "Alle %1\$s Wochen" else "Alle %1\$s Monate", rule.every), (rule.starts(LocalDate.of(2100, 12, 31)).firstOrNull() ?: LocalDate.parse(rule.first)).pretty(locale), t.plural("%1\$s Tage", rule.days)) + (rule.until?.let { " · " + t("bis %1\$s", LocalDate.parse(it).pretty(locale)) } ?: ""), style = MaterialTheme.typography.bodySmall)
@@ -540,8 +540,8 @@ private val extraTypes = listOf("U", "K")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(targetText, { value -> targetMinutes(value)?.let { minutes -> targetText = value; plan = plan.copy(target = minutes) } },
                         Modifier.width(140.dp).testTag("shift-target"), label = { Text(t("Soll-Stunden")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                    FilterChip(!plan.weekly, { plan = plan.copy(weekly = false) }, { Text(t("pro Monat")) })
-                    FilterChip(plan.weekly, { plan = plan.copy(weekly = true) }, { Text(t("pro Woche")) }, Modifier.testTag("shift-target-weekly"))
+                    ChoiceChip(!plan.weekly, { plan = plan.copy(weekly = false) }, { Text(t("pro Monat")) })
+                    ChoiceChip(plan.weekly, { plan = plan.copy(weekly = true) }, { Text(t("pro Woche")) }, Modifier.testTag("shift-target-weekly"))
                 }
             }
         }
@@ -622,8 +622,8 @@ private val extraTypes = listOf("U", "K")
             Text(t("Geplant: %1\$s", planned?.label() ?: t("keine Schicht")) + (day.phase?.let { " · " + it.name } ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (onRange != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(last == null, { until = null }, { Text(t("Nur dieser Tag")) })
-                    FilterChip(last != null, { picking = true }, { Text(last?.let { t("Bis %1\$s", it.format(Formats.mediumDate(locale))) } ?: t("Mehrere Tage")) }, Modifier.testTag("shift-day-range"))
+                    ChoiceChip(last == null, { until = null }, { Text(t("Nur dieser Tag")) })
+                    ChoiceChip(last != null, { picking = true }, { Text(last?.let { t("Bis %1\$s", it.format(Formats.mediumDate(locale))) } ?: t("Mehrere Tage")) }, Modifier.testTag("shift-day-range"))
                 }
                 if (last != null) Text(t("Urlaub und Krank ersetzen nur Arbeitstage."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -720,12 +720,12 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
             AssistChip({ picking = "first" }, { Text(t("Erstmals ab %1\$s", LocalDate.parse(value.first).pretty(locale))) })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(everyText, { everyText = it.filter(Char::isDigit).take(3) }, Modifier.width(80.dp).testTag("shift-break-every"), label = { Text(t("Alle")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                ShiftEvery.entries.forEach { unit -> FilterChip(value.unit == unit, { value = value.copy(unit = unit) }, { Text(t(unit.label)) }) }
+                ShiftEvery.entries.forEach { unit -> ChoiceChip(value.unit == unit, { value = value.copy(unit = unit) }, { Text(t(unit.label)) }) }
             }
             OutlinedTextField(daysText, { daysText = it.filter(Char::isDigit).take(3) }, Modifier.width(160.dp).testTag("shift-break-days"), label = { Text(t("Dauer in Tagen")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(value.byWeekday, { if (!value.byWeekday) value = value.copy(byWeekday = true, pattern = List(7) { i -> value.pattern.getOrElse(i) { value.pattern.first() } }) }, { Text(t("Nach Wochentagen")) })
-                FilterChip(!value.byWeekday, { if (value.byWeekday) value = value.copy(byWeekday = false) }, { Text(t("Eigener Rhythmus")) })
+                ChoiceChip(value.byWeekday, { if (!value.byWeekday) value = value.copy(byWeekday = true, pattern = List(7) { i -> value.pattern.getOrElse(i) { value.pattern.first() } }) }, { Text(t("Nach Wochentagen")) })
+                ChoiceChip(!value.byWeekday, { if (value.byWeekday) value = value.copy(byWeekday = false) }, { Text(t("Eigener Rhythmus")) })
             }
             ShiftPainter(plan.types, value.pattern, brush, if (value.byWeekday) weekdays else null, onBrush = { brush = it }) { i -> value = value.copy(pattern = value.pattern.toMutableList().also { it[i] = brush }) }
             if (!value.byWeekday) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

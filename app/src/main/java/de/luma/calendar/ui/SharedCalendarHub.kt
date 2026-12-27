@@ -55,8 +55,8 @@ import kotlinx.coroutines.withContext
             }
         }
         item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selectedPurpose == null, { selectedPurpose = null }, { Text(t("Alle")) })
-            CalendarPurpose.entries.forEach { purpose -> FilterChip(selectedPurpose == purpose.name, { selectedPurpose = purpose.name }, { Text(t(purpose.label)) }) }
+            ChoiceChip(selectedPurpose == null, { selectedPurpose = null }, { Text(t("Alle")) })
+            CalendarPurpose.entries.forEach { purpose -> ChoiceChip(selectedPurpose == purpose.name, { selectedPurpose = purpose.name }, { Text(t(purpose.label)) }) }
         } }
         if (state.sourcesLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         val sources = state.deviceSources.sources.filter { selectedPurpose == null || store.purpose(it.calendar).name == selectedPurpose }
@@ -67,7 +67,7 @@ import kotlinx.coroutines.withContext
             val capability by produceState(CalendarCapabilities(), calendar.identity, state.deviceSources, revision) {
                 value = withContext(Dispatchers.IO) { SharedCalendars.capabilities(context, calendar) }
             }
-            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(12.dp).background(Color(calendar.color), CircleShape))
@@ -77,7 +77,7 @@ import kotlinx.coroutines.withContext
                     Text(t(source.status.label) + (source.cappedAt?.let { " · " + t("Gekürzt auf %1\$s Termine", it) } ?: ""), color = if (source.status == SourceStatus.READY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                     Text(t(capability.access.label), style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CalendarPurpose.entries.forEach { value ->
-                        FilterChip(purpose == value, { store.purpose(calendar, value); revision++ }, { Text(t(value.label)) })
+                        ChoiceChip(purpose == value, { store.purpose(calendar, value); revision++ }, { Text(t(value.label)) })
                     } }
                     if (source.status == SourceStatus.READY) {
                         if (capability.access in listOf(CalendarAccess.OWNER, CalendarAccess.EDITOR)) FilledTonalButton({ model.beginProviderEdit(calendar) }, enabled = !state.busy) { Text(t("Termin gemeinsam anlegen")) }
@@ -89,7 +89,7 @@ import kotlinx.coroutines.withContext
             }
         }
         item {
-            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, border = cardBorder()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(t("Aktuell bleiben"), style = MaterialTheme.typography.titleMedium)
                     Text(t("Änderungen erscheinen, sobald Android sie vom Anbieter empfängt. Während die App geöffnet ist, werden Kalenderänderungen beobachtet und regelmäßig neu gelesen. Die Verbindung und der Anbieter bestimmen, wie schnell andere Personen Änderungen sehen."), style = MaterialTheme.typography.bodyMedium)

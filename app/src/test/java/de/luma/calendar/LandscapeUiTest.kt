@@ -31,7 +31,7 @@ class LandscapeUiTest {
     @After fun cleanup() { (compose.activity.application as CalendarApplication).scope.coroutineContext[Job]?.cancel() }
 
     @Test fun inputDialogsOpenOnLowScreens() {
-        click("nav-tasks"); click("notebook-tasks-tab"); click("task-add")
+        click("nav-tasks"); click("task-add")
         await { compose.onAllNodesWithText("Titel").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Titel").assertExists()
     }
@@ -43,7 +43,7 @@ class LandscapeUiTest {
         assertTrue(days.size >= 28)
         assertTrue(days.maxOf { it.boundsInRoot.bottom } <= root.bottom)
         val calendar = top("nav-overview")
-        click("nav-tasks"); assertEquals(calendar, top("nav-overview"), 0.5f)
+        click("nav-notes"); assertEquals(calendar, top("nav-overview"), 0.5f)
         click("nav-settings"); assertEquals(calendar, top("nav-overview"), 0.5f)
     }
 

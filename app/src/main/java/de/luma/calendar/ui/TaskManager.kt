@@ -42,8 +42,25 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     else -> mediumDate(day.toString(), t.locale)
 }
 
+@Composable fun TasksPage(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, railSlot: MutableState<(@Composable () -> Unit)?>? = null) {
+    val t = texts()
+    var create by rememberSaveable { mutableLongStateOf(0) }
+    var query by rememberSaveable { mutableStateOf("") }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().testTag("tasks-page")) {
+            PageHead(t("Aufgaben"), state.tasks.count { !it.completed }, query, { query = it }, t("Aufgaben suchen"), "tasks-search")
+            TaskList(state, model, onNotifications, create, query)
+        }
+        if (railSlot != null) {
+            val label = t("Neue Aufgabe")
+            SideEffect { railSlot.value = { FloatingActionButton({ create++ }, Modifier.testTag("task-add").semantics { contentDescription = label }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Add, null) } } }
+            DisposableEffect(railSlot) { onDispose { railSlot.value = null } }
+        } else ExtendedFloatingActionButton({ Text(t("Neue Aufgabe")) }, { Icon(Icons.Add, null) }, { create++ }, Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("task-add"), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-@Composable internal fun TaskList(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0) {
+@Composable internal fun TaskList(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, query: String = "") {
     val t = texts()
     var edit by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
     var remove by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
@@ -86,7 +103,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         val preview = remember(quick, today, t.locale) { if (quick.isBlank()) null else TaskQuickAdd.parse(quick, today, t.locale, 1) }
-        OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag("task-quick"), singleLine = true, shape = RoundedCornerShape(18.dp),
+        OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag("task-quick"), singleLine = true, colors = pageField(), shape = RoundedCornerShape(18.dp),
             placeholder = { Text(t("Aufgabe hinzufügen …"), maxLines = 1) }, leadingIcon = { Icon(Icons.Add, null) },
             trailingIcon = { if (preview != null) IconButton({ addQuick() }, Modifier.testTag("task-quick-add"), enabled = !state.busy) { Icon(Icons.Check, t("Eintragen")) } },
             supportingText = if (quick.isBlank()) null else ({
@@ -94,19 +111,20 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
             }),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addQuick() }))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(onlyImportant, { onlyImportant = !onlyImportant }, { Text(t("Wichtig")) }, Modifier.testTag("tasks-important"), leadingIcon = { Icon(if (onlyImportant) Icons.StarFilled else Icons.Star, null, Modifier.size(18.dp)) })
+            ChoiceChip(onlyImportant, { onlyImportant = !onlyImportant }, { Text(t("Wichtig")) }, Modifier.testTag("tasks-important"), leadingIcon = { Icon(if (onlyImportant) Icons.StarFilled else Icons.Star, null, Modifier.size(18.dp)) })
             if (state.calendars.size > 1) {
-                FilterChip(calendar == null, { calendar = null }, { Text(t("Alle")) })
-                state.calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = if (calendar == c.id) null else c.id }, { Text(c.displayName { t(it) }) }) }
+                ChoiceChip(calendar == null, { calendar = null }, { Text(t("Alle")) })
+                state.calendars.forEach { c -> ChoiceChip(calendar == c.id, { calendar = if (calendar == c.id) null else c.id }, { Text(c.displayName { t(it) }) }) }
             }
         }
         LaunchedEffect(state.calendars, state.loading) { if (!state.loading && calendar != null && state.calendars.none { it.id == calendar }) calendar = null }
-        val visible = remember(state.tasks, onlyImportant, calendar) { state.tasks.filter { (!onlyImportant || it.important) && (calendar == null || it.calendarId == calendar) } }
+        val words = remember(query, t.locale) { query.trim().lowercase(t.locale).split(Regex("\\s+")).filter(String::isNotBlank) }
+        val visible = remember(state.tasks, onlyImportant, calendar, words) { state.tasks.filter { task -> (!onlyImportant || task.important) && (calendar == null || task.calendarId == calendar) && (words.isEmpty() || (task.title + " " + task.notes + " " + task.steps.joinToString(" ") { it.text }).lowercase(t.locale).let { text -> words.all { it in text } }) } }
         var local by remember { mutableStateOf<List<Long>?>(null) }
         val groups = remember(visible, today, local) { TaskGroups.group(visible, today).mapValues { (_, tasks) -> local?.let { ids -> tasks.sortedBy { task -> ids.indexOf(task.id).let { if (it < 0) Int.MAX_VALUE else it } } } ?: tasks } }
         val listState = rememberLazyListState()
         val order = rememberDragOrder(listState)
-        LaunchedEffect(state.tasks, onlyImportant, calendar) { if (order.key == null) local = null }
+        LaunchedEffect(state.tasks, onlyImportant, calendar, query) { if (order.key == null) local = null }
         val freshTasks by rememberUpdatedState(state.tasks); val freshGroups by rememberUpdatedState(groups)
         fun find(id: Any) = freshTasks.firstOrNull { it.id == id }
         fun same(a: CalendarTask?, b: CalendarTask?) = a != null && b != null && !a.completed && !b.completed && a.due == b.due && a.important == b.important
@@ -119,7 +137,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
         val done = groups[TaskSection.DONE].orEmpty()
         LazyColumn(Modifier.weight(1f).testTag("task-list"), listState, contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (groups.keys.none { it != TaskSection.DONE }) item(key = "empty") {
-                Text(t(if (state.tasks.isEmpty()) "Noch keine Aufgaben." else if (onlyImportant || calendar != null) "Keine passenden Aufgaben." else "Alles erledigt."), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t(if (state.tasks.isEmpty()) "Noch keine Aufgaben." else if (onlyImportant || calendar != null || words.isNotEmpty()) "Keine passenden Aufgaben." else "Alles erledigt."), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             groups.filterKeys { it != TaskSection.DONE }.forEach { (section, tasks) ->
                 item(key = "section-$section") { TaskSectionHeader(t(section.label), tasks.size, section == TaskSection.OVERDUE) }
@@ -129,10 +147,10 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
                 item(key = "section-done") {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp).toggleable(showDone, role = Role.Switch) { showDone = it }.testTag("tasks-show-done").padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(t("Erledigt") + " · " + done.size, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Icon(if (showDone) Icons.Up else Icons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(if (showDone || words.isNotEmpty()) Icons.Up else Icons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (showDone) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, order, {}, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) { id -> model.updateTask(task, task.copy(steps = task.steps.map { if (it.id == id) it.copy(checked = !it.checked) else it })) } }
+                if (showDone || words.isNotEmpty()) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, order, {}, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) { id -> model.updateTask(task, task.copy(steps = task.steps.map { if (it.id == id) it.copy(checked = !it.checked) else it })) } }
             }
         }
     }
@@ -181,7 +199,7 @@ private val TaskSection.label get() = when (this) {
             if (end) { Text(label, style = MaterialTheme.typography.labelLarge); Spacer(Modifier.width(8.dp)); Icon(icon, null) } else { Icon(icon, null); Spacer(Modifier.width(8.dp)); Text(label, style = MaterialTheme.typography.labelLarge) }
         }
     }) {
-        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, border = cardBorder()) {
             Row(Modifier.fillMaxWidth().testTag("task-${task.id}").semantics {
                 customActions = listOfNotNull(CustomAccessibilityAction(t("Entfernen")) { if (!state.busy) onRemove(); !state.busy },
                     if (canPostpone) CustomAccessibilityAction(t("Einen Tag später")) { if (!state.busy) onPostpone(); !state.busy } else null,
@@ -242,15 +260,15 @@ private val TaskSection.label get() = when (this) {
             OutlinedTextField(title, { title = it.take(200) }, Modifier.fillMaxWidth(), label = { Text(t("Titel")) })
             (error ?: saveError)?.let { message -> Text(message, color = MaterialTheme.colorScheme.error) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(due == today.toString(), { choose(today) }, { Text(t("Heute")) })
-                FilterChip(due == today.plusDays(1).toString(), { choose(today.plusDays(1)) }, { Text(t("Morgen")) })
-                FilterChip(due == nextWeek.toString(), { choose(nextWeek) }, { Text(t("Nächste Woche")) })
+                ChoiceChip(due == today.toString(), { choose(today) }, { Text(t("Heute")) })
+                ChoiceChip(due == today.plusDays(1).toString(), { choose(today.plusDays(1)) }, { Text(t("Morgen")) })
+                ChoiceChip(due == nextWeek.toString(), { choose(nextWeek) }, { Text(t("Nächste Woche")) })
                 val other = due != null && due !in listOf(today.toString(), today.plusDays(1).toString(), nextWeek.toString())
-                FilterChip(other, { datePicker = true }, { Text(if (other) mediumDate(due!!, t.locale) else t("Datum wählen")) }, leadingIcon = { Icon(Icons.Calendar, null, Modifier.size(18.dp)) })
-                if (repeating.repeat == Repeat.NONE) FilterChip(due == null, { due = null; reminder = false }, { Text(t("Ohne Datum")) })
+                ChoiceChip(other, { datePicker = true }, { Text(if (other) mediumDate(due!!, t.locale) else t("Datum wählen")) }, leadingIcon = { Icon(Icons.Calendar, null, Modifier.size(18.dp)) })
+                if (repeating.repeat == Repeat.NONE) ChoiceChip(due == null, { due = null; reminder = false }, { Text(t("Ohne Datum")) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(important, { important = !important }, { Text(t("Wichtig")) }, Modifier.testTag("task-important"), leadingIcon = { Icon(if (important) Icons.StarFilled else Icons.Star, null, Modifier.size(18.dp)) })
+                ChoiceChip(important, { important = !important }, { Text(t("Wichtig")) }, Modifier.testTag("task-important"), leadingIcon = { Icon(if (important) Icons.StarFilled else Icons.Star, null, Modifier.size(18.dp)) })
                 Spacer(Modifier.width(8.dp))
                 Row(Modifier.weight(1f).testTag("task-reminder-enabled").toggleable(reminder, role = Role.Checkbox) { reminder = it; if (it && due == null) due = today.toString() }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(reminder, null); Text(t("Aufgabenerinnerung"), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -273,7 +291,7 @@ private val TaskSection.label get() = when (this) {
                     IconButton({ addStep() }, Modifier.testTag("task-step-add"), enabled = entry.isNotBlank()) { Icon(Icons.Check, t("Unteraufgabe hinzufügen")) }
                 }
             }
-            if (calendars.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = c.id }, { Text(c.displayName { t(it) }) }) } }
+            if (calendars.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { calendars.forEach { c -> ChoiceChip(calendar == c.id, { calendar = c.id }, { Text(c.displayName { t(it) }) }) } }
             if (task.id != 0L) TextButton(onDelete, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Icon(Icons.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Aufgabe entfernen")) }
         }
     }, confirmButton = { TextButton({ try {

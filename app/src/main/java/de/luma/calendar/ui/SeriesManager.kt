@@ -31,7 +31,7 @@ fun SeriesManager(state: CalendarState, model: CalendarViewModel, onBack: () -> 
             val series = ownSeries(state.events, subscribed)
             if (series.isEmpty()) item { Text(t("Noch keine Serien angelegt.")) }
             items(series, key = { it.id }) { event ->
-                Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Surface(shape = RoundedCornerShape(18.dp), color = cardFill(), border = cardBorder()) {
                     Column(Modifier.padding(16.dp)) {
                         Text(event.title, fontWeight = FontWeight.SemiBold)
                         Text(event.calendarDisplayName() + " · " + t.repeatText(event) + (event.until?.let { " · " + t("Bis %1\$s", mediumDate(it, t.locale)) } ?: ""), style = MaterialTheme.typography.bodySmall)

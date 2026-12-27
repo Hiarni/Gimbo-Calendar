@@ -1355,6 +1355,11 @@ object LocalizedText {
         "Nacht kommt zu Sonntag oder Feiertag dazu. Fällt ein Feiertag auf einen Sonntag, zählt nur der höhere Satz. Ohne Stundenlohn erscheinen die Zuschläge in Stunden." to R.string.gimbo_f60844652e67,
         "Ein neues Bild ist nicht mehr vorhanden. Bitte entfernen und noch einmal hinzufügen." to R.string.gimbo_40fead1a567a,
         "Die Bilder werden noch eingelesen." to R.string.gimbo_0db1ea5913b6,
+        "Etiketten" to R.string.gimbo_85cf4173f3a6,
+        "Sperre aufheben" to R.string.gimbo_546cdfaca6cf,
+        "Sperren" to R.string.gimbo_121090992973,
+        "Aufgaben suchen" to R.string.gimbo_4dd2c336f229,
+        "Suche schließen" to R.string.gimbo_23bb2a37d43e,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

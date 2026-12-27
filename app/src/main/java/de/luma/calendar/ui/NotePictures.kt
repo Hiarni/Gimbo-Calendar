@@ -64,14 +64,6 @@ import kotlinx.coroutines.*
     }
 }
 
-@Composable internal fun PictureAdder(count: Int, enabled: Boolean, onClick: () -> Unit) {
-    val t = texts()
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled && count < CalendarNote.MAX_IMAGES, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp).testTag("note-picture-add"), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Picture, null, Modifier.size(22.dp))
-        Text(t("Bilder hinzufügen") + if (count > 0) " · $count/${CalendarNote.MAX_IMAGES}" else "", Modifier.padding(start = 14.dp), style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
 @Composable internal fun PictureViewer(images: List<NoteImage>, start: Int, secure: Boolean, onDismiss: () -> Unit) {
     val t = texts()
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit)) {

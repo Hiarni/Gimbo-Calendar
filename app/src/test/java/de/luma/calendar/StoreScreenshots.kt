@@ -161,10 +161,9 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.activity.getSharedPreferences("ui", 0).edit().putBoolean("setup-hidden", true).commit()
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("nav-tasks").performClick()
-        compose.onNodeWithTag("notebook-tasks-tab").performClick()
         compose.onNodeWithTag("tasks-show-done").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         capture("p22-aufgaben", preview)
-        compose.onNodeWithTag("notebook-notes-tab").performClick()
+        compose.onNodeWithTag("nav-notes").performClick()
         compose.onNodeWithTag("nav-overview").performClick()
         capture("p20-heute-mein-tag", preview)
         val bills = model.state.value.tasks.first { it.important }
@@ -172,12 +171,11 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.onNodeWithTag("day-plan-${bills.id}").performClick()
         captureDialog("p21-einplanen")
         compose.onNodeWithText("Abbrechen").performClick()
-        compose.onNodeWithTag("nav-tasks").performClick()
-        compose.onNodeWithTag("notebook-notes-tab").performClick()
+        compose.onNodeWithTag("nav-notes").performClick()
         model.settings(model.state.value.settings.copy(theme = ThemeMode.LIGHT))
         await { model.state.value.settings.theme == ThemeMode.LIGHT }
         capture("p25-hell-notizen", preview)
-        compose.onNodeWithTag("notebook-tasks-tab").performClick()
+        compose.onNodeWithTag("nav-tasks").performClick()
         capture("p26-hell-aufgaben", preview)
         compose.onNodeWithTag("nav-overview").performClick()
         capture("p27-hell-heute", preview)
@@ -239,7 +237,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         val side = if (left) "links" else "rechts"
         compose.runOnUiThread { androidx.core.view.ViewCompat.dispatchApplyWindowInsets(compose.activity.window.decorView, insets) }
         click("nav-calendar"); click("view-MONTH"); capture("30-notch-$side-monat", dir)
-        click("nav-tasks"); click("notebook-notes-tab"); capture("31-notch-$side-notizen", dir)
+        click("nav-notes"); capture("31-notch-$side-notizen", dir)
         click("nav-settings"); capture("32-notch-$side-einstellungen", dir)
         click("nav-calendar"); click(if (compose.onAllNodesWithTag("rail-create").fetchSemanticsNodes().isNotEmpty()) "rail-create" else "nav-create")
         compose.runOnUiThread { androidx.core.view.ViewCompat.dispatchApplyWindowInsets(org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView, insets) }
@@ -261,9 +259,9 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         click("view-MONTH")
         click("nav-search"); compose.onNodeWithText("Titel, Ort oder Notiz suchen").performTextInput("e"); capture("11-suche", dir); back()
         click(if (compose.onAllNodesWithTag("rail-create").fetchSemanticsNodes().isNotEmpty()) "rail-create" else "nav-create"); captureDialog("12-termin-neu", dir); back()
-        click("nav-tasks"); click("notebook-notes-tab"); capture("13-notizen", dir)
+        click("nav-notes"); capture("13-notizen", dir)
         compose.onAllNodesWithText("Einkauf").onFirst().performClick(); captureDialog("14-notiz", dir); back()
-        click("notebook-tasks-tab"); capture("15-aufgaben", dir)
+        click("nav-tasks"); capture("15-aufgaben", dir)
         click("nav-settings"); capture("17-einstellungen", dir)
         click("settings-group-look"); capture("18-einstellungen-darstellung", dir); click("settings-group-look")
         model.saveShiftPlan(ShiftPresets.plan(1, ShiftPresets.models[0], today.minusDays(4), { compose.activity.text(it) }, "Team A"))
@@ -272,7 +270,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         click("nav-calendar"); click("view-MONTH"); capture("20-monat-schichten", dir)
         click("view-WEEK"); capture("21-woche-schichten", dir)
         notch(dir, left = true); notch(dir, left = false)
-        click("nav-tasks"); click("notebook-tasks-tab"); click("task-add"); captureDialog("16-aufgabe-neu", dir)
+        click("nav-tasks"); click("task-add"); captureDialog("16-aufgabe-neu", dir)
     }
     @Test fun capture() {
         compose.activity.getSharedPreferences("ui", 0).edit().putBoolean("setup-hidden", true).commit()
@@ -287,9 +285,9 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         capture("03-agenda")
         compose.onNodeWithTag("nav-overview").performClick()
         capture("04-overview")
-        compose.onNodeWithTag("nav-tasks").performClick()
+        compose.onNodeWithTag("nav-notes").performClick()
         settle(); Thread.sleep(600); capture("05-notes")
-        compose.onNodeWithTag("notebook-tasks-tab").performClick()
+        compose.onNodeWithTag("nav-tasks").performClick()
         capture("06-tasks")
         compose.onNodeWithTag("nav-calendar").performClick()
         compose.onNodeWithTag("view-YEAR").performClick()

@@ -30,7 +30,7 @@ class PlanningUiTest {
     private val model get() = androidx.lifecycle.ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
     private fun await(block: () -> Boolean) { compose.waitUntil(10000) { compose.waitForIdle(); block() } }
     @Test fun createCompleteAndReopenTaskThroughTheNativeScreen() {
-        compose.waitForIdle(); compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("notebook-tasks-tab").performClick()
+        compose.waitForIdle(); compose.onNodeWithTag("nav-tasks").performClick()
         compose.onNodeWithTag("task-add").performClick(); compose.onNodeWithText("Titel").performTextInput("Aufgabe UI")
         compose.onNodeWithText("Speichern").performClick()
         await { !model.state.value.busy && compose.onAllNodesWithText("Aufgabe UI").fetchSemanticsNodes().isNotEmpty() }
@@ -45,7 +45,7 @@ class PlanningUiTest {
         await { !runBlocking { db.tasks().find(task.id)!!.completed } }
     }
     @Test fun quickTaskStarAndPostponeThroughTheTaskList() {
-        compose.waitForIdle(); compose.onNodeWithTag("nav-tasks").performClick(); compose.onNodeWithTag("notebook-tasks-tab").performClick()
+        compose.waitForIdle(); compose.onNodeWithTag("nav-tasks").performClick()
         compose.onNodeWithTag("task-quick").performTextInput("Steuer heute !")
         compose.onNodeWithTag("task-quick-add").performClick()
         await { !model.state.value.busy && model.state.value.tasks.size == 1 }

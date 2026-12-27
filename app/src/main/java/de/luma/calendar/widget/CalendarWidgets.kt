@@ -20,6 +20,7 @@ import de.luma.calendar.i18n.*
 import de.luma.calendar.integrations.DeviceCalendarSource
 import de.luma.calendar.integrations.SourceStatus
 import de.luma.calendar.model.*
+import de.luma.calendar.ui.deepAccent
 import de.luma.calendar.ui.on
 import de.luma.calendar.ui.readableAccent
 import de.luma.calendar.ui.textOnAccent
@@ -320,12 +321,12 @@ object CalendarWidgets {
     private fun look(configuration: Configuration, settings: AppSettings, options: WidgetSettings): Look {
         val appDark = settings.theme == ThemeMode.DARK || settings.theme == ThemeMode.SYSTEM && configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val dark = options.palette == WidgetPalette.DARK || options.palette == WidgetPalette.SYSTEM && appDark
-        val background = options.background?.toInt() ?: if (dark) Color.rgb(29, 29, 36) else Color.rgb(248, 247, 250)
+        val background = options.background?.toInt() ?: if (dark) Color.rgb(29, 29, 36) else Color.WHITE
         val darkSurface = if (options.background != null) textOnAccent(background or 0xFF000000.toInt()) == Color.WHITE else dark
-        val foreground = options.foregroundColor?.toInt() ?: if (options.ink == WidgetInk.LIGHT || options.ink == WidgetInk.AUTO && darkSurface) Color.rgb(244, 244, 250) else Color.rgb(32, 32, 42)
+        val foreground = options.foregroundColor?.toInt() ?: if (options.ink == WidgetInk.LIGHT || options.ink == WidgetInk.AUTO && darkSurface) Color.rgb(244, 244, 250) else Color.rgb(20, 24, 31)
         val lightInk = Color.luminance(foreground) > .5f
         val plain = options.opacity < 70 || options.ink != WidgetInk.AUTO || options.foregroundColor != null
-        val accent = options.accentColor?.toInt() ?: if (plain) foreground else readableAccent(settings.accent.toInt(), background)
+        val accent = options.accentColor?.toInt() ?: if (plain) foreground else readableAccent(if (darkSurface) settings.accent.toInt() else deepAccent(settings.accent.toInt()), background)
         val weekend = options.weekendColor?.toInt() ?: if (lightInk) Color.rgb(255, 154, 92) else Color.rgb(196, 82, 24)
         return Look(lightInk, foreground, background, accent, weekend, plain && options.accentColor == null)
     }

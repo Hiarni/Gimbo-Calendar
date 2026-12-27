@@ -53,11 +53,11 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t(if (suggestion == null) "An diesem Tag ist keine passende Zeit mehr frei. Bitte selbst eine Zeit wählen." else "Legt einen Termin im Kalender an. Vorgeschlagen wird die nächste freie Zeit."), style = MaterialTheme.typography.bodySmall, color = if (suggestion == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(!tomorrow, { tomorrow = false }, { Text(t("Heute")) })
-                    FilterChip(tomorrow, { tomorrow = true }, { Text(t("Morgen")) }, Modifier.testTag("day-plan-tomorrow"))
+                    ChoiceChip(!tomorrow, { tomorrow = false }, { Text(t("Heute")) })
+                    ChoiceChip(tomorrow, { tomorrow = true }, { Text(t("Morgen")) }, Modifier.testTag("day-plan-tomorrow"))
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DayPlan.DURATIONS.forEach { value -> FilterChip(minutes == value, { minutes = value }, { Text(durationLabel(t, value)) }, Modifier.testTag("day-plan-duration-$value")) }
+                    DayPlan.DURATIONS.forEach { value -> ChoiceChip(minutes == value, { minutes = value }, { Text(durationLabel(t, value)) }, Modifier.testTag("day-plan-duration-$value")) }
                 }
                 TimeInput(picker)
             }
@@ -114,7 +114,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                                 val count = events.count { overlapsDay(it, date) && !ShiftEngine.isShift(it.event) }
                                 val label = date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, t.locale)
                                 Surface(onClick = { onDate(date) }, modifier = Modifier.weight(1f).semantics { contentDescription = date.pretty(t.locale) + " · " + t.plural("%1\$s Termine", count) },
-                                    color = if (offset == 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, contentColor = if (offset == 0L) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, shape = RoundedCornerShape(14.dp)) {
+                                    color = if (offset == 0L) MaterialTheme.colorScheme.primary else if (lightTheme()) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface, contentColor = if (offset == 0L) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, shape = RoundedCornerShape(14.dp)) {
                                     Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                         Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall)
@@ -139,7 +139,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                     listOfNotNull(taskDayLabel(t, p.date.toString(), today) + (p.endDate?.let { " – " + taskDayLabel(t, it.toString(), today) } ?: ""), p.time?.let { it.format(time) + (p.end?.let { end -> "–" + end.format(time) } ?: "") }, p.rule?.let { t.repeatNote(it.repeat, it.interval, it.on, it.until?.toString()) }).joinToString(" · ") }
             }
             var focused by remember { mutableStateOf(false) }
-            OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().testTag("quick-add").onFocusChanged { focused = it.isFocused }, singleLine = true, shape = RoundedCornerShape(18.dp),
+            OutlinedTextField(quick, { quick = it.take(200) }, Modifier.fillMaxWidth().testTag("quick-add").onFocusChanged { focused = it.isFocused }, singleLine = true, colors = pageField(), shape = RoundedCornerShape(18.dp),
                 placeholder = { Text(t(if (taskMode) "Aufgabe eintragen …" else "Schnell eintragen …"), maxLines = 1) },
                 supportingText = if (!focused && quick.isBlank()) null else ({ Text(preview?.let { (if (taskMode) t("Aufgabe") else t("Termin")) + " · " + it } ?: t(if (taskMode) "z. B. „Steuer morgen 9 Uhr !“" else "z. B. „Zahnarzt morgen 10 Uhr“ oder „Müll jeden Dienstag“"), maxLines = 1, overflow = TextOverflow.Ellipsis) }),
                 leadingIcon = {
@@ -152,7 +152,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }))
         }
         if (!setupHidden && (!notifications || !precise || !state.settings.holidays)) item {
-            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.testTag("setup-card")) {
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = Modifier.testTag("setup-card")) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(t("Einrichten"), style = MaterialTheme.typography.titleMedium)
                     Text(t("Drei kurze Schritte, damit Erinnerungen pünktlich kommen und Feiertage im Kalender stehen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -164,7 +164,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
             }
         }
         item {
-            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.testTag("day-planner")) {
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = Modifier.testTag("day-planner")) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(t("Mein Tag"), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
@@ -217,7 +217,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
         item { Row(verticalAlignment = Alignment.CenterVertically) { Text(t("Kategorien"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() }); TextButton(onCategories) { Text(t("Verwalten")) } } }
         items(state.categories, key = { "category-${it.id}" }) { category ->
             val count = events.count { it.event.categoryId == category.id }
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, border = cardBorder()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).background(Color(category.color), CircleShape))
                     Text(category.name, Modifier.weight(1f).padding(start = 12.dp))

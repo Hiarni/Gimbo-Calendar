@@ -63,7 +63,6 @@ class GestureUiTest {
         await { model.state.value.tasks.size == 1 && !model.state.value.busy }
         val task = model.state.value.tasks.single()
         compose.onNodeWithTag("nav-tasks").performClick()
-        compose.onNodeWithTag("notebook-tasks-tab").performClick()
         await { compose.onAllNodesWithTag("task-${task.id}").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("task-${task.id}").performTouchInput { swipeLeft() }
         await { model.state.value.tasks.single().important && !model.state.value.busy }

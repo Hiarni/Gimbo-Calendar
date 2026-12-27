@@ -34,7 +34,7 @@ import de.luma.calendar.model.*
             val list = entries.orEmpty()
             if (entries != null && list.isEmpty()) item { Text(t("Der Papierkorb ist leer."), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(list, key = { it.id }) { entry ->
-                Surface(Modifier.animateItem(), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                Surface(Modifier.animateItem(), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp).testTag("trash-${entry.id}"), verticalAlignment = Alignment.CenterVertically) {
                         Icon(when (entry.kind) { TrashKind.EVENT -> Icons.Calendar; TrashKind.NOTE -> Icons.Notes; TrashKind.TASK -> Icons.Check }, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {

@@ -122,9 +122,9 @@ import kotlinx.coroutines.withContext
                 Icon(if (open) Icons.Up else Icons.Down, null, Modifier.padding(start = 12.dp).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (open) Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                GuideStep(t("Beide tragen ein: Google-Kalender"), t("1. Bei Google einen Kalender anlegen und die andere Person mit Schreibrecht einladen.\n2. Am iPhone: Einstellungen > Apps > Kalender > Kalender-Accounts > Account hinzufügen > Google.\n3. Hier oben auf „Kalender verbinden“ tippen und den Kalender wählen."))
+                GuideStep(t("Beide tragen ein: Google-Kalender"), null, t("Bei Google einen Kalender anlegen und die andere Person mit Schreibrecht einladen."), t("Am iPhone: Einstellungen > Apps > Kalender > Kalender-Accounts > Account hinzufügen > Google."), t("Hier oben auf „Kalender verbinden“ tippen und den Kalender wählen."))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GuideStep(t("Nur ansehen: iCloud-Kalender per Link"), t("1. Am iPhone in der Kalender-App auf „Kalender“ tippen, dann auf das Info-Zeichen neben dem iCloud-Kalender.\n2. „Öffentlicher Kalender“ einschalten und mit „Link teilen“ schicken.\n3. Den Link hier als Abo hinzufügen. Er wird etwa alle 6 Stunden aktualisiert.\nWer den Link kennt, kann den Kalender lesen."))
+                    GuideStep(t("Nur ansehen: iCloud-Kalender per Link"), t("Wer den Link kennt, kann den Kalender lesen."), t("Am iPhone in der Kalender-App auf „Kalender“ tippen, dann auf das Info-Zeichen neben dem iCloud-Kalender."), t("„Öffentlicher Kalender“ einschalten und mit „Link teilen“ schicken."), t("Den Link hier als Abo hinzufügen. Er wird etwa alle 6 Stunden aktualisiert."))
                     OutlinedButton(onSubscribe, Modifier.testTag("iphone-subscribe")) { Text(t("Kalender abonnieren")) }
                 }
                 GuideStep(t("iCloud direkt verbinden"), t("Android kann iCloud-Kalender nicht von selbst abgleichen. Mit einer CalDAV-App wie DAVx⁵ und einem app-spezifischen Passwort von Apple erscheint der Kalender danach unter „Kalender verbinden“."))
@@ -133,7 +133,11 @@ import kotlinx.coroutines.withContext
     }
 }
 
-@Composable private fun GuideStep(title: String, text: String) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+@Composable private fun GuideStep(title: String, text: String?, vararg steps: String) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-    Text(text, style = MaterialTheme.typography.bodyMedium)
+    steps.forEachIndexed { index, step -> Row {
+        Text("${index + 1}.", Modifier.widthIn(min = 22.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(step, style = MaterialTheme.typography.bodyMedium)
+    } }
+    text?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 }

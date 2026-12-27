@@ -1393,11 +1393,16 @@ object LocalizedText {
         "Mit dem iPhone planen" to R.string.gimbo_b72a0f20762d,
         "So siehst du Termine von einem iPhone und trägst sie gemeinsam ein" to R.string.gimbo_a2e5ea5eb370,
         "Beide tragen ein: Google-Kalender" to R.string.gimbo_2284459e6e6e,
-        "1. Bei Google einen Kalender anlegen und die andere Person mit Schreibrecht einladen.\n2. Am iPhone: Einstellungen > Apps > Kalender > Kalender-Accounts > Account hinzufügen > Google.\n3. Hier oben auf „Kalender verbinden“ tippen und den Kalender wählen." to R.string.gimbo_b66cbd3ec7a8,
         "Nur ansehen: iCloud-Kalender per Link" to R.string.gimbo_16058a74710b,
-        "1. Am iPhone in der Kalender-App auf „Kalender“ tippen, dann auf das Info-Zeichen neben dem iCloud-Kalender.\n2. „Öffentlicher Kalender“ einschalten und mit „Link teilen“ schicken.\n3. Den Link hier als Abo hinzufügen. Er wird etwa alle 6 Stunden aktualisiert.\nWer den Link kennt, kann den Kalender lesen." to R.string.gimbo_904408483bfb,
         "iCloud direkt verbinden" to R.string.gimbo_a6d5d7d3a625,
         "Android kann iCloud-Kalender nicht von selbst abgleichen. Mit einer CalDAV-App wie DAVx⁵ und einem app-spezifischen Passwort von Apple erscheint der Kalender danach unter „Kalender verbinden“." to R.string.gimbo_fb557927698d,
+        "Bei Google einen Kalender anlegen und die andere Person mit Schreibrecht einladen." to R.string.gimbo_8ae8ed96f0b9,
+        "Am iPhone: Einstellungen > Apps > Kalender > Kalender-Accounts > Account hinzufügen > Google." to R.string.gimbo_7b71ed7905b1,
+        "Hier oben auf „Kalender verbinden“ tippen und den Kalender wählen." to R.string.gimbo_117d62f4ad77,
+        "Am iPhone in der Kalender-App auf „Kalender“ tippen, dann auf das Info-Zeichen neben dem iCloud-Kalender." to R.string.gimbo_7cb4e002b4d6,
+        "„Öffentlicher Kalender“ einschalten und mit „Link teilen“ schicken." to R.string.gimbo_f576001f03bf,
+        "Den Link hier als Abo hinzufügen. Er wird etwa alle 6 Stunden aktualisiert." to R.string.gimbo_e302453a8bca,
+        "Wer den Link kennt, kann den Kalender lesen." to R.string.gimbo_e8f8094dfd3b,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

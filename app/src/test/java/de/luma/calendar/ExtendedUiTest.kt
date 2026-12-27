@@ -49,6 +49,16 @@ class ExtendedUiTest {
         compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("view-YEAR").performClick()
         await { compose.onAllNodesWithTag("year-grid").fetchSemanticsNodes().isNotEmpty() }
     }
+    private fun shown(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    @Test fun aTappedDayLeavesTheYearViewButANoteReminderDoesNot() {
+        val today = java.time.LocalDate.now()
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("view-YEAR").performClick(); await { shown("year-grid") }
+        send(Intent().putExtra("date", today.minusDays(3).toString()).putExtra("noteId", 77L)); await { !shown("year-grid") }
+        compose.onNodeWithTag("nav-calendar").performClick(); await { shown("year-grid") }
+        send(Intent().putExtra("date", today.plusDays(3).toString())); compose.waitForIdle()
+        await { !shown("year-grid") && shown("view-YEAR") }
+        compose.onNodeWithTag("view-MONTH").assertIsSelected()
+    }
     @Test fun largeCalendarAgendaIsComputedInTheBackgroundAndStillShown() {
         val today=java.time.LocalDate.now()
         runBlocking { (1..600).forEach { i -> val day=today.plusDays((i % 300).toLong()); db.events().insert(de.luma.calendar.model.Event(title="Bulk $i",start="${day}T08:00",end="${day}T09:00")) } }

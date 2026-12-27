@@ -33,6 +33,7 @@ data class Event(
     @ColumnInfo(defaultValue = "'[]'") val additionalReminders: List<Int> = emptyList(),
     @ColumnInfo(defaultValue = "'00:00'") val allDayReminderTime: String = "00:00",
     @ColumnInfo(defaultValue = "NULL") val birthYear: Int? = null,
+    @ColumnInfo(defaultValue = "''") val repeatOn: String = "",
 ) : java.io.Serializable {
     val reminderOffsets: List<Int> get() = (listOf(reminderMinutes).filter { it >= 0 } + additionalReminders).distinct().sorted()
     fun reminderAt(occurrence: Occurrence, minutes: Int): Instant = if (allDay) occurrence.start.toLocalDate().atTime(LocalTime.parse(allDayReminderTime)).minusMinutes(minutes.toLong()).atZone(occurrence.start.zone).toInstant() else occurrence.start.toInstant().minusSeconds(minutes * 60L)
@@ -47,7 +48,9 @@ data class Event(
         require(from.year in 1900..2100 && to.year in 1900..2101) { "Termine müssen zwischen 1900 und 2100 beginnen." }
         require(to > from && Duration.between(from, to) <= Duration.ofDays(366)) { "Das Ende muss nach dem Beginn liegen; maximal 366 Tage." }
         require(allDay || repeat != Repeat.NONE || to.atZone(ZoneId.of(zone)).toInstant() > from.atZone(ZoneId.of(zone)).toInstant()) { "Der Zeitraum ist wegen des Sommerzeitwechsels ungültig." }
-        require(interval in 1..99) { "Wiederholungsintervall: 1 bis 99." }
+        require(interval in 1..Recurrence.MAX_INTERVAL) { "Wiederholungsintervall: 1 bis 999." }
+        val pattern = if (repeat == Repeat.NONE) "" else repeatOn
+        require(Recurrence.valid(repeat, pattern) && Recurrence.matches(from, repeat, pattern)) { "Der Beginn passt nicht zur gewählten Wiederholung." }
         require(reminderMinutes in -1..40320 && additionalReminders.size <= 4 && additionalReminders.all { it in 0..40320 && it != reminderMinutes } && additionalReminders.distinct().size == additionalReminders.size) { "Ungültige Erinnerung." }
         require(categoryId == null || categoryId > 0) { "Diese Kategorie wurde entfernt." }
         require(allDayReminderTime.matches(Regex("([01][0-9]|2[0-3]):[0-5][0-9]")) && LocalTime.parse(allDayReminderTime).second == 0) { "Ungültige Erinnerungszeit." }
@@ -55,7 +58,7 @@ data class Event(
         require(until == null || LocalDate.parse(until).year <= 2100) { "Serienende: maximal 2100." }
         require(!allDay || (from.toLocalTime() == LocalTime.MIDNIGHT && to.toLocalTime() == LocalTime.MIDNIGHT))
         require(location.length <= 1000 && notes.length <= 10000) { "Ort oder Notizen sind zu lang." }
-        return copy(title = title.trim(), location = location.trim(), notes = notes.trim())
+        return copy(title = title.trim(), location = location.trim(), notes = notes.trim(), repeatOn = pattern)
     }
 }
 data class Occurrence(val event: Event, val start: ZonedDateTime, val end: ZonedDateTime,
@@ -67,10 +70,10 @@ data class Occurrence(val event: Event, val start: ZonedDateTime, val end: Zoned
 }
 
 fun Occurrence.asSingleEvent(): Event {
-    if (event.allDay) return event.copy(start = start.toLocalDate().atStartOfDay().toString(), end = end.toLocalDate().atStartOfDay().toString(), repeat = Repeat.NONE, interval = 1, until = null)
+    if (event.allDay) return event.copy(start = start.toLocalDate().atStartOfDay().toString(), end = end.toLocalDate().atStartOfDay().toString(), repeat = Repeat.NONE, interval = 1, until = null, repeatOn = "")
     val zone = ZoneId.of(event.zone)
     return event.copy(start = start.withZoneSameInstant(zone).toLocalDateTime().toString(), end = end.withZoneSameInstant(zone).toLocalDateTime().toString(),
-        repeat = Repeat.NONE, interval = 1, until = null)
+        repeat = Repeat.NONE, interval = 1, until = null, repeatOn = "")
 }
 
 object EventEngine {
@@ -97,15 +100,16 @@ object EventEngine {
                 val zone = if (event.allDay) viewZone else ZoneId.of(event.zone)
                 val lower = rangeStart.atZone(zone).toLocalDateTime().minus(duration).minusDays(1)
                 val upper = rangeEnd.atZone(zone).toLocalDateTime().plusDays(1)
-                var index = if (event.repeat == Repeat.NONE) 0L else maxOf(0, distance(original, lower, event.repeat) / event.interval - 1)
-                while (true) {
-                    val date = candidate(original, event.repeat, index * event.interval)
-                    if (date == null) { if (index > distance(original, upper, event.repeat) / event.interval + 2) break; index++; continue }
-                    if (date > upper || (last != null && date.toLocalDate() > last)) break
-                    val start = date.atZone(zone)
-                    val end = (if (event.allDay) date.plus(duration) else start.toLocalDateTime().plus(duration)).atZone(zone)
-                    if (date.toString() !in changes && end.toInstant() > rangeStart && start.toInstant() < rangeEnd && end.toInstant() > start.toInstant())
-                        yield(Occurrence(event, start, end, if (event.repeat == Repeat.NONE) null else date.toString()))
+                val final = Recurrence.distance(original, upper, event.repeat) / event.interval + 1
+                var index = if (event.repeat == Repeat.NONE) 0L else maxOf(0, Recurrence.distance(original, lower, event.repeat) / event.interval - 1)
+                while (index <= final) {
+                    for (date in Recurrence.inPeriod(original, event.repeat, event.repeatOn, index * event.interval)) {
+                        if (date > upper || (last != null && date.toLocalDate() > last)) return@sequence
+                        val start = date.atZone(zone)
+                        val end = (if (event.allDay) date.plus(duration) else start.toLocalDateTime().plus(duration)).atZone(zone)
+                        if (date.toString() !in changes && end.toInstant() > rangeStart && start.toInstant() < rangeEnd && end.toInstant() > start.toInstant())
+                            yield(Occurrence(event, start, end, if (event.repeat == Repeat.NONE) null else date.toString()))
+                    }
                     if (event.repeat == Repeat.NONE) break
                     index++
                 }
@@ -143,29 +147,10 @@ object EventEngine {
     }
 
     fun isOccurrence(event: Event, date: LocalDateTime): Boolean {
-        if (event.repeat == Repeat.NONE || event.interval !in 1..99) return false
+        if (event.repeat == Repeat.NONE || event.interval !in 1..Recurrence.MAX_INTERVAL) return false
         val original = LocalDateTime.parse(event.start)
-        val step = distance(original, date, event.repeat)
-        return step >= 0 && step % event.interval == 0L && candidate(original, event.repeat, step) == date &&
+        val step = Recurrence.distance(original, date, event.repeat)
+        return step >= 0 && step % event.interval == 0L && date in Recurrence.inPeriod(original, event.repeat, event.repeatOn, step) &&
             (event.until == null || date.toLocalDate() <= LocalDate.parse(event.until))
-    }
-
-    private fun distance(start: LocalDateTime, end: LocalDateTime, repeat: Repeat): Long = when (repeat) {
-        Repeat.NONE -> 0
-        Repeat.DAILY -> ChronoUnit.DAYS.between(start.toLocalDate(), end.toLocalDate())
-        Repeat.WEEKLY -> ChronoUnit.WEEKS.between(start.toLocalDate(), end.toLocalDate())
-        Repeat.MONTHLY -> ChronoUnit.MONTHS.between(YearMonth.from(start), YearMonth.from(end))
-        Repeat.YEARLY -> (end.year - start.year).toLong()
-    }
-    internal fun candidate(start: LocalDateTime, repeat: Repeat, step: Long): LocalDateTime? = when (repeat) {
-        Repeat.NONE -> start
-        Repeat.DAILY -> start.plusDays(step)
-        Repeat.WEEKLY -> start.plusWeeks(step)
-        Repeat.MONTHLY -> YearMonth.from(start).plusMonths(step).let { month ->
-            if (start.dayOfMonth > month.lengthOfMonth()) null else month.atDay(start.dayOfMonth).atTime(start.toLocalTime())
-        }
-        Repeat.YEARLY -> YearMonth.of(start.year + step.toInt(), start.month).let { month ->
-            if (start.dayOfMonth > month.lengthOfMonth()) null else month.atDay(start.dayOfMonth).atTime(start.toLocalTime())
-        }
     }
 }

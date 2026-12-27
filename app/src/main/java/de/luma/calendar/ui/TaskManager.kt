@@ -150,7 +150,7 @@ private val TaskSection.label get() = when (this) {
     val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
     val meta = listOfNotNull(
         task.due?.takeIf { section == TaskSection.OVERDUE || section == TaskSection.LATER || section == TaskSection.DONE }?.let { taskDayLabel(t, it, today) },
-        task.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t(task.repeat.label).takeIf { task.repeat != Repeat.NONE }, task.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
+        task.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t.repeatText(task).takeIf { task.repeat != Repeat.NONE }, task.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
     ).joinToString(" · ")
     SwipeToDismissBox(swipe, modifier = Modifier.animateItem(), enableDismissFromStartToEnd = allowed(right), enableDismissFromEndToStart = allowed(left), onDismiss = { value ->
         when (value) { SwipeToDismissBoxValue.StartToEnd -> run(right); SwipeToDismissBoxValue.EndToStart -> run(left); else -> Unit }
@@ -190,8 +190,7 @@ private val TaskSection.label get() = when (this) {
     val t = texts()
     var title by rememberSaveable { mutableStateOf(task.title) }
     var due by rememberSaveable { mutableStateOf(task.due) }
-    var repeat by rememberSaveable { mutableStateOf(task.repeat.name) }
-    var interval by rememberSaveable { mutableStateOf(task.interval.toString()) }
+    var repeating by rememberSaveable { mutableStateOf(RepeatChoice.of(task)) }
     var calendar by rememberSaveable { mutableLongStateOf(task.calendarId) }
     var reminder by rememberSaveable { mutableStateOf(task.reminderTime != null) }
     var reminderTime by rememberSaveable { mutableStateOf(task.reminderTime ?: "09:00") }
@@ -200,20 +199,21 @@ private val TaskSection.label get() = when (this) {
     var datePicker by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var discard by rememberSaveable { mutableStateOf(false) }
-    val changed = title != task.title || due != task.due || repeat != task.repeat.name || interval != task.interval.toString() || calendar != task.calendarId || reminder != (task.reminderTime != null) ||
+    val changed = title != task.title || due != task.due || repeating != RepeatChoice.of(task) || calendar != task.calendarId || reminder != (task.reminderTime != null) ||
         reminderTime != (task.reminderTime ?: "09:00") || important != task.important || notes != task.notes
+    fun choose(day: LocalDate) { due?.let { repeating = repeating.moved(LocalDate.parse(it), day) }; due = day.toString() }
     val nextWeek = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)).let { if (it == today.plusDays(1)) it.plusWeeks(1) else it }
     AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { if (!busy) { if (changed) discard = true else onDismiss() } }, title = { Text(t(if (task.id == 0L) "Neue Aufgabe" else "Aufgabe bearbeiten")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(title, { title = it.take(200) }, Modifier.fillMaxWidth(), label = { Text(t("Titel")) })
             (error ?: saveError)?.let { message -> Text(message, color = MaterialTheme.colorScheme.error) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(due == today.toString(), { due = today.toString() }, { Text(t("Heute")) })
-                FilterChip(due == today.plusDays(1).toString(), { due = today.plusDays(1).toString() }, { Text(t("Morgen")) })
-                FilterChip(due == nextWeek.toString(), { due = nextWeek.toString() }, { Text(t("Nächste Woche")) })
+                FilterChip(due == today.toString(), { choose(today) }, { Text(t("Heute")) })
+                FilterChip(due == today.plusDays(1).toString(), { choose(today.plusDays(1)) }, { Text(t("Morgen")) })
+                FilterChip(due == nextWeek.toString(), { choose(nextWeek) }, { Text(t("Nächste Woche")) })
                 val other = due != null && due !in listOf(today.toString(), today.plusDays(1).toString(), nextWeek.toString())
                 FilterChip(other, { datePicker = true }, { Text(if (other) mediumDate(due!!, t.locale) else t("Datum wählen")) }, leadingIcon = { Icon(Icons.Calendar, null, Modifier.size(18.dp)) })
-                if (repeat == Repeat.NONE.name) FilterChip(due == null, { due = null; reminder = false }, { Text(t("Ohne Datum")) })
+                if (repeating.repeat == Repeat.NONE) FilterChip(due == null, { due = null; reminder = false }, { Text(t("Ohne Datum")) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(important, { important = !important }, { Text(t("Wichtig")) }, Modifier.testTag("task-important"), leadingIcon = { Icon(if (important) Icons.StarFilled else Icons.Star, null, Modifier.size(18.dp)) })
@@ -223,23 +223,25 @@ private val TaskSection.label get() = when (this) {
                 }
             }
             if (reminder) OutlinedTextField(reminderTime, { reminderTime = it.take(5) }, label = { Text(t("Uhrzeit (HH:mm)")) })
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Repeat.entries.forEach { r -> FilterChip(repeat == r.name, { repeat = r.name; if (r != Repeat.NONE && due == null) due = today.toString() }, { Text(t(r.label)) }) } }
-            if (repeat != Repeat.NONE.name) OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, label = { Text(t("Intervall (1–99)")) })
+            Text(t("Wiederholung"), style = MaterialTheme.typography.titleSmall)
+            RepeatFields(repeating, LocalDate.parse(due ?: today.toString()).atStartOfDay(), task = true) { repeating = it; if (it.repeat != Repeat.NONE && due == null) due = today.toString() }
             OutlinedTextField(notes, { notes = it.take(CalendarTask.MAX_NOTES) }, Modifier.fillMaxWidth().testTag("task-notes"), label = { Text(t("Notiz")) }, minLines = 2, maxLines = 6)
             if (calendars.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = c.id }, { Text(c.displayName { t(it) }) }) } }
             if (task.id != 0L) TextButton(onDelete, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Icon(Icons.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Aufgabe entfernen")) }
         }
     }, confirmButton = { TextButton({ try {
-        val r = Repeat.valueOf(repeat); val i = if (r == Repeat.NONE) 1 else interval.toIntOrNull() ?: 0
-        val moved = due != task.due || r != task.repeat || i != task.interval
-        onSave(task.copy(title = title, due = due, repeat = r, interval = i, anchor = if (moved) due else task.anchor, completed = if (r != Repeat.NONE) false else task.completed, calendarId = calendar,
+        val again = repeating.repeat != Repeat.NONE
+        val moved = due != task.due || repeating.copy(until = null) != RepeatChoice.of(task).copy(until = null)
+        val day = if (moved && again) due?.let { repeating.begin(LocalDate.parse(it).atStartOfDay()).toLocalDate().toString() } else due
+        onSave(task.copy(title = title, due = day, repeat = repeating.repeat, interval = repeating.steps, repeatOn = repeating.pattern, until = repeating.until.takeIf { again }, fromDone = again && repeating.fromDone,
+            anchor = if (moved) day else task.anchor, completed = if (again) false else task.completed, calendarId = calendar,
             reminderTime = if (reminder && due != null) reminderTime else null, important = important, notes = notes).checked())
     } catch (e: Exception) { error = t.error(e.message) } }, enabled = !busy) { Text(t("Speichern")) } }, dismissButton = { TextButton({ if (changed) discard = true else onDismiss() }, enabled = !busy) { Text(t("Abbrechen")) } })
     if (discard) DiscardChangesDialog({ discard = false; onDismiss() }, { discard = false })
-    if (datePicker) DatePickerDialog(due?.let(LocalDate::parse) ?: today, { datePicker = false }) { due = it.toString(); datePicker = false }
+    if (datePicker) DatePickerDialog(due?.let(LocalDate::parse) ?: today, { datePicker = false }) { choose(it); datePicker = false }
 }
 
 internal fun CalendarViewModel.finishTask(task: CalendarTask, today: LocalDate, offerUndo: (String, () -> Unit) -> Unit) {
     val after = completeTask(task, today) ?: return
-    if (!task.completed) offerUndo(if (task.repeat == Repeat.NONE) "Aufgabe erledigt" else "Erledigt. Die nächste Wiederholung ist eingeplant.") { updateTask(after, task) }
+    if (!task.completed) offerUndo(if (after.completed) "Aufgabe erledigt" else "Erledigt. Die nächste Wiederholung ist eingeplant.") { updateTask(after, task) }
 }

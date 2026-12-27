@@ -41,8 +41,6 @@
     <string name="text_ort_optional_4f605">Ort (optional)</string>
     <string name="text_notizen_optional_31044">Notizen (optional)</string>
     <string name="text_wiederholung_31786">Wiederholung</string>
-    <string name="text_intervall_199_cb491">Intervall (1–99)</string>
-    <string name="text_serie_mit_enddatum_b6297">Serie mit Enddatum</string>
     <string name="text_fehlende_kalendertage_werden_ubersprungen_z_b_31_februar_ec255">Fehlende Kalendertage werden übersprungen (z. B. 31. Februar).</string>
     <string name="text_erinnerung_d9529">Erinnerung</string>
     <string name="text_keine_3ce60">Keine</string>
@@ -123,7 +121,6 @@
     <string name="text_termine_mussen_zwischen_1900_und_2100_beginnen_7caaf">Termine müssen zwischen 1900 und 2100 beginnen.</string>
     <string name="text_das_ende_muss_nach_dem_beginn_liegen_maximal_366_tage_461ac">Das Ende muss nach dem Beginn liegen; maximal 366 Tage.</string>
     <string name="text_der_zeitraum_ist_wegen_des_sommerzeitwechsels_ungultig_359f2">Der Zeitraum ist wegen des Sommerzeitwechsels ungültig.</string>
-    <string name="text_wiederholungsintervall_1_bis_99_971dd">Wiederholungsintervall: 1 bis 99.</string>
     <string name="text_ungultige_erinnerung_26630">Ungültige Erinnerung.</string>
     <string name="text_das_serienende_liegt_vor_dem_beginn_6580a">Das Serienende liegt vor dem Beginn.</string>
     <string name="text_serienende_maximal_2100_16edf">Serienende: maximal 2100.</string>
@@ -168,7 +165,6 @@
     <string name="text_bis_1_s_9d233">Bis %1$s</string>
     <string name="text_zeitzone_1_s_85ee8">Zeitzone: %1$s</string>
     <string name="text_ort_1_s_6b705">Ort: %1$s</string>
-    <string name="text_1_s_intervall_2_s_82606">%1$s · Intervall %2$s</string>
     <string name="text_1_s_wird_endgultig_entfernt_15150">„%1$s“ wird endgültig entfernt.</string>
     <string name="text_auch_alle_vergangenen_und_zukunftigen_wiederholungen_werden_entf_130b0">Auch alle vergangenen und zukünftigen Wiederholungen werden entfernt.</string>
     <string name="text_1_s_kopie_ab32b">%1$s (Kopie)</string>
@@ -1000,7 +996,6 @@
     <string name="gimbo_cd5ddf192f28">Schichterinnerungen</string>
     <string name="gimbo_5982db85282f">Feiertage werden automatisch für dieses und nächstes Jahr geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar.</string>
     <string name="gimbo_c94cf28a4245">Beginn, Zeitzone, Wiederholung oder ein früheres Enddatum passen nicht mehr zu allen Einzeländerungen. Nicht mehr passende Einzeländerungen und ausgelassene Vorkommen werden entfernt.</string>
-    <string name="gimbo_9d3cc408977e">Intervall: 1 bis 99.</string>
     <string name="gimbo_c535c274fccc">Importierte Feiertage entfernen?</string>
     <string name="gimbo_7af5a6de0d58">Die importierte Feiertagsdatei wird gelöscht. Das lässt sich nicht rückgängig machen.</string>
     <string name="gimbo_d273343a4a4c">Wochenansicht zeigt</string>
@@ -1309,4 +1304,33 @@
     <string name="gimbo_ce00e736bb58">Für die Wochenansicht das Widget höher ziehen.</string>
     <string name="gimbo_a1c20cf372a8">Nager erhält Land und Jahr. Sind Feiertage eingeschaltet, lädt die App dieses und nächstes Jahr selbst (abschaltbar). Nur auf bewussten Abruf: OpenHolidays erhält Land, Jahr, Region und Schulgruppe, Nominatim den Suchort und die Sprache, MET Norway Wetterkoordinaten. Anbieter sehen auch IP-Adresse und technische Anfragedaten. Keine automatische Übertragung deiner Kontakte, Anhänge oder gesamten Termintexte.</string>
     <string name="gimbo_e56111e361a1">Update-Prüfung: Beim Öffnen und einmal am Tag im Hintergrund fragt die App bei GitHub nach der neuesten Version (abschaltbar unter Update &amp; Info). GitHub sieht dabei IP-Adresse und technische Anfragedaten.</string>
+    <string name="gimbo_176296b0f1bb">Alle %1$s Tage</string>
+    <string name="gimbo_2e41e5ff0ca4">Alle %1$s Jahre</string>
+    <string name="gimbo_b0bf2144b683">Jahre</string>
+    <string name="gimbo_6e019fc628d5">Abstand vergrößern</string>
+    <string name="gimbo_d7f4278f5fba">Ab dem Erledigen zählen</string>
+    <string name="gimbo_ebecb06f9bd7">ab dem Erledigen</string>
+    <string name="gimbo_7d3b2ecf099d">Werktage</string>
+    <string name="gimbo_ebc2606646c7">Am %1$s.</string>
+    <string name="gimbo_2ecfabe6453b">Am %1$s</string>
+    <string name="gimbo_6f43b7ef48f4">Am letzten Tag des Monats</string>
+    <string name="gimbo_ef51c584af42">Am %1$s., sonst am letzten Tag</string>
+    <string name="gimbo_9b7783363b2f">Am letzten Werktag</string>
+    <string name="gimbo_5536f0dfaca9">Am ersten Werktag</string>
+    <string name="gimbo_b584a6952eac">Am %1$s. Werktag</string>
+    <string name="gimbo_35d03d3dffa2">Am letzten %1$s</string>
+    <string name="gimbo_2d80000b478b">Am ersten %1$s</string>
+    <string name="gimbo_ad1b76e8e0f7">Am zweiten %1$s</string>
+    <string name="gimbo_585b43d44ff6">Am dritten %1$s</string>
+    <string name="gimbo_81234def8c1f">Am vierten %1$s</string>
+    <string name="gimbo_e0a09d74fd3b">Endet</string>
+    <string name="gimbo_028be5318524">Bis Datum</string>
+    <string name="gimbo_0fea8d6ae2b6">Nach Anzahl</string>
+    <string name="gimbo_a6e207ac3575">Nach</string>
+    <string name="gimbo_179f277ca4e8">Terminen</string>
+    <string name="gimbo_c0e407669c9f">Termine: %1$s</string>
+    <string name="gimbo_5358ba84fc3d">Wiederholungsintervall: 1 bis 999.</string>
+    <string name="gimbo_6b5e82138ef4">Anzahl der Termine: 1 bis 999.</string>
+    <string name="gimbo_a67bf5e215f1">Der Beginn passt nicht zur gewählten Wiederholung.</string>
+    <string name="gimbo_e27dae733474">Wiederholen alle</string>
 </resources>

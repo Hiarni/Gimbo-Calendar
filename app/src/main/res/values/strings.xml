@@ -41,8 +41,6 @@
     <string name="text_ort_optional_4f605">Location (optional)</string>
     <string name="text_notizen_optional_31044">Notes (optional)</string>
     <string name="text_wiederholung_31786">Repeat</string>
-    <string name="text_intervall_199_cb491">Interval (1–99)</string>
-    <string name="text_serie_mit_enddatum_b6297">End date for series</string>
     <string name="text_fehlende_kalendertage_werden_ubersprungen_z_b_31_februar_ec255">Missing calendar dates are skipped (e.g. 31 February).</string>
     <string name="text_erinnerung_d9529">Reminder</string>
     <string name="text_keine_3ce60">None</string>
@@ -123,7 +121,6 @@
     <string name="text_termine_mussen_zwischen_1900_und_2100_beginnen_7caaf">Events must start between 1900 and 2100.</string>
     <string name="text_das_ende_muss_nach_dem_beginn_liegen_maximal_366_tage_461ac">End must follow start; 366 days maximum.</string>
     <string name="text_der_zeitraum_ist_wegen_des_sommerzeitwechsels_ungultig_359f2">The date range is invalid due to a daylight saving change.</string>
-    <string name="text_wiederholungsintervall_1_bis_99_971dd">Repeat interval: 1 to 99.</string>
     <string name="text_ungultige_erinnerung_26630">Invalid reminder.</string>
     <string name="text_das_serienende_liegt_vor_dem_beginn_6580a">The series end is before the start.</string>
     <string name="text_serienende_maximal_2100_16edf">Series must end by 2100.</string>
@@ -168,7 +165,6 @@
     <string name="text_bis_1_s_9d233">Until %1$s</string>
     <string name="text_zeitzone_1_s_85ee8">Time zone: %1$s</string>
     <string name="text_ort_1_s_6b705">Location: %1$s</string>
-    <string name="text_1_s_intervall_2_s_82606">%1$s · Interval %2$s</string>
     <string name="text_1_s_wird_endgultig_entfernt_15150">“%1$s” will be permanently deleted.</string>
     <string name="text_auch_alle_vergangenen_und_zukunftigen_wiederholungen_werden_entf_130b0">All past and future occurrences will also be deleted.</string>
     <string name="text_1_s_kopie_ab32b">%1$s (copy)</string>
@@ -1000,7 +996,6 @@
     <string name="gimbo_cd5ddf192f28">Shift reminders</string>
     <string name="gimbo_5982db85282f">Public holidays load automatically for this and next year. Nager.Date receives the country, the year and your IP address, no events. Loaded data stays available offline.</string>
     <string name="gimbo_c94cf28a4245">The new start, time zone, repeat rule or earlier end date no longer fits every single change. Changes and skipped dates that no longer fit are removed.</string>
-    <string name="gimbo_9d3cc408977e">Interval: 1 to 99.</string>
     <string name="gimbo_c535c274fccc">Remove imported holidays?</string>
     <string name="gimbo_7af5a6de0d58">The imported holiday file is deleted. This cannot be undone.</string>
     <string name="gimbo_d273343a4a4c">Week view shows</string>
@@ -1309,4 +1304,33 @@
     <string name="gimbo_ce00e736bb58">Make the widget taller to show the week.</string>
     <string name="gimbo_a1c20cf372a8">Nager receives country and year. When public holidays are on, the app loads this and next year by itself (can be turned off). Only on explicit request: OpenHolidays receives country, year, region and school group; Nominatim receives your search place and language; MET Norway receives weather coordinates. Providers also see your IP address and technical request data. Your contacts, attachments and complete event texts are not sent automatically.</string>
     <string name="gimbo_e56111e361a1">Update check: when opened and once a day in the background, the app asks GitHub for the latest version (can be turned off under Update &amp; info). GitHub sees your IP address and technical request data.</string>
+    <string name="gimbo_176296b0f1bb">Every %1$s days</string>
+    <string name="gimbo_2e41e5ff0ca4">Every %1$s years</string>
+    <string name="gimbo_b0bf2144b683">years</string>
+    <string name="gimbo_6e019fc628d5">Increase interval</string>
+    <string name="gimbo_d7f4278f5fba">Count from completion</string>
+    <string name="gimbo_ebecb06f9bd7">from completion</string>
+    <string name="gimbo_7d3b2ecf099d">Weekdays</string>
+    <string name="gimbo_ebc2606646c7">On day %1$s</string>
+    <string name="gimbo_2ecfabe6453b">On %1$s</string>
+    <string name="gimbo_6f43b7ef48f4">On the last day of the month</string>
+    <string name="gimbo_ef51c584af42">On day %1$s or the last day</string>
+    <string name="gimbo_9b7783363b2f">On the last weekday</string>
+    <string name="gimbo_5536f0dfaca9">On the first weekday</string>
+    <string name="gimbo_b584a6952eac">On weekday %1$s of the month</string>
+    <string name="gimbo_35d03d3dffa2">On the last %1$s</string>
+    <string name="gimbo_2d80000b478b">On the first %1$s</string>
+    <string name="gimbo_ad1b76e8e0f7">On the second %1$s</string>
+    <string name="gimbo_585b43d44ff6">On the third %1$s</string>
+    <string name="gimbo_81234def8c1f">On the fourth %1$s</string>
+    <string name="gimbo_e0a09d74fd3b">Ends</string>
+    <string name="gimbo_028be5318524">On date</string>
+    <string name="gimbo_0fea8d6ae2b6">After a number</string>
+    <string name="gimbo_a6e207ac3575">After</string>
+    <string name="gimbo_179f277ca4e8">events</string>
+    <string name="gimbo_c0e407669c9f">Dates: %1$s</string>
+    <string name="gimbo_5358ba84fc3d">Repeat interval: 1 to 999.</string>
+    <string name="gimbo_6b5e82138ef4">Number of events: 1 to 999.</string>
+    <string name="gimbo_a67bf5e215f1">The start does not match the chosen repetition.</string>
+    <string name="gimbo_e27dae733474">Repeat every</string>
 </resources>

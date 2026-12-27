@@ -120,7 +120,7 @@ class InterchangeAndSplitTest {
         assertEquals(1, read.exceptions.size); assertEquals("Test", read.exceptions.single().replacement!!.title)
     }
     @Test fun unsupportedRulesCustomZonesAndDanglingExceptionsFailBeforeImport() {
-        for (value in listOf(file(event("RRULE:FREQ=WEEKLY;BYDAY=MO,WE")), file(event("RDATE:20260201T090000Z")),
+        for (value in listOf(file(event("RRULE:FREQ=MONTHLY;BYDAY=MO,WE")), file(event("RRULE:FREQ=HOURLY")), file(event("RDATE:20260201T090000Z")),
             file(event().replace("Europe/Berlin", "Custom/Planet")))) {
             try { IcsFiles.read(value); fail(value) } catch (_: IllegalArgumentException) { } catch (_: IllegalStateException) { }
         }

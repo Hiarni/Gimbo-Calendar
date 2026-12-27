@@ -12,11 +12,13 @@ data class NoteItem(val id: String = UUID.randomUUID().toString(), val text: Str
 @TypeConverters(NotePayloadConverter::class)
 data class CalendarNote(@PrimaryKey(autoGenerate = true) val id: Long = 0, val title: String = "", val body: String = "", val kind: NoteKind = NoteKind.TEXT,
     val items: List<NoteItem> = emptyList(), val labels: List<String> = emptyList(), val color: Long = 0xFFB9A7FF, val pinned: Boolean = false, val archived: Boolean = false,
-    val calendarId: Long = 1, val createdAt: Long = System.currentTimeMillis(), val updatedAt: Long = createdAt) : java.io.Serializable {
+    val calendarId: Long = 1, val createdAt: Long = System.currentTimeMillis(), val updatedAt: Long = createdAt,
+    @ColumnInfo(defaultValue = "0") val position: Long = 0, @ColumnInfo(defaultValue = "NULL") val reminder: String? = null) : java.io.Serializable {
     fun checked(): CalendarNote {
         require(id >= 0 && calendarId > 0 && createdAt >= 0 && updatedAt >= createdAt) { "Bitte Eingaben prüfen." }
         require(title.isNotBlank() || body.isNotBlank() || items.any { it.text.isNotBlank() }) { "Bitte Notizinhalt eingeben." }
         require(title.length <= 200 && body.length <= 20000) { "Notiz ist zu groß." }
+        require(reminder == null || runCatching { java.time.LocalDateTime.parse(reminder) }.getOrNull()?.let { it.toString() == reminder && it.year in 1900..2100 } == true) { "Ungültige Erinnerung." }
         require(color in 0xFF000000L..0xFFFFFFFFL) { "Ungültige Notizfarbe." }
         require(items.size <= 200 && items.map { it.id }.distinct().size == items.size && items.all { it.id.length in 1..64 && it.text.isNotBlank() && it.text.length <= 500 } && (kind != NoteKind.TEXT || items.isEmpty())) { "Ungültige Checkliste." }
         require(labels.size <= 10 && labels.all { it.isNotBlank() && it.length <= 40 }) { "Ungültige Notizetiketten." }
@@ -36,9 +38,11 @@ object NoteCodec {
     fun json(note: CalendarNote): JSONObject = JSONObject().put("id", note.id).put("title", note.title).put("body", note.body).put("kind", note.kind.name)
         .put("items", JSONArray(NotePayloadConverter().items(note.items))).put("labels", JSONArray(note.labels)).put("color", note.color)
         .put("pinned", note.pinned).put("archived", note.archived).put("calendarId", note.calendarId).put("createdAt", note.createdAt).put("updatedAt", note.updatedAt)
+        .put("position", note.position).put("reminder", note.reminder ?: JSONObject.NULL)
     fun read(note: JSONObject): CalendarNote = CalendarNote(note.getLong("id"), note.getString("title"), note.getString("body"), NoteKind.valueOf(note.getString("kind")),
         NotePayloadConverter().readItems(note.getJSONArray("items").toString()), NotePayloadConverter().readLabels(note.getJSONArray("labels").toString()), note.getLong("color"),
-        note.getBoolean("pinned"), note.getBoolean("archived"), note.getLong("calendarId"), note.getLong("createdAt"), note.getLong("updatedAt")).checked()
+        note.getBoolean("pinned"), note.getBoolean("archived"), note.getLong("calendarId"), note.getLong("createdAt"), note.getLong("updatedAt"),
+        note.optLong("position", 0), if (note.isNull("reminder")) null else note.getString("reminder")).checked()
 }
 
 object NoteConvert {

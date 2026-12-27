@@ -78,7 +78,7 @@ class AuditFixesUiTest {
 
     @Test fun zeroTaskIntervalNamesTheIntervalNotTheDate() {
         val error = assertThrows(IllegalArgumentException::class.java) { CalendarTask(title = "Müll", due = "2026-10-14", repeat = Repeat.WEEKLY, interval = 0).checked() }
-        assertEquals("Intervall: 1 bis 99.", error.message)
+        assertEquals("Wiederholungsintervall: 1 bis 999.", error.message)
     }
 
     @Test fun realisticWindows1252GermanTextIsStillRead() {

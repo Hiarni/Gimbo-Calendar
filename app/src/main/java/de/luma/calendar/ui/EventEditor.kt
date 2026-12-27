@@ -50,9 +50,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     var calendarId by rememberSaveable(event.id) { mutableLongStateOf(event.calendarId.takeIf { it !in subscribed } ?: calendars.firstOrNull()?.id ?: event.calendarId) }
     var location by rememberSaveable(event.id) { mutableStateOf(event.location) }
     var notes by rememberSaveable(event.id) { mutableStateOf(event.notes) }
-    var repeat by rememberSaveable(event.id) { mutableStateOf(event.repeat.name) }
-    var interval by rememberSaveable(event.id) { mutableStateOf(event.interval.toString()) }
-    var until by rememberSaveable(event.id) { mutableStateOf(event.until) }
+    var repeating by rememberSaveable(event.id) { mutableStateOf(RepeatChoice.of(event)) }
     var categoryId by rememberSaveable(event.id) { mutableStateOf(event.categoryId) }
     var additionalReminders by rememberSaveable(event.id) { mutableStateOf(event.additionalReminders) }
     var reminderClock by rememberSaveable(event.id) { mutableStateOf(event.allDayReminderTime) }
@@ -71,12 +69,13 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     fun chooseReminders(values: List<Int>) { val sorted = values.distinct().sorted(); reminder = sorted.firstOrNull() ?: -1; additionalReminders = sorted.drop(1) }
     val kind = if (calendarId == event.calendarId) event.category else calendars.firstOrNull { it.id == calendarId }?.defaultCategory ?: Category.PERSONAL
     val changed = birthYear != event.birthYear?.toString().orEmpty() || categoryId != event.categoryId || additionalReminders != event.additionalReminders || reminderClock != event.allDayReminderTime || title != event.title || startText != event.start || endText != event.end || allDay != event.allDay || calendarId != event.calendarId ||
-        location != event.location || notes != event.notes || repeat != event.repeat.name || interval != event.interval.toString() || until != event.until || reminder != event.reminderMinutes || zone != event.zone
+        location != event.location || notes != event.notes || repeating != RepeatChoice.of(event) || reminder != event.reminderMinutes || zone != event.zone
     val dirty = changed || startsDirty
     LaunchedEffect(dirty) { onDirty(dirty) }
     fun close() { if (!busy) { if (dirty) discard = true else onDismiss() } }
     fun changeStart(value: LocalDateTime) {
         val duration = Duration.between(start, end)
+        repeating = repeating.moved(start.toLocalDate(), value.toLocalDate())
         startText = value.toString(); endText = value.plus(duration).toString()
     }
     Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -88,8 +87,9 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                     navigationIcon = { IconButton({ close() }, enabled = !busy) { Icon(Icons.Close, t("Abbrechen")) } },
                     actions = { TextButton(onClick = {
                         try {
-                            val value = Event(event.id, title, startText, endText, zone, allDay, kind, location, notes,
-                                Repeat.valueOf(repeat), if (repeat == Repeat.NONE.name) 1 else interval.toIntOrNull() ?: 0, if (repeat == Repeat.NONE.name) null else until, reminder, calendarId, categoryId, additionalReminders, reminderClock, birthYear.toIntOrNull()?.takeIf { kind == Category.BIRTHDAY }).checked()
+                            val begin = repeating.begin(start)
+                            val value = Event(event.id, title, begin.toString(), begin.plus(Duration.between(start, end)).toString(), zone, allDay, kind, location, notes,
+                                repeating.repeat, repeating.steps, repeating.end(start), reminder, calendarId, categoryId, additionalReminders, reminderClock, birthYear.toIntOrNull()?.takeIf { kind == Category.BIRTHDAY }, repeating.pattern).checked()
                             error = null; onSave(value)
                         } catch (e: Exception) { error = t.error(e.message) }
                     }, enabled = !busy) { Text(if (busy) t("Speichert…") else t("Speichern")) } })
@@ -141,16 +141,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                     item { OutlinedTextField(notes, { notes = it.take(10000) }, Modifier.fillMaxWidth(), label = { Text(t("Notizen (optional)")) }, minLines = 2, maxLines = 6, shape = RoundedCornerShape(16.dp)) }
                     if (!singleOccurrence && !external) item {
                         Text(t("Wiederholung"), style = MaterialTheme.typography.titleSmall)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Repeat.entries.forEach { item -> FilterChip(repeat == item.name, { repeat = item.name }, { Text(t(item.label)) }) } }
-                        if (repeat != Repeat.NONE.name) {
-                            OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, Modifier.width(140.dp), label = { Text(t("Intervall (1–99)")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-                            Row(Modifier.fillMaxWidth().toggleable(until != null, role = Role.Switch) { until = if (it) start.toLocalDate().plusYears(1).coerceAtMost(LocalDate.of(2100, 12, 31)).toString() else null }, verticalAlignment = Alignment.CenterVertically) {
-                                Text(t("Serie mit Enddatum"), Modifier.weight(1f))
-                                Switch(until != null, null)
-                            }
-                            if (until != null) OutlinedButton({ dateField = "until" }) { Text(t("Bis %1\$s", LocalDate.parse(until).format(Formats.mediumDate(locale)))) }
-                            if (repeat == Repeat.MONTHLY.name || repeat == Repeat.YEARLY.name) Text(t("Fehlende Kalendertage werden übersprungen (z. B. 31. Februar)."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                        RepeatFields(repeating, start) { repeating = it }
                     }
                     if (!external) item {
                         Text(t("Erinnerung"), style = MaterialTheme.typography.titleSmall)
@@ -194,7 +185,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                 items(templates.sortedByDescending { it.id in pinned }, key = { it.id }) { template -> Row(verticalAlignment = Alignment.CenterVertically) { TextButton({
                 val draft = template.draft(start.toLocalDate())
                 title = draft.title; startText = draft.start; endText = draft.end; zone = draft.zone; allDay = draft.allDay; calendarId = draft.calendarId
-                location = draft.location; notes = draft.notes; repeat = draft.repeat.name; interval = draft.interval.toString(); until = draft.until; reminder = draft.reminderMinutes; additionalReminders = draft.additionalReminders; reminderClock = draft.allDayReminderTime; categoryId = draft.categoryId
+                location = draft.location; notes = draft.notes; repeating = RepeatChoice.of(draft); reminder = draft.reminderMinutes; additionalReminders = draft.additionalReminders; reminderClock = draft.allDayReminderTime; categoryId = draft.categoryId
                 templatePicker = false
             }, Modifier.weight(1f)) { Text(template.name, Modifier.fillMaxWidth()) }
                 IconButton({ onPin(template.id) }, Modifier.testTag("pin-template-${template.id}")) { Icon(Icons.Pin, t(if (template.id in pinned) "Vorlage lösen" else "Vorlage anheften"), tint = if (template.id in pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) } } }
@@ -205,7 +196,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                             val day = start.toLocalDate()
                             val from = if (built.allDay) day.atStartOfDay() else day.atTime(built.hour, 0)
                             title = if (built.name == "Geburtstag") "" else t(built.name); allDay = built.allDay; if (!built.allDay && zone == java.time.ZoneOffset.UTC.id) zone = ZoneId.systemDefault().id; startText = from.toString(); endText = from.plusMinutes(built.minutes.toLong()).toString()
-                            calendarId = calendars.firstOrNull { it.id == built.calendarId }?.id ?: calendarId; repeat = built.repeat.name; interval = built.interval.toString(); until = null
+                            calendarId = calendars.firstOrNull { it.id == built.calendarId }?.id ?: calendarId; repeating = RepeatChoice(built.repeat, built.interval.toString())
                             reminder = built.reminder; additionalReminders = built.extra; reminderClock = built.reminderClock
                             templatePicker = false
                         }, { Text(built.emoji + " " + t(built.name)) }, modifier = Modifier.testTag("builtin-template-${built.name}")) }
@@ -214,12 +205,11 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
         }, confirmButton = { TextButton({ templatePicker = false }) { Text(t("Abbrechen")) } })
         if (discard) DiscardChangesDialog(onDismiss, { discard = false })
         dateField?.let { field ->
-            val initial = when (field) { "start" -> start.toLocalDate(); "end" -> if (allDay) end.toLocalDate().minusDays(1) else end.toLocalDate(); else -> LocalDate.parse(until) }
+            val initial = when (field) { "start" -> start.toLocalDate(); else -> if (allDay) end.toLocalDate().minusDays(1) else end.toLocalDate() }
             DatePickerDialog(initial, { dateField = null }) { date ->
                 when (field) {
                     "start" -> changeStart(date.atTime(start.toLocalTime()))
-                    "end" -> endText = (if (allDay) date.plusDays(1).atStartOfDay() else date.atTime(end.toLocalTime())).toString()
-                    else -> until = date.toString()
+                    else -> endText = (if (allDay) date.plusDays(1).atStartOfDay() else date.atTime(end.toLocalTime())).toString()
                 }
                 dateField = null
             }

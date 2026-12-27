@@ -213,15 +213,11 @@ object IcsFiles {
                 ?: parent?.category ?: if (c.one("X-GIMBO-BIRTH-YEAR") != null) Category.BIRTHDAY else Category.PERSONAL)
         c.one("RRULE")?.let { rule ->
             require(parent == null) { "Diese ICS-Funktion wird noch nicht unterstützt." }
-            val fields = rule.value.uppercase().split(';').map { part -> part.split('=', limit = 2).also { require(it.size == 2) { "Ungültige ICS-Datei." } } }
-            val r = fields.associate { it[0] to it[1] }
-            require(r.size == fields.size && r.keys.all { it in setOf("FREQ", "INTERVAL", "UNTIL", "COUNT", "BYDAY", "BYMONTHDAY", "BYMONTH", "WKST") }) { "Diese ICS-Wiederholung wird noch nicht unterstützt." }
-            val repeat = Repeat.entries.firstOrNull { it != Repeat.NONE && it.name == r["FREQ"] } ?: error("Diese ICS-Wiederholung wird noch nicht unterstützt.")
-            require(r["BYDAY"] == null || (repeat == Repeat.WEEKLY && r["BYDAY"] == listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU")[start.dayOfWeek.value - 1])) { "Diese ICS-Wiederholung wird noch nicht unterstützt." }
-            require(r["BYMONTHDAY"] == null || (repeat in listOf(Repeat.MONTHLY, Repeat.YEARLY) && r["BYMONTHDAY"] == start.dayOfMonth.toString())) { "Diese ICS-Wiederholung wird noch nicht unterstützt." }
-            require(r["BYMONTH"] == null || (repeat == Repeat.YEARLY && r["BYMONTH"] == start.monthValue.toString())) { "Diese ICS-Wiederholung wird noch nicht unterstützt." }
-            val interval = r["INTERVAL"]?.toIntOrNull() ?: if ("INTERVAL" in r) 0 else 1
-            require(interval in 1..99 && !("UNTIL" in r && "COUNT" in r)) { "Diese ICS-Wiederholung wird noch nicht unterstützt." }
+            val r = RepeatRules.fields(rule.value)
+            val (repeat, interval, on) = RepeatRules.parse(r, start.toLocalDate())
+            val first = Recurrence.align(nominal, repeat, on)
+            require(Recurrence.matches(first, repeat, on)) { RepeatRules.UNSUPPORTED }
+            if (first != nominal) event = event.copy(start = first.toString(), end = first.plus(Duration.between(nominal, end)).toString())
             var until: LocalDate? = r["UNTIL"]?.let { value ->
                 if (value.length == 8) LocalDate.parse(value, DateTimeFormatter.BASIC_ISO_DATE) else {
                     val finish = date(Property("UNTIL", emptyMap(), value), zone).withZoneSameInstant(zone).toLocalDateTime()
@@ -231,15 +227,9 @@ object IcsFiles {
             r["COUNT"]?.let { value ->
                 val count = value.toIntOrNull() ?: 0
                 require(count in 1..10000) { "Diese ICS-Wiederholung wird noch nicht unterstützt." }
-                var found = 0; var index = 0L
-                while (found < count) {
-                    require(index * interval <= 240000) { "Serienende: maximal 2100." }
-                    val candidate = EventEngine.candidate(nominal, repeat, index++ * interval) ?: continue
-                    if (candidate.year > 2100) break
-                    found++; until = candidate.toLocalDate()
-                }
+                until = Recurrence.untilAfter(first, repeat, on, interval, count)
             }
-            event = event.copy(repeat = repeat, interval = interval, until = until?.toString())
+            event = event.copy(repeat = repeat, interval = interval, until = until?.toString(), repeatOn = on)
         }
         return event.checked()
     }
@@ -348,11 +338,11 @@ object IcsFiles {
             if (e.repeat != Repeat.NONE) {
                 val until = e.until?.let { day -> if (e.allDay) LocalDate.parse(day).format(DateTimeFormatter.BASIC_ISO_DATE)
                     else utc.format(LocalDate.parse(day).atTime(LocalTime.MAX).atZone(ZoneId.of(e.zone)).toInstant()) + "Z" }
-                lines += "RRULE:FREQ=${e.repeat.name};INTERVAL=${e.interval}" + (until?.let { ";UNTIL=$it" } ?: "")
+                lines += "RRULE:" + RepeatRules.write(e.repeat, e.interval, e.repeatOn, LocalDateTime.parse(e.start).toLocalDate()) + (until?.let { ";UNTIL=$it" } ?: "")
             }
             lines += alarm(e); lines += "END:VEVENT"
             byEvent[e.id].orEmpty().forEach { change ->
-                val replacement = change.replacement ?: e.futureDraft(change.originalStart).copy(repeat = Repeat.NONE, interval = 1, until = null, reminderMinutes = -1)
+                val replacement = change.replacement ?: e.futureDraft(change.originalStart).copy(repeat = Repeat.NONE, interval = 1, until = null, repeatOn = "", reminderMinutes = -1)
                 lines += listOf("BEGIN:VEVENT", uid, stamp) + dates(replacement)
                 lines += if (e.allDay) "RECURRENCE-ID;VALUE=DATE:${LocalDateTime.parse(change.originalStart).toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)}"
                     else "RECURRENCE-ID;TZID=${tzParam(e.zone)}:${LocalDateTime.parse(change.originalStart).format(basic)}"

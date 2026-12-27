@@ -29,7 +29,7 @@ object EventCodec {
         .put("location", e.location).put("notes", e.notes).put("repeat", e.repeat.name).put("interval", e.interval)
         .put("until", e.until ?: JSONObject.NULL).put("reminderMinutes", e.reminderMinutes)
         .put("categoryId", e.categoryId ?: JSONObject.NULL).put("additionalReminders", org.json.JSONArray(e.additionalReminders)).put("allDayReminderTime", e.allDayReminderTime)
-        .put("birthYear", e.birthYear ?: JSONObject.NULL)
+        .put("birthYear", e.birthYear ?: JSONObject.NULL).apply { if (e.repeatOn.isNotEmpty()) put("repeatOn", e.repeatOn) }
     fun read(e: JSONObject, legacy: Boolean = false, idOverride: Long? = null, validate: Boolean = true): Event {
         val category = Category.valueOf(e.getString("category"))
         val event = Event(id = idOverride ?: e.optLong("id", 0), title = e.getString("title"), start = e.getString("start"), end = e.getString("end"),
@@ -40,7 +40,7 @@ object EventCodec {
             categoryId = if (e.isNull("categoryId")) null else e.getLong("categoryId"),
             additionalReminders = e.optJSONArray("additionalReminders")?.let { a -> require(a.length() <= 4); (0 until a.length()).map(a::getInt) }.orEmpty(),
             allDayReminderTime = e.optString("allDayReminderTime", "00:00"),
-            birthYear = if (e.has("birthYear") && !e.isNull("birthYear")) e.getInt("birthYear") else null)
+            birthYear = if (e.has("birthYear") && !e.isNull("birthYear")) e.getInt("birthYear") else null, repeatOn = e.optString("repeatOn", ""))
             .let { old -> old.notes.toIntOrNull()?.takeIf { !e.has("birthYear") && old.category == Category.BIRTHDAY && old.repeat == Repeat.YEARLY && old.notes.length == 4 && it in 1900..2100 }?.let { old.copy(birthYear = it, notes = "") } ?: old }
         return if (validate) event.checked() else event
     }
@@ -59,7 +59,7 @@ fun Event.futureDraft(originalStart: String): Event {
     return copy(start = startTime.toString(), end = startTime.plus(duration).toString())
 }
 
-fun Event.recurrenceChanged(other: Event): Boolean = start != other.start || repeat != other.repeat || interval != other.interval ||
+fun Event.recurrenceChanged(other: Event): Boolean = start != other.start || repeat != other.repeat || interval != other.interval || repeatOn != other.repeatOn ||
     zone != other.zone || allDay != other.allDay
 fun Event.seriesChanged(other: Event): Boolean = recurrenceChanged(other) || until != other.until
 fun EventException.carriedTo(old: Event, value: Event): EventException? = when {

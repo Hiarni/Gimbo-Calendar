@@ -34,7 +34,7 @@ fun SeriesManager(state: CalendarState, model: CalendarViewModel, onBack: () -> 
                 Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Column(Modifier.padding(16.dp)) {
                         Text(event.title, fontWeight = FontWeight.SemiBold)
-                        Text(event.calendarDisplayName() + " · " + t(event.repeat.label), style = MaterialTheme.typography.bodySmall)
+                        Text(event.calendarDisplayName() + " · " + t.repeatText(event) + (event.until?.let { " · " + t("Bis %1\$s", mediumDate(it, t.locale)) } ?: ""), style = MaterialTheme.typography.bodySmall)
                         Text(t.plural("%1\$s Einzeländerungen", state.exceptions.count { it.eventId == event.id }), style = MaterialTheme.typography.bodySmall)
                         OutlinedButton({ onEdit(event) }, enabled = !state.busy, modifier = Modifier.testTag("edit-series-${event.id}")) { Text(t("Gesamte Serie bearbeiten")) }
                         TextButton({ onManage(event) }, enabled = !state.busy, modifier = Modifier.testTag("series-exceptions-${event.id}")) { Text(t("Einzeländerungen ansehen")) }

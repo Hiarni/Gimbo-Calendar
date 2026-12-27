@@ -47,7 +47,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
             }
             if (event.notes.isNotBlank()) Text(if (event.category == Category.HOLIDAY) t(event.notes) else event.notes)
             if (event.repeat != Repeat.NONE) {
-                Text(t("%1\$s · Intervall %2\$s", t(event.repeat.label), event.interval) + (event.until?.let { " · " + t("Bis %1\$s", mediumDate(it, locale)) } ?: ""), color = MaterialTheme.colorScheme.primary)
+                Text(t.repeatText(event) + (event.until?.let { " · " + t("Bis %1\$s", mediumDate(it, locale)) } ?: ""), color = MaterialTheme.colorScheme.primary)
             }
             if (occurrence.changed) Text(t("Einzeländerung einer Serie"), color = MaterialTheme.colorScheme.primary)
             LocalCategories.current.firstOrNull { it.id == event.categoryId }?.let { Text(t("Kategorie: %1\$s", it.name), style = MaterialTheme.typography.labelLarge) }

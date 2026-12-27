@@ -65,4 +65,12 @@ class ProviderMutationTest {
         assertEquals("Z", edit.draft.zone); DeviceCalendarMutations.write(context, edit, edit.draft.copy(title = "Fold"))
         assertEquals(original.start, provider.rows.single().start); assertEquals(original.end, provider.rows.single().end)
     }
+
+    @Test fun invitationsWithAShortenedGuestListStayProtected() {
+        val cal = provider.calendars.single(); val values = ContentValues().apply { put(CalendarContract.Events.HAS_ATTENDEE_DATA, 0); put(CalendarContract.Events.ORGANIZER, "boss@example.test") }
+        provider.extras[70] = values
+        listOf(false, true).forEach { remove -> assertThrows(IllegalArgumentException::class.java) { DeviceCalendarMutations.prepare(context, cal, 70, remove) } }
+        values.put(CalendarContract.Events.ORGANIZER, "work@example.test"); assertNotNull(DeviceCalendarMutations.prepare(context, cal, 70))
+        values.putNull(CalendarContract.Events.ORGANIZER); assertNotNull(DeviceCalendarMutations.prepare(context, cal, 70))
+    }
 }

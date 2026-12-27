@@ -90,6 +90,8 @@ class NoteLockTest {
             NoteLock.credential(compose.activity, "Zweite", "Notiz entsperren") { opened++ }
         }
         assertEquals("an old answer opens nothing", 1, opened)
+        compose.runOnUiThread { shadow.receiveResult(shadow.nextStartedActivityForResult.intent, android.app.Activity.RESULT_OK, null) }
+        assertEquals(2, opened)
     }
 
     @Test fun lockingNeedsAScreenLock() {

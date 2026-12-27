@@ -14,16 +14,11 @@
 
 ## 2.51.0
 
-- Notes are now coloured cards with checklist and reminder, and keep their colour while you write; drag cards and tasks into order with your finger
-- Widgets have up to four areas whose blocks you arrange by dragging, lists you can swipe through and coloured note cards
-- Events and tasks repeat every few days, weeks or months, on several weekdays or by rules such as "2nd Sunday of the month"
-- The text colour can be set per area, in the app and in widgets; "Automatic" always picks a readable one
-- Removed events, notes and tasks stay in the trash for 30 days and can be restored from there
-- Notes hold up to ten pictures, can be locked with your fingerprint and turned into tasks or events
-- Tasks have subtasks to tick off
-- The shift plan calculates surcharges for night, Sunday and holiday, with your hourly wage if you like, also in the export
-- Quick entry understands series such as "yoga every Monday 6pm" or "every 2 weeks"
-- Backups with this new content can only be restored with version 2.51.0 or later; pictures are saved in the ZIP file only
+- Notes are now coloured cards with checklist, pictures and reminder; drag them into order, lock them with your fingerprint and turn them into tasks or events
+- Widgets have up to four areas you arrange freely, with lists you can swipe through; the text colour can be set per area, in the app and in widgets
+- Events and tasks repeat every few days, on several weekdays or by rules such as "2nd Sunday of the month", also in quick entry ("yoga every Monday 6pm"); tasks have subtasks
+- The shift plan adds surcharges for night, Sunday and public holiday, with an hourly wage if you like, also in the export
+- Removed events, notes and tasks stay in the trash for 30 days. Backups with new content need version 2.51.0, and only the ZIP file includes pictures
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-18.svg" alt="18 bug fixes – Show list"></picture></summary>

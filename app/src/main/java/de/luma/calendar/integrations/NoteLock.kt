@@ -39,9 +39,9 @@ object NoteLock {
     internal fun credential(context: Context, title: String, subtitle: String, onSuccess: () -> Unit): Boolean {
         val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<ComponentActivity>().firstOrNull() ?: return false
         @Suppress("DEPRECATION") val intent = context.getSystemService(KeyguardManager::class.java)?.createConfirmDeviceCredentialIntent(title.ifBlank { subtitle }, subtitle) ?: return false
-        var launcher: ActivityResultLauncher<Intent>? = null
-        launcher = activity.activityResultRegistry.register("note-credential", ActivityResultContracts.StartActivityForResult()) { result -> launcher?.unregister(); if (result.resultCode == Activity.RESULT_OK) onSuccess() }
-        launcher.launch(intent)
+        var launcher: ActivityResultLauncher<Intent>? = null; var asked = false
+        launcher = activity.activityResultRegistry.register("note-credential", ActivityResultContracts.StartActivityForResult()) { result -> launcher?.unregister(); if (asked && result.resultCode == Activity.RESULT_OK) onSuccess() }
+        asked = true; launcher.launch(intent)
         return true
     }
 }

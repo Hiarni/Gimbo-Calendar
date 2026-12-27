@@ -81,6 +81,15 @@ class NoteLockTest {
             compose.runOnUiThread { shadow.receiveResult(started.intent, if (round == 0) android.app.Activity.RESULT_CANCELED else android.app.Activity.RESULT_OK, null) }
             assertEquals(round, opened)
         }
+        val registry = compose.activity.activityResultRegistry; val contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+        compose.runOnUiThread {
+            val old = registry.register("note-credential", contract) { opened += 10 }; old.launch(android.content.Intent("alt"))
+            val code = shadow.nextStartedActivityForResult.requestCode
+            android.os.Bundle().let { state -> registry.onSaveInstanceState(state); old.unregister(); registry.onRestoreInstanceState(state) }
+            registry.dispatchResult(code, android.app.Activity.RESULT_OK, null)
+            NoteLock.credential(compose.activity, "Zweite", "Notiz entsperren") { opened++ }
+        }
+        assertEquals("an old answer opens nothing", 1, opened)
     }
 
     @Test fun lockingNeedsAScreenLock() {

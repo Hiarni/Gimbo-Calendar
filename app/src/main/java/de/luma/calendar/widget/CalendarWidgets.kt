@@ -96,6 +96,8 @@ object CalendarWidgets {
     const val TASK = "de.luma.calendar.widget.TASK"
     private const val SOURCE_JOB = 0x6A1D0001
     private const val MAX_ROWS = 30
+    internal const val NOTE_PICTURES = 6
+    internal const val NOTE_PICTURE_SIDE = 96
     private val updateMutex = Mutex()
     private val drawn = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     fun forget(ids: IntArray) = ids.forEach { drawn.remove(it) }
@@ -635,6 +637,7 @@ object CalendarWidgets {
         fun hint(title: String, detail: String, area: TextArea = TextArea.LISTS): RemoteViews = line(title, detail, area).apply {
             setInt(R.id.widget_event_title, "setMaxLines", 3); setViewVisibility(R.id.widget_calendar_color, View.INVISIBLE)
         }
+        var pictures = 0
         fun noteRow(note: CalendarNote): RemoteViews = RemoteViews(context.packageName, R.layout.widget_note).apply {
             val color = note.color.toInt() or 0xFF000000.toInt()
             val text = ink(TextArea.NOTES, color, textOnAccent(color))
@@ -645,6 +648,9 @@ object CalendarWidgets {
             setViewVisibility(R.id.widget_note_text, if (preview.isBlank() || options.noteLines == 0) View.GONE else View.VISIBLE)
             setInt(R.id.widget_note_text, "setMaxLines", maxOf(1, options.noteLines)); setInt(R.id.widget_note_title, "setMaxLines", options.titleLines)
             setTextViewTextSize(R.id.widget_note_title, TypedValue.COMPLEX_UNIT_SP, 14 * listScale); setTextViewTextSize(R.id.widget_note_text, TypedValue.COMPLEX_UNIT_SP, 12 * listScale)
+            val picture = if (pictures < NOTE_PICTURES) runCatching { de.luma.calendar.integrations.NoteImages.thumbnail(context, note, NOTE_PICTURE_SIDE) }.getOrNull() else null
+            if (picture != null) { pictures++; setImageViewBitmap(R.id.widget_note_image, picture) }
+            setViewVisibility(R.id.widget_note_image, if (picture == null) View.GONE else View.VISIBLE)
             setOnClickFillInIntent(R.id.widget_note_root, fill(openIntent(context, today, page = "tasks", noteId = note.id)))
         }
         val mixTasks = options.tasks && WidgetPart.TASKS !in parts

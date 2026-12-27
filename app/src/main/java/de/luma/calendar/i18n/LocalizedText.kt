@@ -1333,6 +1333,10 @@ object LocalizedText {
         "Notiz entsperren" to R.string.gimbo_86abf9137cf6,
         "Zum Sperren zuerst in den Android-Einstellungen eine Displaysperre einrichten." to R.string.gimbo_00224d562649,
         "Öffnet nur mit Fingerabdruck, Gesicht oder Geräte-PIN, das Widget zeigt nur den Titel. Der Inhalt wird versteckt, nicht verschlüsselt; Sicherungen enthalten ihn lesbar." to R.string.gimbo_658e12bf19b7,
+        "Bild %1\$s" to R.string.gimbo_8ac88eefdd94,
+        "Bild entfernen" to R.string.gimbo_111e2d91bdea,
+        "Bilder hinzufügen" to R.string.gimbo_d71a895d0aae,
+        "Vergrößern" to R.string.gimbo_3779202e349d,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

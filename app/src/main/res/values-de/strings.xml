@@ -1416,4 +1416,8 @@
     <string name="gimbo_86abf9137cf6">Notiz entsperren</string>
     <string name="gimbo_00224d562649">Zum Sperren zuerst in den Android-Einstellungen eine Displaysperre einrichten.</string>
     <string name="gimbo_658e12bf19b7">Öffnet nur mit Fingerabdruck, Gesicht oder Geräte-PIN, das Widget zeigt nur den Titel. Der Inhalt wird versteckt, nicht verschlüsselt; Sicherungen enthalten ihn lesbar.</string>
+    <string name="gimbo_8ac88eefdd94">Bild %1$s</string>
+    <string name="gimbo_111e2d91bdea">Bild entfernen</string>
+    <string name="gimbo_d71a895d0aae">Bilder hinzufügen</string>
+    <string name="gimbo_3779202e349d">Vergrößern</string>
 </resources>

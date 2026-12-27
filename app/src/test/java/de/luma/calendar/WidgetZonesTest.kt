@@ -113,13 +113,23 @@ class WidgetZonesTest {
         val lists = frame(WidgetSettings(left = listOf(EVENTS), inks = TextInks(mapOf(TextArea.LISTS to 0xFFFFD66A, TextArea.HEADER to 0xFF80FF80))), 340 to 300, events(1)).apply(context, FrameLayout(context))
         assertEquals(0xFFFFD66A.toInt(), lists.rows(EVENTS).first().findViewById<TextView>(R.id.widget_event_title).currentTextColor); assertEquals(0xFF80FF80.toInt(), lists.findViewById<TextView>(R.id.widget_title).currentTextColor)
     }
-    @Test fun fullListsStaySmallEnoughForTheSystem() {
-        val many = (1..60).map { CalendarNote(id = it.toLong(), title = "Titel ".repeat(30), body = "Zeile mit etwas Text darin ".repeat(100), color = 0xFFFFD66A) }
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) @Test fun fullListsStaySmall() {
+        val folder = java.io.File(context.filesDir, "attachments").apply { mkdirs() }
+        val noise = java.util.Random(1)
+        val images = (1..8).map { val id = java.util.UUID.randomUUID().toString()
+            val bitmap = android.graphics.Bitmap.createBitmap(IntArray(300 * 200) { noise.nextInt() or 0xFF000000.toInt() }, 300, 200, android.graphics.Bitmap.Config.ARGB_8888)
+            java.io.File(folder, id).outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }; NoteImage(id, "image/png", 1, 300, 200) }
+        val many = (1..60).map { CalendarNote(id = it.toLong(), title = "Titel ".repeat(30), body = "Zeile mit etwas Text darin ".repeat(100), color = 0xFFFFD66A, images = listOfNotNull(images.getOrNull(it - 1)), locked = it == 1, position = it.toLong(), updatedAt = 1000L - it, createdAt = 1) }
+        repeat(200) { if (images.any { de.luma.calendar.integrations.NoteImages.thumbnail(context, CalendarNote(images = listOf(it)), CalendarWidgets.NOTE_PICTURE_SIDE) == null }) Thread.sleep(50) }
+        val shown = frame(WidgetSettings(left = listOf(NOTES)), 340 to 400, notes = many).apply(context, FrameLayout(context)).rows(NOTES)
+        assertEquals(listOf(View.GONE, View.VISIBLE, View.VISIBLE, View.VISIBLE, View.VISIBLE, View.VISIBLE, View.VISIBLE, View.GONE), shown.take(8).map { it.findViewById<View>(R.id.widget_note_image).visibility })
+        assertEquals("", shown[0].findViewById<TextView>(R.id.widget_note_text).text.toString())
         val tasks = (1..60).map { CalendarTask(id = it.toLong(), title = "Aufgabe ".repeat(20)) }
         val parcel = android.os.Parcel.obtain()
-        frame(WidgetSettings(top = listOf(MONTH), left = listOf(EVENTS), right = listOf(TASKS), side = listOf(NOTES), noteLines = 8), 700 to 600, events(80), tasks, many).views.writeToParcel(parcel, 0)
+        frame(WidgetSettings(top = listOf(MONTH), left = listOf(EVENTS), right = listOf(TASKS), side = listOf(NOTES), noteLines = 8), 700 to 600, events(80), tasks, many.map { it.copy(images = emptyList()) }).views.writeToParcel(parcel, 0)
         val size = parcel.dataSize(); parcel.recycle()
         println("WIDGETSIZE $size"); assertTrue("$size", size < 240_000)
+        val side = CalendarWidgets.NOTE_PICTURE_SIDE; assertTrue("larger bitmaps leave the binder buffer", side * side * 2 > 16 * 1024); assertTrue(CalendarWidgets.NOTE_PICTURES <= 6)
     }
     @Config(sdk = [29]) @Test fun olderAndroidAlsoSwitchesTheLayoutWhenTurned() {
         fun views(size: Pair<Int, Int>) = CalendarWidgets.render(context, 62, false, AppSettings(), emptyList(), UserCalendar.defaults(), emptyList(), emptyList(), false, options = WidgetSettings(), size = size).views

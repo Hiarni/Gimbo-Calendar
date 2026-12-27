@@ -25,7 +25,7 @@ import de.luma.calendar.model.*
 import java.time.*
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit, onChanged: (Boolean) -> Unit = {}, onShare: (CalendarNote) -> Unit = {}, onRemove: (() -> Unit)? = null, onTransfer: (() -> Unit)? = null, unlocked: Boolean = true, onUnlock: () -> Unit = {}) {
+@Composable internal fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit, onChanged: (Boolean) -> Unit = {}, onShare: (CalendarNote) -> Unit = {}, onRemove: (() -> Unit)? = null, onTransfer: (() -> Unit)? = null, unlocked: Boolean = true, onUnlock: () -> Unit = {}, onPick: () -> Unit = {}) {
     val t = texts()
     var title by rememberSaveable { mutableStateOf(note.title) }
     var body by rememberSaveable { mutableStateOf(note.body) }
@@ -36,6 +36,9 @@ import java.time.*
     var pinned by rememberSaveable { mutableStateOf(note.pinned) }
     var calendar by rememberSaveable { mutableLongStateOf(note.calendarId) }
     var reminder by rememberSaveable { mutableStateOf(note.reminder) }
+    var images by rememberSaveable { mutableStateOf(note.images) }
+    var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var loading by remember { mutableStateOf(false) }
     var locked by rememberSaveable { mutableStateOf(note.locked) }
     var entry by rememberSaveable { mutableStateOf("") }
     var discard by rememberSaveable { mutableStateOf(false) }
@@ -43,13 +46,13 @@ import java.time.*
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val changed = title != note.title || body != note.body || items != note.items || kind != note.kind || labels != note.labels.joinToString(", ") || color != note.color || pinned != note.pinned || calendar != note.calendarId || reminder != note.reminder || locked != note.locked || entry.isNotBlank()
+    val changed = title != note.title || body != note.body || items != note.items || kind != note.kind || labels != note.labels.joinToString(", ") || color != note.color || pinned != note.pinned || calendar != note.calendarId || reminder != note.reminder || locked != note.locked || images != note.images || entry.isNotBlank()
     SideEffect { onChanged(changed) }
     fun close() { if (!busy) { if (changed) discard = true else onDismiss() } }
     fun addEntry() { if (entry.isNotBlank() && items.size < 200) { items = items + NoteItem(text = entry.trim()); entry = "" } }
     fun draft(archived: Boolean = note.archived): CalendarNote {
         val points = items.filter { it.text.isNotBlank() } + listOfNotNull(entry.takeIf { it.isNotBlank() && kind == NoteKind.CHECKLIST }?.let { NoteItem(text = it) })
-        return note.copy(title = title, body = body, kind = kind, items = points, labels = labels.split(',', '،').map(String::trim).filter(String::isNotBlank), color = color, pinned = pinned, archived = archived, calendarId = calendar, reminder = reminder, locked = locked)
+        return note.copy(title = title, body = body, kind = kind, items = points, labels = labels.split(',', '،').map(String::trim).filter(String::isNotBlank), color = color, pinned = pinned, archived = archived, calendarId = calendar, reminder = reminder, locked = locked, images = images)
     }
     fun save(archived: Boolean = note.archived) { try { onSave(draft(archived).checked()) } catch (e: Exception) { error = t.error(e.message) } }
     fun convert() {
@@ -90,13 +93,14 @@ import java.time.*
                             if (onRemove != null) DropdownMenuItem({ Text(t("Entfernen")) }, { menu = false; onRemove() }, leadingIcon = { Icon(Icons.Delete, null) })
                         } }
                     }
-                    Button({ save() }, Modifier.padding(start = 6.dp, end = 4.dp), enabled = !busy, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(t("Speichern"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    Button({ save() }, Modifier.padding(start = 6.dp, end = 4.dp), enabled = !busy && !loading, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(t("Speichern"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 if (error != null || remoteError != null) Text(error ?: remoteError!!, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
                 if (palette) Surface(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 12.dp).heightIn(max = 260.dp), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) { Box(Modifier.verticalScroll(rememberScrollState()).padding(14.dp)) { ColorPicker(color, !busy) { color = it } } }
                 LazyColumn(Modifier.weight(1f).widthIn(max = 840.dp).testTag("note-editor"), list, contentPadding = PaddingValues(bottom = 24.dp)) {
                     item(key = "title".hashCode()) { TextField(title, { title = it.take(200) }, Modifier.fillMaxWidth().testTag("note-title"), placeholder = { Text(t("Titel"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }, textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), singleLine = true, enabled = !busy, colors = bare) }
                     item(key = "body".hashCode()) { TextField(body, { body = it.take(20000) }, Modifier.fillMaxWidth().testTag("note-body"), placeholder = { Text(t("Inhalt")) }, minLines = if (kind == NoteKind.TEXT) 8 else 1, enabled = !busy, colors = bare) }
+                    if (images.isNotEmpty()) item(key = "pictures".hashCode()) { PictureStrip(images, busy, { viewing = it }) { image -> images = images - image } }
                     if (kind == NoteKind.CHECKLIST) {
                         items(items, key = { it.id }) { item ->
                             Row(Modifier.animateItem(placementSpec = order.glide(item.id)).dragged(order, item.id).fillMaxWidth().padding(end = 4.dp).testTag("note-row-${item.id}"), verticalAlignment = Alignment.CenterVertically) {
@@ -129,6 +133,7 @@ import java.time.*
                     } }
                     item { TextField(labels, { labels = it.take(420) }, Modifier.fillMaxWidth(), placeholder = { Text(t("Etiketten (mit Komma trennen)")) }, leadingIcon = { Icon(Icons.Tag, null, Modifier.size(22.dp)) }, enabled = !busy, colors = bare) }
                     item { FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { calendars.forEach { c -> FilterChip(calendar == c.id, { calendar = c.id }, { Text(c.displayName { t(it) }) }, enabled = !busy) } } }
+                    item { PictureAdder(images.size, !busy && !loading, onPick, { error = it }, { loading = it; if (it) error = null }) { images = images + it } }
                     item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(locked, enabled = !busy, role = Role.Switch) { on ->
                         if (!on || de.luma.calendar.integrations.NoteLock.ready(view.context)) { locked = on; error = null } else error = t("Zum Sperren zuerst in den Android-Einstellungen eine Displaysperre einrichten.")
                     }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 6.dp).testTag("note-lock"), verticalAlignment = Alignment.CenterVertically) {
@@ -144,6 +149,7 @@ import java.time.*
                 }
             }
         } }
+        viewing?.takeIf { it in images.indices && (unlocked || !note.locked) }?.let { index -> PictureViewer(images, index, locked || note.locked) { viewing = null } }
         val base = reminder?.let(LocalDateTime::parse) ?: LocalDateTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0)
         when (val step = picking) {
             null -> Unit

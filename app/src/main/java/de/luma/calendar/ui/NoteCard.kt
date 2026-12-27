@@ -60,6 +60,7 @@ internal fun noteMoment(t: Texts, value: LocalDateTime, today: java.time.LocalDa
                     }
                 }
                 Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    CardPictures(note, grid)
                     if (body.isNotBlank()) Text(body, maxLines = if (grid && note.kind == NoteKind.TEXT) 8 else 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                     val shown = NoteConvert.checkedLast(if (note.locked) emptyList() else note.items).take(if (grid) 5 else 3)
                     shown.forEach { item ->

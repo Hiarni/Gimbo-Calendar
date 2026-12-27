@@ -1416,4 +1416,8 @@
     <string name="gimbo_86abf9137cf6">Unlock note</string>
     <string name="gimbo_00224d562649">To lock notes, first set up a screen lock in the Android settings.</string>
     <string name="gimbo_658e12bf19b7">Opens only with fingerprint, face or device PIN, the widget shows only the title. The content is hidden, not encrypted; backups contain it in readable form.</string>
+    <string name="gimbo_8ac88eefdd94">Picture %1$s</string>
+    <string name="gimbo_111e2d91bdea">Remove picture</string>
+    <string name="gimbo_d71a895d0aae">Add pictures</string>
+    <string name="gimbo_3779202e349d">Enlarge</string>
 </resources>

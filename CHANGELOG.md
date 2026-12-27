@@ -12,6 +12,42 @@
 
 </div>
 
+## 2.51.0
+
+- Notizen sind jetzt farbige Karten mit Checkliste und Erinnerung, auch beim Schreiben in ihrer Farbe; Karten und Aufgaben lassen sich mit dem Finger verschieben
+- Widgets haben bis zu vier Bereiche, deren Bausteine du mit dem Finger anordnest, Listen zum Durchwischen und farbige Notizkarten
+- Termine und Aufgaben wiederholen sich alle paar Tage, Wochen oder Monate, an mehreren Wochentagen oder nach Regeln wie „2. Sonntag im Monat“
+- Die Schriftfarbe ist je Bereich einstellbar, in App und Widget; „Automatisch“ wählt immer eine gut lesbare
+- Sicherungen mit den neuen Wiederholungen lassen sich nur ab Version 2.51.0 wiederherstellen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-18.svg" alt="18 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | „Umzug vom 28. bis zum 30.12.“ und „Grillen 20.-22.6.“ behalten Anfang und Ende |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Zeiträume mit Wochentagen wie „Mo 28. - Mi 30.12.“ werden erkannt |
+| <picture><img src="https://img.shields.io/badge/Schnelleingabe-F97316?style=flat-square" alt="Schnelleingabe"></picture> | Im Englischen behalten „Mon 12/28 - Sun 1/3“ und „from 1/2 to 1/4“ beide Tage |
+| <picture><img src="https://img.shields.io/badge/Lesbarkeit-EC4899?style=flat-square" alt="Lesbarkeit"></picture> | Beschriftungen auf farbigen Einträgen sind im hellen und dunklen Design gut lesbar, in App und Widget |
+| <picture><img src="https://img.shields.io/badge/Ansichten-8B5CF6?style=flat-square" alt="Ansichten"></picture> | Nach einem Wechsel der Zeitzone stehen Termine in Monat, Woche und Heute sofort am richtigen Tag |
+| <picture><img src="https://img.shields.io/badge/Ansichten-8B5CF6?style=flat-square" alt="Ansichten"></picture> | Ein auf der Heute-Seite angetippter Tag öffnet sich auch, wenn die Jahresansicht aktiv war |
+| <picture><img src="https://img.shields.io/badge/Ansichten-8B5CF6?style=flat-square" alt="Ansichten"></picture> | Der Filter „Feiertag“ wird zurückgesetzt, wenn du Feiertage ausschaltest |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | „Später“ bei Aufgaben funktioniert nach einem Wechsel der Zeitzone weiter |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Krank lässt sich über mehrere eingetragene Urlaubstage legen |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Der Stundenexport enthält immer die Feiertage und wird auch beim Schließen des Fensters fertig |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Schaltest du einen zweiten Partnerplan ein, erscheint er im Kalender |
+| <picture><img src="https://img.shields.io/badge/Verbindungen-14B8A6?style=flat-square" alt="Verbindungen"></picture> | Fremde Einladungen mit gekürzter Gästeliste sind vor Änderungen geschützt |
+| <picture><img src="https://img.shields.io/badge/Verbindungen-14B8A6?style=flat-square" alt="Verbindungen"></picture> | Der Abgleich im Hintergrund nennt den richtigen Abstand von 30 Minuten |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | „Jetzt sichern“ zeigt Erfolg oder Fehlschlag sofort |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Können Schichtpläne beim Wiederherstellen nicht gespeichert werden, sagt die App das |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Erneut importierte Aufgaben behalten ihren Platz in der Liste |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Beim Anpassen eines Widgets wird die gewählte Vorlage vorgelesen |
+| <picture><img src="https://img.shields.io/badge/Wetter-0EA5E9?style=flat-square" alt="Wetter"></picture> | Eine alte Fehlermeldung verschwindet, sobald gespeichertes Wetter angezeigt wird |
+
+</details>
+
 ## 2.50.1
 
 - Die Schnelleingabe versteht Datumsangaben wie „5. Mai“, „zum 1. Oktober“ oder „28.-3. Januar“ und lässt „Mo-Fr“ im Titel

@@ -34,7 +34,8 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 - **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto mit Export als CSV oder PDF, Plan der Partnerin oder des Partners daneben
 - **Gemeinsame Kalender:** Google-, Microsoft- und CalDAV-Kalender vom Gerät einbinden und zusammen planen, Kalender von Schule, Verein oder Müllabfuhr per Link abonnieren
 - **Mein Tag:** Schicht, Termine und fällige Aufgaben auf einen Blick, Aufgaben in die nächste freie Zeit einplanen
-- **Widgets nach Wunsch:** Kalender, Termine, Aufgaben und Notizen frei in ein oder zwei Spalten, eigene Farben, Aufgaben direkt abhaken
+- **Widgets nach Wunsch:** Kalender, Termine, Aufgaben und Notizen in bis zu vier Bereichen mit dem Finger anordnen, Listen durchwischen, eigene Farben und Schriftfarben, Aufgaben direkt abhaken
+- **Notizen als farbige Karten:** Text oder Checkliste, mit Erinnerung, per Finger sortiert, auch im Widget
 
 <p align="center">
   <img src="docs/screenshots/de/01-month.png" width="19%" alt="Monat">
@@ -49,9 +50,9 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | Bereich | Was es tut |
 | :--- | :--- |
 | **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche, Blättern per Wischen, Zoom mit zwei Fingern; Jahresübersicht mit Terminfarben und Schichtstrichen |
-| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“, „Urlaub 18.10.-20.10.“, „Messe 9-17 Uhr“), Vorlagen, Serien, Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
-| **Notizen & Aufgaben** | Text und Checklisten, Etiketten, Archiv; Aufgaben mit Fälligkeit, Stern und Notiz, Wischen zum Erledigen |
-| **Widgets** | Monat, Woche, Tag, Agenda, Nächster Termin und Countdown; Bausteine in zwei Spalten, freie Farben samt Deckkraft, getrennte Schriftgrößen |
+| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“, „Urlaub 18.10.-20.10.“, „Messe 9-17 Uhr“), Vorlagen, Serien (alle paar Tage, mehrere Wochentage, „2. Sonntag im Monat“), Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
+| **Notizen & Aufgaben** | Farbige Karten mit Text oder Checkliste, Erinnerung, Etiketten, Archiv; Aufgaben mit Fälligkeit, Serie, Stern und Notiz, Wischen zum Erledigen; beides mit dem Finger verschieben |
+| **Widgets** | Monat, Woche, Tag, Agenda, Nächster Termin und Countdown; vier Bereiche samt Seitenspalte in voller Höhe, freie Farben samt Deckkraft, Schriftgröße und Schriftfarbe je Bereich |
 | **Extras** | Feiertage für 43 Länder, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
 | **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Austausch per ICS und VTODO, Abos per Link |
 | **Bedienung** | Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat (auch mit Notch), Einstellungen mit Suche; Deutsch und Englisch |
@@ -68,7 +69,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 - Erinnerungen kommen auch im Tiefschlaf, nach Neustart, Zeitumstellung und Zeitzonenwechsel.
 - Braucht etwas Aufmerksamkeit (Update, fehlgeschlagene Sicherung, gestörtes Abo, abgeschaltete genaue Alarme), zeigt ein Punkt am Zahnrad und an der Einstellung, wo, auf Wunsch auch als leise Benachrichtigung.
 - Unlesbare oder fremde Daten werden beim Import abgelehnt oder als Kopie aufbewahrt, nie still verworfen.
-- Updates sind mit dem Gimbo-Schlüssel signiert: Die App installiert nur Versionen mit gültiger Gimbo-Signatur, Android prüft zusätzlich vor der Installation. Über 600 automatische Tests laufen bei jeder Änderung.
+- Updates sind mit dem Gimbo-Schlüssel signiert: Die App installiert nur Versionen mit gültiger Gimbo-Signatur, Android prüft zusätzlich vor der Installation. Über 700 automatische Tests laufen bei jeder Änderung.
 - Kein Konto, keine Werbung, keine Telemetrie. Die App spricht nur mit GitHub (Updates) und, wenn eingeschaltet, mit Nager.Date (Feiertage), OpenHolidays (Schulferien), OpenStreetMap Nominatim (Ortssuche), MET Norway (Wetter) und den Adressen abonnierter Kalender.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Kalender"></p>

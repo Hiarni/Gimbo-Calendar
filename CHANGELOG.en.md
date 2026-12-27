@@ -12,6 +12,42 @@
 
 </div>
 
+## 2.51.0
+
+- Notes are now coloured cards with checklist and reminder, and keep their colour while you write; drag cards and tasks into order with your finger
+- Widgets have up to four areas whose blocks you arrange by dragging, lists you can swipe through and coloured note cards
+- Events and tasks repeat every few days, weeks or months, on several weekdays or by rules such as "2nd Sunday of the month"
+- The text colour can be set per area, in the app and in widgets; "Automatic" always picks a readable one
+- Backups that use the new repeat rules can only be restored with version 2.51.0 or later
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-18.svg" alt="18 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | In German, ranges such as “20.-22.6.” keep both ends |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | Ranges with weekdays such as “Mon 28 - Wed 30 December” are recognised |
+| <picture><img src="https://img.shields.io/badge/Quick_entry-F97316?style=flat-square" alt="Quick entry"></picture> | “Mon 12/28 - Sun 1/3” and “from 1/2 to 1/4” keep both days |
+| <picture><img src="https://img.shields.io/badge/Readability-EC4899?style=flat-square" alt="Readability"></picture> | Labels on coloured entries are easy to read in light and dark design, in the app and in widgets |
+| <picture><img src="https://img.shields.io/badge/Views-8B5CF6?style=flat-square" alt="Views"></picture> | After a time zone change, events move to the correct day in the month, week and today views right away |
+| <picture><img src="https://img.shields.io/badge/Views-8B5CF6?style=flat-square" alt="Views"></picture> | A day tapped on the Today page opens even if the year view was active |
+| <picture><img src="https://img.shields.io/badge/Views-8B5CF6?style=flat-square" alt="Views"></picture> | The holiday filter resets when you switch holidays off |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | “Later” on tasks keeps working after a time zone change |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Sick leave can replace several days of booked vacation |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | The hours export always includes public holidays and finishes even if you close the dialog |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Switching on a second partner plan now shows it in the calendar |
+| <picture><img src="https://img.shields.io/badge/Connections-14B8A6?style=flat-square" alt="Connections"></picture> | Invitations with a shortened guest list are protected from changes |
+| <picture><img src="https://img.shields.io/badge/Connections-14B8A6?style=flat-square" alt="Connections"></picture> | Background sync states the correct interval of 30 minutes |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | “Back up now” shows success or failure right away |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | If shift plans cannot be saved while restoring, the app tells you |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | Tasks you import again keep their place in the list |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Screen readers announce the selected preset when you customise a widget |
+| <picture><img src="https://img.shields.io/badge/Weather-0EA5E9?style=flat-square" alt="Weather"></picture> | An old error message disappears once stored weather is shown |
+
+</details>
+
 ## 2.50.1
 
 - Quick entry understands dates such as “May 5”, “Pat Oct 5” or “12/28-1/3” and keeps “Mon-Fri” in the title

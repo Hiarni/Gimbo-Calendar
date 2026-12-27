@@ -46,6 +46,8 @@ object Icons {
     val Repeat by lazy { icon("Wiederholung", "M3,8H18L15,5M18,8L15,11M21,16H6L9,13M6,16L9,19") }
     val Delete by lazy { icon("Entfernen", "M3,6H21M9,6V3H15V6M5,6L6,21H18L19,6M10,10V17M14,10V17") }
     val Today by lazy { icon("Heute", "M5,4H19Q21,4 21,6V20Q21,22 19,22H5Q3,22 3,20V6Q3,4 5,4M7,2V7M17,2V7M3,10H21M14,15A2,2 0,1 1,10,15A2,2 0,1 1,14,15") }
+    val Sort by lazy { icon("Sortieren", "M7,4V20M7,20L3,16M7,20L11,16M17,20V4M17,4L13,8M17,4L21,8") }
+    val Drag by lazy { icon("Verschieben", "M5,9H19M5,15H19") }
     val Filter by lazy { icon("Filter", "M3,5H21M6,12H18M10,19H14") }
     val Check by lazy { icon("Ausgewählt", "M4,12L9,17L20,6") }
 }

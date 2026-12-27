@@ -50,6 +50,9 @@ class SettingsStore(private val context: Context) {
         dayDoubleTap = runCatching { DayGesture.valueOf(prefs.getString("day-double-tap", null) ?: "NONE") }.getOrDefault(DayGesture.NONE),
         taskSwipeRight = runCatching { TaskGesture.valueOf(prefs.getString("task-swipe-right", null) ?: "COMPLETE") }.getOrDefault(TaskGesture.COMPLETE),
         taskSwipeLeft = runCatching { TaskGesture.valueOf(prefs.getString("task-swipe-left", null) ?: "POSTPONE") }.getOrDefault(TaskGesture.POSTPONE),
+        notesGrid = prefs.getBoolean("notes-grid", false),
+        noteSort = NoteSort.entries.firstOrNull { it.name == prefs.getString("note-sort", null) } ?: NoteSort.MANUAL,
+        inks = TextInks.read(prefs.getString("text-colors", null), prefs.getBoolean("text-readable", true)),
         pinnedTemplates = prefs.getStringSet("pinned-templates", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
     )
     fun write(settings: AppSettings) {
@@ -64,7 +67,7 @@ class SettingsStore(private val context: Context) {
             .putBoolean("day-grid", settings.dayGrid).putInt("month-entries", settings.monthEntries.coerceIn(2, 4)).putBoolean("month-times", settings.monthTimes)
             .putBoolean("dim-past", settings.dimPast).putFloat("timeline-zoom", settings.timelineZoom.coerceIn(.5f, 2.5f)).putFloat("ui-scale", settings.uiScale.coerceIn(.85f, 1.2f)).putBoolean("pure-black", settings.pureBlack)
             .putBoolean("swipe-paging", settings.swipePaging).putBoolean("pinch-zoom", settings.pinchZoom).putBoolean("year-large", settings.yearLarge).putString("day-tap", settings.dayTap.name).putString("day-long-press", settings.dayLongPress.name)
-            .putString("day-double-tap", settings.dayDoubleTap.name).putString("task-swipe-right", settings.taskSwipeRight.name).putString("task-swipe-left", settings.taskSwipeLeft.name).apply()
+            .putString("day-double-tap", settings.dayDoubleTap.name).putString("task-swipe-right", settings.taskSwipeRight.name).putString("task-swipe-left", settings.taskSwipeLeft.name).putBoolean("notes-grid", settings.notesGrid).putString("note-sort", settings.noteSort.name).putString("text-colors", settings.inks.store()).putBoolean("text-readable", settings.inks.readable).apply()
     }
     private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocale().country)
 }

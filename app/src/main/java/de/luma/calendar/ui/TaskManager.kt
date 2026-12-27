@@ -1,7 +1,7 @@
 package de.luma.calendar.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -100,15 +100,28 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
         }
         LaunchedEffect(state.calendars, state.loading) { if (!state.loading && calendar != null && state.calendars.none { it.id == calendar }) calendar = null }
         val visible = remember(state.tasks, onlyImportant, calendar) { state.tasks.filter { (!onlyImportant || it.important) && (calendar == null || it.calendarId == calendar) } }
-        val groups = remember(visible, today) { TaskGroups.group(visible, today) }
+        var local by remember { mutableStateOf<List<Long>?>(null) }
+        val groups = remember(visible, today, local) { TaskGroups.group(visible, today).mapValues { (_, tasks) -> local?.let { ids -> tasks.sortedBy { task -> ids.indexOf(task.id).let { if (it < 0) Int.MAX_VALUE else it } } } ?: tasks } }
+        val listState = rememberLazyListState()
+        val order = rememberDragOrder(listState)
+        LaunchedEffect(state.tasks) { if (order.key == null) local = null }
+        val freshTasks by rememberUpdatedState(state.tasks); val freshGroups by rememberUpdatedState(groups)
+        fun find(id: Any) = freshTasks.firstOrNull { it.id == id }
+        fun same(a: CalendarTask?, b: CalendarTask?) = a != null && b != null && !a.completed && !b.completed && a.due == b.due && a.important == b.important
+        fun keep(ids: List<Long>) { local = ids; model.orderTasks(NoteOrder.arrange(TaskGroups.group(freshTasks, today).values.flatten().map { it.id }, ids)) }
+        fun shown() = local ?: freshGroups.values.flatten().map { it.id }
+        order.accepts = { a, b -> same(find(a), find(b)) }
+        order.onMove = { a, b -> local = NoteOrder.move(shown(), a as Long, b as Long) }
+        order.onDrop = { local?.let { keep(it) } }
+        fun step(tasks: List<CalendarTask>, task: CalendarTask, by: Int) { tasks.getOrNull(tasks.indexOf(task) + by)?.takeIf { same(it, task) }?.let { keep(NoteOrder.move(shown(), task.id, it.id)) } }
         val done = groups[TaskSection.DONE].orEmpty()
-        LazyColumn(Modifier.weight(1f).testTag("task-list"), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(Modifier.weight(1f).testTag("task-list"), listState, contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (groups.keys.none { it != TaskSection.DONE }) item(key = "empty") {
                 Text(t(if (state.tasks.isEmpty()) "Noch keine Aufgaben." else if (onlyImportant || calendar != null) "Keine passenden Aufgaben." else "Alles erledigt."), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             groups.filterKeys { it != TaskSection.DONE }.forEach { (section, tasks) ->
                 item(key = "section-$section") { TaskSectionHeader(t(section.label), tasks.size, section == TaskSection.OVERDUE) }
-                items(tasks, key = { it.id }) { task -> TaskRow(task, section, today, state, { toggle(task) }, { postpone(task) }, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) }
+                items(tasks, key = { it.id }) { task -> TaskRow(task, section, today, state, order, { step(tasks, task, it) }, { toggle(task) }, { postpone(task) }, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) }
             }
             if (done.isNotEmpty()) {
                 item(key = "section-done") {
@@ -117,7 +130,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
                         Icon(if (showDone) Icons.Up else Icons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (showDone) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) }
+                if (showDone) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, order, {}, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) }
             }
         }
     }
@@ -140,7 +153,7 @@ private val TaskSection.label get() = when (this) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable private fun LazyItemScope.TaskRow(task: CalendarTask, section: TaskSection, today: LocalDate, state: CalendarState, onToggle: () -> Unit, onPostpone: () -> Unit, onStar: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit, onDelete: () -> Unit) {
+@Composable private fun LazyItemScope.TaskRow(task: CalendarTask, section: TaskSection, today: LocalDate, state: CalendarState, order: DragOrder, step: (Int) -> Unit, onToggle: () -> Unit, onPostpone: () -> Unit, onStar: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit, onDelete: () -> Unit) {
     val t = texts()
     val canPostpone = task.repeat == Repeat.NONE && !task.completed
     fun allowed(g: TaskGesture) = when (g) { TaskGesture.NONE -> false; TaskGesture.COMPLETE -> !task.completed; TaskGesture.POSTPONE -> canPostpone; else -> true }
@@ -152,7 +165,7 @@ private val TaskSection.label get() = when (this) {
         task.due?.takeIf { section == TaskSection.OVERDUE || section == TaskSection.LATER || section == TaskSection.DONE }?.let { taskDayLabel(t, it, today) },
         task.reminderTime?.let { Formats.timeText(t.context, t.locale, it) }, t.repeatText(task).takeIf { task.repeat != Repeat.NONE }, task.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
     ).joinToString(" · ")
-    SwipeToDismissBox(swipe, modifier = Modifier.animateItem(), enableDismissFromStartToEnd = allowed(right), enableDismissFromEndToStart = allowed(left), onDismiss = { value ->
+    SwipeToDismissBox(swipe, modifier = Modifier.animateItem(placementSpec = order.glide(task.id)).dragged(order, task.id), enableDismissFromStartToEnd = allowed(right), enableDismissFromEndToStart = allowed(left), onDismiss = { value ->
         when (value) { SwipeToDismissBoxValue.StartToEnd -> run(right); SwipeToDismissBoxValue.EndToStart -> run(left); else -> Unit }
         swipeScope.launch { swipe.reset() }
     }, backgroundContent = {
@@ -168,12 +181,13 @@ private val TaskSection.label get() = when (this) {
         Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Row(Modifier.fillMaxWidth().testTag("task-${task.id}").semantics {
                 customActions = listOfNotNull(CustomAccessibilityAction(t("Entfernen")) { if (!state.busy) onRemove(); !state.busy },
-                    if (canPostpone) CustomAccessibilityAction(t("Einen Tag später")) { if (!state.busy) onPostpone(); !state.busy } else null)
-            }.combinedClickable(onLongClick = { if (!state.busy) onRemove() }, onClick = onOpen), verticalAlignment = Alignment.CenterVertically) {
+                    if (canPostpone) CustomAccessibilityAction(t("Einen Tag später")) { if (!state.busy) onPostpone(); !state.busy } else null,
+                    CustomAccessibilityAction(t("Nach oben")) { step(-1); true }, CustomAccessibilityAction(t("Nach unten")) { step(1); true })
+            }.dragOnHold(order, task.id) { if (!state.busy) onRemove() }.clickable { if (order.key == null) onOpen() }, verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(task.completed, { onToggle() }, Modifier.semantics { contentDescription = task.title }, enabled = !state.busy)
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                     Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textDecoration = if (task.completed) TextDecoration.LineThrough else null,
-                        color = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                        color = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant else textInk(TextArea.TASKS, MaterialTheme.colorScheme.surfaceContainerLow) ?: MaterialTheme.colorScheme.onSurface)
                     if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = if (section == TaskSection.OVERDUE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }

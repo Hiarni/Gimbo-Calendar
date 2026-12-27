@@ -1333,4 +1333,25 @@
     <string name="gimbo_6b5e82138ef4">Anzahl der Termine: 1 bis 999.</string>
     <string name="gimbo_a67bf5e215f1">Der Beginn passt nicht zur gewählten Wiederholung.</string>
     <string name="gimbo_e27dae733474">Wiederholen alle</string>
+    <string name="gimbo_7013dda18c39">Tageszahlen</string>
+    <string name="gimbo_5478691de97d">Termine und Agenda</string>
+    <string name="gimbo_43a052a42dc8">Schrift bei Bedarf aufhellen oder abdunkeln, damit sie lesbar bleibt</string>
+    <string name="gimbo_3964025bd433">Alle Schriftfarben zurücksetzen</string>
+    <string name="gimbo_bf8dcb6b914e">Diese Farbe für alle Bereiche nehmen</string>
+    <string name="gimbo_708ad54eca23">Fertig</string>
+    <string name="gimbo_001546758aa7">SCHRIFTFARBEN</string>
+    <string name="gimbo_7f9889224846">Schriftfarben</string>
+    <string name="gimbo_0f9e341b4734">Jeder Bereich kann eine eigene Schriftfarbe bekommen. Automatisch wählt helle oder dunkle Schrift passend zum Untergrund.</string>
+    <string name="gimbo_b6dbd7dc4baa">Eigene Reihenfolge</string>
+    <string name="gimbo_c1ea35bf2ebd">Zuletzt geändert</string>
+    <string name="gimbo_81f977c00aa3">Zuletzt erstellt</string>
+    <string name="gimbo_463b24259a6c">Titel A–Z</string>
+    <string name="gimbo_66c774c8081e">Nach Farbe</string>
+    <string name="gimbo_dce5f31e9592">Sortieren</string>
+    <string name="gimbo_af0e56812bc6">Verschieben</string>
+    <string name="gimbo_16d20d67b561">Erinnerung setzen</string>
+    <string name="gimbo_83c01f04ae9c">Erinnerung entfernen</string>
+    <string name="gimbo_ca5eabbb3ad0">Letzte Änderung %1$s</string>
+    <string name="gimbo_368852bfbf6d">Erinnerung an deine Notiz</string>
+    <string name="gimbo_297559fd0bbf">Notizerinnerungen</string>
 </resources>

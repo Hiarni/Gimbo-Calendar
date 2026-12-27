@@ -54,7 +54,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     val requested by settingsRequest
     LaunchedEffect(requested) { requested?.let { section = it; query = ""; settingsRequest.value = null } }
     val groups = listOf(
-        SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), listOf("Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Anzeigegröße", "Tiefschwarz für OLED-Displays", "Große Monate in der Jahresansicht", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Vergangene Termine abblenden", "Schichten im Monat", "Schichten auch in Agenda und Suche", "Sprache").map { t(it) }),
+        SettingsGroup("look", Icons.Palette, t("Darstellung"), t("Design, Farben, Monatsansicht, Sprache"), listOf("Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Anzeigegröße", "Tiefschwarz für OLED-Displays", "Große Monate in der Jahresansicht", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Vergangene Termine abblenden", "Schichten im Monat", "Schichten auch in Agenda und Suche", "Schriftfarben", "Sprache").map { t(it) }),
         SettingsGroup("calendar", Icons.Calendar, t("Kalender & Ansicht"), t("Startansicht, Wochen, Feiertage und Ferien"), listOf("Startansicht", "Woche beginnt am Montag", "ISO-Kalenderwochen anzeigen", "Wochenansicht zeigt", "Woche und Tag beginnen um", "Tagesansicht als Zeitraster wie die Woche", "Feiertage", "Schulferien").map { t(it) }),
         SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }),
         SettingsGroup("gestures", Icons.Gesture, t("Gesten"), t("Wischen, Tippen und Zoomen im Kalender und bei Aufgaben"), listOf("Wischen", "Doppeltippen", "Lange drücken", "Zoomen", "Aufgaben").map { t(it) }),
@@ -125,6 +125,9 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         Text(t("Schichten im Monat"), style = MaterialTheme.typography.titleSmall)
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ShiftStyle.entries.forEach { mode -> FilterChip(settings.shiftStyle == mode, { onSettings(settings.copy(shiftStyle = mode)) }, { Text(t(mode.label)) }, modifier = Modifier.testTag("shift-style-${mode.name}")) } }
                                         SettingSwitch(t("Schichten auch in Agenda und Suche"), settings.shiftsInLists) { onSettings(settings.copy(shiftsInLists = it)) }
+                                        SectionLabel(t("SCHRIFTFARBEN"))
+                                        Text(t("Jeder Bereich kann eine eigene Schriftfarbe bekommen. Automatisch wählt helle oder dunkle Schrift passend zum Untergrund."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        TextInkSettings(settings.inks, TextArea.entries) { onSettings(settings.copy(inks = it)) }
                                         SectionLabel(t("SPRACHE"))
                                         LanguagePicker(settings.language, onLanguage)
                                     }

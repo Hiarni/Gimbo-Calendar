@@ -35,11 +35,12 @@ interface ExceptionDao {
 }
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks ORDER BY completed, due IS NULL, due, id") suspend fun all(): List<CalendarTask>
+    @Query("SELECT * FROM tasks ORDER BY completed, due IS NULL, due, position, id") suspend fun all(): List<CalendarTask>
     @Query("SELECT COUNT(*) FROM tasks") suspend fun count(): Int
     @Query("SELECT * FROM tasks WHERE id = :id") suspend fun find(id: Long): CalendarTask?
     @Insert suspend fun insert(task: CalendarTask): Long
     @Update suspend fun update(task: CalendarTask): Int
+    @Query("UPDATE tasks SET position = :position WHERE id = :id") suspend fun place(id: Long, position: Long): Int
     @Query("DELETE FROM tasks WHERE id = :id") suspend fun delete(id: Long): Int
     @Query("UPDATE tasks SET calendarId = :target WHERE calendarId = :source") suspend fun moveCalendar(source: Long, target: Long): Int
 }
@@ -79,6 +80,7 @@ interface NoteDao {
     @Query("SELECT * FROM notes WHERE id = :id") suspend fun find(id: Long): CalendarNote?
     @Insert suspend fun insert(value: CalendarNote): Long
     @Update suspend fun update(value: CalendarNote): Int
+    @Query("UPDATE notes SET position = :position WHERE id = :id") suspend fun place(id: Long, position: Long): Int
     @Query("DELETE FROM notes WHERE id = :id") suspend fun delete(id: Long): Int
     @Query("UPDATE notes SET calendarId = :target WHERE calendarId = :source") suspend fun moveCalendar(source: Long, target: Long): Int
 }
@@ -185,6 +187,7 @@ abstract class CalendarDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE tasks ADD COLUMN repeatOn TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE tasks ADD COLUMN until TEXT DEFAULT NULL")
                 db.execSQL("ALTER TABLE tasks ADD COLUMN fromDone INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE notes ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE notes ADD COLUMN reminder TEXT DEFAULT NULL")
             }

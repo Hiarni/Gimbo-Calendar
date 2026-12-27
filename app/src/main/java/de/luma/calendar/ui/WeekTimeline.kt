@@ -74,19 +74,20 @@ import java.time.*
                 days.forEach { day -> Column(Modifier.width(dayWidth).background(dayTint(day)).clickable(onClickLabel = day.pretty(t.locale)) { onDay(day) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, t.locale), style = MaterialTheme.typography.labelSmall, color = if (day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     Box(Modifier.size(30.dp).background(if (day == today) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
-                        Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, color = if (day == today) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                        Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, color = if (day == today) MaterialTheme.colorScheme.onPrimary else textInk(TextArea.DAYS, MaterialTheme.colorScheme.background) ?: MaterialTheme.colorScheme.onSurface)
                     }
                     shiftDays[day].orEmpty().forEach { o ->
                         val color = o.event.calendarColor(calendars)
                         Text(o.title, Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 1.dp).clip(RoundedCornerShape(4.dp)).background(Color(color)).clickable(onClickLabel = o.title) { onOpen(o) }.padding(horizontal = 2.dp).testTag("week-shift-$day"),
-                            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color(textOnAccent(color.toInt())))
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = textInk(TextArea.ENTRIES, Color(color)) ?: Color(textOnAccent(color.toInt())))
                     }
                     PartnerStrip(partner, day)
                     val whole = allDay[day].orEmpty()
                     if (whole.isNotEmpty()) Column(if (count == 1) Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState()) else Modifier) { (if (count == 1) whole else whole.take(1)).forEach { o ->
+                        val chip = Color(o.event.presentationColor()).copy(alpha = .85f).compositeOver(MaterialTheme.colorScheme.background)
                         Text(o.title + if (count > 1 && whole.size > 1) " +${whole.size - 1}" else "", Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
-                            .background(Color(o.event.presentationColor()).copy(alpha = .85f), RoundedCornerShape(4.dp)).clickable(onClickLabel = o.title) { onOpen(o) }.padding(horizontal = 2.dp),
-                            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.sp, color = Color(textOnAccent(o.event.presentationColor().toInt())))
+                            .background(chip, RoundedCornerShape(4.dp)).clickable(onClickLabel = o.title) { onOpen(o) }.padding(horizontal = 2.dp),
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.sp, color = textInk(TextArea.ENTRIES, chip) ?: Color(textOnAccent(chip.toArgb())))
                     } }
                 } }
             }
@@ -95,24 +96,30 @@ import java.time.*
                 Column(Modifier.width(40.dp)) { (0..23).forEach { hour -> Text(if (hour == 0) "" else LocalTime.of(hour, 0).format(Formats.hour(t.context, t.locale)), Modifier.height(hourHeight).offset(y = (-7).dp).padding(end = 6.dp).fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End) } }
                 days.forEach { day ->
                     val blocks = remember(timed, day) { TimelineLayout.blocks(timed, day) }
-                    Box(Modifier.width(dayWidth).height(hourHeight * 24).background(dayTint(day))) {
+                    var lifted by remember(day) { mutableStateOf(false) }
+                    Box(Modifier.zIndex(if (lifted) 1f else 0f).width(dayWidth).height(hourHeight * 24).background(dayTint(day))) {
                         (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale) + ", " + LocalTime.of(hour, 0).format(Formats.time(t.context, t.locale))), onClick = { onAdd(day, hour) })) { HorizontalDivider(color = line); VerticalDivider(Modifier.align(Alignment.TopStart), color = line) } }
                         blocks.forEach { block -> key(block.occurrence.key) {
                             var dragged by remember(block.occurrence.key) { mutableFloatStateOf(0f) }
+                            var sideways by remember(block.occurrence.key) { mutableFloatStateOf(0f) }
+                            val currentDays by rememberUpdatedState(days); val columnWidth by rememberUpdatedState(with(density) { dayWidth.toPx() })
                             val currentBlock by rememberUpdatedState(block); val currentDay by rememberUpdatedState(day); val currentMove by rememberUpdatedState(onMove); val currentScale by rememberUpdatedState(pixelsPerMinute)
                             val width = dayWidth / block.lanes
                             val color = Color(categories.firstOrNull { it.id == block.occurrence.event.categoryId }?.color ?: block.occurrence.event.calendarColor(calendars))
                             val fill = color.copy(alpha = .28f).compositeOver(MaterialTheme.colorScheme.surface)
-                            Surface(onClick = { onOpen(block.occurrence) }, color = fill, contentColor = MaterialTheme.colorScheme.onSurface,
-                                shape = RoundedCornerShape(6.dp), modifier = Modifier.offset { IntOffset(with(density) { (width * block.lane).roundToPx() }, with(density) { (hourHeight * (block.startMinute / 60f)).roundToPx() } + dragged.roundToInt()) }
+                            Surface(onClick = { onOpen(block.occurrence) }, color = fill, contentColor = textInk(TextArea.ENTRIES, fill) ?: MaterialTheme.colorScheme.onSurface,
+                                shape = RoundedCornerShape(6.dp), modifier = Modifier.offset { IntOffset(with(density) { (width * block.lane).roundToPx() } + sideways.roundToInt(), with(density) { (hourHeight * (block.startMinute / 60f)).roundToPx() } + dragged.roundToInt()) }
                                     .width(width).height(maxOf(24.dp, hourHeight * ((block.endMinute - block.startMinute) / 60f))).padding(1.dp).alpha(if (dim && block.occurrence.end.withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime() <= now) .5f else 1f)
                                     .testTag("week-event-${block.occurrence.key}")
                                     .semantics { contentDescription = listOfNotNull(block.occurrence.title, block.occurrence.timeLabel(t), if (block.conflict) t("Überschneidung") else null).joinToString(" · ") }
-                                    .then(if (block.occurrence.event.id > 0 && block.occurrence.event.calendarId !in subscribed) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, onDrag = { change, amount -> change.consume(); dragged += amount.y },
-                                        onDragCancel = { dragged = 0f }, onDragEnd = {
+                                    .then(if (block.occurrence.event.id > 0 && block.occurrence.event.calendarId !in subscribed) Modifier.pointerInput(block.occurrence.key) { detectDragGesturesAfterLongPress(onDragStart = { lifted = true; haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, onDrag = { change, amount -> change.consume(); dragged += amount.y; if (currentDays.size > 1) sideways += amount.x },
+                                        onDragCancel = { dragged = 0f; sideways = 0f; lifted = false }, onDragEnd = {
                                             val moved = currentBlock
-                                            if (moved.occurrence.event.id > 0 && kotlin.math.abs(dragged) > currentScale * 7.5f) currentMove(moved.occurrence, weekMoveStart(moved, currentDay, dragged / currentScale))
-                                            dragged = 0f
+                                            val target = weekMoveDay(currentDays, currentDay, sideways / columnWidth)
+                                            val minutes = if (kotlin.math.abs(dragged) > currentScale * 7.5f) dragged / currentScale else 0f
+                                            if (moved.occurrence.event.id > 0 && (minutes != 0f || target != currentDay)) currentMove(moved.occurrence, (if (minutes == 0f) moved.occurrence.start.withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime() else weekMoveStart(moved, currentDay, minutes))
+                                                .plusDays(java.time.temporal.ChronoUnit.DAYS.between(currentDay, target)))
+                                            dragged = 0f; sideways = 0f; lifted = false
                                         }) } else Modifier)) {
                                 Row {
                                     Box(Modifier.width(3.dp).fillMaxHeight().background(color))
@@ -131,6 +138,8 @@ import java.time.*
         }
     }
 }
+
+internal fun weekMoveDay(days: List<LocalDate>, day: LocalDate, columns: Float): LocalDate = days.getOrNull((days.indexOf(day) + columns.roundToInt()).coerceIn(0, days.lastIndex)) ?: day
 
 internal fun weekMoveStart(block: TimeBlock, day: LocalDate, deltaMinutes: Float, zone: ZoneId = ZoneId.systemDefault()): LocalDateTime {
     val start = block.occurrence.start.withZoneSameInstant(zone).toLocalDateTime()

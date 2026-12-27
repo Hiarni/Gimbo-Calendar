@@ -1333,4 +1333,25 @@
     <string name="gimbo_6b5e82138ef4">Number of events: 1 to 999.</string>
     <string name="gimbo_a67bf5e215f1">The start does not match the chosen repetition.</string>
     <string name="gimbo_e27dae733474">Repeat every</string>
+    <string name="gimbo_7013dda18c39">Day numbers</string>
+    <string name="gimbo_5478691de97d">Events and agenda</string>
+    <string name="gimbo_43a052a42dc8">Lighten or darken text when needed so it stays readable</string>
+    <string name="gimbo_3964025bd433">Reset all text colours</string>
+    <string name="gimbo_bf8dcb6b914e">Use this colour for all areas</string>
+    <string name="gimbo_708ad54eca23">Done</string>
+    <string name="gimbo_001546758aa7">TEXT COLOURS</string>
+    <string name="gimbo_7f9889224846">Text colours</string>
+    <string name="gimbo_0f9e341b4734">Each area can have its own text colour. Automatic picks light or dark text to suit the background.</string>
+    <string name="gimbo_b6dbd7dc4baa">Custom order</string>
+    <string name="gimbo_c1ea35bf2ebd">Last changed</string>
+    <string name="gimbo_81f977c00aa3">Last created</string>
+    <string name="gimbo_463b24259a6c">Title A–Z</string>
+    <string name="gimbo_66c774c8081e">By colour</string>
+    <string name="gimbo_dce5f31e9592">Sort</string>
+    <string name="gimbo_af0e56812bc6">Move</string>
+    <string name="gimbo_16d20d67b561">Set reminder</string>
+    <string name="gimbo_83c01f04ae9c">Remove reminder</string>
+    <string name="gimbo_ca5eabbb3ad0">Last changed %1$s</string>
+    <string name="gimbo_368852bfbf6d">Reminder for your note</string>
+    <string name="gimbo_297559fd0bbf">Note reminders</string>
 </resources>

@@ -53,4 +53,7 @@ data class AppSettings(
     val dayDoubleTap: DayGesture = DayGesture.NONE,
     val taskSwipeRight: TaskGesture = TaskGesture.COMPLETE,
     val taskSwipeLeft: TaskGesture = TaskGesture.POSTPONE,
+    val inks: TextInks = TextInks(),
+    val notesGrid: Boolean = false,
+    val noteSort: NoteSort = NoteSort.MANUAL,
 )

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 11,
-    "identityHash": "b28cb084a7ad595bc0f7dbe7c51b9a9c",
+    "identityHash": "7350a27379635caab1b3d43fc1d2b927",
     "entities": [
       {
         "tableName": "notes",
@@ -435,7 +435,7 @@
       },
       {
         "tableName": "tasks",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `due` TEXT, `completed` INTEGER NOT NULL, `repeat` TEXT NOT NULL, `interval` INTEGER NOT NULL, `anchor` TEXT, `calendarId` INTEGER NOT NULL, `reminderTime` TEXT, `important` INTEGER NOT NULL DEFAULT 0, `notes` TEXT NOT NULL DEFAULT '', `repeatOn` TEXT NOT NULL DEFAULT '', `until` TEXT DEFAULT NULL, `fromDone` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`calendarId`) REFERENCES `calendars`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `due` TEXT, `completed` INTEGER NOT NULL, `repeat` TEXT NOT NULL, `interval` INTEGER NOT NULL, `anchor` TEXT, `calendarId` INTEGER NOT NULL, `reminderTime` TEXT, `important` INTEGER NOT NULL DEFAULT 0, `notes` TEXT NOT NULL DEFAULT '', `repeatOn` TEXT NOT NULL DEFAULT '', `until` TEXT DEFAULT NULL, `fromDone` INTEGER NOT NULL DEFAULT 0, `position` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`calendarId`) REFERENCES `calendars`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
         "fields": [
           {
             "fieldPath": "id",
@@ -518,6 +518,13 @@
           {
             "fieldPath": "fromDone",
             "columnName": "fromDone",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
@@ -910,7 +917,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b28cb084a7ad595bc0f7dbe7c51b9a9c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7350a27379635caab1b3d43fc1d2b927')"
     ]
   }
 }

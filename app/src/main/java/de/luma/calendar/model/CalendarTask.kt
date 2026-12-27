@@ -7,7 +7,8 @@ import java.time.*
 data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val title: String, val due: String? = null,
     val completed: Boolean = false, val repeat: Repeat = Repeat.NONE, val interval: Int = 1, val anchor: String? = due, val calendarId: Long = 1, val reminderTime: String? = null,
     @ColumnInfo(defaultValue = "0") val important: Boolean = false, @ColumnInfo(defaultValue = "''") val notes: String = "",
-    @ColumnInfo(defaultValue = "''") val repeatOn: String = "", @ColumnInfo(defaultValue = "NULL") val until: String? = null, @ColumnInfo(defaultValue = "0") val fromDone: Boolean = false) : java.io.Serializable {
+    @ColumnInfo(defaultValue = "''") val repeatOn: String = "", @ColumnInfo(defaultValue = "NULL") val until: String? = null, @ColumnInfo(defaultValue = "0") val fromDone: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val position: Long = 0) : java.io.Serializable {
     fun mergedWith(initial: CalendarTask, current: CalendarTask): CalendarTask {
         val dateEdited = due != initial.due || anchor != initial.anchor || repeat != initial.repeat || interval != initial.interval ||
             repeatOn != initial.repeatOn || until != initial.until || fromDone != initial.fromDone
@@ -25,6 +26,7 @@ data class CalendarTask(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
             reminderTime = if (reminderTime == initial.reminderTime) current.reminderTime else reminderTime,
             important = if (important == initial.important) current.important else important,
             notes = if (notes == initial.notes) current.notes else notes,
+            position = current.position,
         )
     }
     fun checked(): CalendarTask {
@@ -84,6 +86,6 @@ object TaskGroups {
         }
     }
     fun group(tasks: List<CalendarTask>, today: LocalDate): Map<TaskSection, List<CalendarTask>> =
-        tasks.groupBy { section(it, today) }.mapValues { (_, list) -> list.sortedWith(compareBy<CalendarTask> { !it.important }.thenBy { it.due ?: "9999" }.thenBy { it.id }) }
+        tasks.groupBy { section(it, today) }.mapValues { (_, list) -> list.sortedWith(compareBy<CalendarTask> { !it.important }.thenBy { it.due ?: "9999" }.thenBy { it.position }.thenBy { it.id }) }
             .toSortedMap(compareBy { it.ordinal })
 }

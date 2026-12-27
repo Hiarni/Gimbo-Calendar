@@ -197,7 +197,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = t("Aufgaben öffnen")) { onTasks() }, verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(false, { onFinishTask(task) }, Modifier.testTag("day-task-${task.id}").semantics { contentDescription = t("„%1\$s“ erledigen", task.title) }, enabled = !state.busy)
                             Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                                Text(task.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(task.title, color = textInk(TextArea.TASKS, MaterialTheme.colorScheme.surfaceContainer) ?: Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 val due = task.due?.let(LocalDate::parse)
                                 if (due != null && due.isBefore(today)) Text(t("überfällig") + " · " + taskDayLabel(t, task.due, today), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                                 else if (task.reminderTime != null) Text(Formats.timeText(t.context, t.locale, task.reminderTime), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -243,7 +243,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
         }
         Box(Modifier.width(3.dp).fillMaxHeight().background(tint, CircleShape))
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text(occurrence.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(occurrence.title, style = MaterialTheme.typography.bodyMedium, color = textInk(TextArea.LISTS, MaterialTheme.colorScheme.surfaceContainer) ?: Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (occurrence.event.location.isNotBlank()) Text(occurrence.event.location, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

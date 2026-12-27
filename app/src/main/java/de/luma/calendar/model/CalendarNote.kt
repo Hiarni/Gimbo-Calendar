@@ -6,6 +6,7 @@ import java.util.Locale
 import java.util.UUID
 
 enum class NoteKind { TEXT, CHECKLIST }
+enum class NoteSort(val label: String) { MANUAL("Eigene Reihenfolge"), CHANGED("Zuletzt geändert"), CREATED("Zuletzt erstellt"), TITLE("Titel A–Z"), COLOR("Nach Farbe") }
 data class NoteItem(val id: String = UUID.randomUUID().toString(), val text: String, val checked: Boolean = false) : java.io.Serializable
 
 @Entity(tableName = "notes", foreignKeys = [ForeignKey(entity = UserCalendar::class, parentColumns = ["id"], childColumns = ["calendarId"], onDelete = ForeignKey.RESTRICT)], indices = [Index("calendarId")])
@@ -23,6 +24,11 @@ data class CalendarNote(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
         require(items.size <= 200 && items.map { it.id }.distinct().size == items.size && items.all { it.id.length in 1..64 && it.text.isNotBlank() && it.text.length <= 500 } && (kind != NoteKind.TEXT || items.isEmpty())) { "Ungültige Checkliste." }
         require(labels.size <= 10 && labels.all { it.isNotBlank() && it.length <= 40 }) { "Ungültige Notizetiketten." }
         return copy(title = title.trim(), items = items.map { it.copy(text = it.text.trim()) }, labels = labels.map(String::trim).distinctBy { it.lowercase(Locale.ROOT) })
+    }
+    fun preview(): Pair<String, String> {
+        val lines = body.lines().map(String::trim).filter(String::isNotEmpty)
+        val points = items.sortedBy { it.checked }.map { (if (it.checked) "☑ " else "☐ ") + it.text }
+        return if (title.isNotBlank()) title to (lines + points).joinToString("\n") else (lines + points).let { it.firstOrNull().orEmpty() to it.drop(1).joinToString("\n") }
     }
     companion object { const val MAX_COUNT = 2000 }
 }
@@ -59,4 +65,23 @@ object NoteConvert {
         toTextRaw(body, items).take(20000)
     fun withoutChecked(items: List<NoteItem>): List<NoteItem> = items.filterNot { it.checked }
     fun checkedLast(items: List<NoteItem>): List<NoteItem> = items.filterNot { it.checked } + items.filter { it.checked }
+}
+
+object NoteOrder {
+    private fun hue(color: Long) = FloatArray(3).also { android.graphics.Color.colorToHSV(color.toInt(), it) }.let { (if (it[1] < .12f) 400f else it[0]) }
+    fun sort(notes: List<CalendarNote>, sort: NoteSort): List<CalendarNote> = notes.sortedWith(compareByDescending<CalendarNote> { it.pinned }.then(when (sort) {
+        NoteSort.MANUAL -> compareBy<CalendarNote> { it.position }.thenByDescending { it.updatedAt }
+        NoteSort.CHANGED -> compareByDescending { it.updatedAt }
+        NoteSort.CREATED -> compareByDescending { it.createdAt }
+        NoteSort.TITLE -> compareBy { it.preview().first.lowercase(Locale.ROOT) }
+        NoteSort.COLOR -> compareBy<CalendarNote> { hue(it.color) }.thenBy { it.color }.thenByDescending { it.updatedAt }
+    }).thenByDescending { it.id })
+    fun <T> arrange(all: List<T>, visible: List<T>): List<T> {
+        val shown = visible.toSet(); val next = visible.filter { it in all }.iterator()
+        return all.map { if (it in shown && next.hasNext()) next.next() else it }
+    }
+    fun <T> move(list: List<T>, from: T, to: T): List<T> {
+        val target = list.indexOf(to)
+        return if (from == to || target < 0 || from !in list) list else (list - from).toMutableList().also { it.add(target, from) }
+    }
 }

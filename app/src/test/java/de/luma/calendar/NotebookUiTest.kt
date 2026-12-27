@@ -92,7 +92,7 @@ class NotebookUiTest {
         compose.onNodeWithText("Save").performClick()
         await { model.state.value.noteError != null && !model.state.value.busy }
         compose.onNodeWithTag("note-editor").assertExists()
-        compose.onNodeWithText("Content").assertTextContains("Do not discard this text")
+        compose.onNodeWithTag("note-body").assertTextContains("Do not discard this text")
         compose.onNodeWithText(model.state.value.noteError!!).assertIsDisplayed()
         compose.onNodeWithTag("note-editor").performScrollToNode(hasText("Work"))
         compose.onNodeWithText("Work").performClick()

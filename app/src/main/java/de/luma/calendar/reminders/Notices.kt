@@ -82,6 +82,7 @@ object Notices {
         context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
             NotificationChannel(ReminderScheduler.CHANNEL, context.text("Terminerinnerungen"), importance),
             NotificationChannel(ExtraReminderScheduler.TASKS, context.text("Aufgabenerinnerungen"), importance),
+            NotificationChannel(ExtraReminderScheduler.NOTES, context.text("Notizerinnerungen"), importance),
             NotificationChannel(ExtraReminderScheduler.DEPARTURES, context.text("Abfahrtserinnerungen"), importance),
             NotificationChannel(ShiftReminders.CHANNEL, context.text("Schichterinnerungen"), importance),
             NotificationChannel(CHANNEL, context.text("Hinweise"), NotificationManager.IMPORTANCE_LOW)))

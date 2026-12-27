@@ -11,7 +11,8 @@ class NoteRepository(private val db: CalendarDatabase) {
             require(db.notes().count() < CalendarNote.MAX_COUNT) { "Maximal 2.000 Notizen." }
             db.notes().insert(value)
         } else {
-            check(db.notes().update(value) == 1) { "Diese Notiz wurde bereits entfernt." }
+            val current = db.notes().find(value.id) ?: error("Diese Notiz wurde bereits entfernt.")
+            check(db.notes().update(value.copy(position = current.position)) == 1) { "Diese Notiz wurde bereits entfernt." }
             value.id
         }
     }
@@ -23,5 +24,6 @@ class NoteRepository(private val db: CalendarDatabase) {
     }
     suspend fun pin(id: Long): Unit = db.withTransaction { val note = db.notes().find(id) ?: error("Diese Notiz wurde bereits entfernt."); save(note.copy(pinned = !note.pinned)); Unit }
     suspend fun archive(id: Long): Unit = db.withTransaction { val note = db.notes().find(id) ?: error("Diese Notiz wurde bereits entfernt."); save(note.copy(archived = !note.archived)); Unit }
+    suspend fun order(ids: List<Long>): Unit = db.withTransaction { ids.distinct().forEachIndexed { index, id -> db.notes().place(id, index + 1L) } }
     suspend fun remove(id: Long) { db.notes().delete(id) }
 }

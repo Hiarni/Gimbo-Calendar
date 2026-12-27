@@ -150,7 +150,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         settingsStore.write(value)
         mutableState.update { it.copy(settings = value) }
         if (old.copy(timelineZoom = value.timelineZoom, uiScale = value.uiScale, pureBlack = value.pureBlack, dimPast = value.dimPast, dayGrid = value.dayGrid, swipePaging = value.swipePaging, pinchZoom = value.pinchZoom,
-                dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
+                notesGrid = value.notesGrid, dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
         if (listOf(old.schoolHolidays, old.schoolCountry, old.schoolRegion, old.schoolGroup) != listOf(value.schoolHolidays, value.schoolCountry, value.schoolRegion, value.schoolGroup))
             viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); val now = mutableState.value.settings; if (listOf(now.schoolHolidays, now.schoolCountry, now.schoolRegion, now.schoolGroup) == listOf(value.schoolHolidays, value.schoolCountry, value.schoolRegion, value.schoolGroup)) mutableState.update { it.copy(school = snapshot) } } }
         getApplication<CalendarApplication>().scope.launch { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
@@ -277,6 +277,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun toggleNoteItem(id: Long, itemId: String) = noteOperation { NoteRepository(database).toggleItem(id, itemId) }
     fun pinNote(id: Long) = noteOperation { NoteRepository(database).pin(id) }
     fun archiveNote(id: Long) = noteOperation { NoteRepository(database).archive(id) }
+    fun orderNotes(ids: List<Long>) = noteOperation { NoteRepository(database).order(ids) }
+    fun orderTasks(ids: List<Long>) = operation { database.withTransaction { ids.distinct().let { list -> list.forEachIndexed { index, id -> database.tasks().place(id, index - list.size.toLong()) } } } }
     fun deleteNote(id: Long) = noteOperation { NoteRepository(database).remove(id) }
     fun saveTask(task: CalendarTask, initial: CalendarTask? = null) = formOperation { database.withTransaction {
         val current = if (task.id == 0L || initial == null) null else database.tasks().find(task.id)

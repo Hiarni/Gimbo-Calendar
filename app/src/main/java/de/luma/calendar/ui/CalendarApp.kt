@@ -283,7 +283,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton({ jump = true }, (if (compact) Modifier.weight(1f, fill = false) else if (wide) Modifier else Modifier.weight(1f)).then(periodActions), contentPadding = PaddingValues(horizontal = 8.dp)) {
                             Text(if (view == CalendarView.YEAR.name) date.year.toString() else if (view == CalendarView.MONTH.name || view == CalendarView.AGENDA.name) date.format(Formats.monthTitle(locale)) else if (view == CalendarView.WEEK.name && state.settings.weekNumbers) t("KW") + " " + weekViewStart(date, state.settings.weekDays, state.settings.mondayFirst).let { if (it.dayOfWeek == DayOfWeek.SUNDAY) it.plusDays(1) else it }.get(WeekFields.ISO.weekOfWeekBasedYear()) + " · " + date.format(Formats.pattern(locale, "yMMM")) else date.format(Formats.mediumDate(locale)),
-                                Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(fontSize = if (compact) 18.sp else 20.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(fontSize = if (compact) 18.sp else 20.sp), color = textInk(TextArea.HEADER, MaterialTheme.colorScheme.background) ?: MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Icon(Icons.Down, null, Modifier.padding(start = 2.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (compact) viewSwitch(Modifier.weight(1.4f)) else if (wide) Spacer(Modifier.weight(1f))
@@ -495,10 +495,13 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         dismissButton = { TextButton(onClick = model::dismissImport, enabled = !state.busy) { Text(t("Abbrechen")) } }) }
 }
 
-@Composable internal fun DiscardChangesDialog(onDiscard: () -> Unit, onKeep: () -> Unit, discardTag: String? = null) {
+@Composable internal fun DiscardChangesDialog(onDiscard: () -> Unit, onKeep: () -> Unit, discardTag: String? = null, onSave: (() -> Unit)? = null) {
     val t = texts()
     AlertDialog(onDismissRequest = onKeep, title = { Text(t("Änderungen verwerfen?")) }, text = { Text(t("Deine Eingaben wurden noch nicht gespeichert.")) },
-        confirmButton = { TextButton(onDiscard, discardTag?.let { Modifier.testTag(it) } ?: Modifier) { Text(t("Verwerfen")) } }, dismissButton = { TextButton(onKeep) { Text(t("Weiter bearbeiten")) } })
+        confirmButton = {
+            TextButton(onDiscard, discardTag?.let { Modifier.testTag(it) } ?: Modifier) { Text(t("Verwerfen")) }
+            if (onSave != null) TextButton(onSave, Modifier.testTag("discard-save")) { Text(t("Speichern")) }
+        }, dismissButton = { TextButton(onKeep) { Text(t("Weiter bearbeiten")) } })
 }
 @Composable internal fun CompletionEffect(completion: Long, token: String = processToken, onComplete: () -> Unit) {
     var consumed by rememberSaveable { mutableStateOf(token to completion) }
@@ -719,18 +722,21 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                     weekend && settings.highlightWeekends -> MaterialTheme.colorScheme.surfaceContainerLow
                     else -> Color.Transparent
                 }
+                val tile = tileColor.compositeOver(MaterialTheme.colorScheme.background)
+                val dayInk = textInk(TextArea.DAYS, tile)
                 Column(Modifier.weight(1f).then(if (rowHeight.isSpecified) Modifier.height(rowHeight) else Modifier.heightIn(min = if (detailed) 76.dp + 15.dp * (settings.monthEntries - 2) else 56.dp)).padding(1.5.dp)
                     .background(tileColor, RoundedCornerShape(12.dp)).partnerMark(partner, day, outside)
                     .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + (shift?.let { " · " + it.event.title }.orEmpty()) + (partner?.view?.get(day)?.let { " · " + partnerText(t, partner.view, it) }.orEmpty()) + " · " + t.plural("%1\$s Termine", values.size) + " · " + t.plural("%1\$s Feiertage", holidayCount); this.selected = active }
                     .combinedClickable(onClickLabel = gestureLabel(settings.dayTap) ?: day.pretty(locale), onLongClickLabel = gestureLabel(settings.dayLongPress),
                         onLongClick = if (settings.dayLongPress == DayGesture.NONE) null else ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); act(settings.dayLongPress, day) }),
                         onDoubleClick = if (settings.dayDoubleTap == DayGesture.NONE) null else ({ act(settings.dayDoubleTap, day) })) { act(settings.dayTap, day) }.padding(horizontal = 2.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (shift != null && settings.shiftStyle == ShiftStyle.CODE) Text(de.luma.calendar.widget.CalendarWidgets.shiftCode(shift.event, plans), Modifier.align(Alignment.End).background(shiftColor!!.copy(alpha = if (outside) .45f else 1f), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
-                        fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, color = Color(textOnAccent(shiftColor.toArgb())), maxLines = 1)
+                    val codeFill = shiftColor?.copy(alpha = if (outside) .45f else 1f)?.compositeOver(tile)
+                    if (shift != null && codeFill != null && settings.shiftStyle == ShiftStyle.CODE) Text(de.luma.calendar.widget.CalendarWidgets.shiftCode(shift.event, plans), Modifier.align(Alignment.End).background(codeFill, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
+                        fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, color = Color(textOnAccent(codeFill.toArgb())), maxLines = 1)
                     Box(Modifier.fillMaxWidth().height(28.dp)) {
                         Box(Modifier.align(Alignment.Center).size(28.dp).background(if (today) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                             Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = if (today || active) FontWeight.Bold else FontWeight.Medium,
-                                color = when { today -> MaterialTheme.colorScheme.onPrimary; outside -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .45f); active -> MaterialTheme.colorScheme.onPrimaryContainer; weekend -> MaterialTheme.colorScheme.onSurfaceVariant; else -> MaterialTheme.colorScheme.onSurface })
+                                color = when { today -> MaterialTheme.colorScheme.onPrimary; outside -> (dayInk ?: MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = .65f); dayInk != null -> dayInk; active -> MaterialTheme.colorScheme.onPrimaryContainer; weekend -> MaterialTheme.colorScheme.onSurfaceVariant; else -> MaterialTheme.colorScheme.onSurface })
                         }
                         if (rowHeight.isSpecified && detailed && hidden > 0) Text("+$hidden", Modifier.align(Alignment.TopEnd), fontSize = 9.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -738,11 +744,12 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
                         values.take(limit).forEach { occurrence ->
                             val color = Color(paint(occurrence.event))
                             val (first, last) = spans.getValue(occurrence.key)
+                            val chip = color.copy(alpha = if (outside) .45f else .9f).compositeOver(tile)
                             val left = day > first && col > 0
                             val right = day < last && col < 6
                             val shape = RoundedCornerShape(topStart = if (left) 0.dp else 4.dp, bottomStart = if (left) 0.dp else 4.dp, topEnd = if (right) 0.dp else 4.dp, bottomEnd = if (right) 0.dp else 4.dp)
-                            Text(if (left) " " else (if (settings.monthTimes && !occurrence.event.allDay && day == first) occurrence.start.withZoneSameInstant(zone).format(Formats.time(t.context, locale)) + " " else "") + occurrence.title, Modifier.fillMaxWidth().padding(top = 2.dp).bleed(if (left) 3.5.dp else 0.dp, if (right) 3.5.dp else 0.dp).background(color.copy(alpha = if (outside) .45f else .9f), shape).padding(horizontal = 3.dp).fadeEnd(),
-                                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = Color(textOnAccent(color.toArgb())))
+                            Text(if (left) " " else (if (settings.monthTimes && !occurrence.event.allDay && day == first) occurrence.start.withZoneSameInstant(zone).format(Formats.time(t.context, locale)) + " " else "") + occurrence.title, Modifier.fillMaxWidth().padding(top = 2.dp).bleed(if (left) 3.5.dp else 0.dp, if (right) 3.5.dp else 0.dp).background(chip, shape).padding(horizontal = 3.dp).fadeEnd(),
+                                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = textInk(TextArea.ENTRIES, chip) ?: Color(textOnAccent(chip.toArgb())))
                         }
                         if (!rowHeight.isSpecified && hidden > 0) Text("+$hidden", Modifier.padding(top = 1.dp), fontSize = 9.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
@@ -764,15 +771,17 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
     val now by produceState(Instant.now(), occurrence.key) { while (true) { kotlinx.coroutines.delay(60000); value = Instant.now() } }
     val ongoing = !occurrence.event.allDay && now >= occurrence.start.toInstant() && now < occurrence.end.toInstant()
     val holiday = occurrence.event.category == Category.HOLIDAY
+    val fill = if (ongoing || holiday) tint.copy(alpha = .16f).compositeOver(MaterialTheme.colorScheme.surface) else MaterialTheme.colorScheme.surfaceContainerLow
+    val ink = textInk(TextArea.LISTS, fill)
     Surface(Modifier.fillMaxWidth().alpha(if (LocalDimPast.current && now >= occurrence.end.toInstant()) .5f else 1f).padding(vertical = 3.dp).testTag("occurrence-${occurrence.key}").clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick), shape = RoundedCornerShape(16.dp),
-        color = if (ongoing || holiday) tint.copy(alpha = .16f).compositeOver(MaterialTheme.colorScheme.surface) else MaterialTheme.colorScheme.surfaceContainerLow, border = if (ongoing) BorderStroke(1.5.dp, tint.copy(alpha = .9f)) else null) {
+        color = fill, border = if (ongoing) BorderStroke(1.5.dp, tint.copy(alpha = .9f)) else null) {
         Row(Modifier.height(IntrinsicSize.Min).padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(4.dp).fillMaxHeight().background(tint, CircleShape))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(occurrence.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(listOf(occurrence.timeLabel(t), occurrence.event.location).filter { it.isNotBlank() }.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(occurrence.title, style = MaterialTheme.typography.titleSmall, color = ink ?: MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOf(occurrence.timeLabel(t), occurrence.event.location).filter { it.isNotBlank() }.joinToString(" · "), color = ink?.copy(alpha = .85f) ?: MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 val tags = listOfNotNull(t("Jetzt").takeIf { ongoing }, t("Feiertag").takeIf { holiday }, LocalCategories.current.firstOrNull { it.id == occurrence.event.categoryId }?.name)
-                if (tags.isNotEmpty()) Text(tags.joinToString(" · "), Modifier.padding(top = 2.dp), color = if (ongoing) MaterialTheme.colorScheme.primary else Color(readableAccent(tint.toArgb(), MaterialTheme.colorScheme.surfaceContainerLow.toArgb())), style = MaterialTheme.typography.labelSmall)
+                if (tags.isNotEmpty()) Text(tags.joinToString(" · "), Modifier.padding(top = 2.dp), color = if (ongoing) MaterialTheme.colorScheme.primary else Color(readableAccent(tint.toArgb(), fill.toArgb())), style = MaterialTheme.typography.labelSmall)
             }
             if (occurrence.originalStart != null) Icon(Icons.Repeat, t(if (occurrence.changed) "Einzeländerung einer Serie" else "Serientermin"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -806,7 +815,7 @@ internal fun AgendaList(events: List<Occurrence>, today: LocalDate, onOpen: (Occ
         val seen = mutableMapOf<LocalDate, Int>()
         sections.forEachIndexed { run, (month, days) ->
         stickyHeader(key = "month-$month-$run") {
-            Text(month.atDay(1).format(Formats.monthTitle(locale)), Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 12.dp, top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text(month.atDay(1).format(Formats.monthTitle(locale)), Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 12.dp, top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = textInk(TextArea.HEADER, MaterialTheme.colorScheme.background) ?: MaterialTheme.colorScheme.primary)
         }
         days.forEach { (date, items) ->
             item(key = "day-$date-${seen.merge(date, 1, Int::plus)}") {
@@ -815,7 +824,7 @@ internal fun AgendaList(events: List<Occurrence>, today: LocalDate, onOpen: (Occ
                     Column(Modifier.width(52.dp).padding(top = 6.dp).semantics(mergeDescendants = true) { contentDescription = date.pretty(locale) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(when (date) { today -> t("Heute"); today.plusDays(1) -> t("Morgen"); else -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) }, style = MaterialTheme.typography.labelSmall, color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         Box(Modifier.size(36.dp).background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
-                            Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                            Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, color = if (isToday) MaterialTheme.colorScheme.onPrimary else textInk(TextArea.DAYS, MaterialTheme.colorScheme.background) ?: MaterialTheme.colorScheme.onSurface)
                         }
                     }
                     Column(Modifier.weight(1f)) { items.forEach { occurrence -> EventCard(occurrence) { onOpen(occurrence) } } }

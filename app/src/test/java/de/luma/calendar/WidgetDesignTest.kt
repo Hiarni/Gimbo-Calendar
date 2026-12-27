@@ -34,11 +34,7 @@ class WidgetDesignTest {
 
     private fun render(id: Int, options: WidgetSettings, events: List<Event> = emptyList(), calendars: List<UserCalendar> = UserCalendar.defaults(), size: Pair<Int, Int> = 340 to 420, shown: YearMonth = YearMonth.now()) =
         CalendarWidgets.render(context, id, true, AppSettings(theme = ThemeMode.DARK), events, calendars, emptyList(), emptyList(), false, emptyList(), options, size, shown).apply(context, FrameLayout(context))
-    private fun texts(view: View, id: Int): List<String> = when {
-        view.id == id && view is TextView -> listOf(view.text.toString())
-        view is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it), id) }
-        else -> emptyList()
-    }
+    private fun texts(view: View, id: Int): List<String> = view.texts(id)
 
     @Test fun oldSettingsKeepHiddenControlsAndNewOptionsRoundTrip() {
         val preferences = context.getSharedPreferences("widget-settings", 0)
@@ -101,7 +97,7 @@ class WidgetDesignTest {
         val gridStart = first.minusDays(first.dayOfWeek.value - 1L)
         val gridEnd = gridStart.plusDays(7L * (grid.findViewById<LinearLayout>(R.id.widget_days).childCount - 1))
         assertEquals(nights.count { ShiftEngine.dateOf(it) >= gridStart && ShiftEngine.dateOf(it) < gridEnd }, texts(grid, R.id.widget_chip_text).count { it == "Nacht" })
-        assertFalse(texts(view.findViewById(R.id.widget_items), R.id.widget_event_title).any { it == "Früh" || it == "Frei" })
+        assertFalse(view.titles(WidgetPart.EVENTS).any { it == "Früh" || it == "Frei" })
         val timed = render(6, WidgetSettings(layout = WidgetLayout.MONTH, chipTimes = true), events, calendars, 360 to 700)
         assertTrue(texts(timed, R.id.widget_chip_text).any { it.startsWith("06:00 Früh") })
         assertTrue(texts(render(7, WidgetSettings(layout = WidgetLayout.MONTH, shifts = false), events, calendars, 360 to 700), R.id.widget_chip_text).isEmpty())
@@ -155,12 +151,10 @@ class WidgetDesignTest {
                     val density = context.resources.displayMetrics.density
                     fun px(value: Int) = (value * density).toInt()
                     view.measure(View.MeasureSpec.makeMeasureSpec(px(340), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(px(height), View.MeasureSpec.EXACTLY))
-                    val column = view.findViewById<ViewGroup>(R.id.widget_column_a)
-                    val needed = (0 until column.childCount).sumOf { index ->
-                        val child = column.getChildAt(index)
-                        child.measure(View.MeasureSpec.makeMeasureSpec(px(320), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); child.measuredHeight
-                    }
-                    assertTrue("$layout $height $month: $needed", needed <= px(height))
+                    view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                    val main = view.findViewById<ViewGroup>(R.id.widget_main)
+                    view.findViewById<View>(R.id.widget_days)?.let { grid -> grid.measure(View.MeasureSpec.makeMeasureSpec(px(320), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED); assertTrue("$layout $height $month: ${grid.measuredHeight} > ${main.height}", grid.measuredHeight <= main.height) }
+                    view.lists().forEach { assertTrue("$layout $height $month: ${it.height}", it.height >= px(36)) }
                 }
             }
         }
@@ -241,17 +235,16 @@ class WidgetDesignTest {
         assertEquals(today.format(Formats.pattern(locale, "MMMMEEEd")), view.findViewById<TextView>(R.id.widget_title).text.toString())
         assertEquals(View.GONE, view.findViewById<View>(R.id.widget_subtitle).visibility)
         assertEquals(listOf("Heute · ganztägig", "Morgen · 15:00", today.plusDays(4).format(Formats.pattern(locale, "EEEddMM")) + " · 09:00"), texts(view, R.id.widget_event_time))
-        assertEquals(View.GONE, view.findViewById<View>(R.id.widget_event_check).visibility)
+        assertEquals(View.GONE, view.rows().first().findViewById<View>(R.id.widget_event_check).visibility)
     }
 
     @Test fun wideWidgetsPlaceListBesideTheMonthAndSmallSizesStillRender() {
         val wide = render(9, WidgetSettings(layout = WidgetLayout.MONTH_AGENDA), size = 640 to 300)
-        assertSame(wide.findViewById<View>(R.id.widget_column_a), wide.findViewById<View>(R.id.widget_days).parent)
-        assertSame(wide.findViewById<View>(R.id.widget_column_b), wide.findViewById<View>(R.id.widget_items).parent.parent)
-        assertEquals(LinearLayout.HORIZONTAL, (wide.findViewById<View>(R.id.widget_column_a).parent as LinearLayout).orientation)
+        assertNotNull(wide.findViewById<View>(R.id.widget_left).findViewById<View>(R.id.widget_days))
+        assertEquals(WidgetPart.EVENTS, wide.findViewById<View>(R.id.widget_right).lists().single().tag)
         val tall = render(10, WidgetSettings(layout = WidgetLayout.MONTH_AGENDA), size = 340 to 520)
-        assertNull(tall.findViewById<View>(R.id.widget_column_b))
-        assertSame(tall.findViewById<View>(R.id.widget_column_a), tall.findViewById<View>(R.id.widget_items).parent.parent)
+        assertEquals(View.GONE, tall.findViewById<View>(R.id.widget_bottom).visibility)
+        assertEquals(WidgetPart.EVENTS, tall.findViewById<View>(R.id.widget_main).lists().single().tag)
         listOf(160 to 220, 120 to 100, 900 to 900).forEach { size -> WidgetLayout.entries.forEach { layout -> WidgetShiftStyle.entries.forEach { style -> render(11, WidgetSettings(layout = layout, shiftStyle = style, tasks = true), size = size) } } }
     }
 

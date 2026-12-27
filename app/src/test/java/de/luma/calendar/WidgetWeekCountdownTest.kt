@@ -27,11 +27,7 @@ class WidgetWeekCountdownTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val store get() = WidgetSettingsStore(context)
     @Before fun clear() { context.getSharedPreferences("widget-settings", 0).edit().clear().commit() }
-    private fun texts(view: View, id: Int): List<String> = when {
-        view.id == id && view is TextView -> listOf(view.text.toString())
-        view is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it), id) }
-        else -> emptyList()
-    }
+    private fun texts(view: View, id: Int): List<String> = view.texts(id)
 
     @Test fun weekPagingIsPerWidgetBoundedAndResetsNextDay() {
         val today = LocalDate.of(2026, 12, 17)

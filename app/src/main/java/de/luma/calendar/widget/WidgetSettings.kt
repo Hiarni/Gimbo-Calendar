@@ -15,10 +15,11 @@ enum class WidgetDensity(val label: String) { COMFORTABLE("Komfortabel"), COMPAC
 enum class WidgetChips(val label: String) { FILLED("Farbige Kästchen"), TEXT("Farbige Schrift"), DOTS("Nur Punkte") }
 enum class WidgetShiftStyle(val label: String) { APP("Wie in der App"), CHIP("Als Eintrag"), TINT("Als Tagesfarbe"), CODE("Als Kürzel") }
 enum class WidgetPart(val label: String) { MONTH("Monat"), WEEK("Woche"), EVENTS("Termine"), TASKS("Aufgaben"), NOTES("Notizen") }
+internal val WidgetPart.calendar get() = this == WidgetPart.MONTH || this == WidgetPart.WEEK
 enum class WidgetTitleAlign(val label: String) { START("Links"), CENTER("Mitte") }
 
 data class WidgetSettings(
-    val calendars: Set<Long>? = null, val holidays: Boolean = true, val opacity: Int = 100, val entries: Int = 5,
+    val calendars: Set<Long>? = null, val holidays: Boolean = true, val opacity: Int = 100, val entries: Int = 30,
     val layout: WidgetLayout = WidgetLayout.DEFAULT, val palette: WidgetPalette = WidgetPalette.SYSTEM,
     val ink: WidgetInk = WidgetInk.AUTO, val density: WidgetDensity = WidgetDensity.COMFORTABLE,
     val textScale: Int = 100, val corners: Int = 24, val horizon: Int = 90, val tasks: Boolean = false,
@@ -33,12 +34,14 @@ data class WidgetSettings(
     val background: Long? = null, val foregroundColor: Long? = null, val accentColor: Long? = null, val weekendColor: Long? = null,
     val sectionTitles: Boolean = true, val endTimes: Boolean = false, val dayHeaders: Boolean = false, val titleLines: Int = 1,
     val outsideDays: Boolean = true, val taskDueOnly: Boolean = false, val notesPinnedOnly: Boolean = false, val titleAlign: WidgetTitleAlign = WidgetTitleAlign.START,
+    val top: List<WidgetPart> = emptyList(), val side: List<WidgetPart> = emptyList(), val sideRatio: Int = 40, val noteLines: Int = 3, val inks: TextInks = TextInks(),
 ) : java.io.Serializable {
     fun includesEvent(event: Event) = if (ShiftEngine.isShift(event)) shifts else if (event.category == Category.HOLIDAY) holidays else calendars == null || event.calendarId in calendars
     fun checked(): WidgetSettings {
-        require(opacity in 0..100 && entries in 1..15 && corners in 0..32 && horizon in 1..90 && listOf(textScale, headerScale, listScale).all { it in 70..160 })
+        require(opacity in 0..100 && entries in 1..30 && corners in 0..32 && horizon in 1..90 && listOf(textScale, headerScale, listScale).all { it in 70..160 })
         require(ratio in 30..70 && split in 30..85 && titleLines in 1..3)
-        require(left == null || (left + right).let { it.isNotEmpty() && it.distinct().size == it.size && it.count { p -> p == WidgetPart.MONTH || p == WidgetPart.WEEK } <= 1 } && left.isNotEmpty())
+        require(left == null || (top + left + right + side).let { it.isNotEmpty() && it.distinct().size == it.size && it.count { p -> p.calendar } <= 1 })
+        require(sideRatio in 30..50 && noteLines in 0..8); inks.checked()
         require(listOf(background, foregroundColor, accentColor, weekendColor).all { it == null || it in 0xFF000000L..0xFFFFFFFFL })
         require(calendars == null || calendars.size <= 110 && calendars.all { it != 0L })
         require(countdownTitle.length <= 200 && (countdownDate == null || runCatching { LocalDate.parse(countdownDate) }.isSuccess))
@@ -56,7 +59,7 @@ class WidgetSettingsStore(context: Context) {
         val actions = r.optBoolean("actions", true)
         WidgetSettings(
             calendars = array?.let { (0 until it.length()).map(it::getLong).toSet() },
-            holidays = r.optBoolean("holidays", true), opacity = r.optInt("opacity", 100), entries = r.optInt("entries", 5),
+            holidays = r.optBoolean("holidays", true), opacity = r.optInt("opacity", 100), entries = if (r.has("scroll")) r.optInt("entries", 30) else 30,
             layout = r.choice("layout", WidgetLayout.DEFAULT), palette = r.choice("palette", WidgetPalette.SYSTEM),
             ink = r.choice("ink", WidgetInk.AUTO), density = r.choice("density", WidgetDensity.COMFORTABLE),
             textScale = r.optInt("textScale", 100), corners = r.optInt("corners", 24), horizon = r.optInt("horizon", 90),
@@ -69,13 +72,15 @@ class WidgetSettingsStore(context: Context) {
             shiftStyle = r.choice("shiftStyle", WidgetShiftStyle.APP),
             countdownEvent = if (r.isNull("countdownEvent")) null else r.getLong("countdownEvent"), countdownCalendar = r.optLong("countdownCalendar", 0),
             countdownTitle = r.optString("countdownTitle", ""), countdownDate = if (r.isNull("countdownDate")) null else r.getString("countdownDate"),
-            left = r.parts("left")?.takeIf { it.isNotEmpty() }, right = r.parts("right").orEmpty(), ratio = r.optInt("ratio", 60), split = r.optInt("split", 60),
+            left = r.parts("left"), top = r.parts("top").orEmpty(), side = r.parts("side").orEmpty(), sideRatio = r.optInt("sideRatio", 40), noteLines = r.optInt("noteLines", 3),
+            inks = TextInks.read(r.optString("textColors"), r.optBoolean("textReadable", true)), right = r.parts("right").orEmpty(), ratio = r.optInt("ratio", 60), split = r.optInt("split", 60),
             headerScale = r.optInt("headerScale", r.optInt("textScale", 100)), listScale = r.optInt("listScale", r.optInt("textScale", 100)),
             background = r.color("background"), foregroundColor = r.color("foregroundColor"), accentColor = r.color("accentColor"), weekendColor = r.color("weekendColor"),
             sectionTitles = r.optBoolean("sectionTitles", true), endTimes = r.optBoolean("endTimes", false), dayHeaders = r.optBoolean("dayHeaders", false),
             titleLines = r.optInt("titleLines", 1), outsideDays = r.optBoolean("outsideDays", true), taskDueOnly = r.optBoolean("taskDueOnly", false),
             notesPinnedOnly = r.optBoolean("notesPinnedOnly", false), titleAlign = r.choice("titleAlign", WidgetTitleAlign.START),
-        ).let { it.copy(right = if (it.left == null) emptyList() else it.right.filterNot { p -> p in it.left }) }.checked()
+        ).let { if (it.left == null || (it.top + it.left + it.right + it.side).isEmpty()) it.copy(left = null, top = emptyList(), right = emptyList(), side = emptyList())
+            else it.copy(left = it.left - it.top.toSet(), right = it.right - (it.top + it.left).toSet(), side = it.side - (it.top + it.left + it.right).toSet()) }.checked()
     }.getOrDefault(WidgetSettings())
     fun replaceCalendar(source: Long, target: Long) = preferences.all.keys.mapNotNull(String::toIntOrNull).filter { it > 0 }.forEach { id ->
         val value = read(id)
@@ -95,7 +100,8 @@ class WidgetSettingsStore(context: Context) {
             .put("countdownEvent", value.countdownEvent ?: JSONObject.NULL).put("countdownCalendar", value.countdownCalendar)
             .put("countdownTitle", value.countdownTitle).put("countdownDate", value.countdownDate ?: JSONObject.NULL)
             .put("left", value.left?.let { JSONArray(it.map(WidgetPart::name)) } ?: JSONObject.NULL).put("right", JSONArray(value.right.map(WidgetPart::name)))
-            .put("ratio", value.ratio).put("split", value.split).put("headerScale", value.headerScale).put("listScale", value.listScale)
+            .put("top", JSONArray(value.top.map(WidgetPart::name))).put("side", JSONArray(value.side.map(WidgetPart::name))).put("sideRatio", value.sideRatio).put("noteLines", value.noteLines)
+            .put("textColors", value.inks.store()).put("textReadable", value.inks.readable).put("scroll", true).put("ratio", value.ratio).put("split", value.split).put("headerScale", value.headerScale).put("listScale", value.listScale)
             .put("background", value.background ?: JSONObject.NULL).put("foregroundColor", value.foregroundColor ?: JSONObject.NULL)
             .put("accentColor", value.accentColor ?: JSONObject.NULL).put("weekendColor", value.weekendColor ?: JSONObject.NULL)
             .put("sectionTitles", value.sectionTitles).put("endTimes", value.endTimes).put("dayHeaders", value.dayHeaders).put("titleLines", value.titleLines)

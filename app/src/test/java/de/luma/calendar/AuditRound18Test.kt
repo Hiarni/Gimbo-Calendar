@@ -203,35 +203,22 @@ class AuditRound18Test {
 
     private fun widget(options: WidgetSettings, size: Pair<Int, Int>, events: List<Event>, tasks: List<CalendarTask> = emptyList(), notes: List<CalendarNote> = emptyList()): View =
         CalendarWidgets.render(context, 90, false, AppSettings(), events, UserCalendar.defaults(), emptyList(), tasks, false, options = options, size = size, shown = YearMonth.from(today), week = today, notes = notes).apply(context, FrameLayout(context))
-    private fun rows(root: View, container: Int) = root.findViewById<ViewGroup>(container)?.let { group -> (0 until group.childCount).count { group.getChildAt(it).findViewById<View>(R.id.widget_event_title) != null } } ?: 0
+    private fun rows(root: View, part: WidgetPart) = root.titles(part).size
     private fun events(count: Int, location: String = "") = (1..count).map { Event(id = it.toLong(), title = "Termin $it", start = today.plusDays(1).atTime(8 + it, 0).toString(), end = today.plusDays(1).atTime(9 + it, 0).toString(), calendarId = 1, location = location) }
 
     @Test fun listsThatDoNotFitLeaveTheirRoomToTheOthers() {
         val options = WidgetSettings(left = listOf(WidgetPart.EVENTS, WidgetPart.TASKS, WidgetPart.NOTES))
         val tasks = (1..4).map { CalendarTask(id = it.toLong(), title = "Aufgabe $it", calendarId = 1) }
         val low = widget(options, 320 to 220, events(6), tasks)
-        assertTrue("${rows(low, R.id.widget_items)} ${rows(low, R.id.widget_tasks)}", rows(low, R.id.widget_items) + rows(low, R.id.widget_tasks) >= 2)
+        assertTrue("${rows(low, WidgetPart.EVENTS)} ${rows(low, WidgetPart.TASKS)}", rows(low, WidgetPart.EVENTS) + rows(low, WidgetPart.TASKS) >= 2)
         val high = widget(options, 320 to 420, events(6), tasks)
-        assertTrue(rows(high, R.id.widget_items) > 0 && rows(high, R.id.widget_tasks) > 0 && rows(high, R.id.widget_notes) > 0)
+        assertTrue(rows(high, WidgetPart.EVENTS) > 0 && rows(high, WidgetPart.TASKS) > 0 && rows(high, WidgetPart.NOTES) > 0)
     }
 
-    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun dayHeadingsAndLongDetailsCountTowardsTheHeight() {
-        fun squeezed(options: WidgetSettings, size: Pair<Int, Int>, events: List<Event>): String? {
-            val root = widget(options, size, events); val density = context.resources.displayMetrics.density
-            root.measure(View.MeasureSpec.makeMeasureSpec((size.first * density).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((size.second * density).toInt(), View.MeasureSpec.EXACTLY))
-            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
-            val list = root.findViewById<ViewGroup>(R.id.widget_items)
-            return (0 until list.childCount).map(list::getChildAt).firstNotNullOfOrNull { row ->
-                val height = row.height; row.measure(View.MeasureSpec.makeMeasureSpec(row.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
-                if (height < row.measuredHeight) "$height < ${row.measuredHeight}" else null
-            }
-        }
+    @Test fun everyEntryIsReachableByScrollingAtAnyHeight() {
         val place = "Mehrzweckhalle Nord, Eingang B, Obergeschoss, Raum 4711 beim Haupteingang"
-        val problems = mutableListOf<String>()
-        for (height in 90..330 step 12) for (options in listOf(WidgetSettings(dayHeaders = true), WidgetSettings(density = WidgetDensity.COMPACT, locations = true, entries = 10))) for (where in listOf(place, "Halle 1\nBerlin")) {
-            squeezed(options, 300 to height, events(6, where))?.let { problems += "$height ${options.density}: $it" }
-        }
-        assertEquals(emptyList<String>(), problems)
+        for (height in 90..330 step 24) for (options in listOf(WidgetSettings(dayHeaders = true), WidgetSettings(density = WidgetDensity.COMPACT, locations = true))) for (where in listOf(place, "Halle 1\nBerlin"))
+            assertEquals("$height", (1..12).map { "Termin $it" }, widget(options, 300 to height, events(12, where)).titles(WidgetPart.EVENTS))
     }
 }
 

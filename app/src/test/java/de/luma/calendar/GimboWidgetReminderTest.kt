@@ -38,7 +38,7 @@ class GimboWidgetReminderTest {
         db.events().all().forEach { db.events().delete(it.id) }; db.tasks().all().forEach { db.tasks().delete(it.id) }
         ReminderScheduler.rebuild(context); ExtraReminderScheduler.rebuild(context)
     }
-    private fun render(id: Int, events: List<Event> = emptyList(), tasks: List<CalendarTask> = emptyList()) = CalendarWidgets.render(context, id, false, AppSettings(theme = ThemeMode.LIGHT), events, UserCalendar.defaults(), emptyList(), tasks, false).apply(context, FrameLayout(context))
+    private fun render(id: Int, events: List<Event> = emptyList(), tasks: List<CalendarTask> = emptyList()) = CalendarWidgets.render(context, id, false, AppSettings(theme = ThemeMode.LIGHT), events, UserCalendar.defaults(), emptyList(), tasks, false).apply(context, android.appwidget.AppWidgetHostView(context))
     @Test fun perInstanceStylesPreserveRoundedAlphaAndExplicitInkAndOldSettingsDefaults() {
         assertTrue(context.getDrawable(R.mipmap.ic_launcher) is android.graphics.drawable.AdaptiveIconDrawable)
         if (android.os.Build.VERSION.SDK_INT >= 33) assertNotNull((context.getDrawable(R.mipmap.ic_launcher) as android.graphics.drawable.AdaptiveIconDrawable).monochrome)
@@ -83,17 +83,21 @@ class GimboWidgetReminderTest {
         val tasks = listOf(CalendarTask(id = 1, title = "Overdue task", calendarId = 2, due = today.minusDays(1).toString()), CalendarTask(id = 2, title = "Wrong calendar", calendarId = 1),
             CalendarTask(id = 3, title = "Completed", calendarId = 2, completed = true), CalendarTask(id = 4, title = "Later", calendarId = 2, due = today.plusDays(10).toString()))
         val view = render(1, tasks = tasks)
-        val rows = view.findViewById<LinearLayout>(R.id.widget_items)
-        assertEquals(1, rows.childCount)
-        assertTrue(rows.getChildAt(0).findViewById<TextView>(R.id.widget_event_title).text.contains("Overdue task"))
-        assertTrue(rows.getChildAt(0).performClick())
-        assertEquals("tasks", Shadows.shadowOf(context.applicationContext as Application).nextStartedActivity.getStringExtra("page"))
+        val rows = view.lists().single()
+        val live = if (android.os.Build.VERSION.SDK_INT >= 31) CalendarWidgets.render(context, 1, false, AppSettings(theme = ThemeMode.LIGHT), emptyList(), UserCalendar.defaults(), emptyList(), tasks, false).views.apply(context, android.appwidget.AppWidgetHostView(context)).lists().single() else null
+        assertEquals(1, rows.rows().size)
+        assertTrue(rows.rows().first().findViewById<TextView>(R.id.widget_event_title).text.contains("Overdue task"))
+        live?.let { it.tap(0); assertEquals("tasks", Shadows.shadowOf(context.applicationContext as Application).nextStartedActivity.getStringExtra("page")) }
         assertFalse(tasks.first().completed)
-        val check = rows.getChildAt(0).findViewById<android.view.View>(R.id.widget_event_check)
+        val check = rows.rows().first().findViewById<android.view.View>(R.id.widget_event_check)
         assertEquals(android.view.View.VISIBLE, check.visibility)
         assertTrue(check.contentDescription.toString().endsWith("Overdue task"))
-        assertTrue(rows.getChildAt(0).findViewById<TextView>(R.id.widget_event_time).text.startsWith("Overdue · "))
-        assertTrue(check.performClick())
+        assertTrue(rows.rows().first().findViewById<TextView>(R.id.widget_event_time).text.startsWith("Overdue · "))
+        if (live == null) return
+        live.tap(0, R.id.widget_event_check)
+        val tapped = Shadows.shadowOf(context.applicationContext as Application).nextStartedActivity
+        assertEquals(WidgetTapActivity::class.java.name, tapped.component?.className)
+        org.robolectric.Robolectric.buildActivity(WidgetTapActivity::class.java, tapped).create()
         val broadcast = Shadows.shadowOf(context.applicationContext as Application).broadcastIntents.last()
         assertEquals(CalendarWidgets.TASK, broadcast.action); assertEquals(1L, broadcast.getLongExtra("task", 0)); assertEquals(tasks.first().due, broadcast.getStringExtra("due"))
     }

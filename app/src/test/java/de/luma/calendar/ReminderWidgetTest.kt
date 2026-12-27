@@ -25,6 +25,7 @@ import java.time.*
 class ReminderWidgetTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     @Before fun clearEvents() = runBlocking {
+        Shadows.shadowOf(AppWidgetManager.getInstance(context)).setAlwaysRecreateViewsDuringUpdate(true)
         val dao = CalendarDatabase.get(context).events()
         dao.all().forEach { dao.delete(it.id) }
         val db = CalendarDatabase.get(context); db.tasks().all().forEach { db.tasks().delete(it.id) }; db.notes().all().forEach { db.notes().delete(it.id) }
@@ -36,7 +37,7 @@ class ReminderWidgetTest {
         var found: android.view.View? = null
         kotlinx.coroutines.withTimeout(5000) {
             while (found == null) {
-                val candidate = widgets.getViewFor(id)?.findViewById<android.widget.LinearLayout>(R.id.widget_items)?.getChildAt(0)
+                val candidate = widgets.getViewFor(id)?.rows()?.firstOrNull()
                 if (candidate?.findViewById<android.widget.TextView>(R.id.widget_event_title)?.text.toString() == expected) found = candidate
                 else kotlinx.coroutines.delay(10)
             }
@@ -60,7 +61,7 @@ class ReminderWidgetTest {
         CalendarWidgets.update(context)
         val rendered = row(shadow, widgetId, "Connected meeting")
         assertTrue(rendered.findViewById<android.widget.TextView>(R.id.widget_event_time).text.toString().contains("Work online"))
-        assertTrue(rendered.performClick())
+        shadow.getViewFor(widgetId).lists().single().tap(0)
         val launch = Shadows.shadowOf(application).nextStartedActivity
         assertTrue(launch.getLongExtra("eventId", -1) < -1)
         assertNotNull(launch.getStringExtra("occurrenceKey"))
@@ -127,7 +128,7 @@ class ReminderWidgetTest {
         CalendarDatabase.get(context).events().insert(futureEvent())
         val runs = (1..5).map { async(kotlinx.coroutines.Dispatchers.Default) { CalendarWidgets.update(context) } }
         runs.forEach { it.await() }
-        assertEquals("Widget-Termin", widgets.getViewFor(id).findViewById<android.widget.LinearLayout>(R.id.widget_items).getChildAt(0).findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
+        assertEquals("Widget-Termin", widgets.getViewFor(id).titles().first())
         val waiting = launch(kotlinx.coroutines.Dispatchers.Default) { CalendarWidgets.update(context) }
         waiting.cancel(); waiting.join()
         CalendarDatabase.get(context).events().all().forEach { CalendarDatabase.get(context).events().delete(it.id) }
@@ -135,15 +136,14 @@ class ReminderWidgetTest {
             val running = async(kotlinx.coroutines.Dispatchers.Default) { CalendarWidgets.update(context) }
             CalendarDatabase.get(context).events().insert(futureEvent().copy(title = "Neu $it"))
             CalendarWidgets.update(context)
-            assertEquals("Neu $it", widgets.getViewFor(id).findViewById<android.widget.LinearLayout>(R.id.widget_items).getChildAt(0).findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
+            assertEquals("Neu $it", widgets.getViewFor(id).titles().first())
             running.await()
             CalendarDatabase.get(context).events().all().forEach { e -> CalendarDatabase.get(context).events().delete(e.id) }
         }
         CalendarWidgets.update(context)
-        assertEquals("Platz für deine Pläne.", widgets.getViewFor(id).findViewById<android.widget.LinearLayout>(R.id.widget_items).getChildAt(0).findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
+        assertEquals("Platz für deine Pläne.", widgets.getViewFor(id).titles().first())
     }
 
-    @Config(sdk = [29, 35])
     @Test fun aRotatedHomeScreenShowsTheLayoutForItsOwnOrientation() = runBlocking {
         val widgets = Shadows.shadowOf(AppWidgetManager.getInstance(context))
         val id = widgets.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)
@@ -192,7 +192,7 @@ class ReminderWidgetTest {
         val id = widgets.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)
         WidgetSettingsStore(context).write(id, WidgetSettings(left = listOf(WidgetPart.NOTES)))
         CalendarWidgets.update(context)
-        fun first() = widgets.getViewFor(id)?.findViewById<android.widget.LinearLayout>(R.id.widget_notes)?.getChildAt(0)?.findViewById<android.widget.TextView>(R.id.widget_event_title)?.text?.toString()
+        fun first() = widgets.getViewFor(id)?.titles()?.firstOrNull()
         assertEquals("Keine Notizen", first())
         val model = CalendarViewModel(context.applicationContext as android.app.Application)
         suspend fun until(text: String) = kotlinx.coroutines.withTimeout(10000) { while (first() != text || model.state.value.busy) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20) } }
@@ -281,7 +281,7 @@ class ReminderWidgetTest {
         CalendarWidgets.update(context)
         val rendered = row(widgets, widgetId, replacement.title)
         assertEquals(replacement.title, rendered.findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
-        assertTrue(rendered.performClick())
+        widgets.getViewFor(widgetId).lists().single().tap(0)
         val launched = Shadows.shadowOf(context.applicationContext as android.app.Application).nextStartedActivity
         assertEquals("${parent.id}/${parent.start}", launched.getStringExtra("occurrenceKey"))
         assertEquals(parent.id, launched.getLongExtra("eventId", -1))

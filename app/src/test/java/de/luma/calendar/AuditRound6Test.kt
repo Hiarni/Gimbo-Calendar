@@ -41,8 +41,13 @@ class HolidayImportSkippedTest {
         val ics = listOf("BEGIN:VCALENDAR", "VERSION:2.0",
             "BEGIN:VEVENT", "UID:a", "DTSTART;VALUE=DATE:20270501", "DTEND;VALUE=DATE:20270502", "SUMMARY:Staatsfeiertag", "END:VEVENT",
             "BEGIN:VEVENT", "UID:b", "DTSTART;VALUE=DATE:20270509", "DTEND;VALUE=DATE:20270510", "SUMMARY:Muttertag", "RRULE:FREQ=YEARLY;BYMONTH=5;BYDAY=2SU", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:c", "DTSTART;VALUE=DATE:20270517", "DTEND;VALUE=DATE:20270518", "SUMMARY:Wochentag", "RRULE:FREQ=YEARLY;BYWEEKNO=20", "END:VEVENT",
             "END:VCALENDAR").joinToString("\r\n")
-        try { assertEquals(1, store.importCalendarIcs(ics, java.time.LocalDate.parse("2027-01-01"))) } finally { store.removeImport() }
+        try {
+            assertEquals(1, store.importCalendarIcs(ics, java.time.LocalDate.parse("2027-01-01")))
+            val saved = java.io.File(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>().filesDir, "holidays/import.json").readText()
+            listOf("2027-05-09", "2028-05-14", "2029-05-13").forEach { org.junit.Assert.assertTrue(it, saved.contains("\"date\":\"$it\"")) }
+        } finally { store.removeImport() }
     }
 
     @Test fun aRejectedImportKeepsTheYearlyRenewalOfTheOldOne() {
@@ -87,13 +92,13 @@ class WidgetCopyTest {
         val legacy = de.luma.calendar.widget.WidgetSettings()
         val changed = legacy.withHorizon(30, true)
         assertEquals(30, changed.horizon)
-        assertEquals(de.luma.calendar.widget.CalendarWidgets.columns(legacy, true, 500, 200), de.luma.calendar.widget.CalendarWidgets.columns(changed, true, 500, 200))
+        assertEquals(de.luma.calendar.widget.CalendarWidgets.zones(legacy, true, 500, 200), de.luma.calendar.widget.CalendarWidgets.zones(changed, true, 500, 200))
     }
 
     @Test fun wideLegacyMonthWidgetStaysSideBySideWhenCopied() {
         val legacy = de.luma.calendar.widget.WidgetSettings()
-        assertEquals(true, de.luma.calendar.widget.CalendarWidgets.columns(legacy, true, 500, 200).second.isNotEmpty())
-        assertEquals(de.luma.calendar.widget.CalendarWidgets.columns(legacy, true, 500, 200), de.luma.calendar.widget.CalendarWidgets.columns(legacy.copied(true), false, 500, 200))
+        assertEquals(true, de.luma.calendar.widget.CalendarWidgets.zones(legacy, true, 500, 200).right.isNotEmpty())
+        assertEquals(de.luma.calendar.widget.CalendarWidgets.zones(legacy, true, 500, 200), de.luma.calendar.widget.CalendarWidgets.zones(legacy.copied(true), false, 500, 200))
     }
 }
 

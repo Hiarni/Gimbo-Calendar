@@ -47,6 +47,7 @@ internal class DragSlot(val key: Any, val area: Rect)
         if (key == null) return
         moved += if (linear) amount.copy(x = 0f) else amount
         if (moved.getDistance() > step) travelled = true
+        if (linear) blocked = null
         settle()
         if (speed() != 0f && scroller?.isActive != true) scroller = scope.launch {
             while (key != null) {
@@ -72,7 +73,7 @@ internal class DragSlot(val key: Any, val area: Rect)
         val others = all.filter { it.key != item && accepts(item, it.key) }
         val target = if (linear) others.filter { it.area.top > own.top && current.bottom > it.area.center.y }.maxByOrNull { it.area.top } ?: others.filter { it.area.top < own.top && current.top < it.area.center.y }.minByOrNull { it.area.top }
         else others.firstOrNull { it.area.contains(current.center) }.also { if (it?.key != blocked) blocked = null }?.takeIf { it.key != blocked }
-        if (target == null) return
+        if (target == null || target.key == blocked) return
         waiting = own.topLeft; blocked = target.key; changed = true
         hold(); onMove(item, target.key)
         scope.launch { repeat(2) { withFrameNanos { } }; settle() }

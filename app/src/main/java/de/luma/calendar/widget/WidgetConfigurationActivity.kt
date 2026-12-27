@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.toggleable
@@ -42,6 +43,7 @@ import de.luma.calendar.ui.CustomColorDialog
 import de.luma.calendar.ui.DatePickerDialog
 import de.luma.calendar.ui.GimboTheme
 import de.luma.calendar.ui.Icons
+import de.luma.calendar.ui.TextInkSettings
 import de.luma.calendar.ui.gimboPalette
 import kotlinx.coroutines.*
 import java.time.LocalDate
@@ -115,11 +117,12 @@ class WidgetConfigurationActivity : ComponentActivity() {
                         val settings: @Composable (Modifier) -> Unit = { modifier ->
                             Column(modifier.widthIn(max = 1000.dp)) {
                                 PrimaryScrollableTabRow(tab.coerceIn(0, labels.size - 1), edgePadding = 12.dp) { labels.forEachIndexed { index, label -> Tab(tab == index, { tab = index }, Modifier.testTag("widget-tab-$index"), text = { Text(t(label), maxLines = 1) }) } }
-                                LazyColumn(Modifier.fillMaxSize().testTag("widget-settings"), remember(tab) { LazyListState() }, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                val list = remember(tab) { LazyListState() }
+                                LazyColumn(Modifier.fillMaxSize().testTag("widget-settings"), list, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                     val change: (WidgetSettings) -> Unit = { options = it }
                                     when (labels[tab.coerceIn(0, labels.size - 1)]) {
                                         "Ziel" -> target(options, upcoming, change)
-                                        "Aufbau" -> arrangement(options, monthProvider, change)
+                                        "Aufbau" -> arrangement(options, monthProvider, list::scrollBy, change)
                                         "Inhalt" -> content(options, monthProvider, data?.shifts == true, change)
                                         "Kopfzeile" -> header(options, change)
                                         "Farben" -> colors(options, countdown, change)
@@ -149,39 +152,44 @@ class WidgetConfigurationActivity : ComponentActivity() {
 }
 
 private fun describe(value: WidgetSettings, t: Texts): String = buildList {
-    value.left?.let { left -> add((left + value.right).joinToString(" · ") { t(it.label) }) } ?: add(t(value.layout.label))
+    value.left?.let { left -> add((value.top + left + value.right + value.side).joinToString(" · ") { t(it.label) }) } ?: add(t(value.layout.label))
     add(t("Deckkraft %1\$s %%", value.opacity))
 }.joinToString(" · ")
 
+private fun WidgetSettings.zoned(top: List<WidgetPart>, left: List<WidgetPart> = emptyList(), right: List<WidgetPart> = emptyList(), side: List<WidgetPart> = emptyList()) = copy(top = top, left = left, right = right, side = side)
+internal fun WidgetSettings.zoned(zones: WidgetZones) = zoned(zones.top, zones.left, zones.right, zones.side)
+
 private val presets: List<Triple<String, String, (WidgetSettings) -> WidgetSettings>> = listOf(
-    Triple("Kalender und Termine", "Monat oben, die nächsten Termine darunter") { it.copy(left = listOf(WidgetPart.MONTH, WidgetPart.EVENTS), right = emptyList(), layout = WidgetLayout.MONTH_AGENDA) },
-    Triple("Kalender neben Terminen", "Monat links, Termine rechts daneben") { it.copy(left = listOf(WidgetPart.MONTH), right = listOf(WidgetPart.EVENTS), ratio = 60, layout = WidgetLayout.MONTH_AGENDA) },
-    Triple("Planer", "Kalender und Termine, daneben Aufgaben und Notizen") { it.copy(left = listOf(WidgetPart.MONTH, WidgetPart.EVENTS), right = listOf(WidgetPart.TASKS, WidgetPart.NOTES), ratio = 60) },
-    Triple("Nur Kalender", "Großer Monat mit farbigen Einträgen") { it.copy(left = listOf(WidgetPart.MONTH), right = emptyList(), layout = WidgetLayout.MONTH) },
-    Triple("Nur Termine", "Liste der nächsten Termine") { it.copy(left = listOf(WidgetPart.EVENTS), right = emptyList(), layout = WidgetLayout.AGENDA) },
-    Triple("Woche und Termine", "Die aktuelle Woche, darunter die Termine") { it.copy(left = listOf(WidgetPart.WEEK, WidgetPart.EVENTS), right = emptyList(), layout = WidgetLayout.WEEK) },
-    Triple("Nur heute", "Die Termine des heutigen Tages") { it.copy(left = listOf(WidgetPart.EVENTS), right = emptyList(), horizon = 1, layout = WidgetLayout.DAY) },
-    Triple("Termine und Aufgaben", "Zwei Spalten: Termine links, Aufgaben rechts") { it.copy(left = listOf(WidgetPart.EVENTS), right = listOf(WidgetPart.TASKS), ratio = 50) },
-    Triple("Woche und Aufgaben", "Die Woche mit Terminen, daneben die Aufgaben") { it.copy(left = listOf(WidgetPart.WEEK, WidgetPart.EVENTS), right = listOf(WidgetPart.TASKS), ratio = 60) },
-    Triple("Aufgaben und Notizen", "Offene Aufgaben, darunter die Notizen") { it.copy(left = listOf(WidgetPart.TASKS, WidgetPart.NOTES), right = emptyList()) },
-    Triple("Nur Notizen", "Angeheftete Notizen zuerst") { it.copy(left = listOf(WidgetPart.NOTES), right = emptyList()) },
+    Triple("Kalender und Termine", "Monat oben, die nächsten Termine darunter") { it.zoned(listOf(WidgetPart.MONTH, WidgetPart.EVENTS)).copy(layout = WidgetLayout.MONTH_AGENDA) },
+    Triple("Planer", "Monat oben, darunter Termine links und Aufgaben rechts") { it.zoned(listOf(WidgetPart.MONTH), listOf(WidgetPart.EVENTS), listOf(WidgetPart.TASKS)).copy(ratio = 50) },
+    Triple("Kalender, Termine und Notizen", "Monat oben, darunter Termine links und Notizen rechts") { it.zoned(listOf(WidgetPart.MONTH), listOf(WidgetPart.EVENTS), listOf(WidgetPart.NOTES)).copy(ratio = 50) },
+    Triple("Kalender mit Seitenleiste", "Kalender und Termine, rechts in voller Höhe Aufgaben und Notizen") { it.zoned(listOf(WidgetPart.MONTH, WidgetPart.EVENTS), side = listOf(WidgetPart.TASKS, WidgetPart.NOTES)).copy(sideRatio = 40) },
+    Triple("Kalender neben Terminen", "Monat links, Termine rechts daneben") { it.zoned(emptyList(), listOf(WidgetPart.MONTH), listOf(WidgetPart.EVENTS)).copy(ratio = 60, layout = WidgetLayout.MONTH_AGENDA) },
+    Triple("Nur Kalender", "Großer Monat mit farbigen Einträgen") { it.zoned(listOf(WidgetPart.MONTH)).copy(layout = WidgetLayout.MONTH) },
+    Triple("Nur Termine", "Liste der nächsten Termine") { it.zoned(listOf(WidgetPart.EVENTS)).copy(layout = WidgetLayout.AGENDA) },
+    Triple("Woche und Termine", "Die aktuelle Woche, darunter die Termine") { it.zoned(listOf(WidgetPart.WEEK, WidgetPart.EVENTS)).copy(layout = WidgetLayout.WEEK) },
+    Triple("Nur heute", "Die Termine des heutigen Tages") { it.zoned(listOf(WidgetPart.EVENTS)).copy(horizon = 1, layout = WidgetLayout.DAY) },
+    Triple("Termine und Aufgaben", "Zwei Spalten: Termine links, Aufgaben rechts") { it.zoned(emptyList(), listOf(WidgetPart.EVENTS), listOf(WidgetPart.TASKS)).copy(ratio = 50) },
+    Triple("Woche und Aufgaben", "Die Woche oben, darunter Termine und Aufgaben") { it.zoned(listOf(WidgetPart.WEEK), listOf(WidgetPart.EVENTS), listOf(WidgetPart.TASKS)).copy(ratio = 50) },
+    Triple("Aufgaben und Notizen", "Offene Aufgaben, darunter die Notizen") { it.zoned(listOf(WidgetPart.TASKS, WidgetPart.NOTES)) },
+    Triple("Nur Notizen", "Farbige Notizkarten zum Durchwischen") { it.zoned(listOf(WidgetPart.NOTES)) },
 )
 
 internal fun WidgetSettings.withHorizon(days: Int, monthProvider: Boolean) = (if (CalendarWidgets.effectiveLayout(this, monthProvider) == WidgetLayout.DAY) explicit(monthProvider) else this).copy(horizon = days)
 
 internal fun WidgetSettings.copied(monthProvider: Boolean) = if (left == null) copy(layout = CalendarWidgets.effectiveLayout(this, monthProvider)) else this
 
-internal fun WidgetSettings.explicit(monthProvider: Boolean): WidgetSettings = if (left != null) this else CalendarWidgets.columns(this, monthProvider).let { (a, b) ->
-    copy(left = a, right = b, horizon = if (CalendarWidgets.effectiveLayout(this, monthProvider) == WidgetLayout.DAY) 1 else horizon)
+internal fun WidgetSettings.explicit(monthProvider: Boolean): WidgetSettings = if (left != null) this else CalendarWidgets.zones(this, monthProvider).let { zones ->
+    zoned(zones).copy(horizon = if (CalendarWidgets.effectiveLayout(this, monthProvider) == WidgetLayout.DAY) 1 else horizon)
 }
 
-private fun LazyListScope.arrangement(options: WidgetSettings, monthProvider: Boolean, change: (WidgetSettings) -> Unit) {
-    val current = CalendarWidgets.columns(options, monthProvider)
+private fun LazyListScope.arrangement(options: WidgetSettings, monthProvider: Boolean, scroll: suspend (Float) -> Float, change: (WidgetSettings) -> Unit) {
+    val current = CalendarWidgets.zones(options, monthProvider)
     item { WidgetSection("Vorlagen") {
         presets.forEach { (label, detail, apply) ->
             val target = apply(options)
             val today = label == "Nur heute"
-            WidgetOption(label, detail, current == (target.left.orEmpty() to target.right) && today == (options.horizon == 1)) {
+            WidgetOption(label, detail, current == CalendarWidgets.zones(target, monthProvider) && today == (options.horizon == 1)) {
                 val next = apply(options.explicit(monthProvider))
                 change(if (!today && next.horizon == 1) next.copy(horizon = WidgetSettings().horizon) else next)
             }
@@ -189,54 +197,25 @@ private fun LazyListScope.arrangement(options: WidgetSettings, monthProvider: Bo
     } }
     item { WidgetSection("Bausteine") {
         val t = texts()
-        Text(t("Wähle für jeden Baustein eine Spalte und ordne ihn mit den Pfeilen. Monat und Woche schließen sich gegenseitig aus."), style = MaterialTheme.typography.bodySmall)
-        val (left, right) = current
-        WidgetPart.entries.forEach { part ->
-            val place = if (part in left) 1 else if (part in right) 2 else 0
-            val column = if (place == 1) left else right
-            fun place(target: Int) {
-                val base = options.explicit(monthProvider)
-                val rival = if (part == WidgetPart.MONTH) WidgetPart.WEEK else if (part == WidgetPart.WEEK) WidgetPart.MONTH else null
-                var a = base.left.orEmpty().filter { it != part && it != rival }
-                var b = base.right.filter { it != part && it != rival }
-                if (target == 1) a = a + part
-                if (target == 2) b = b + part
-                if (a.isEmpty()) { a = b; b = emptyList() }
-                if (a.isNotEmpty()) change(base.copy(left = a, right = b))
-            }
-            fun move(step: Int) {
-                val base = options.explicit(monthProvider)
-                val list = (if (place == 1) base.left.orEmpty() else base.right).toMutableList()
-                val index = list.indexOf(part); val other = index + step
-                if (index < 0 || other !in list.indices) return
-                list[index] = list[other]; list[other] = part
-                change(if (place == 1) base.copy(left = list) else base.copy(right = list))
-            }
-            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(t(part.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        IconButton({ move(-1) }, enabled = place != 0 && column.indexOf(part) > 0) { Icon(Icons.Up, t("Nach oben")) }
-                        IconButton({ move(1) }, enabled = place != 0 && column.indexOf(part) in 0 until column.size - 1) { Icon(Icons.Down, t("Nach unten")) }
-                    }
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("part-${part.name}")) {
-                        listOf("Aus", "Spalte 1", "Spalte 2").forEachIndexed { index, label ->
-                            SegmentedButton(place == index, { place(index) }, SegmentedButtonDefaults.itemShape(index, 3), enabled = index != 0 || left.size + right.size > 1) { Text(t(label), maxLines = 1) }
-                        }
-                    }
-                }
-            }
+        Text(t("Ziehe die Bausteine am Griff in den gewünschten Bereich oder tippe sie an. Es passt immer nur ein Kalender hinein: Monat oder Woche."), style = MaterialTheme.typography.bodySmall)
+        WidgetBoard(current, scroll) { change(options.explicit(monthProvider).zoned(it)) }
+    } }
+    val two = current.right.isNotEmpty(); val side = current.side.isNotEmpty()
+    if (two || side) item { WidgetSection("Breite") {
+        val t = texts()
+        if (two) {
+            Text(t("Unten links und rechts"), style = MaterialTheme.typography.labelLarge)
+            WidgetChoices(listOf(40, 50, 60), CalendarWidgets.ratioOf(options), { t(when (it) { 40 -> "Links schmal"; 50 -> "Gleich breit"; else -> "Links breit" }) }) { change(options.explicit(monthProvider).copy(ratio = it)) }
         }
+        if (side) {
+            Text(t("Rechte Seite"), style = MaterialTheme.typography.labelLarge)
+            WidgetChoices(listOf(30, 40, 50), CalendarWidgets.sideRatioOf(options), { t(when (it) { 30 -> "Schmal"; 40 -> "Mittel"; else -> "Halbe Breite" }) }) { change(options.copy(sideRatio = it)) }
+        }
+        Text(t("Ist das Widget zu schmal für eine Seitenleiste, rückt sie nach unten rechts."), style = MaterialTheme.typography.bodySmall)
     } }
-    if (current.second.isNotEmpty()) item { WidgetSection("Spalten") {
+    if (current.all.any { it.calendar } && current.all.size > 1) item { WidgetSection("Kalenderhöhe") {
         val t = texts()
-        WidgetChoices(listOf(40, 50, 60), CalendarWidgets.ratioOf(options), { t(when (it) { 40 -> "Spalte 1 schmal"; 50 -> "Gleich breit"; else -> "Spalte 1 breit" }) }) { change(options.copy(ratio = it)) }
-        Text(t("Auf schmalen Widgets rücken beide Spalten untereinander."), style = MaterialTheme.typography.bodySmall)
-    } }
-    val calendarColumn = listOf(current.first, current.second).firstOrNull { c -> c.any { it == WidgetPart.MONTH || it == WidgetPart.WEEK } }
-    if (calendarColumn != null && calendarColumn.size > 1) item { WidgetSection("Kalenderhöhe") {
-        val t = texts()
-        WidgetSlider(t("Anteil des Kalenders an der Spalte: %1\$s %%", options.split), options.split, 30..85, 10) { change(options.copy(split = it)) }
+        WidgetSlider(t("Anteil des Kalenders an der Höhe: %1\$s %%", options.split), options.split, 30..85, 10) { change(options.copy(split = it)) }
     } }
 }
 
@@ -260,14 +239,14 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
     } }
     if (WidgetPart.EVENTS in parts) item { WidgetSection("Termine") {
         val t = texts()
-        WidgetSlider(t.plural("Höchstens %1\$s Einträge", options.entries), options.entries, 1..15, 13) { change(options.copy(entries = it)) }
+        WidgetSlider(t.plural("Höchstens %1\$s Einträge", options.entries), options.entries, 1..30, 28) { change(options.copy(entries = it)) }
         if (WidgetPart.WEEK !in parts) WidgetChoices(listOf(1, 7, 14, 30, 90), options.horizon, { t.plural("%1\$s Tage", it) }) { change(options.withHorizon(it, monthProvider)) }
         if (WidgetPart.TASKS !in parts) WidgetToggle("Aufgaben in der Terminliste", options.tasks) { change(options.copy(tasks = it)) }
         WidgetToggle("Nach Tagen gruppieren", options.dayHeaders) { change(options.copy(dayHeaders = it)) }
         WidgetToggle("Endzeit anzeigen", options.endTimes) { change(options.copy(endTimes = it)) }
         WidgetToggle("Kalendernamen anzeigen", options.calendarNames) { change(options.copy(calendarNames = it)) }
         WidgetToggle("Orte anzeigen", options.locations) { change(options.copy(locations = it)) }
-        Text(t("Die verfügbare Widgethöhe begrenzt die Anzahl zusätzlich."), style = MaterialTheme.typography.bodySmall)
+        Text(t("Passt nicht alles hinein, wischst du im Widget durch die Liste."), style = MaterialTheme.typography.bodySmall)
     } }
     if (WidgetPart.TASKS in parts || options.tasks) item { WidgetSection("Aufgaben") {
         val t = texts()
@@ -275,8 +254,11 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
         Text(t("Ein Tipp auf den Kreis hakt die Aufgabe direkt im Widget ab."), style = MaterialTheme.typography.bodySmall)
     } }
     if (WidgetPart.NOTES in parts) item { WidgetSection("Notizen") {
+        val t = texts()
         WidgetToggle("Nur angeheftete Notizen", options.notesPinnedOnly) { change(options.copy(notesPinnedOnly = it)) }
-        Text(texts()("Ein Tipp auf eine Notiz öffnet sie in Gimbo Kalender."), style = MaterialTheme.typography.bodySmall)
+        WidgetSlider(t("Textzeilen unter dem Titel: %1\$s", options.noteLines), options.noteLines, 0..8, 7) { change(options.copy(noteLines = it)) }
+        Text(t("Die Reihenfolge ist dieselbe wie in der App."), style = MaterialTheme.typography.bodySmall)
+        Text(t("Ein Tipp auf eine Notiz öffnet sie in Gimbo Kalender."), style = MaterialTheme.typography.bodySmall)
     } }
     if (parts.any { it != WidgetPart.MONTH && it != WidgetPart.WEEK }) item { WidgetSection("Listen") {
         val t = texts()
@@ -336,6 +318,11 @@ private fun LazyListScope.colors(options: WidgetSettings, countdown: Boolean, ch
         }
         if (options.foregroundColor != null) WidgetColors(options.foregroundColor, neutrals + gimboPalette, "widget-foreground") { change(options.copy(foregroundColor = it)) }
         Text(t("Bei transparentem Hintergrund die Schrift passend zum Hintergrundbild wählen."), style = MaterialTheme.typography.bodySmall)
+    } }
+    if (!countdown) item { WidgetSection("Schriftfarbe je Bereich") {
+        val t = texts()
+        Text(t("Jeder Bereich kann eine eigene Schriftfarbe haben. Automatisch wählt immer eine gut lesbare."), style = MaterialTheme.typography.bodySmall)
+        TextInkSettings(options.inks, TextArea.entries) { change(options.copy(inks = it)) }
     } }
     item { WidgetSection("Akzent") {
         val t = texts()
@@ -426,7 +413,7 @@ private val backdrops = listOf(listOf(Color(0xFF486782), Color(0xFF1F2938)), lis
     val size = remember(configuration) { CalendarWidgets.size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider) }
     BoxWithConstraints(modifier.background(Brush.linearGradient(backdrops[backdrop.coerceIn(0, 2)])).padding(16.dp).testTag("widget-preview"), contentAlignment = Alignment.Center) {
         if (data == null) CircularProgressIndicator() else {
-        val views by produceState<android.widget.RemoteViews?>(null, options, data, size, configuration) { value = withContext(Dispatchers.Default) { runCatching {
+        val views by produceState<Any?>(null, options, data, size, configuration) { value = withContext(Dispatchers.Default) { runCatching {
             if (countdown) CalendarWidgets.renderCountdown(context, id, data.settings, data.events, data.exceptions, options, size)
             else CalendarWidgets.render(context, id, monthProvider, data.settings, data.events, data.calendars, data.exceptions, data.tasks, data.unavailable(options), data.categories, options, size, plans = data.plans, notes = data.notes)
         }.getOrNull() } }
@@ -435,7 +422,7 @@ private val backdrops = listOf(listOf(Color(0xFF486782), Color(0xFF1F2938)), lis
             AndroidView({ FrameLayout(it) }, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(size.first.dp, size.second.dp)
                 .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }) { frame ->
                 frame.removeAllViews()
-                views?.let { frame.addView(runCatching { it.apply(frame.context, frame) }.getOrNull() ?: return@let) }
+                views?.let { drawn -> frame.addView(runCatching { if (drawn is WidgetFrame) drawn.apply(frame.context, frame) else (drawn as android.widget.RemoteViews).apply(frame.context, frame) }.getOrNull() ?: return@let) }
             }
             Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
         }

@@ -60,7 +60,7 @@ import de.luma.calendar.model.*
     }
     CompletionEffect(state.noteCompletion) { editing = null; if (reminded) { reminded = false; onNotifications() } }
     LaunchedEffect(showTasksRequest) { if (showTasksRequest > taskRequestConsumed) { taskRequestConsumed = showTasksRequest; tasks = true } }
-    LaunchedEffect(openNote, state.loading, state.notes) { if (openNote.first > noteConsumed && !state.loading) { noteConsumed = openNote.first; state.notes.firstOrNull { it.id == openNote.second }?.let { tasks = false; archive = it.archived; show(it) } } }
+    LaunchedEffect(openNote, state.loading, state.notes) { if (openNote.first > noteConsumed && !state.loading) { noteConsumed = openNote.first; if (openNote.second == -1L) { tasks = false; archive = false }; state.notes.firstOrNull { it.id == openNote.second }?.let { tasks = false; archive = it.archived; show(it) } } }
     LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; tasks = false; create(NoteKind.TEXT) } }
     val tabStates = rememberSaveableStateHolder()
     val viewStates = rememberSaveableStateHolder()

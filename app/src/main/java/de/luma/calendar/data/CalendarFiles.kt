@@ -8,10 +8,15 @@ import java.util.UUID
 
 object CalendarFiles {
     const val MAX_BYTES = 64 * 1024 * 1024
+    const val VERSION = 8
+    private const val PLAIN_REPEATS = 7
+    private fun Event.newRepeat() = repeat != Repeat.NONE && (repeatOn.isNotEmpty() || interval > 99)
+    private fun CalendarTask.newRepeat() = repeat != Repeat.NONE && (repeatOn.isNotEmpty() || interval > 99 || until != null || fromDone)
     fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList(), shifts: List<ShiftPlan> = emptyList(), subscriptions: List<CalendarSubscription> = emptyList(), subscriptionLinks: List<SubscriptionEvent> = emptyList()): String {
         val eventIds = events.mapIndexed { index, event -> event.id to index + 1L }.toMap()
         val taskIds = tasks.mapIndexed { index, task -> task.id to index + 1L }.filter { it.first > 0 }.toMap()
-        return JSONObject().put("format", "luma-calendar").put("version", 7).put("shifts", ShiftCodec.json(shifts))
+        val newRepeats = events.any { it.newRepeat() } || exceptions.any { it.replacement?.newRepeat() == true } || templates.any { it.event.newRepeat() } || tasks.any { it.newRepeat() }
+        return JSONObject().put("format", "luma-calendar").put("version", if (newRepeats) VERSION else PLAIN_REPEATS).put("shifts", ShiftCodec.json(shifts))
             .put("notes", JSONArray().also { a -> notes.forEach { a.put(NoteCodec.json(it)) } })
             .put("categories", JSONArray().also { a -> categories.forEach { c -> a.put(JSONObject().put("id", c.id).put("name", c.name).put("color", c.color)) } })
             .put("calendars", JSONArray().also { array -> calendars.forEach { c ->
@@ -38,7 +43,8 @@ object CalendarFiles {
         require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Die Sicherung ist zu groß (maximal 64 MB)." }
         val root = try { JSONObject(text) } catch (error: StackOverflowError) { throw IllegalArgumentException("Keine unterstützte Gimbo-Kalender-Sicherung.", error) }
         val version = root.getInt("version")
-        require(root.getString("format") == "luma-calendar" && version in 1..7) { "Keine unterstützte Gimbo-Kalender-Sicherung." }
+        require(root.getString("format") == "luma-calendar" && version >= 1) { "Keine unterstützte Gimbo-Kalender-Sicherung." }
+        require(version <= VERSION) { "Diese Sicherung stammt aus einer neueren App-Version." }
         val categories = if (version < 6) emptyList() else root.getJSONArray("categories").let { a ->
             require(a.length() <= 100) { "Maximal 100 Kategorien." }
             (0 until a.length()).map { i -> val c = a.getJSONObject(i); EventCategory(c.getLong("id"), c.getString("name"), c.getLong("color")).checked() }

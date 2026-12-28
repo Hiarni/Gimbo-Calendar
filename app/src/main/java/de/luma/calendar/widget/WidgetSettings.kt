@@ -1,6 +1,7 @@
 package de.luma.calendar.widget
 
 import android.content.Context
+import de.luma.calendar.R
 import de.luma.calendar.model.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -19,6 +20,13 @@ internal val WidgetPart.calendar get() = this == WidgetPart.MONTH || this == Wid
 enum class WidgetNotes(val label: String) { ALL("Alle"), PINNED("Angeheftete"), LABEL("Ein Etikett"), ONE("Eine Notiz") }
 enum class WidgetTasks(val label: String) { ALL("Alle"), DUE("Fällige"), IMPORTANT("Wichtige") }
 enum class WidgetTitleAlign(val label: String) { START("Links"), CENTER("Mitte") }
+enum class WidgetNoteSize(val label: String) { APP("Wie in der App"), SMALL("Klein"), MEDIUM("Mittel"), LARGE("Groß") }
+enum class WidgetButton(val label: String, val icon: Int, val creates: Boolean = false) {
+    TODAY("Heute", R.drawable.ic_widget_today), CALENDAR("Kalender", R.drawable.ic_widget_calendar), NOTES("Notizen", R.drawable.ic_widget_notes), TASKS("Aufgaben", R.drawable.ic_widget_tasks),
+    NEW_EVENT("Neuer Termin", R.drawable.ic_widget_new_event, true), NEW_NOTE("Neue Notiz", R.drawable.ic_widget_new_note, true),
+    NEW_CHECKLIST("Neue Checkliste", R.drawable.ic_widget_new_checklist, true), NEW_TASK("Neue Aufgabe", R.drawable.ic_widget_new_task, true),
+    SEARCH("Suche", R.drawable.ic_widget_search), SHIFTS("Schichtplan", R.drawable.ic_widget_shifts), SETTINGS("Einstellungen", R.drawable.ic_widget_settings)
+}
 
 data class WidgetSettings(
     val calendars: Set<Long>? = null, val holidays: Boolean = true, val opacity: Int = 100, val entries: Int = 30,
@@ -37,9 +45,12 @@ data class WidgetSettings(
     val sectionTitles: Boolean = true, val endTimes: Boolean = false, val dayHeaders: Boolean = false, val titleLines: Int = 1,
     val outsideDays: Boolean = true, val taskMode: WidgetTasks = WidgetTasks.ALL, val noteMode: WidgetNotes = WidgetNotes.ALL, val noteLabel: String = "", val noteId: Long = 0, val titleAlign: WidgetTitleAlign = WidgetTitleAlign.START,
     val top: List<WidgetPart> = emptyList(), val side: List<WidgetPart> = emptyList(), val sideRatio: Int = 40, val noteLines: Int = 3, val inks: TextInks = TextInks(),
+    val buttons: List<WidgetButton>? = null, val taskMenu: Boolean = true, val noteColumns: Int = 1, val noteSize: WidgetNoteSize = WidgetNoteSize.MEDIUM,
 ) : java.io.Serializable {
     fun includesEvent(event: Event) = if (ShiftEngine.isShift(event)) shifts else if (event.category == Category.HOLIDAY) holidays else calendars == null || event.calendarId in calendars
+    fun buttons(only: WidgetPart?): List<WidgetButton> = buttons ?: if (!add) emptyList() else listOf(when (only) { WidgetPart.NOTES -> WidgetButton.NEW_NOTE; WidgetPart.TASKS -> WidgetButton.NEW_TASK; else -> WidgetButton.NEW_EVENT })
     fun checked(): WidgetSettings {
+        require(noteColumns in 1..3 && (buttons == null || buttons.distinct().size == buttons.size))
         require(opacity in 0..100 && entries in 1..30 && corners in 0..32 && horizon in 1..90 && listOf(textScale, headerScale, listScale).all { it in 70..160 })
         require(ratio in 30..70 && split in 30..85 && titleLines in 1..3)
         require(left == null || (top + left + right + side).let { it.isNotEmpty() && it.distinct().size == it.size && it.count { p -> p.calendar } <= 1 })
@@ -82,6 +93,8 @@ class WidgetSettingsStore(context: Context) {
             sectionTitles = r.optBoolean("sectionTitles", true), endTimes = r.optBoolean("endTimes", false), dayHeaders = r.optBoolean("dayHeaders", false),
             titleLines = r.optInt("titleLines", 1), outsideDays = r.optBoolean("outsideDays", true), taskMode = r.choice("taskMode", if (r.optBoolean("taskDueOnly", false)) WidgetTasks.DUE else WidgetTasks.ALL),
             noteMode = r.choice("noteMode", if (r.optBoolean("notesPinnedOnly", false)) WidgetNotes.PINNED else WidgetNotes.ALL), noteLabel = r.optString("noteLabel", ""), noteId = r.optLong("noteId", 0), titleAlign = r.choice("titleAlign", WidgetTitleAlign.START),
+            buttons = r.optJSONArray("buttons")?.let { list -> (0 until list.length()).mapNotNull { i -> WidgetButton.entries.firstOrNull { it.name == list.optString(i) } }.distinct() },
+            taskMenu = r.optBoolean("taskMenu", true), noteColumns = r.optInt("noteColumns", 1), noteSize = r.choice("noteSize", WidgetNoteSize.MEDIUM),
         ).let { if (it.left == null || (it.top + it.left + it.right + it.side).isEmpty()) it.copy(left = null, top = emptyList(), right = emptyList(), side = emptyList())
             else it.copy(left = it.left - it.top.toSet(), right = it.right - (it.top + it.left).toSet(), side = it.side - (it.top + it.left + it.right).toSet()) }.checked()
     }.getOrDefault(fallback)
@@ -109,6 +122,7 @@ class WidgetSettingsStore(context: Context) {
             .put("accentColor", value.accentColor ?: JSONObject.NULL).put("weekendColor", value.weekendColor ?: JSONObject.NULL)
             .put("sectionTitles", value.sectionTitles).put("endTimes", value.endTimes).put("dayHeaders", value.dayHeaders).put("titleLines", value.titleLines)
             .put("outsideDays", value.outsideDays).put("taskMode", value.taskMode.name).put("noteMode", value.noteMode.name).put("noteLabel", value.noteLabel).put("noteId", value.noteId).put("titleAlign", value.titleAlign.name)
+            .put("buttons", value.buttons?.let { JSONArray(it.map(WidgetButton::name)) } ?: JSONObject.NULL).put("taskMenu", value.taskMenu).put("noteColumns", value.noteColumns).put("noteSize", value.noteSize.name)
         check(preferences.edit().putString(id.toString(), json.toString()).commit())
     }
     fun month(id: Int, today: LocalDate = LocalDate.now()): YearMonth = preferences.getString("month-$id", null)?.split('@')
@@ -123,6 +137,12 @@ class WidgetSettingsStore(context: Context) {
         val next = week(id, today).plusWeeks(weeks.toLong()).takeIf { weeks != 0 && ChronoUnit.WEEKS.between(today, it) in -52..52 } ?: today
         preferences.edit().putString("week-$id", "$next@$today").apply()
     }
+    fun expanded(id: Int): Set<Long> = preferences.getString("open-$id", null)?.split(',')?.mapNotNull(String::toLongOrNull)?.toSet().orEmpty()
+    fun expand(id: Int, task: Long) = synchronized(WidgetSettingsStore) {
+        val open = expanded(id).toList()
+        preferences.edit().putString("open-$id", (if (task in open) open - task else (open + task).takeLast(50)).joinToString(",")).apply()
+    }
+    private companion object
     fun others(id: Int): List<Pair<Int, WidgetSettings>> = preferences.all.keys.mapNotNull(String::toIntOrNull).filter { it > 0 && it != id }.sorted().map { it to read(it) }
-    fun remove(id: Int) { preferences.edit().remove(id.toString()).remove("month-$id").remove("week-$id").apply() }
+    fun remove(id: Int) { preferences.edit().remove(id.toString()).remove("month-$id").remove("week-$id").remove("open-$id").apply() }
 }

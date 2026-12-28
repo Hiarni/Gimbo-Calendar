@@ -230,7 +230,7 @@ class ReminderWidgetTest {
         val id = shadow.createWidget(AgendaWidget::class.java, R.layout.calendar_widget)
         CalendarWidgets.update(context)
         val view = shadow.getViewFor(id)
-        assertEquals("New event", view.findViewById<android.view.View>(R.id.widget_add).contentDescription.toString())
+        assertEquals("New event", view.findViewById<android.view.View>(R.id.widget_button).contentDescription.toString())
         val rendered = row(shadow, id, "Widget holiday")
         assertEquals("Widget holiday", rendered.findViewById<android.widget.TextView>(R.id.widget_event_title).text.toString())
         assertTrue(rendered.findViewById<android.widget.TextView>(R.id.widget_event_time).text.toString().contains("all day"))

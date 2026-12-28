@@ -62,10 +62,6 @@
     <string name="text_erinnerung_zum_beginn_dd87d">Erinnerung zum Beginn</string>
     <string name="text_bearbeiten_104f3">Bearbeiten</string>
     <string name="text_duplizieren_8524c">Duplizieren</string>
-    <string name="text_termin_entfernen_c5f70">Termin entfernen</string>
-    <string name="text_gesamte_serie_entfernen_662e1">Gesamte Serie entfernen</string>
-    <string name="text_termin_entfernen_9ab03">Termin entfernen?</string>
-    <string name="text_gesamte_serie_entfernen_60afd">Gesamte Serie entfernen?</string>
     <string name="text_entfernen_f78b6">Entfernen</string>
     <string name="text_zuruck_40806">Zurück</string>
     <string name="text_akzentfarbe_d8839">Akzentfarbe</string>
@@ -107,7 +103,6 @@
     <string name="text_dieser_termin_wurde_bereits_entfernt_f8522">Dieser Termin wurde bereits entfernt.</string>
     <string name="text_termin_angelegt_53ab4">Termin angelegt</string>
     <string name="text_termin_aktualisiert_ec248">Termin aktualisiert</string>
-    <string name="text_termin_entfernt_95853">Termin entfernt</string>
     <string name="text_der_export_ist_zu_gro_maximal_10_mb_05f0b">Der Export ist zu groß (maximal 64 MB).</string>
     <string name="text_datei_kann_nicht_geoffnet_werden_e1129">Datei kann nicht geöffnet werden.</string>
     <string name="text_terminsicherung_gespeichert_314e6">Terminsicherung gespeichert</string>
@@ -159,7 +154,6 @@
     <string name="text_bis_1_s_9d233">Bis %1$s</string>
     <string name="text_zeitzone_1_s_85ee8">Zeitzone: %1$s</string>
     <string name="text_ort_1_s_6b705">Ort: %1$s</string>
-    <string name="text_auch_alle_vergangenen_und_zukunftigen_wiederholungen_werden_entf_130b0">Auch alle vergangenen und zukünftigen Wiederholungen werden entfernt.</string>
     <string name="text_1_s_kopie_ab32b">%1$s (Kopie)</string>
     <string name="text_land_1_s_29ebe">Land: %1$s</string>
     <string name="text_geladene_jahre_1_s_07b58">Geladene Jahre: %1$s</string>
@@ -174,20 +168,15 @@
     <string name="calendar_783a18955e">Mindestens ein Kalender muss erhalten bleiben.</string>
     <string name="calendar_91763f1bda">Ungültige Kalenderzuordnung in der Sicherung.</string>
     <string name="calendar_e77092e68c">Kalender gespeichert</string>
-    <string name="calendar_3680aabbd7">Kalender entfernt. Termine wurden übernommen.</string>
     <string name="calendar_702d515051">Kalender verwalten</string>
     <string name="calendar_87af5313f6">Deine Kalender.</string>
     <string name="calendar_448170860a">Namen und Farben frei wählen. Der Standardkalender gilt für neue Termine; ein aktiver Filter hat Vorrang.</string>
     <string name="calendar_f638969d71">Kalender hinzufügen</string>
     <string name="calendar_2fa6cd4ea0">Kalender bearbeiten</string>
     <string name="calendar_0c647e285c">Standard für neue Termine</string>
-    <string name="calendar_0a1b1fdf96">Standardkalender: %1$s</string>
     <string name="calendar_2a3b82a6ba">Feiertage werden separat unter Feiertage verwaltet und bleiben schreibgeschützt.</string>
     <string name="calendar_860ff61e39">Kalendername</string>
     <string name="calendar_ce3eaf759f">Kalenderfarbe</string>
-    <string name="calendar_881f1b81ac">Eigene Farbe (RRGGBB)</string>
-    <string name="calendar_79020a68dd">Kalender entfernen</string>
-    <string name="calendar_2596fea654">Kalender entfernen?</string>
     <string name="calendar_238c6c0ce8">Termine verschieben nach</string>
     <string name="calendar_ae4f32f1bd">Verschieben &amp; entfernen</string>
     <string name="series_dbb324652b">Ungültige Serienausnahme.</string>
@@ -205,14 +194,10 @@
     <string name="series_01885d645b">Einzeländerung einer Serie</string>
     <string name="series_8eff5ad8e1">Dieses Vorkommen bearbeiten</string>
     <string name="series_99a23cbc1b">Gesamte Serie bearbeiten</string>
-    <string name="series_3ca39e56b8">Dieses Vorkommen auslassen</string>
     <string name="series_a999880326">Original wiederherstellen</string>
     <string name="series_d7c51852fb">Einzeländerungen ansehen</string>
-    <string name="series_c0db22e08f">Dieses Vorkommen auslassen?</string>
     <string name="series_1f8677423f">Original wiederherstellen?</string>
-    <string name="series_152bb8027e">Nur dieses Vorkommen wird ausgelassen. Die übrige Serie bleibt erhalten.</string>
     <string name="series_d04a98d848">Die Einzeländerung wird entfernt. Das Vorkommen folgt wieder der ursprünglichen Serie.</string>
-    <string name="series_4abca772ac">Auslassen</string>
     <string name="series_98f492b5e0">Wiederherstellen</string>
     <string name="series_8ab63acb44">Deine Serien.</string>
     <string name="series_e6aea23608">Auch vollständig ausgelassene oder vergangene Serien bleiben hier erreichbar.</string>
@@ -258,7 +243,6 @@
     <string name="next_8a87602649">Maximal 10.000 Aufgaben.</string>
     <string name="next_f99058be55">Ohne Datum</string>
     <string name="next_64559ba469">Noch keine Aufgaben.</string>
-    <string name="next_d1ad08e03d">Aufgabe entfernen?</string>
     <string name="next_b1d83ecdb7">Datum wählen</string>
     <string name="next_fcab67ba49">Überschneidung</string>
     <string name="next_ab41f3ac9b">Vorlagen</string>
@@ -267,7 +251,6 @@
     <string name="next_b8e0cb5e14">Vorlagenname: 1 bis 60 Zeichen.</string>
     <string name="next_a3af0db355">Vorlage gespeichert</string>
     <string name="next_aab5a71396">Maximal 1.000 Vorlagen.</string>
-    <string name="next_cf9b2e62ed">Vorlage entfernen?</string>
     <string name="next_72e360eb98">Noch keine Vorlagen. Im Termindetail lassen sich Vorlagen speichern.</string>
     <string name="next_709a23220f">Name</string>
     <string name="next_330d0534ef">Geburtstage aus Kontakten importieren</string>
@@ -277,7 +260,6 @@
     <string name="next_441189448b">Ohne Kontaktfreigabe ist kein Geburtstagsimport möglich.</string>
     <string name="next_2d43cf6341">Nur ganztägige Feiertagstermine sind erlaubt.</string>
     <string name="next_e3c82531a9">Es werden höchstens 10.000 Vorkommen gezeigt. Bitte Kalender filtern oder den Zeitraum verkleinern.</string>
-    <string name="next_73638f9e05">„%1$s“ wird entfernt. Termine, Serien, Aufgaben und Vorlagen werden in den gewählten Kalender verschoben. Erinnerungen bleiben erhalten.</string>
     <string name="next_1a24fd5656">Verbundene Gerätekalender</string>
     <string name="next_dac3ef1f6e">Gerätekalender verbinden</string>
     <string name="next_736c77cef9">Gerätekalender</string>
@@ -327,20 +309,12 @@
     <string name="next_61226a4780">Aufgaben übernommen</string>
     <string name="next_80a7b46989">Aufgaben exportiert</string>
     <string name="next_a173ad09ee">Schulferien anzeigen</string>
-    <string name="next_6b761c4e6b">OpenHolidays liefert regionale Ferien. Daten werden nur auf Abruf geladen; Abdeckung und Schulgruppen unterscheiden sich je Land.</string>
-    <string name="next_8a0bf365b6">Länder, Regionen und Gruppen laden</string>
-    <string name="next_189dd42070">Region: %1$s</string>
-    <string name="next_3c5e69c0d1">Alle Regionen</string>
-    <string name="next_5f695d650a">Schulgruppe: %1$s</string>
     <string name="next_b9b555c868">Alle Gruppen</string>
-    <string name="next_f5c5691072">Schulferien laden</string>
     <string name="next_0914393dfb">Für diese Auswahl meldet der Anbieter keine Ferien. Die Quelle deckt nicht jede Schule ab.</string>
     <string name="next_c49b7ce6ed">Quelle: OpenHolidays · ODbL 1.0</string>
-    <string name="next_5444ee88b8">Quelle und Datenlizenz öffnen</string>
     <string name="next_b3953be503">Schulgruppe wählen</string>
     <string name="school_region_choose">Region wählen</string>
     <string name="school_region_required">Bitte eine Region wählen. Schulferien unterscheiden sich je Region.</string>
-    <string name="next_b3bffe81f7">Schulferien geladen</string>
     <string name="next_c0c70e182c">ZIP-Sicherung mit Anhängen speichern</string>
     <string name="next_1e4a3f4242">ZIP-Sicherung importieren</string>
     <string name="next_9fca85601e">Aufgaben exportieren (.ics)</string>
@@ -514,8 +488,6 @@
     <string name="gimbo_1855c2e35702">Sport</string>
     <string name="gimbo_83c5c2c4cc6c">Lernen</string>
     <string name="gimbo_a396ad29224c">Kategorie bearbeiten</string>
-    <string name="gimbo_54ecaf98f429">Kategorie entfernen?</string>
-    <string name="gimbo_a133d6e7439f">„%1$s“ wird von Terminen und Vorlagen entfernt. Die Termine bleiben erhalten.</string>
     <string name="gimbo_2bbe20543cff">Deine Woche im Blick</string>
     <string name="gimbo_e70edf60c1c0">Als Nächstes</string>
     <string name="gimbo_d0d41dd95e97">Verwalten</string>
@@ -541,10 +513,7 @@
     <string name="gimbo_f98cb6e33526">Die Verbindung zu „%1$s“ wird entfernt. Der Kalender und seine Termine bleiben beim Anbieter erhalten.</string>
     <string name="gimbo_7d031751623c">Für die Monatsansicht das Widget höher ziehen.</string>
     <string name="gimbo_b11052e9edc6">Eigene Farbe</string>
-    <string name="gimbo_146df33bc585">Farbvorschau</string>
     <string name="gimbo_42054d9bac54">Farbton</string>
-    <string name="gimbo_d84091b7ee26">Sättigung</string>
-    <string name="gimbo_b2a967edf1bd">Helligkeit</string>
     <string name="gimbo_33b40719b12d">Hex-Farbe</string>
     <string name="gimbo_f49c236e7db6">Titel und Farben</string>
     <string name="gimbo_e374edb10c7a">Markierungen</string>
@@ -577,7 +546,6 @@
     <string name="gimbo_293e51257252">Anheften</string>
     <string name="gimbo_25994438d2f7">Loslösen</string>
     <string name="gimbo_b81f3298d960">Archivieren</string>
-    <string name="gimbo_105cdf10d7f4">Notiz entfernen?</string>
     <string name="gimbo_916334b187ba">Etiketten (mit Komma trennen)</string>
     <string name="gimbo_4652980f23db">Eintrag hinzufügen</string>
     <string name="gimbo_50ff2775e9b4">Eintrag entfernen</string>
@@ -682,7 +650,6 @@
     <string name="gimbo_78bbe736b676">Drei kurze Schritte, damit Erinnerungen pünktlich kommen und Feiertage im Kalender stehen.</string>
     <string name="gimbo_f5f31085b8be">Feiertage einrichten</string>
     <string name="gimbo_2e03e3a69776">Ausblenden</string>
-    <string name="gimbo_06e43ab006bb">Aufgabe entfernt</string>
     <string name="gimbo_b626f2e45925">Rückgängig</string>
     <string name="gimbo_c378b3b23c5b">Keine Verbindung zu GitHub</string>
     <string name="gimbo_08b6fdaa3c57">Download fehlgeschlagen</string>
@@ -783,8 +750,6 @@
     <string name="gimbo_e416b77798d8">Weiteren Schichtplan anlegen</string>
     <string name="gimbo_1c751e9fc542">Schichtsystem wählen</string>
     <string name="gimbo_e8ea8351fda6">Schichtplan %1$s</string>
-    <string name="gimbo_e442cc63db36">Schichtplan entfernen?</string>
-    <string name="gimbo_5e312b397383">„%1$s“ wird mit allen Tagesänderungen entfernt. Termine bleiben erhalten.</string>
     <string name="gimbo_b6e7b82cc2d1">Schicht wählen, dann Tage antippen:</string>
     <string name="gimbo_a65ce816fc39">Zeiten, Farben und Kürzel. Frei-Tage zählen keine Stunden.</string>
     <string name="gimbo_e36d2e63597b">%1$s Std.</string>
@@ -1001,7 +966,6 @@
     <string name="gimbo_72a9fa326d00">Wetter</string>
     <string name="gimbo_245b06fe4ef8">Als erledigt markieren</string>
     <string name="gimbo_92244983a171">Schichten im Kalender</string>
-    <string name="gimbo_d4cd27c80546">Ein Tipp auf den Kreis hakt die Aufgabe direkt im Widget ab.</string>
     <string name="gimbo_132b106f8dd0">geändert</string>
     <string name="gimbo_452d2ad58618">Tag %1$s: %2$s</string>
     <string name="gimbo_952f375412e8">Start</string>
@@ -1009,7 +973,6 @@
     <string name="gimbo_c95c21312e7c">Am %1$s ist Tag %2$s im Rhythmus</string>
     <string name="gimbo_ca3b911ac5ce">Der Plan läuft dauerhaft in einer Sonderphase.</string>
     <string name="gimbo_33def7109d5a">Neuer Schichtplan</string>
-    <string name="gimbo_bc21b5c838bc">Schichtplan entfernen</string>
     <string name="gimbo_6a9bacc4a645">Kein Soll</string>
     <string name="gimbo_71f6f432a511">Soll %1$s Std. pro Woche</string>
     <string name="gimbo_4256ccb90777">Soll %1$s Std. pro Monat</string>
@@ -1025,7 +988,6 @@
     <string name="gimbo_12f84fa11da4">Schichten erscheinen auch im Kalender, in der Heute-Ansicht und in den Widgets.</string>
     <string name="gimbo_196a0a71d50a">Weitere</string>
     <string name="gimbo_931fc2d11949">Erledigte nach unten</string>
-    <string name="gimbo_aa41862f84ad">Erledigte entfernen</string>
     <string name="gimbo_1ffe7ca67ba3">Das Archiv ist leer.</string>
     <string name="gimbo_2d0295c0da97">In Checkliste umwandeln</string>
     <string name="gimbo_70072158206b">In Text umwandeln</string>
@@ -1043,7 +1005,6 @@
     <string name="gimbo_137003ea473a">Aufgabe hinzufügen …</string>
     <string name="gimbo_11c25e77ff52">Auf morgen verschieben</string>
     <string name="gimbo_b6c4417da0e3">Notiz</string>
-    <string name="gimbo_adc9f2f32c8a">Aufgabe entfernen</string>
     <string name="gimbo_ab869ec80d02">Aufgabe erledigt</string>
     <string name="gimbo_28a0938400b0">Keine passenden Aufgaben.</string>
     <string name="gimbo_94b102f05b04">Alles erledigt.</string>
@@ -1328,7 +1289,6 @@
     <string name="gimbo_df88f7618abd">Ist das Widget zu schmal für eine Seitenleiste, rückt sie nach unten rechts.</string>
     <string name="gimbo_77f7865a2bb2">Anteil des Kalenders an der Höhe: %1$s %%</string>
     <string name="gimbo_334de653b4f5">Passt nicht alles hinein, wischst du im Widget durch die Liste.</string>
-    <string name="gimbo_f733f3614d73">Textzeilen unter dem Titel: %1$s</string>
     <string name="gimbo_dd2499b25b4f">Schriftfarbe je Bereich</string>
     <string name="gimbo_72d4a5361edc">Jeder Bereich kann eine eigene Schriftfarbe haben. Automatisch wählt immer eine gut lesbare.</string>
     <string name="gimbo_4111e7723afe">Leer – hierher ziehen</string>
@@ -1351,8 +1311,6 @@
     <string name="gimbo_e339be8e30cd">Wiederhergestellt</string>
     <string name="gimbo_c58207826891">Notiz ohne Titel</string>
     <string name="gimbo_d42485349869">Bild</string>
-    <string name="gimbo_1e4e257865cc">Entfernte Termine, Notizen und Aufgaben bleiben 30 Tage hier und werden dann endgültig gelöscht. Sicherungen enthalten den Papierkorb nicht.</string>
-    <string name="gimbo_e998da24ec53">„%1$s“ bleibt noch 30 Tage im Papierkorb.</string>
     <string name="gimbo_86ee336ea31f">Dieser Eintrag ist nicht mehr im Papierkorb.</string>
     <string name="gimbo_1a04354b48b9">Anhänge und Bilder: insgesamt höchstens 100 MB.</string>
     <string name="gimbo_5be5cd991a2e">Höchstens 10 Bilder je Notiz.</string>
@@ -1425,7 +1383,6 @@
     <string name="gimbo_e3975c9f6b5f">Für Sicherungen ohne Anhänge und verschlüsselte</string>
     <string name="gimbo_25b763daede0">Für den Startbildschirm hinzufügen</string>
     <string name="gimbo_20d385960dd5">Für jedes Land nutzbar. Ersetzt nur die Feiertagsdatei, keine eigenen Termine.</string>
-    <string name="gimbo_d0822c0e6106">Gelöschtes 30 Tage lang zurückholen</string>
     <string name="gimbo_0d0d32d6ae50">Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien und Vorlagen. Verbindungen und Abos richtest du neu ein.</string>
     <string name="gimbo_5c281cbde79c">Gesten im Kalender</string>
     <string name="gimbo_bbe591e81ed0">Gleicht vorhandene Aufgaben ab, ohne eigene Änderungen zu überschreiben</string>
@@ -1481,7 +1438,6 @@
     <string name="gimbo_df7629f1d479">Die Notiz ist leer.</string>
     <string name="gimbo_4327b1907cda">Notiz wählen</string>
     <string name="gimbo_fc0140b5be4b">Tippen, um eine Notiz für dieses Widget zu wählen</string>
-    <string name="gimbo_d14109ce559f">Plus zum Hinzufügen</string>
     <string name="gimbo_2cad64049d0a">Wie die Notiz</string>
     <string name="gimbo_b72a0f20762d">Mit dem iPhone planen</string>
     <string name="gimbo_a2e5ea5eb370">So siehst du Termine von einem iPhone und trägst sie gemeinsam ein</string>
@@ -1590,4 +1546,19 @@
         <item quantity="one">%1$s Kategorie</item>
         <item quantity="other">%1$s Kategorien</item>
     </plurals>
+    <string name="gimbo_f658e15f06e2">Unteraufgaben ausblenden</string>
+    <string name="gimbo_23f7749c9169">Unteraufgaben anzeigen</string>
+    <string name="gimbo_c7e71f855be9">Noch keine Knöpfe. Wähle unten, was in der Kopfzeile stehen soll.</string>
+    <string name="gimbo_0c1cd6bdb205">Weitere hinzufügen</string>
+    <string name="gimbo_a2047b499d12">Jeder Knopf öffnet direkt sein Ziel. Ist das Widget zu schmal für alle, entfallen die letzten.</string>
+    <string name="gimbo_dacfe20b7f7f">Ein Tipp auf den Kreis hakt die Aufgabe ab, der Pfeil klappt Unteraufgaben auf. Das Punktmenü öffnet Bearbeiten, Verschieben, Wichtig und Löschen.</string>
+    <string name="gimbo_0cae53d05ea4">Anordnung</string>
+    <string name="gimbo_0d609b774049">Kachelgröße</string>
+    <string name="gimbo_656c16eb2fc7">Jede Notiz behält ihre Größe aus der App. Breite Notizen gehen über alle Spalten.</string>
+    <string name="gimbo_8105dd9c29fe">Textzeilen bei mittlerer Größe: %1$s</string>
+    <string name="gimbo_45286cbd6f34">Diese Aufgabe gibt es nicht mehr.</string>
+    <string name="gimbo_00a87702d79c">Als wichtig markiert</string>
+    <string name="gimbo_1fe4e29bf54f">Nicht mehr wichtig</string>
+    <string name="gimbo_e95f1831a93c">Knöpfe in der Kopfzeile</string>
+    <string name="gimbo_228ee7428b4b">Punktmenü an jeder Aufgabe</string>
 </resources>

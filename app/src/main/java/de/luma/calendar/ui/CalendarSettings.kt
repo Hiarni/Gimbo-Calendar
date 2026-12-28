@@ -24,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.luma.calendar.CalendarState
-import de.luma.calendar.data.HolidayStore
 import de.luma.calendar.model.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.reminders.ReminderScheduler

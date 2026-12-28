@@ -3,7 +3,6 @@ package de.luma.calendar.ui
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.*
@@ -19,8 +18,6 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
 import de.luma.calendar.*
@@ -30,7 +27,7 @@ import de.luma.calendar.integrations.NoteLock
 import de.luma.calendar.model.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun NotesPage(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, railSlot: MutableState<(@Composable () -> Unit)?>? = null, openNote: Pair<Long, Long> = 0L to -1L, onEvent: (CalendarNote) -> Unit = {}) {
+@Composable fun NotesPage(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, railSlot: MutableState<(@Composable () -> Unit)?>? = null, openNote: Pair<Long, Long> = 0L to -1L, createList: Boolean = false, onEvent: (CalendarNote) -> Unit = {}) {
     val t = texts()
     val context = LocalContext.current
     var archive by rememberSaveable { mutableStateOf(false) }
@@ -75,7 +72,7 @@ import de.luma.calendar.model.*
     }
     CompletionEffect(state.noteCompletion) { editing = null; if (reminded) { reminded = false; onNotifications() } }
     LaunchedEffect(openNote, state.loading, state.notes) { if (openNote.first > noteConsumed && !state.loading) { noteConsumed = openNote.first; if (openNote.second == -1L) archive = false; state.notes.firstOrNull { it.id == openNote.second }?.let { archive = it.archived; show(it) } } }
-    LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; create(NoteKind.TEXT) } }
+    LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; create(if (createList) NoteKind.CHECKLIST else NoteKind.TEXT) } }
     val viewStates = rememberSaveableStateHolder()
     fun archiveNotes(ids: List<Long>, archived: Boolean) { model.changeNotes(ids, if (archived) "%1\$s archiviert" else "%1\$s wiederhergestellt") { it.copy(archived = archived) }; selection.clear() }
     val delete = rememberDelete(state, model) { selection.clear(); editing = null }

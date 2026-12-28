@@ -162,7 +162,7 @@ class WidgetKindTest {
         Robolectric.buildActivity(WidgetTapActivity::class.java, Intent(context, WidgetTapActivity::class.java).putExtra("configure", 12)).create()
         val setup = Shadows.shadowOf(app).nextStartedActivity
         assertEquals(WidgetConfigurationActivity::class.java.name, setup.component!!.className); assertEquals(12, setup.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
-        render(WidgetKind.TASKS.defaults).findViewById<View>(R.id.widget_add).performClick()
+        render(WidgetKind.TASKS.defaults).findViewById<View>(R.id.widget_button).performClick()
         val add = Shadows.shadowOf(app).nextStartedActivity
         assertEquals("tasks", add.getStringExtra("page")); assertTrue(add.getBooleanExtra("newTask", false)); assertFalse(add.getBooleanExtra("add", false))
     }

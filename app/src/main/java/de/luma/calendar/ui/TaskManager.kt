@@ -42,7 +42,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     else -> mediumDate(day.toString(), t.locale)
 }
 
-@Composable fun TasksPage(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, railSlot: MutableState<(@Composable () -> Unit)?>? = null, createRequest: Long = 0) {
+@Composable fun TasksPage(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, railSlot: MutableState<(@Composable () -> Unit)?>? = null, createRequest: Long = 0, openTask: Pair<Long, Long> = 0L to -1L) {
     val t = texts()
     var create by rememberSaveable { mutableLongStateOf(0) }
     var consumed by rememberSaveable { mutableLongStateOf(0) }
@@ -54,7 +54,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().testTag("tasks-page")) {
             SelectionHead(selection, shown) { PageHead(t("Aufgaben"), state.tasks.count { !it.completed }, query, { query = it }, t("Aufgaben suchen"), "tasks-search") }
-            Box(Modifier.weight(1f)) { TaskList(state, model, onNotifications, create, query, selection, { shown = it }) { query = "" } }
+            Box(Modifier.weight(1f)) { TaskList(state, model, onNotifications, create, query, selection, { shown = it }, openTask) { query = "" } }
             if (selection.active) TaskActions(state, model, selection)
         }
         if (railSlot != null) {
@@ -87,7 +87,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
 private fun nextWeek(today: LocalDate): LocalDate = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)).let { if (it == today.plusDays(1)) it.plusWeeks(1) else it }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-@Composable internal fun TaskList(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, query: String = "", selection: Selection<Long> = rememberSelection(), onShown: (List<Long>) -> Unit = {}, onAdded: () -> Unit = {}) {
+@Composable internal fun TaskList(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, query: String = "", selection: Selection<Long> = rememberSelection(), onShown: (List<Long>) -> Unit = {}, openTask: Pair<Long, Long> = 0L to -1L, onAdded: () -> Unit = {}) {
     val t = texts()
     var edit by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
     var showDone by rememberSaveable { mutableStateOf(false) }
@@ -103,6 +103,12 @@ private fun nextWeek(today: LocalDate): LocalDate = today.with(TemporalAdjusters
     var session by rememberSaveable { mutableIntStateOf(0) }
     var draft by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; if (edit != null && draft) return@LaunchedEffect; session++; model.clearFormError(); edit = CalendarTask(title = "", calendarId = defaultCalendar) } }
+    var opened by rememberSaveable { mutableLongStateOf(0) }
+    LaunchedEffect(openTask, state.loading) {
+        if (openTask.first <= opened || state.loading) return@LaunchedEffect
+        opened = openTask.first; if (edit != null && draft) return@LaunchedEffect
+        state.tasks.firstOrNull { it.id == openTask.second }?.let { session++; model.clearFormError(); edit = it }
+    }
     val delete = rememberDelete(state, model) { edit = null }
     fun duplicate(task: CalendarTask) = model.quickTask(task.copy(id = 0, title = t("%1\$s (Kopie)", task.title.take(190)), completed = false, position = 0, steps = task.steps.map { NoteItem(text = it.text) }))
     fun steps(task: CalendarTask, steps: List<NoteItem>) { val after = task.copy(steps = steps); model.updateTask(task, after) }

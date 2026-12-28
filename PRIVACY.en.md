@@ -20,7 +20,7 @@ Hiarni · Contact via [github.com/Hiarni](https://github.com/Hiarni)
 
 - Events, calendars, categories, tasks, notes with their pictures, shift plans, templates and attachment copies are stored in the app on your device.
 - You choose pictures one by one in the Android picture picker; the app gets no access to your gallery. It stores a smaller copy without the place where it was taken.
-- Removed events, notes and tasks stay in the trash on your device for 30 days unless you delete them for good earlier.
+- Deleted events, notes and tasks stay in the trash on your device, 30 days by default. You choose the period yourself, including delete immediately or never.
 - Locked notes are hidden in the app and in widgets but not encrypted. Backups contain them as plain text if you do not set a password.
 - Android app backup is disabled. Uninstalling the app deletes the data.
 - Backups (JSON, ZIP) and exports (ICS, VTODO) are created when you start them or turn on automatic backups. They are saved where you choose; only backups with a password are encrypted.
@@ -47,7 +47,7 @@ These services are only contacted when you explicitly use the feature. The excep
 | Service | Data sent |
 |---|---|
 | Nager.Date (public holidays) | Country and year; with public holidays on, automatically for this and next year (can be turned off) |
-| OpenHolidays API (school holidays) | Country, year, region and school group |
+| OpenHolidays API (school holidays) | Country, year, region and school group; with school holidays on, automatically for this and next year, reloaded at most every 30 days (can be turned off) |
 | OpenStreetMap Nominatim (place search) | Search term and language |
 | MET Norway (weather) | Coordinates |
 | Calendar subscriptions (link you entered) | Download of the link you entered when subscribing and then about every 6 hours; the operator of that address sees your IP address and technical request data |

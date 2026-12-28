@@ -74,11 +74,12 @@ class WidgetDesignTest {
         assertEquals(CalendarWidgets.MONTH, forward.action); assertEquals(1, forward.getIntExtra("months", 0)); assertEquals(3, forward.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
         assertTrue(view.findViewById<View>(R.id.widget_title).performClick())
         assertEquals(0, application.broadcastIntents.last().getIntExtra("months", 9))
-        assertTrue(view.findViewById<View>(R.id.widget_add).performClick())
+        assertTrue(view.findViewById<View>(R.id.widget_button).performClick())
         val add = application.nextStartedActivity
         assertTrue(add.getBooleanExtra("add", false)); assertEquals(next.atDay(1).toString(), add.getStringExtra("date"))
         val hidden = render(4, WidgetSettings(layout = WidgetLayout.MONTH, arrows = false, add = false, configure = false, weekNumbers = false, weekdays = false))
-        listOf(R.id.widget_prev, R.id.widget_next, R.id.widget_add, R.id.widget_configure).forEach { assertEquals(View.GONE, hidden.findViewById<View>(it).visibility) }
+        listOf(R.id.widget_prev, R.id.widget_next, R.id.widget_configure).forEach { assertEquals(View.GONE, hidden.findViewById<View>(it).visibility) }
+        assertEquals(0, hidden.findViewById<LinearLayout>(R.id.widget_buttons).childCount)
         assertTrue(texts(hidden, R.id.widget_week_number).isEmpty())
         assertTrue(hidden.findViewById<LinearLayout>(R.id.widget_days).childCount in 4..6)
         assertTrue(texts(render(5, WidgetSettings(layout = WidgetLayout.MONTH)), R.id.widget_week_number).size >= 5)

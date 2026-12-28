@@ -20,7 +20,7 @@ Hiarni · Kontakt über [github.com/Hiarni](https://github.com/Hiarni)
 
 - Termine, Kalender, Kategorien, Aufgaben, Notizen samt Bildern, Schichtpläne, Vorlagen und Anhangkopien liegen in der App auf deinem Gerät.
 - Bilder wählst du einzeln in der Bildauswahl von Android aus; die App bekommt keinen Zugriff auf deine Galerie. Gespeichert wird eine verkleinerte Kopie ohne Aufnahmeort.
-- Entfernte Termine, Notizen und Aufgaben bleiben 30 Tage im Papierkorb auf deinem Gerät, wenn du sie nicht vorher endgültig löschst.
+- Gelöschte Termine, Notizen und Aufgaben bleiben im Papierkorb auf deinem Gerät, ab Werk 30 Tage. Die Frist stellst du selbst ein, auch auf sofort löschen oder nie.
 - Gesperrte Notizen sind in App und Widget verdeckt, aber nicht verschlüsselt. Sicherungen enthalten sie im Klartext, wenn du kein Passwort setzt.
 - Das Android-Appbackup ist deaktiviert. Bei der Deinstallation werden die Daten gelöscht.
 - Sicherungen (JSON, ZIP) und Exporte (ICS, VTODO) entstehen, wenn du sie startest oder die automatische Sicherung einschaltest. Sie werden dort gespeichert, wo du es auswählst; verschlüsselt sind nur Sicherungen mit Passwort.
@@ -47,7 +47,7 @@ Diese Dienste werden nur aufgerufen, wenn du die Funktion ausdrücklich nutzt. A
 | Dienst | Übertragene Daten |
 |---|---|
 | Nager.Date (Feiertage) | Land und Jahr; bei eingeschalteten Feiertagen automatisch für dieses und nächstes Jahr (abschaltbar) |
-| OpenHolidays API (Schulferien) | Land, Jahr, Region und Schulgruppe |
+| OpenHolidays API (Schulferien) | Land, Jahr, Region und Schulgruppe; bei eingeschalteten Schulferien automatisch für dieses und nächstes Jahr, höchstens alle 30 Tage neu (abschaltbar) |
 | OpenStreetMap Nominatim (Ortssuche) | Suchbegriff und Sprache |
 | MET Norway (Wetter) | Koordinaten |
 | Kalender-Abos (von dir eingegebener Link) | Abruf des eingegebenen Links beim Abonnieren und danach etwa alle 6 Stunden; der Betreiber dieser Adresse sieht IP-Adresse und technische Anfragedaten |

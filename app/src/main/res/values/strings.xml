@@ -62,10 +62,6 @@
     <string name="text_erinnerung_zum_beginn_dd87d">Reminder at start</string>
     <string name="text_bearbeiten_104f3">Edit</string>
     <string name="text_duplizieren_8524c">Duplicate</string>
-    <string name="text_termin_entfernen_c5f70">Delete event</string>
-    <string name="text_gesamte_serie_entfernen_662e1">Delete entire series</string>
-    <string name="text_termin_entfernen_9ab03">Delete event?</string>
-    <string name="text_gesamte_serie_entfernen_60afd">Delete entire series?</string>
     <string name="text_entfernen_f78b6">Delete</string>
     <string name="text_zuruck_40806">Back</string>
     <string name="text_akzentfarbe_d8839">Accent colour</string>
@@ -107,7 +103,6 @@
     <string name="text_dieser_termin_wurde_bereits_entfernt_f8522">This event has already been deleted.</string>
     <string name="text_termin_angelegt_53ab4">Event created</string>
     <string name="text_termin_aktualisiert_ec248">Event updated</string>
-    <string name="text_termin_entfernt_95853">Event deleted</string>
     <string name="text_der_export_ist_zu_gro_maximal_10_mb_05f0b">The export is too large (64 MB maximum).</string>
     <string name="text_datei_kann_nicht_geoffnet_werden_e1129">Cannot open file.</string>
     <string name="text_terminsicherung_gespeichert_314e6">Event backup saved</string>
@@ -159,7 +154,6 @@
     <string name="text_bis_1_s_9d233">Until %1$s</string>
     <string name="text_zeitzone_1_s_85ee8">Time zone: %1$s</string>
     <string name="text_ort_1_s_6b705">Location: %1$s</string>
-    <string name="text_auch_alle_vergangenen_und_zukunftigen_wiederholungen_werden_entf_130b0">All past and future occurrences will also be deleted.</string>
     <string name="text_1_s_kopie_ab32b">%1$s (copy)</string>
     <string name="text_land_1_s_29ebe">Country: %1$s</string>
     <string name="text_geladene_jahre_1_s_07b58">Downloaded years: %1$s</string>
@@ -174,20 +168,15 @@
     <string name="calendar_783a18955e">Keep at least one calendar.</string>
     <string name="calendar_91763f1bda">Invalid calendar reference in backup.</string>
     <string name="calendar_e77092e68c">Calendar saved</string>
-    <string name="calendar_3680aabbd7">Calendar deleted. Events have been moved.</string>
     <string name="calendar_702d515051">Manage calendars</string>
     <string name="calendar_87af5313f6">Your calendars.</string>
     <string name="calendar_448170860a">Choose your own names and colours. New events use the default calendar; an active filter takes priority.</string>
     <string name="calendar_f638969d71">Add calendar</string>
     <string name="calendar_2fa6cd4ea0">Edit calendar</string>
     <string name="calendar_0c647e285c">Default for new events</string>
-    <string name="calendar_0a1b1fdf96">Default calendar: %1$s</string>
     <string name="calendar_2a3b82a6ba">Manage holidays separately in holiday settings. They stay read-only.</string>
     <string name="calendar_860ff61e39">Calendar name</string>
     <string name="calendar_ce3eaf759f">Calendar colour</string>
-    <string name="calendar_881f1b81ac">Custom colour (RRGGBB)</string>
-    <string name="calendar_79020a68dd">Delete calendar</string>
-    <string name="calendar_2596fea654">Delete calendar?</string>
     <string name="calendar_238c6c0ce8">Move events to</string>
     <string name="calendar_ae4f32f1bd">Move &amp; delete</string>
     <string name="series_dbb324652b">Invalid recurring event exception.</string>
@@ -205,14 +194,10 @@
     <string name="series_01885d645b">Individual change to a recurring event</string>
     <string name="series_8eff5ad8e1">Edit this occurrence</string>
     <string name="series_99a23cbc1b">Edit entire series</string>
-    <string name="series_3ca39e56b8">Skip this occurrence</string>
     <string name="series_a999880326">Restore original</string>
     <string name="series_d7c51852fb">View individual changes</string>
-    <string name="series_c0db22e08f">Skip this occurrence?</string>
     <string name="series_1f8677423f">Restore original?</string>
-    <string name="series_152bb8027e">Only this occurrence will be skipped. The rest of the series is preserved.</string>
     <string name="series_d04a98d848">The individual change will be removed. This occurrence will follow the original series again.</string>
-    <string name="series_4abca772ac">Skip</string>
     <string name="series_98f492b5e0">Restore</string>
     <string name="series_8ab63acb44">Your recurring events.</string>
     <string name="series_e6aea23608">Even fully skipped or past recurring events remain available here.</string>
@@ -258,7 +243,6 @@
     <string name="next_8a87602649">Maximum 10,000 tasks.</string>
     <string name="next_f99058be55">No date</string>
     <string name="next_64559ba469">No tasks yet.</string>
-    <string name="next_d1ad08e03d">Remove task?</string>
     <string name="next_b1d83ecdb7">Choose date</string>
     <string name="next_fcab67ba49">Overlap</string>
     <string name="next_ab41f3ac9b">Templates</string>
@@ -267,7 +251,6 @@
     <string name="next_b8e0cb5e14">Template name: 1 to 60 characters.</string>
     <string name="next_a3af0db355">Template saved</string>
     <string name="next_aab5a71396">Maximum 1,000 templates.</string>
-    <string name="next_cf9b2e62ed">Remove template?</string>
     <string name="next_72e360eb98">No templates yet. Save a template from an event’s details.</string>
     <string name="next_709a23220f">Name</string>
     <string name="next_330d0534ef">Import birthdays from contacts</string>
@@ -277,7 +260,6 @@
     <string name="next_441189448b">Birthday import needs contacts permission.</string>
     <string name="next_2d43cf6341">Only all-day holiday events are allowed.</string>
     <string name="next_e3c82531a9">Up to 10,000 occurrences are shown. Filter calendars or narrow the date range.</string>
-    <string name="next_73638f9e05">“%1$s” will be removed. Events, series, tasks and templates will move to the selected calendar. Reminders are preserved.</string>
     <string name="next_1a24fd5656">Connected device calendars</string>
     <string name="next_dac3ef1f6e">Connect device calendar</string>
     <string name="next_736c77cef9">Device calendar</string>
@@ -327,20 +309,12 @@
     <string name="next_61226a4780">Tasks imported</string>
     <string name="next_80a7b46989">Tasks exported</string>
     <string name="next_a173ad09ee">Show school holidays</string>
-    <string name="next_6b761c4e6b">OpenHolidays provides regional school holidays. Data are downloaded only on request; coverage and school groups vary by country.</string>
-    <string name="next_8a0bf365b6">Load countries, regions and groups</string>
-    <string name="next_189dd42070">Region: %1$s</string>
-    <string name="next_3c5e69c0d1">All regions</string>
-    <string name="next_5f695d650a">School group: %1$s</string>
     <string name="next_b9b555c868">All groups</string>
-    <string name="next_f5c5691072">Load school holidays</string>
     <string name="next_0914393dfb">The provider reports no school holidays for this selection. The source does not cover every school.</string>
     <string name="next_c49b7ce6ed">Source: OpenHolidays · ODbL 1.0</string>
-    <string name="next_5444ee88b8">Open source and data license</string>
     <string name="next_b3953be503">Choose school group</string>
     <string name="school_region_choose">Choose region</string>
     <string name="school_region_required">Please choose a region. School holidays differ by region.</string>
-    <string name="next_b3bffe81f7">School holidays loaded</string>
     <string name="next_c0c70e182c">Save ZIP backup with attachments</string>
     <string name="next_1e4a3f4242">Import ZIP backup</string>
     <string name="next_9fca85601e">Export tasks (.ics)</string>
@@ -514,8 +488,6 @@
     <string name="gimbo_1855c2e35702">Sport</string>
     <string name="gimbo_83c5c2c4cc6c">Learning</string>
     <string name="gimbo_a396ad29224c">Edit category</string>
-    <string name="gimbo_54ecaf98f429">Remove category?</string>
-    <string name="gimbo_a133d6e7439f">“%1$s” will be removed from events and templates. Events will be kept.</string>
     <string name="gimbo_2bbe20543cff">Your week at a glance</string>
     <string name="gimbo_e70edf60c1c0">Up next</string>
     <string name="gimbo_d0d41dd95e97">Manage</string>
@@ -541,10 +513,7 @@
     <string name="gimbo_f98cb6e33526">The connection to “%1$s” will be removed. The calendar and its events stay with the provider.</string>
     <string name="gimbo_7d031751623c">Make the widget taller to show the month.</string>
     <string name="gimbo_b11052e9edc6">Custom colour</string>
-    <string name="gimbo_146df33bc585">Colour preview</string>
     <string name="gimbo_42054d9bac54">Hue</string>
-    <string name="gimbo_d84091b7ee26">Saturation</string>
-    <string name="gimbo_b2a967edf1bd">Brightness</string>
     <string name="gimbo_33b40719b12d">Hex colour</string>
     <string name="gimbo_f49c236e7db6">Titles and colours</string>
     <string name="gimbo_e374edb10c7a">Markers</string>
@@ -577,7 +546,6 @@
     <string name="gimbo_293e51257252">Pin</string>
     <string name="gimbo_25994438d2f7">Unpin</string>
     <string name="gimbo_b81f3298d960">Archive note</string>
-    <string name="gimbo_105cdf10d7f4">Delete note?</string>
     <string name="gimbo_916334b187ba">Labels (separated by commas)</string>
     <string name="gimbo_4652980f23db">Add item</string>
     <string name="gimbo_50ff2775e9b4">Remove item</string>
@@ -682,7 +650,6 @@
     <string name="gimbo_78bbe736b676">Three quick steps so reminders arrive on time and holidays show up in your calendar.</string>
     <string name="gimbo_f5f31085b8be">Set up public holidays</string>
     <string name="gimbo_2e03e3a69776">Hide</string>
-    <string name="gimbo_06e43ab006bb">Task removed</string>
     <string name="gimbo_b626f2e45925">Undo</string>
     <string name="gimbo_c378b3b23c5b">Can\'t reach GitHub</string>
     <string name="gimbo_08b6fdaa3c57">Download failed</string>
@@ -783,8 +750,6 @@
     <string name="gimbo_e416b77798d8">Add another shift plan</string>
     <string name="gimbo_1c751e9fc542">Choose shift system</string>
     <string name="gimbo_e8ea8351fda6">Shift plan %1$s</string>
-    <string name="gimbo_e442cc63db36">Remove shift plan?</string>
-    <string name="gimbo_5e312b397383">“%1$s” will be removed together with all day changes. Events are kept.</string>
     <string name="gimbo_b6e7b82cc2d1">Pick a shift, then tap days:</string>
     <string name="gimbo_a65ce816fc39">Times, colours and short codes. Days off count no hours.</string>
     <string name="gimbo_e36d2e63597b">%1$s h</string>
@@ -1001,7 +966,6 @@
     <string name="gimbo_72a9fa326d00">Weather</string>
     <string name="gimbo_245b06fe4ef8">Mark as done</string>
     <string name="gimbo_92244983a171">Shifts in the calendar</string>
-    <string name="gimbo_d4cd27c80546">Tap the circle to tick off the task right in the widget.</string>
     <string name="gimbo_132b106f8dd0">changed</string>
     <string name="gimbo_452d2ad58618">Day %1$s: %2$s</string>
     <string name="gimbo_952f375412e8">Start</string>
@@ -1009,7 +973,6 @@
     <string name="gimbo_c95c21312e7c">On %1$s it is day %2$s of the rotation</string>
     <string name="gimbo_ca3b911ac5ce">The plan runs permanently in a special phase.</string>
     <string name="gimbo_33def7109d5a">New shift plan</string>
-    <string name="gimbo_bc21b5c838bc">Remove shift plan</string>
     <string name="gimbo_6a9bacc4a645">No target</string>
     <string name="gimbo_71f6f432a511">Target %1$s h per week</string>
     <string name="gimbo_4256ccb90777">Target %1$s h per month</string>
@@ -1025,7 +988,6 @@
     <string name="gimbo_12f84fa11da4">Shifts also appear in the calendar, the Today view and the widgets.</string>
     <string name="gimbo_196a0a71d50a">Others</string>
     <string name="gimbo_931fc2d11949">Move done to bottom</string>
-    <string name="gimbo_aa41862f84ad">Remove done items</string>
     <string name="gimbo_1ffe7ca67ba3">The archive is empty.</string>
     <string name="gimbo_2d0295c0da97">Convert to checklist</string>
     <string name="gimbo_70072158206b">Convert to text</string>
@@ -1043,7 +1005,6 @@
     <string name="gimbo_137003ea473a">Add a task …</string>
     <string name="gimbo_11c25e77ff52">Move to tomorrow</string>
     <string name="gimbo_b6c4417da0e3">Note</string>
-    <string name="gimbo_adc9f2f32c8a">Delete task</string>
     <string name="gimbo_ab869ec80d02">Task done</string>
     <string name="gimbo_28a0938400b0">No matching tasks.</string>
     <string name="gimbo_94b102f05b04">All done.</string>
@@ -1328,7 +1289,6 @@
     <string name="gimbo_df88f7618abd">If the widget is too narrow for a side panel, it moves to the bottom right.</string>
     <string name="gimbo_77f7865a2bb2">Calendar share of the height: %1$s %%</string>
     <string name="gimbo_334de653b4f5">If not everything fits, swipe through the list in the widget.</string>
-    <string name="gimbo_f733f3614d73">Text lines below the title: %1$s</string>
     <string name="gimbo_dd2499b25b4f">Text colour per area</string>
     <string name="gimbo_72d4a5361edc">Each area can have its own text colour. Automatic always picks a readable one.</string>
     <string name="gimbo_4111e7723afe">Empty – drag here</string>
@@ -1351,8 +1311,6 @@
     <string name="gimbo_e339be8e30cd">Restored</string>
     <string name="gimbo_c58207826891">Untitled note</string>
     <string name="gimbo_d42485349869">Picture</string>
-    <string name="gimbo_1e4e257865cc">Removed events, notes and tasks stay here for 30 days and are then deleted permanently. Backups do not include the trash.</string>
-    <string name="gimbo_e998da24ec53">“%1$s” stays in the trash for 30 days.</string>
     <string name="gimbo_86ee336ea31f">This item is no longer in the trash.</string>
     <string name="gimbo_1a04354b48b9">Attachments and pictures: at most 100 MB in total.</string>
     <string name="gimbo_5be5cd991a2e">At most 10 pictures per note.</string>
@@ -1425,7 +1383,6 @@
     <string name="gimbo_e3975c9f6b5f">For backups without attachments and encrypted ones</string>
     <string name="gimbo_25b763daede0">Add them to the home screen</string>
     <string name="gimbo_20d385960dd5">Works for any country. Replaces only the holiday file, not your own events.</string>
-    <string name="gimbo_d0822c0e6106">Bring back deleted items for 30 days</string>
     <string name="gimbo_0d0d32d6ae50">Backups contain calendars, events, notes, tasks, categories and templates. Connections and subscriptions are set up again.</string>
     <string name="gimbo_5c281cbde79c">Calendar gestures</string>
     <string name="gimbo_bbe591e81ed0">Matches existing tasks without overwriting your changes</string>
@@ -1481,7 +1438,6 @@
     <string name="gimbo_df7629f1d479">This note is empty.</string>
     <string name="gimbo_4327b1907cda">Choose a note</string>
     <string name="gimbo_fc0140b5be4b">Tap to choose a note for this widget</string>
-    <string name="gimbo_d14109ce559f">Plus button for adding</string>
     <string name="gimbo_2cad64049d0a">Like the note</string>
     <string name="gimbo_b72a0f20762d">Plan with an iPhone</string>
     <string name="gimbo_a2e5ea5eb370">See events from an iPhone and add them together</string>
@@ -1590,4 +1546,19 @@
         <item quantity="one">%1$s category</item>
         <item quantity="other">%1$s categories</item>
     </plurals>
+    <string name="gimbo_f658e15f06e2">Hide subtasks</string>
+    <string name="gimbo_23f7749c9169">Show subtasks</string>
+    <string name="gimbo_c7e71f855be9">No buttons yet. Choose below what the header should show.</string>
+    <string name="gimbo_0c1cd6bdb205">Add more</string>
+    <string name="gimbo_a2047b499d12">Each button opens its target directly. If the widget is too narrow for all of them, the last ones are left out.</string>
+    <string name="gimbo_dacfe20b7f7f">Tap the circle to complete the task, the arrow to show its subtasks. The dot menu offers edit, postpone, important and delete.</string>
+    <string name="gimbo_0cae53d05ea4">Layout</string>
+    <string name="gimbo_0d609b774049">Tile size</string>
+    <string name="gimbo_656c16eb2fc7">Each note keeps its size from the app. Wide notes span all columns.</string>
+    <string name="gimbo_8105dd9c29fe">Lines of text at medium size: %1$s</string>
+    <string name="gimbo_45286cbd6f34">This task no longer exists.</string>
+    <string name="gimbo_00a87702d79c">Marked as important</string>
+    <string name="gimbo_1fe4e29bf54f">No longer important</string>
+    <string name="gimbo_e95f1831a93c">Buttons in the header</string>
+    <string name="gimbo_228ee7428b4b">Dot menu on each task</string>
 </resources>

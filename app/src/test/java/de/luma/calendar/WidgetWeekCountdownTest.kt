@@ -59,7 +59,7 @@ class WidgetWeekCountdownTest {
         assertEquals(CalendarWidgets.WEEK, forward.action); assertEquals(1, forward.getIntExtra("weeks", 0)); assertEquals(4, forward.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
         assertTrue(view.findViewById<View>(R.id.widget_title).performClick())
         assertEquals(0, application.broadcastIntents.last().getIntExtra("weeks", 9))
-        assertTrue(view.findViewById<View>(R.id.widget_add).performClick())
+        assertTrue(view.findViewById<View>(R.id.widget_button).performClick())
         assertEquals(start.toString(), application.nextStartedActivity.getStringExtra("date"))
         val current = CalendarWidgets.render(context, 5, false, AppSettings(), emptyList(), UserCalendar.defaults(), emptyList(), emptyList(), false,
             options = WidgetSettings(layout = WidgetLayout.WEEK), size = 640 to 200, week = LocalDate.now()).apply(context, FrameLayout(context))

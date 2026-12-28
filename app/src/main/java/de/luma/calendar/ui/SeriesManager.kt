@@ -14,7 +14,6 @@ import de.luma.calendar.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 @Composable
 fun SeriesManager(state: CalendarState, model: CalendarViewModel, onBack: () -> Unit, onEdit: (Event) -> Unit, onManage: (Event) -> Unit) {

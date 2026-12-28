@@ -132,7 +132,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
                                         "Ziel" -> target(options, upcoming, change)
                                         "Aufbau" -> arrangement(options, monthProvider, list::scrollBy, change)
                                         "Inhalt" -> content(options, monthProvider, data?.shifts == true, data?.notes.orEmpty(), change)
-                                        "Kopfzeile" -> header(options, change)
+                                        "Kopfzeile" -> header(options, CalendarWidgets.partsOf(options, monthProvider).singleOrNull(), list::scrollBy, change)
                                         "Farben" -> colors(options, countdown, change)
                                         "Schrift & Form" -> shape(options, countdown, change)
                                         else -> sources(options, calendars, data?.shifts == true, change)
@@ -265,7 +265,8 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
     if (WidgetPart.TASKS in parts || options.tasks) item { WidgetSection("Aufgaben") {
         val t = texts()
         if (WidgetPart.TASKS in parts) WidgetChoices(WidgetTasks.entries, options.taskMode, { t(it.label) }) { change(options.copy(taskMode = it)) }
-        Text(t("Ein Tipp auf den Kreis hakt die Aufgabe direkt im Widget ab."), style = MaterialTheme.typography.bodySmall)
+        WidgetToggle("Punktmenü an jeder Aufgabe", options.taskMenu) { change(options.copy(taskMenu = it)) }
+        Text(t("Ein Tipp auf den Kreis hakt die Aufgabe ab, der Pfeil klappt Unteraufgaben auf. Das Punktmenü öffnet Bearbeiten, Verschieben, Wichtig und Löschen."), style = MaterialTheme.typography.bodySmall)
     } }
     if (WidgetPart.NOTES in parts) item { WidgetSection("Notizen") {
         val t = texts()
@@ -281,7 +282,14 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
             LazyColumn(Modifier.heightIn(max = 280.dp).testTag("widget-notes")) { items(open.size, key = { open[it].id }) { index -> val note = open[index]; val (title, text) = note.preview()
                 WidgetOption(title.ifBlank { t(note.untitled) }, text.lineSequence().firstOrNull().orEmpty(), note.id == options.noteId, raw = true) { change(options.copy(noteId = note.id)) } } }
             Text(t("Häkchen lassen sich direkt im Widget antippen, der Text öffnet die Notiz."), style = MaterialTheme.typography.bodySmall)
-        } else WidgetSlider(t("Textzeilen unter dem Titel: %1\$s", options.noteLines), options.noteLines, 0..8, 7) { change(options.copy(noteLines = it)) }
+        } else {
+            Text(t("Anordnung"), style = MaterialTheme.typography.labelLarge)
+            WidgetChoices(listOf(1, 2, 3), options.noteColumns, { t(when (it) { 1 -> "Liste"; 2 -> "2 Spalten"; else -> "3 Spalten" }) }) { change(options.copy(noteColumns = it)) }
+            Text(t("Kachelgröße"), style = MaterialTheme.typography.labelLarge)
+            WidgetChoices(WidgetNoteSize.entries, options.noteSize, { t(it.label) }) { change(options.copy(noteSize = it)) }
+            if (options.noteSize == WidgetNoteSize.APP) Text(t("Jede Notiz behält ihre Größe aus der App. Breite Notizen gehen über alle Spalten."), style = MaterialTheme.typography.bodySmall)
+            if (options.noteSize == WidgetNoteSize.APP || options.noteSize == WidgetNoteSize.MEDIUM) WidgetSlider(t("Textzeilen bei mittlerer Größe: %1\$s", options.noteLines), options.noteLines, 0..8, 7) { change(options.copy(noteLines = it)) }
+        }
         if (options.noteMode != WidgetNotes.ONE) Text(t("Die Reihenfolge ist dieselbe wie in der App. Ein Tipp öffnet die Notiz."), style = MaterialTheme.typography.bodySmall)
     } }
     if (parts.any { it != WidgetPart.MONTH && it != WidgetPart.WEEK }) item { WidgetSection("Listen") {
@@ -292,7 +300,7 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
     } }
 }
 
-private fun LazyListScope.header(options: WidgetSettings, change: (WidgetSettings) -> Unit) {
+private fun LazyListScope.header(options: WidgetSettings, only: WidgetPart?, scroll: suspend (Float) -> Float, change: (WidgetSettings) -> Unit) {
     item { WidgetSection("Kopfzeile") {
         val reconfigurable = CalendarWidgets.reconfigurable()
         if (reconfigurable) WidgetToggle("Kopfzeile anzeigen", options.header) { change(options.copy(header = it)) }
@@ -300,13 +308,13 @@ private fun LazyListScope.header(options: WidgetSettings, change: (WidgetSetting
             if (reconfigurable) HorizontalDivider()
             WidgetToggle("Monatsname und Titel", options.title) { change(options.copy(title = it)) }
             WidgetToggle("Pfeile zum Blättern", options.arrows) { change(options.copy(arrows = it)) }
-            WidgetToggle("Plus zum Hinzufügen", options.add) { change(options.copy(add = it)) }
             if (reconfigurable) WidgetToggle("Schaltfläche Widget anpassen", options.configure) { change(options.copy(configure = it)) }
             val t = texts()
             Text(t("Titel ausrichten"), style = MaterialTheme.typography.labelLarge)
             WidgetChoices(WidgetTitleAlign.entries, options.titleAlign, { t(it.label) }) { change(options.copy(titleAlign = it)) }
         }
     } }
+    if (options.header || !CalendarWidgets.reconfigurable()) item { WidgetSection("Knöpfe in der Kopfzeile") { WidgetButtons(options.buttons(only), scroll) { change(options.copy(buttons = it)) } } }
     item { Text(texts()(if (CalendarWidgets.reconfigurable()) "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Ausgeblendete Bedienelemente lassen sich über die Widget-Einstellungen des Startbildschirms wieder einschalten." else "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder. Ist das Widget für die Kopfzeile zu klein, öffnet ein Tipp auf eine freie Stelle sie."), style = MaterialTheme.typography.bodySmall) }
 }
 

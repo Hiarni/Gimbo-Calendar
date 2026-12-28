@@ -49,7 +49,6 @@ import kotlinx.coroutines.withContext
 import de.luma.calendar.model.*
 import de.luma.calendar.i18n.*
 import java.time.*
-import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
 
@@ -100,6 +99,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var taskCreation by rememberSaveable { mutableLongStateOf(0) }
     var noteCreation by rememberSaveable { mutableLongStateOf(0) }
     var noteOpen by rememberSaveable { mutableStateOf(0L to -1L) }
+    var noteList by rememberSaveable { mutableStateOf(false) }
+    var taskOpen by rememberSaveable { mutableStateOf(0L to -1L) }
     var search by rememberSaveable { mutableStateOf("") }
     var activeCategory by rememberSaveable { mutableStateOf<Long?>(null) }
     var activeCalendar by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -159,7 +160,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     LaunchedEffect(target, state.loading, state.holidaysLoaded, state.sourcesLoading, calendarEvents, editor == null, editorDirty) {
         if (!state.loading && state.holidaysLoaded && !state.sourcesLoading && launchConsumed != target.token) {
             if ((target.add || target.eventId != -1L) && editor != null && editorDirty) { replaceDraft = true; return@LaunchedEffect }
-            if (target.navigate) { dateText = target.date.toString(); if (view == CalendarView.YEAR.name && target.page == null && !target.note && target.noteId <= 0 && !target.add && target.date != today) view = CalendarView.MONTH.name; navigate(if (target.note || target.noteId > 0 || target.page == "notes") "notes" else target.page ?: "calendar", root = true); if (target.noteId > 0) noteOpen = target.token to target.noteId else if (target.page == "notes") noteOpen = target.token to -1L; if (target.note) noteCreation++; if (target.task) taskCreation++ }
+            if (target.navigate) { dateText = target.date.toString(); if (view == CalendarView.YEAR.name && target.page == null && !target.note && target.noteId <= 0 && !target.add && target.date != today) view = CalendarView.MONTH.name; navigate(if (target.note || target.noteId > 0 || target.page == "notes") "notes" else target.page ?: "calendar", root = true); if (target.noteId > 0) noteOpen = target.token to target.noteId else if (target.page == "notes") noteOpen = target.token to -1L; if (target.note) { noteList = target.checklist; noteCreation++ }; if (target.task) taskCreation++; if (target.taskId > 0) taskOpen = target.token to target.taskId }
             if (target.add) openEditor(draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) }, shared = target.sharedTitle != null || target.sharedNotes != null)
             if (target.eventId != -1L && !target.add) { editor = null; futurePending = null; resetSeries = null; occurrenceEdit = null }
             if (target.eventId != -1L) selected = EventEngine.occurrences(calendarEvents.filter { it.id == target.eventId }, target.date, target.date.plusDays(1), exceptions = state.exceptions).firstOrNull { target.occurrenceKey == null || it.key == target.occurrenceKey }
@@ -247,8 +248,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
             else if (page == "subscriptions") SubscriptionManager(state, model) { back() }
             else if (page == "templates") TemplateManager(state, model) { back() }
-            else if (page == "tasks") TasksPage(state, model, onNotifications, if (wide) railAction else null, taskCreation)
-            else if (page == "notes") NotesPage(state, model, onNotifications, noteCreation, if (wide) railAction else null, noteOpen) { note -> openEditor(NoteTransfer.event(note, draft(today))) }
+            else if (page == "tasks") TasksPage(state, model, onNotifications, if (wide) railAction else null, taskCreation, taskOpen)
+            else if (page == "notes") NotesPage(state, model, onNotifications, noteCreation, if (wide) railAction else null, noteOpen, noteList) { note -> openEditor(NoteTransfer.event(note, draft(today))) }
             else if (page == "series") SeriesManager(state, model, { back() }, { event -> openEditor(event) }, { managedSeries = it.id })
             else if (page == "trash") TrashManager(state, model) { back() }
             else if (page == "calendars") CalendarManager(state, model) { back() }

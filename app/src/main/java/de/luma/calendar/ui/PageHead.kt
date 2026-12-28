@@ -23,7 +23,7 @@ import de.luma.calendar.i18n.*
     val shown = open || query.isNotEmpty()
     LimitText(1.3f) { BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth >= 600.dp
-        BackHandler(shown && !wide) { close() }
+        BackHandler(shown && !wide && !LocalSelecting.current.value) { close() }
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

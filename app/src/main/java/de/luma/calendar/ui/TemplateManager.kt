@@ -22,7 +22,8 @@ import de.luma.calendar.model.*
     val selection = rememberSelection<Long>(); val ids = state.templates.map { it.id }
     var asking by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf<Long?>(null) }
-    SelectionScope(selection, ids)
+    SelectionScope(selection, if (state.loading) null else ids)
+    LaunchedEffect(selection.active) { if (!selection.active) asking = false }
     Column(Modifier.fillMaxSize()) {
         SelectionHead(selection, ids) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onBack) { Icon(Icons.Back, t("Zurück")) }
@@ -55,7 +56,10 @@ import de.luma.calendar.model.*
     if (asking && selection.active) AskDialog(t("%1\$s löschen?", t.plural("%1\$s Vorlagen", selection.chosen.size)), t("Termine aus diesen Vorlagen bleiben erhalten."), t("Löschen"), { asking = false }, !state.busy) { model.deleteTemplates(selection.chosen.toList()); selection.clear() }
     state.templates.firstOrNull { it.id == naming }?.let { template ->
         var name by rememberSaveable(template.id) { mutableStateOf(template.name) }
-        AlertDialog({ naming = null }, modifier = Modifier.fieldDialog(), properties = FieldDialog, title = { Text(t("Umbenennen")) }, text = { OutlinedTextField(name, { name = it.take(60) }, Modifier.fillMaxWidth().testTag("template-name"), label = { Text(t("Name")) }, singleLine = true) },
-            confirmButton = { TextButton({ model.saveTemplate(template.copy(name = name)); naming = null }, enabled = !state.busy && name.isNotBlank()) { Text(t("Speichern")) } }, dismissButton = { TextButton({ naming = null }) { Text(t("Abbrechen")) } })
+        var discard by rememberSaveable(template.id) { mutableStateOf(false) }
+        fun leave() { if (name != template.name) discard = true else naming = null }
+        AlertDialog(::leave, modifier = Modifier.fieldDialog(), properties = FieldDialog, title = { Text(t("Umbenennen")) }, text = { OutlinedTextField(name, { name = it.take(60) }, Modifier.fillMaxWidth().testTag("template-name"), label = { Text(t("Name")) }, singleLine = true) },
+            confirmButton = { TextButton({ model.saveTemplate(template.copy(name = name)); naming = null }, enabled = !state.busy && name.isNotBlank()) { Text(t("Speichern")) } }, dismissButton = { TextButton(::leave) { Text(t("Abbrechen")) } })
+        if (discard) DiscardChangesDialog({ discard = false; naming = null }, { discard = false })
     }
 }

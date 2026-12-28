@@ -72,7 +72,6 @@ object ReminderScheduler {
         identities.filter { it.startsWith("${event.id}/") }.forEach { alarm.cancel(pending(context, event.id, it.substringAfter('/').toInt())) }
         event.reminderOffsets.forEach { alarm.cancel(pending(context, event.id, it)) }
         snoozes(context).filter { it.id == event.id }.forEach { alarm.cancel(pending(context, it.id, it.minutes, snoozedAt = it.fireAt)) }
-        writeSnoozes(context, snoozes(context).filterNot { it.id == event.id })
         val stamps = preferences(context).getStringSet("scheduled-at", emptySet()).orEmpty()
         preferences(context).edit().putStringSet("scheduled", identities.filterNot { it.startsWith("${event.id}/") }.toSet()).putStringSet("scheduled-at", stamps.filterNot { it.startsWith("${event.id}/") }.toSet()).apply()
         NotificationManagerCompat.from(context).cancel(event.id.toString(), 1)
@@ -102,13 +101,15 @@ object ReminderScheduler {
                 r = EventEngine.nextReminders(e, if (steps++ < 8) hit.trigger else now, exceptions = own).firstOrNull { it.minutes == hit.minutes } }
             null
         } }
+        val waiting = mutableListOf<Snooze>()
         val retained = snoozes(context).mapNotNull { r ->
             alarm.cancel(pending(context, r.id, r.minutes, snoozedAt = r.fireAt))
-            val o = validSnooze(r, events, exceptions)?.takeIf { it.end.toInstant().isAfter(now) } ?: return@mapNotNull null
+            val o = validSnooze(r, events, exceptions)?.takeIf { it.end.toInstant().isAfter(now) }
+            if (o == null) { if (r.fireAt > now.toEpochMilli()) waiting += r; return@mapNotNull null }
             if (r.fireAt <= now.toEpochMilli() && !(catching && r.fireAt > now.toEpochMilli() - ReminderLedger.GRACE_MILLIS)) null
             else r.copy(start = o.start.toInstant().toEpochMilli(), key = o.key, original = o.event.reminderAt(o, r.minutes).toEpochMilli())
         }
-        writeSnoozes(context, retained)
+        writeSnoozes(context, retained + waiting)
         if (!ready) ReminderLedger.mark(context, seen, "events", now)
         ReminderLedger.arm(context, upcoming, now)
         val chosen = AlarmBudget.plan(context, "events", reminders + retained.map { r -> Instant.ofEpochMilli(r.fireAt).coerceAtLeast(now).let { at -> Alarm(at, null) { schedule(context, at, pending(context, r.id, r.minutes, Instant.ofEpochMilli(r.start), r.key, r.fireAt)) } } }) { it.at }

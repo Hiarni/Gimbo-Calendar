@@ -114,6 +114,16 @@ class GimboWidgetReminderTest {
         db.events().delete(id); ReminderScheduler.rebuild(context)
         assertTrue(alarms.scheduledAlarms.isEmpty())
     }
+    @Test fun undoKeepsASnoozedEventReminder() = runBlocking {
+        val start = Instant.now().plusSeconds(120).atZone(ZoneId.systemDefault()).toLocalDateTime().withNano(0)
+        val id = db.events().insert(Event(title = "Arzt", start = start.toString(), end = start.plusHours(2).toString(), reminderMinutes = 15)); val event = db.events().find(id)!!
+        val occurrence = EventEngine.occurrences(listOf(event), start.toLocalDate(), start.toLocalDate().plusDays(1)).single()
+        ReminderScheduler.notify(context, id, occurrence.start.toInstant().toEpochMilli(), occurrence.key, 15)
+        ReminderScheduler.snooze(context, Shadows.shadowOf(Shadows.shadowOf(context.getSystemService(NotificationManager::class.java)).getNotification(id.toString(), 1).actions.first().actionIntent).savedIntent)
+        val alarms = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)); val planned = alarms.scheduledAlarms.single().triggerAtTime
+        val trash = TrashRepository(db); trash.event(id); ReminderScheduler.cancel(context, event); ReminderScheduler.rebuild(context); assertTrue(alarms.scheduledAlarms.isEmpty())
+        trash.undoAll(listOf(TrashKind.EVENT to id)); ReminderScheduler.rebuild(context); assertEquals(planned, alarms.scheduledAlarms.single().triggerAtTime)
+    }
     @Test fun snoozeSurvivesRebuildAndEditedOrDeletedEventsCannotSendStaleNotifications() = runBlocking {
         val start = Instant.now().plusSeconds(120).atZone(ZoneId.systemDefault()).toLocalDateTime().withNano(0)
         val id = db.events().insert(Event(title = "Snooze", start = start.toString(), end = start.plusHours(1).toString(), reminderMinutes = 15))

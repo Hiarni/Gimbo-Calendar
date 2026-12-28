@@ -21,6 +21,7 @@ class ExceptionUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val model get() = ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
     private fun await(condition: () -> Boolean) = compose.waitUntil(10000) { compose.waitForIdle(); condition() }
+    private fun skip(parent: Event, start: String) = java.time.LocalDateTime.parse(start).toLocalDate().let { day -> model.deleteOccurrences(EventEngine.occurrences(listOf(parent), day, day.plusDays(1)).filter { it.originalStart == start }) }
     private fun click(text: String) = compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick) { it() }
     private fun series(title: String, days: Long = 0): Event {
         await { !model.state.value.loading && model.state.value.holidaysLoaded }
@@ -103,13 +104,13 @@ class ExceptionUiTest {
         fun leaving() = manager.activeNotifications.any { it.tag == travel }
         listOf(parent.id.toString(), travel).forEach { tag -> manager.notify(tag, 1, androidx.core.app.NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.ic_dialog_info)
             .addExtras(android.os.Bundle().apply { putString(de.luma.calendar.reminders.ReminderScheduler.ORIGINAL_START, today) }).build()) }
-        compose.runOnUiThread { model.skipOccurrence(parent, LocalDate.now().plusDays(1).atTime(9, 0).toString()) }
+        compose.runOnUiThread { skip(parent, LocalDate.now().plusDays(1).atTime(9, 0).toString()) }
         await { !model.state.value.busy && model.state.value.exceptions.any { it.eventId == parent.id } }
         assertTrue(shown()); assertTrue(leaving())
         compose.runOnUiThread { model.save(parent.copy(notes = "Raum 2")) }
         await { !model.state.value.busy && model.state.value.events.single { it.id == parent.id }.notes == "Raum 2" }
         assertTrue(shown()); assertTrue(leaving())
-        compose.runOnUiThread { model.skipOccurrence(parent, today) }
+        compose.runOnUiThread { skip(parent, today) }
         await { !model.state.value.busy && model.state.value.exceptions.count { it.eventId == parent.id } == 2 }
         assertFalse(shown()); assertFalse(leaving())
     }
@@ -133,7 +134,7 @@ class ExceptionUiTest {
     @Test fun changingSeriesPatternRequiresExplicitExceptionResetAndCanBeCancelled() {
         val parent = series("UI series reset", days = 2)
         val tomorrow = LocalDate.now().plusDays(1).atTime(9, 0).toString()
-        compose.runOnUiThread { model.skipOccurrence(parent, tomorrow) }
+        compose.runOnUiThread { skip(parent, tomorrow) }
         await { !model.state.value.busy && model.state.value.exceptions.any { it.eventId == parent.id } }
         manageSeries()
         compose.onNodeWithTag("series-list").performScrollToNode(hasTestTag("edit-series-${parent.id}"))

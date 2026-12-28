@@ -70,17 +70,18 @@ class ExtendedIntegrationsTest {
     @Test fun switchingSchoolHolidaysOnLoadsListsAndTwoYearsAndKeepsThemOffline() {
         fun name(text: String) = """[{"language":"DE","text":"$text"}]"""
         fun period(year: String) = """[{"id":"00000000-0000-0000-0000-00000000$year","type":"School","startDate":"$year-07-01","endDate":"$year-08-01","name":${name("Sommer $year")}}]"""
-        var offline = false; val asked = mutableListOf<String>()
+        var offline = false; var empty = false; val asked = mutableListOf<String>()
         val store = SchoolHolidays(context) { url -> asked += url; if (offline) throw IOException("offline"); when {
             url.contains("Countries") -> """[{"isoCode":"LI","name":${name("Liechtenstein")}}]"""; url.contains("Subdivisions") -> """[{"code":"LI-VA","name":${name("Vaduz")}}]"""
-            url.contains("Groups") -> "[]"; else -> period(Regex("validFrom=(\\d{4})").find(url)!!.groupValues[1]) } }
+            url.contains("Groups") || empty -> "[]"; else -> period(Regex("validFrom=(\\d{4})").find(url)!!.groupValues[1]) } }
         val settings = AppSettings(schoolHolidays = true, schoolCountry = "LI"); val chosen = settings.copy(schoolRegion = "LI-VA")
         assertEquals(SchoolResult.REGION_NEEDED, store.ensure(settings, 2026)); assertTrue(asked.none { it.contains("SchoolHolidays") }); assertEquals("LI-VA", store.read(settings).regions.single().code)
         asked.clear(); assertEquals(SchoolResult.READY, store.ensure(chosen, 2026)); assertEquals(2, asked.size); assertEquals(listOf(2026, 2027), store.read(chosen).loadedYears)
         asked.clear(); store.ensure(chosen, 2026); assertTrue("fresh data is not asked for again", asked.isEmpty())
         offline = true; val later = System.currentTimeMillis() + 40L * 86_400_000
         assertEquals(SchoolResult.READY, store.ensure(chosen, 2026, now = later)); assertEquals(listOf("Sommer 2026", "Sommer 2027"), store.read(chosen).events(chosen, Locale.GERMAN).map { it.title }.sorted())
-        assertThrows(IOException::class.java) { store.ensure(chosen, 2026, force = true) }; assertEquals(2, store.read(chosen).loadedYears.size)
+        offline = false; empty = true; assertEquals(SchoolResult.READY, store.ensure(chosen, 2026, now = later)); assertEquals("an empty answer keeps what is there", 2, store.read(chosen).events(chosen, Locale.GERMAN).size)
+        offline = true; assertThrows(IOException::class.java) { store.ensure(chosen, 2026, force = true) }; assertEquals(2, store.read(chosen).loadedYears.size)
         assertThrows(IOException::class.java) { store.ensure(chosen.copy(schoolCountry = "LU", schoolRegion = ""), 2026) }
     }
     @Test fun providerHierarchiesAndSchoolSettingsSurviveReopening() {

@@ -41,15 +41,16 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         }
         refresh("groups-$country.json") { metadata(country) }
         if (settings.schoolRegion.isEmpty() && read(settings).regions.isNotEmpty()) return SchoolResult.REGION_NEEDED
-        for (y in year..minOf(year + 1, 2100)) refresh(file(country, settings.schoolRegion, settings.schoolGroup, y)) { fetch(country, settings.schoolRegion, settings.schoolGroup, y) }
+        for (y in year..minOf(year + 1, 2100)) refresh(file(country, settings.schoolRegion, settings.schoolGroup, y)) { fetch(country, settings.schoolRegion, settings.schoolGroup, y, keep = !force) }
         return SchoolResult.READY
     }
     private fun file(country: String, region: String, group: String, year: Int) = "periods-" + java.util.UUID.nameUUIDFromBytes("$country/$region/$group/$year".toByteArray()) + ".json"
-    fun fetch(country: String, region: String, group: String, year: Int) {
+    private fun stored(name: String) = synchronized(lock) { runCatching { AtomicFile(File(directory, name)).openRead().use { JSONObject(HolidayStore.boundedText(it)).getJSONArray("data").length() } }.getOrDefault(0) }
+    fun fetch(country: String, region: String, group: String, year: Int, keep: Boolean = false) {
         validate(country, region, group); require(year in 1900..2100)
         val query = "countryIsoCode=$country&validFrom=$year-01-01&validTo=$year-12-31&subdivisionCode=${Uri.encode(region)}&groupCode=${Uri.encode(group)}"
         val content = download("$BASE/SchoolHolidays?$query")
-        parse(content, country, region, group, year)
+        if (parse(content, country, region, group, year).isEmpty() && keep && stored(file(country, region, group, year)) > 0) return
         require(region.isNotEmpty() || JSONArray(content).let { a -> (0 until a.length()).all { a.getJSONObject(it).optBoolean("nationwide", true) } }) { "Bitte eine Region wählen. Schulferien unterscheiden sich je Region." }
         val wrapper = JSONObject().put("country", country).put("region", region).put("group", group).put("year", year).put("data", JSONArray(content))
         write(file(country, region, group, year), wrapper.toString())

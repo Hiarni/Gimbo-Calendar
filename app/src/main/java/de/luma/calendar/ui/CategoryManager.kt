@@ -24,7 +24,8 @@ import de.luma.calendar.model.*
     var editing by rememberSaveable { mutableStateOf<EventCategory?>(null) }
     val selection = rememberSelection<Long>(); val ids = state.categories.map { it.id }
     var asking by rememberSaveable { mutableStateOf(false) }
-    SelectionScope(selection, ids)
+    SelectionScope(selection, if (state.loading) null else ids)
+    LaunchedEffect(selection.active) { if (!selection.active) asking = false }
     fun edit(value: EventCategory) { model.clearFormError(); editing = value }
     CompletionEffect(state.categoryCompletion) { editing = null }
     Column(Modifier.fillMaxSize()) {

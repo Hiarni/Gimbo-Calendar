@@ -200,6 +200,7 @@ import de.luma.calendar.model.*
     }
     }
     editing?.let { note -> key(note.id, session) { NoteEditor(note, state.calendars, state.busy, state.noteError, { editing = null; model.clearNoteError() }, { value -> reminded = value.reminder != null && value.reminder != note.reminder; model.saveNote(value, note.takeIf { it.id != 0L }) }, { editorChanged = it }, { shareNote(context, t, it) }, { delete(TrashKind.NOTE, listOf(note.id)) }, { transferring = note }, model.unlockedNote == note.id, { guarded(note) {} }, remember(state.notes) { state.notes.flatMap { it.labels }.distinct().sorted() }, state.defaultCalendarId(), model.pictures, model::leaveForPicker, model::pickerClosed, reminding == note.id) { reminding = null } } }
+    delete.dialog()
     replacing?.let { next -> DiscardChangesDialog(onDiscard = { replacing = null; open(state.notes.firstOrNull { next.id != 0L && it.id == next.id } ?: next) }, onKeep = { replacing = null }) }
     transferring?.takeIf { !it.locked || model.unlockedNote == it.id }?.let { note -> NoteTransferDialog(note, state.busy, { transferring = null }, { tasks, archived -> model.noteToTasks(note.id, tasks, archived); transferring = null; editing = null }) { transferring = null; editing = null; onEvent(note) } }
 }

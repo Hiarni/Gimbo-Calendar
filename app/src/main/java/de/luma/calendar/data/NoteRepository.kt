@@ -28,8 +28,11 @@ class NoteRepository(private val db: CalendarDatabase) {
     }
     suspend fun pin(id: Long): Unit = db.withTransaction { val note = db.notes().find(id) ?: error("Diese Notiz wurde bereits entfernt."); save(note.copy(pinned = !note.pinned)); Unit }
     suspend fun archive(id: Long): Unit = db.withTransaction { val note = db.notes().find(id) ?: error("Diese Notiz wurde bereits entfernt."); save(note.copy(archived = !note.archived)); Unit }
-    suspend fun change(ids: List<Long>, action: (CalendarNote) -> CalendarNote): Unit = db.withTransaction { ids.forEach { id -> db.notes().find(id)?.let { note -> val next = action(note); if (next != note) db.notes().update(next.checked()) } } }
-    suspend fun revert(before: List<CalendarNote>): Unit = db.withTransaction { before.forEach { old -> db.notes().find(old.id)?.let { db.notes().update(it.copy(pinned = old.pinned, archived = old.archived, color = old.color, size = old.size)) } } }
+    suspend fun change(ids: List<Long>, action: (CalendarNote) -> CalendarNote): List<Pair<CalendarNote, CalendarNote>> = db.withTransaction { ids.mapNotNull { id -> db.notes().find(id)?.let { note -> action(note).takeIf { it != note }?.checked()?.let { next -> db.notes().update(next); note to next } } } }
+    suspend fun revert(changed: List<Pair<CalendarNote, CalendarNote>>): Unit = db.withTransaction { changed.forEach { (old, made) -> db.notes().find(old.id)?.let { now ->
+        fun <T> back(value: (CalendarNote) -> T): T = if (value(now) == value(made)) value(old) else value(now)
+        db.notes().update(now.copy(pinned = back { it.pinned }, archived = back { it.archived }, color = back { it.color }, size = back { it.size }))
+    } } }
     suspend fun order(ids: List<Long>): Unit = db.withTransaction { ids.distinct().forEachIndexed { index, id -> db.notes().place(id, index + 1L) } }
     suspend fun remove(id: Long) { db.notes().delete(id) }
 }

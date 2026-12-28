@@ -107,10 +107,12 @@ class TrashTest {
         assertEquals(NoteSize.MEDIUM, NoteCodec.read(NoteCodec.json(note).apply { remove("size") }).size)
         assertEquals(NoteSize.MEDIUM, NoteCodec.read(NoteCodec.json(note).put("size", "RIESIG")).size)
         val id = db.notes().insert(note.copy(id = 0)); val first = db.notes().find(id)!!
-        val notes = NoteRepository(db); notes.change(listOf(id)) { it.copy(size = NoteSize.SMALL, pinned = true) }
+        val notes = NoteRepository(db); notes.change(listOf(id)) { it.copy(size = NoteSize.SMALL, pinned = true) }.also { changed -> assertEquals(listOf(first to first.copy(size = NoteSize.SMALL, pinned = true)), changed) }
         assertEquals(first.copy(size = NoteSize.SMALL, pinned = true), db.notes().find(id))
         notes.save(first.copy(title = "Neu"), first); assertEquals(NoteSize.SMALL, db.notes().find(id)!!.size)
-        notes.revert(listOf(first)); assertEquals(NoteSize.LARGE, db.notes().find(id)!!.size); assertEquals("Neu", db.notes().find(id)!!.title)
+        notes.revert(listOf(first to first.copy(size = NoteSize.SMALL, pinned = true))); assertEquals(NoteSize.LARGE, db.notes().find(id)!!.size); assertEquals("Neu", db.notes().find(id)!!.title)
+        val coloured = notes.change(listOf(id)) { it.copy(color = 0xFF112233) }; val pinned = db.notes().find(id)!!.pinned; notes.pin(id); notes.revert(coloured)
+        assertEquals(coloured.single().first.color, db.notes().find(id)!!.color); assertEquals(!pinned, db.notes().find(id)!!.pinned)
     }
     @Test fun onlyEntriesWithFilesLeaveForSpace() = runBlocking {
         val mb = 1024L * 1024; val start = 1_800_000_000_000L

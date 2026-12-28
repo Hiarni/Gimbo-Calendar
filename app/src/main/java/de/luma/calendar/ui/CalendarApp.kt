@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.togetherWith
 import de.luma.calendar.*
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -150,7 +151,15 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         if (!state.loading && !state.sourcesLoading && calendarFilterGone(activeCalendar, displayCalendars, ShiftEngine.own(state.shifts).isNotEmpty(), !state.holidaysLoaded || calendarEvents.any { it.category == Category.HOLIDAY })) activeCalendar = null
     }
     LaunchedEffect(model) { model.messages.collect { snackbar.showSnackbar(it) } }
-    LaunchedEffect(model) { model.undos.collect { notice -> val before = snackbar.currentSnackbarData; launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { if (snackbar.showSnackbar(notice.text, notice.action?.let { t("Rückgängig") }, duration = if (notice.action == null) SnackbarDuration.Short else SnackbarDuration.Long) == SnackbarResult.ActionPerformed) notice.action?.invoke() }; before?.dismiss() } }
+    val undo by model.undo.collectAsState()
+    LaunchedEffect(undo) {
+        val notice = undo ?: return@LaunchedEffect
+        val before = snackbar.currentSnackbarData
+        val shown = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { snackbar.showSnackbar(notice.text, notice.action?.let { t("Rückgängig") }, duration = if (notice.action == null) SnackbarDuration.Short else SnackbarDuration.Long) }
+        before?.dismiss()
+        if (shown.await() == SnackbarResult.ActionPerformed) notice.action?.invoke()
+        model.undoShown(notice)
+    }
     val selecting = remember { mutableStateOf(false) }
     LaunchedEffect(permissionMessage) { if (permissionMessage != null) { snackbar.showSnackbar(permissionMessage); clearPermission() } }
     CompletionEffect(state.editCompletion) {

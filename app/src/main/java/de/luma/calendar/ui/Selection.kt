@@ -106,13 +106,14 @@ internal fun trashName(t: Texts, days: Int): String = when { days == 0 -> t("Sof
 @Composable internal fun AskDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, enabled: Boolean = true, tag: String = "delete-confirm", onConfirm: () -> Unit) = AlertDialog(onDismiss, title = { Text(title) }, text = { Text(text, Modifier.testTag("ask-text")) },
     confirmButton = { TextButton({ onConfirm(); onDismiss() }, Modifier.testTag(tag), enabled, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(confirm) } }, dismissButton = { TextButton(onDismiss) { Text(texts()("Abbrechen")) } })
 
-@Composable internal fun rememberDelete(state: CalendarState, model: CalendarViewModel, unsaved: () -> Boolean = { false }, done: () -> Unit = {}): (TrashKind, List<Long>) -> Unit {
+internal class DeleteAsk(private val ask: (TrashKind, List<Long>) -> Unit, val dialog: @Composable () -> Unit) { operator fun invoke(kind: TrashKind, ids: List<Long>) = ask(kind, ids) }
+
+@Composable internal fun rememberDelete(state: CalendarState, model: CalendarViewModel, unsaved: () -> Boolean = { false }, done: () -> Unit = {}): DeleteAsk {
     val t = texts()
     var kind by rememberSaveable { mutableStateOf(TrashKind.TASK) }
     var asking by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     val finished by rememberUpdatedState(done)
     fun run(what: TrashKind, ids: List<Long>) { model.delete(ids.map { what to it }); finished() }
-    if (asking.isNotEmpty()) AskDialog(t("%1\$s löschen?", if (asking.size == 1) t(kind.label) else t.plural(when (kind) { TrashKind.EVENT -> "%1\$s Termine"; TrashKind.NOTE -> "%1\$s Notizen"; TrashKind.TASK -> "%1\$s Aufgaben" }, asking.size)),
-        listOfNotNull(if (unsaved()) t("Nicht gespeicherte Änderungen gehen verloren.") else null, trashText(t, state.settings.trashDays)).joinToString(" "), t("Löschen"), { asking = emptyList() }, !state.busy) { run(kind, asking) }
-    return { what, ids -> if (ids.isNotEmpty()) { if (ids.size == 1 && state.settings.trashDays != 0 && !unsaved()) run(what, ids) else { kind = what; asking = ids } } }
+    return DeleteAsk({ what, ids -> if (ids.isNotEmpty()) { if (ids.size == 1 && state.settings.trashDays != 0 && !unsaved()) run(what, ids) else { kind = what; asking = ids } } }) { if (asking.isNotEmpty()) AskDialog(t("%1\$s löschen?", if (asking.size == 1) t(kind.label) else t.plural(when (kind) { TrashKind.EVENT -> "%1\$s Termine"; TrashKind.NOTE -> "%1\$s Notizen"; TrashKind.TASK -> "%1\$s Aufgaben" }, asking.size)),
+        listOfNotNull(if (unsaved()) t("Nicht gespeicherte Änderungen gehen verloren.") else null, trashText(t, state.settings.trashDays)).joinToString(" "), t("Löschen"), { asking = emptyList() }, !state.busy) { run(kind, asking) } }
 }

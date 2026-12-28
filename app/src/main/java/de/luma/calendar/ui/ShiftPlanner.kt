@@ -371,6 +371,7 @@ private val extraTypes = listOf("U", "K")
     var dayEdit by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var month by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var discard by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
     var open by rememberSaveable { mutableStateOf(if (initial.cycle.size <= 2) "rhythm" else "") }
     var addType by remember { mutableStateOf(false) }
     fun isOpen(key: String) = key in open.split(',')
@@ -565,10 +566,11 @@ private val extraTypes = listOf("U", "K")
             }
         }
         if (onRemove != null) item {
-            TextButton(onRemove, Modifier.testTag("shift-remove")) { Icon(Icons.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp)); Text(t("Schichtplan löschen"), color = MaterialTheme.colorScheme.error) }
+            TextButton({ if (plan != initial) removing = true else onRemove() }, Modifier.testTag("shift-remove")) { Icon(Icons.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp)); Text(t("Schichtplan löschen"), color = MaterialTheme.colorScheme.error) }
         }
     }
 
+    if (removing && onRemove != null) AskDialog(t("%1\$s löschen?", t("Schichtplan")), t("Nicht gespeicherte Änderungen gehen verloren."), t("Löschen"), { removing = false }, !state.busy) { onRemove() }
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton({ if (plan != initial) discard = true else onCancel() }) { Icon(Icons.Close, t("Abbrechen")) }

@@ -58,7 +58,7 @@ import java.time.*
     var palette by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(askReminder, unlocked) { if (askReminder && (unlocked || !note.locked)) { picking = "date"; onAsked() } }
-    var cleared by remember { mutableStateOf<List<NoteItem>?>(null) }
+    var cleared by rememberSaveable { mutableStateOf<List<Pair<Int, NoteItem>>?>(null) }
     var menu by remember { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -75,6 +75,7 @@ import java.time.*
     }
     fun save(archived: Boolean = note.archived) { if (loading) error = t("Die Bilder werden noch eingelesen.") else try { onSave(draft(archived).checked()) } catch (e: Exception) { error = t.error(e.message) } }
     fun convert() {
+        cleared = null
         val all = items + listOfNotNull(entry.takeIf { it.isNotBlank() }?.let { NoteItem(text = it.trim()) })
         if (kind == NoteKind.TEXT) { if (!NoteConvert.fitsChecklist(body, items)) error = t("Zu lang für eine Checkliste: höchstens 200 Punkte mit je 500 Zeichen.") else { items = NoteConvert.toChecklist(body, items); write(""); kind = NoteKind.CHECKLIST } }
         else if (!NoteConvert.fitsText(body, all)) error = t("Zu lang für eine Textnotiz: höchstens 20.000 Zeichen.")
@@ -161,8 +162,8 @@ import java.time.*
                         if (items.any { it.checked } || cleared != null) item { FlowRow(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (items.any { it.checked }) {
                                 TextButton({ items = NoteConvert.checkedLast(items) }, enabled = !busy) { Text(t("Erledigte nach unten")) }
-                                TextButton({ cleared = items; items = NoteConvert.withoutChecked(items) }, Modifier.testTag("note-clear-checked"), enabled = !busy) { Text(t("Erledigte löschen")) }
-                            } else cleared?.let { before -> TextButton({ items = before.filter { old -> items.none { it.id == old.id } }.let { back -> before.mapNotNull { old -> items.firstOrNull { it.id == old.id } ?: old.takeIf { it in back } } + items.filter { new -> before.none { it.id == new.id } } }.take(200); cleared = null }, Modifier.testTag("note-clear-undo"), enabled = !busy) { Text(t("Rückgängig")) } }
+                                TextButton({ val left = NoteConvert.withoutChecked(items); cleared = items.mapIndexedNotNull { index, item -> if (left.none { it.id == item.id }) index to item else null }; items = left }, Modifier.testTag("note-clear-checked"), enabled = !busy) { Text(t("Erledigte löschen")) }
+                            } else cleared?.let { before -> TextButton({ items = items.toMutableList().apply { before.forEach { (index, item) -> if (size < 200) add(index.coerceAtMost(size), item) } }; cleared = null }, Modifier.testTag("note-clear-undo"), enabled = !busy) { Text(t("Rückgängig")) } }
                         } }
                     }
                     if (tags.isNotEmpty() || locked || calendar != defaultCalendar) item(key = "facts".hashCode()) { FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

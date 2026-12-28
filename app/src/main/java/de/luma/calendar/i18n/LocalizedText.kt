@@ -344,7 +344,6 @@ object LocalizedText {
         "Maximal 10.000 Serienausnahmen." to R.string.series_be98866539,
         "Der Beginn darf nicht vor dem gewählten Serientermin liegen." to R.string.series_future_before_cutoff,
         "Einzeltermin gespeichert" to R.string.series_641025ea80,
-        "Dieses Vorkommen wurde ausgelassen." to R.string.series_ec6c5f9f25,
         "Ursprüngliches Vorkommen wiederhergestellt" to R.string.series_225ccff6b5,
         "Einzeländerungen zurücksetzen?" to R.string.series_b0f9d35344,
         "Zurücksetzen & speichern" to R.string.series_cc2d8c1332,

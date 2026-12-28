@@ -90,7 +90,6 @@ class TrashRepository(private val db: CalendarDatabase, private val days: () -> 
     suspend fun remove(id: Long) = remove(listOf(id))
     suspend fun expiring(days: Int, now: Long = System.currentTimeMillis()): Int = db.trash().all().count { expired(it, days, now) }
     private fun expired(item: TrashEntry, days: Int, now: Long) = days < Trash.FOREVER && now - item.deletedAt >= days * Trash.DAY
-    suspend fun clear() { db.trash().clear() }
     suspend fun purge(now: Long = System.currentTimeMillis()): Unit = db.withTransaction {
         var bytes = 0L; var kept = 0; val days = days()
         db.trash().all().forEachIndexed { index, item ->

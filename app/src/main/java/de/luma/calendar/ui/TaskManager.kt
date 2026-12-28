@@ -82,6 +82,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
         BarAction(t("Kalender"), Icons.Tag, "calendar", choices = state.calendars.map { c -> c.displayName { t(it) } to { change("%1\$s geändert") { it.copy(calendarId = c.id) } } }).takeIf { state.calendars.size > 1 },
         BarAction(t("Löschen"), Icons.Delete, "delete", danger = true) { delete(TrashKind.TASK, ids) }))
     if (picking) DatePickerDialog(today, { picking = false }) { date(it); picking = false }
+    delete.dialog()
 }
 
 private fun nextWeek(today: LocalDate): LocalDate = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)).let { if (it == today.plusDays(1)) it.plusWeeks(1) else it }
@@ -193,6 +194,7 @@ private fun nextWeek(today: LocalDate): LocalDate = today.with(TemporalAdjusters
     }
     }
     edit?.let { task -> key(session) { TaskEditor(task, state.calendars, state.busy, today, { edit = null }, state.formError, { draft = it }, onDelete = { delete(TrashKind.TASK, listOf(task.id)) }) { savedReminder = it.reminderTime != null; model.saveTask(it, task) } } }
+    delete.dialog()
 }
 
 private val TaskSection.label get() = when (this) {
@@ -271,6 +273,7 @@ private val TaskSection.label get() = when (this) {
                             TextField(entry, { entry = it.take(200) }, Modifier.weight(1f).testTag("task-step-new-${task.id}"), placeholder = { Text(t("Unteraufgabe hinzufügen"), maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, colors = plainField(), leadingIcon = { Icon(Icons.Add, null, Modifier.size(20.dp)) }, textStyle = MaterialTheme.typography.bodyMedium,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onNext = { addStep() }))
                             if (entry.isNotBlank()) IconButton({ addStep() }, Modifier.size(40.dp).testTag("task-step-add-${task.id}"), enabled = !state.busy) { Icon(Icons.Check, t("Eintragen"), Modifier.size(20.dp)) }
+                            else if (task.steps.isEmpty()) IconButton({ opened = false }, Modifier.size(40.dp).testTag("task-step-close-${task.id}")) { Icon(Icons.Close, t("Schließen"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                 }

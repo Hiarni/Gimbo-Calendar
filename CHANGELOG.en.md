@@ -12,6 +12,27 @@
 
 </div>
 
+## 2.52.0
+
+- Notes and tasks each have their own page in the navigation, and tasks can now be searched too; the note editor only shows “Set reminder” at the bottom, everything else is in the menu
+- Nine widgets to choose from, each with its own preview picture, including a single note whose checklist you tick right on the home screen
+- The light design is clearer and has more contrast
+- The settings are sorted by topic, and each one is in a single place
+- A guide under “Plan together” shows how to share calendars with an iPhone
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Narrow widgets no longer drop a digit from two-digit days and show the last week of the month in full |
+| <picture><img src="https://img.shields.io/badge/Interface-6366F1?style=flat-square" alt="Interface"></picture> | Nothing is cut off any more on small phones, in landscape or with large text |
+| <picture><img src="https://img.shields.io/badge/Views-8B5CF6?style=flat-square" alt="Views"></picture> | “Tomorrow” is no longer cut off in the agenda |
+
+</details>
+
 ## 2.51.0
 
 - Notes are now coloured cards with checklist, pictures and reminder; drag them into order, lock them with your fingerprint and turn them into tasks or events

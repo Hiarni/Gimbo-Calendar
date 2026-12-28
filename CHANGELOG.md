@@ -12,6 +12,27 @@
 
 </div>
 
+## 2.52.0
+
+- Notizen und Aufgaben haben je eine eigene Seite in der Navigation, Aufgaben lassen sich jetzt auch durchsuchen; im Notiz-Editor steht unten nur noch „Erinnerung setzen“, alles Weitere liegt im Menü
+- Neun Widgets zur Auswahl, jedes mit eigenem Vorschaubild, darunter eine einzelne Notiz, deren Checkliste du direkt auf dem Startbildschirm abhakst
+- Das helle Design ist klarer und kontrastreicher
+- Die Einstellungen sind nach Themen geordnet, jede steht nur noch an einer Stelle
+- Eine Anleitung unter „Gemeinsam planen“ zeigt, wie du Kalender mit einem iPhone teilst
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | In schmalen Widgets fehlt bei zweistelligen Tagen keine Ziffer mehr, und die letzte Monatswoche ist vollständig |
+| <picture><img src="https://img.shields.io/badge/Oberfl%C3%A4che-6366F1?style=flat-square" alt="Oberfläche"></picture> | Auf kleinen Handys, im Querformat und mit großer Schrift wird nichts mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Ansichten-8B5CF6?style=flat-square" alt="Ansichten"></picture> | In der englischen Agenda steht „Tomorrow“ wieder vollständig da |
+
+</details>
+
 ## 2.51.0
 
 - Notizen sind jetzt farbige Karten mit Checkliste, Bildern und Erinnerung; du verschiebst sie mit dem Finger, sperrst sie per Fingerabdruck und wandelst sie in Aufgaben oder Termine um

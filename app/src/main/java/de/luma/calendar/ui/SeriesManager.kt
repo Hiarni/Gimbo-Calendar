@@ -1,5 +1,6 @@
 package de.luma.calendar.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,22 +33,24 @@ fun SeriesManager(state: CalendarState, model: CalendarViewModel, onBack: () -> 
             if (series.isEmpty()) item { Text(t("Noch keine Serien angelegt.")) }
             items(series, key = { it.id }) { event ->
                 Surface(shape = RoundedCornerShape(18.dp), color = cardFill(), border = cardBorder()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(event.title, fontWeight = FontWeight.SemiBold)
-                        Text(event.calendarDisplayName() + " · " + t.repeatText(event) + (event.until?.let { " · " + t("Bis %1\$s", mediumDate(it, t.locale)) } ?: ""), style = MaterialTheme.typography.bodySmall)
-                        Text(t.plural("%1\$s Einzeländerungen", state.exceptions.count { it.eventId == event.id }), style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton({ onEdit(event) }, enabled = !state.busy, modifier = Modifier.testTag("edit-series-${event.id}")) { Text(t("Gesamte Serie bearbeiten")) }
-                        TextButton({ onManage(event) }, enabled = !state.busy, modifier = Modifier.testTag("series-exceptions-${event.id}")) { Text(t("Einzeländerungen ansehen")) }
-                        TextButton({ deleting = event }, enabled = !state.busy) { Text(t("Gesamte Serie entfernen")) }
+                    Row(Modifier.clickable(enabled = !state.busy, onClickLabel = t("Gesamte Serie bearbeiten")) { onEdit(event) }.testTag("edit-series-${event.id}").padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(event.title, fontWeight = FontWeight.SemiBold)
+                            Text(event.calendarDisplayName() + " · " + t.repeatText(event) + (event.until?.let { " · " + t("Bis %1\$s", mediumDate(it, t.locale)) } ?: ""), style = MaterialTheme.typography.bodySmall)
+                            Text(t.plural("%1\$s Einzeländerungen", state.exceptions.count { it.eventId == event.id }), style = MaterialTheme.typography.bodySmall)
+                        }
+                        MoreMenu(event.title, "series-more-${event.id}") { run ->
+                            MenuEntry(t("Gesamte Serie bearbeiten"), Icons.Edit, enabled = !state.busy) { run { onEdit(event) } }
+                            MenuEntry(t("Einzeländerungen ansehen"), Icons.Agenda, "series-exceptions-${event.id}", enabled = !state.busy) { run { onManage(event) } }
+                            MenuLine()
+                            MenuEntry(t("Löschen"), Icons.Delete, "series-delete-${event.id}", danger = true, enabled = !state.busy) { run { deleting = event } }
+                        }
                     }
                 }
             }
         }
     }
-    deleting?.let { event -> AlertDialog(onDismissRequest = { if (!state.busy) deleting = null }, title = { Text(t("Gesamte Serie entfernen?")) },
-        text = { Text(t("„%1\$s“ bleibt noch 30 Tage im Papierkorb.", event.title) + " " + t("Auch alle vergangenen und zukünftigen Wiederholungen werden entfernt.")) },
-        confirmButton = { TextButton({ model.delete(event) }, enabled = !state.busy) { Text(t("Entfernen")) } },
-        dismissButton = { TextButton({ deleting = null }, enabled = !state.busy) { Text(t("Abbrechen")) } }) }
+    deleting?.let { event -> AskDialog(t("Gesamte Serie löschen?"), "„" + event.title + "“: " + t("Auch alle vergangenen und zukünftigen Wiederholungen verschwinden.") + " " + trashText(t, state.settings.trashDays), t("Löschen"), { deleting = null }, !state.busy) { model.delete(event) } }
 }
 
 @Composable

@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
@@ -41,17 +42,23 @@ fun CalendarManager(state: CalendarState, model: CalendarViewModel, onBack: () -
         LazyColumn(contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(state.calendars, key = { it.id }) { calendar ->
                 val name = calendar.displayName { t(it) }
-                Surface(Modifier.fillMaxWidth().testTag("manage-calendar-${calendar.id}").clickable(enabled = !state.busy, onClickLabel = t("Kalender bearbeiten")) { open(calendar) },
+                Surface(Modifier.fillMaxWidth().testTag("manage-calendar-${calendar.id}").clip(RoundedCornerShape(18.dp)).clickable(enabled = !state.busy, onClickLabel = t("Kalender bearbeiten")) { open(calendar) },
                     shape = RoundedCornerShape(18.dp), color = cardFill(), border = cardBorder()) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(16.dp).background(Color(calendar.color), CircleShape))
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(name, fontWeight = FontWeight.Medium)
                             Text(t.plural("%1\$s Einträge", state.events.count { it.calendarId == calendar.id } + state.tasks.count { it.calendarId == calendar.id } + state.notes.count { it.calendarId == calendar.id } + state.templates.count { it.calendarId == calendar.id } + state.exceptions.count { it.calendarId == calendar.id }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (defaultId == calendar.id) Text(t("Standard für neue Termine"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
-                        if (calendar.id !in subscribed) RadioButton(defaultId == calendar.id, { model.defaultCalendar(calendar.id) }, enabled = !state.busy,
-                            modifier = Modifier.testTag("default-calendar-${calendar.id}").semantics { contentDescription = t("Standardkalender: %1\$s", name) })
+                        MoreMenu(name, "calendar-more-${calendar.id}") { run ->
+                            MenuEntry(t("Bearbeiten"), Icons.Edit, "calendar-edit", enabled = !state.busy) { run { open(calendar) } }
+                            if (calendar.id !in subscribed && defaultId != calendar.id) MenuEntry(t("Als Standard"), Icons.Check, "default-calendar-${calendar.id}", enabled = !state.busy) { run { model.defaultCalendar(calendar.id) } }
+                            if (state.calendars.size > 1) {
+                                MenuLine()
+                                MenuEntry(t(if (calendar.id in subscribed) "Abo entfernen" else "Löschen"), Icons.Delete, "calendar-delete", danger = true, enabled = !state.busy) { run { model.clearCalendarError(); removing = calendar.id } }
+                            }
+                        }
                     }
                 }
             }
@@ -87,7 +94,7 @@ private fun CalendarEditor(calendar: UserCalendar, busy: Boolean, remoteError: S
                 ColorPicker(chosen, !busy, t("Kalenderfarbe")) { chosen = it; error = null }
                 if (error != null || remoteError != null) Text(error ?: remoteError!!, color = MaterialTheme.colorScheme.error)
                 if (calendar.id != 0L) {
-                    TextButton(onDelete, enabled = canDelete && !busy) { Text(t("Kalender entfernen")) }
+                    TextButton(onDelete, enabled = canDelete && !busy) { Text(t("Kalender löschen"), color = if (canDelete && !busy) MaterialTheme.colorScheme.error else Color.Unspecified) }
                     if (!canDelete) Text(t("Mindestens ein Kalender muss erhalten bleiben."), style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -108,10 +115,10 @@ private fun CalendarRemoval(calendar: UserCalendar, state: CalendarState, onDism
     val subscribed by de.luma.calendar.data.SubscribedCalendars.ids.collectAsState()
     val targets = state.calendars.filter { it.id != calendar.id && it.id !in subscribed }
     var target by rememberSaveable(calendar.id) { mutableLongStateOf(targets.firstOrNull()?.id ?: -1) }
-    AlertDialog(onDismissRequest = { if (!state.busy) onDismiss() }, title = { Text(t("Kalender entfernen?")) }, text = {
+    AlertDialog(onDismissRequest = { if (!state.busy) onDismiss() }, title = { Text(t(if (calendar.id in subscribed) "Abo entfernen?" else "Kalender löschen?")) }, text = {
         Column {
             Text(if (calendar.id in subscribed) t("„%1\$s“ und alle Termine aus diesem Abo werden entfernt. Aufgaben, Notizen und Vorlagen wandern in den gewählten Kalender.", calendar.displayName { t(it) })
-                else t("„%1\$s“ wird entfernt. Termine, Serien, Aufgaben und Vorlagen werden in den gewählten Kalender verschoben. Erinnerungen bleiben erhalten.", calendar.displayName { t(it) }))
+                else t("„%1\$s“ wird gelöscht. Termine, Serien, Aufgaben und Vorlagen werden in den gewählten Kalender verschoben. Erinnerungen bleiben erhalten.", calendar.displayName { t(it) }))
             Text(t(if (calendar.id in subscribed) "Aufgaben verschieben nach" else "Termine verschieben nach"), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
             LazyColumn(Modifier.heightIn(max = 240.dp)) { items(targets, key = { it.id }) { destination ->
                 Row(Modifier.fillMaxWidth().selectable(target == destination.id, enabled = !state.busy, role = androidx.compose.ui.semantics.Role.RadioButton) { target = destination.id }, verticalAlignment = Alignment.CenterVertically) {
@@ -121,6 +128,6 @@ private fun CalendarRemoval(calendar: UserCalendar, state: CalendarState, onDism
             } }
             state.calendarError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-    }, confirmButton = { TextButton({ onRemove(target) }, enabled = !state.busy && targets.any { it.id == target }) { Text(t("Verschieben & entfernen")) } },
+    }, confirmButton = { TextButton({ onRemove(target) }, enabled = !state.busy && targets.any { it.id == target }) { Text(t(if (calendar.id in subscribed) "Verschieben & entfernen" else "Verschieben & löschen")) } },
         dismissButton = { TextButton(onDismiss, enabled = !state.busy) { Text(t("Abbrechen")) } })
 }

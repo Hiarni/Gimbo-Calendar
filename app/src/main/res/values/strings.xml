@@ -1563,4 +1563,31 @@
     <string name="gimbo_8ab6ffbfe788">No matches.</string>
     <string name="gimbo_f89760a209bb">School group</string>
     <string name="gimbo_d9df90d8002f">Country</string>
+    <string name="gimbo_7c0705fab961">Set as default</string>
+    <string name="gimbo_7bf59adda5cb">Delete calendar</string>
+    <string name="gimbo_367caacb01f7">“%1$s” will be deleted. Events, series, tasks and templates will move to the selected calendar. Reminders are kept.</string>
+    <string name="gimbo_715e4daf4e9f">Remove subscription</string>
+    <string name="gimbo_7a24385daec8">Delete calendar?</string>
+    <string name="gimbo_45958f00733c">Move &amp; delete</string>
+    <string name="gimbo_6db961222e9b">Events and templates are kept, they only lose the category.</string>
+    <string name="gimbo_c6b22b678118">Delete only this event</string>
+    <string name="gimbo_13852151c576">Delete entire series</string>
+    <string name="gimbo_383b7f232d7d">More actions</string>
+    <string name="gimbo_99d1e1bcb464">All past and future occurrences disappear as well.</string>
+    <string name="gimbo_370714a04754">Delete entire series?</string>
+    <string name="gimbo_f7eb0937433c">Delete event?</string>
+    <string name="gimbo_4fbedf371ec8">One week later</string>
+    <string name="gimbo_94d38f5d9b44">No category</string>
+    <string name="gimbo_975a3fd0305e">Of a series only the selected events disappear.</string>
+    <string name="gimbo_1b41d9d0522b">Delete shift plan</string>
+    <string name="gimbo_a0aa20d8c296">Rename</string>
+    <string name="gimbo_b5c58641df2d">Events made from these templates are kept.</string>
+    <string name="gimbo_15dafa46149e">Category deleted</string>
+    <string name="gimbo_1d6ea9daf99b">Shift plan deleted</string>
+    <string name="gimbo_bd9dd2a43796">Template deleted</string>
+    <string name="gimbo_8a7f303f9fad">Calendar deleted. Events were moved.</string>
+    <plurals name="count_categories">
+        <item quantity="one">%1$s category</item>
+        <item quantity="other">%1$s categories</item>
+    </plurals>
 </resources>

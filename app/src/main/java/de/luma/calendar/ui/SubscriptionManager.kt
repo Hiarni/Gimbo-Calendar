@@ -113,10 +113,15 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
                 val calendar = state.calendars.firstOrNull { it.id == subscription.calendarId }
                 val working = subscription.calendarId in busy
                 Surface(shape = RoundedCornerShape(16.dp), tonalElevation = 2.dp, modifier = Modifier.testTag("subscription-${subscription.calendarId}")) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(14.dp).background(Color(calendar?.color ?: 0xFF9DCBEA), CircleShape))
                             Text(calendar?.displayName { t(it) } ?: "…", Modifier.padding(start = 10.dp).weight(1f), style = MaterialTheme.typography.titleMedium)
+                            MoreMenu(calendar?.displayName { t(it) } ?: "…", "subscription-more-${subscription.calendarId}") { run ->
+                                MenuEntry(t("Jetzt aktualisieren"), Icons.Sync, enabled = !working) { run { subscriptions.refresh(subscription.calendarId) } }
+                                MenuLine()
+                                MenuEntry(t("Abo entfernen"), Icons.Delete, "subscription-remove", danger = true, enabled = !working) { run { removing = subscription.calendarId } }
+                            }
                         }
                         Text(subscription.url.removePrefix("https://"), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(t.plural("%1\$s Termine", state.events.count { it.calendarId == subscription.calendarId }), style = MaterialTheme.typography.bodySmall)
@@ -125,9 +130,8 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
                             Text(t("Letzter Versuch %1\$s: %2\$s", time(subscription.checkedAt), t(error)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
                         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        FlowRow {
+                        Row {
                             TextButton({ subscriptions.refresh(subscription.calendarId) }, enabled = !working, modifier = Modifier.testTag("subscription-refresh-${subscription.calendarId}")) { Text(t("Jetzt aktualisieren")) }
-                            TextButton({ removing = subscription.calendarId }, enabled = !working) { Text(t("Entfernen")) }
                         }
                     }
                 }

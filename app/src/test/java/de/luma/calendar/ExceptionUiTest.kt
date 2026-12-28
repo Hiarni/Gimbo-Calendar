@@ -45,7 +45,7 @@ class ExceptionUiTest {
         compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("occurrence-${original.key}"))
         tag("occurrence-${original.key}")
-        compose.onNodeWithText("Edit this occurrence").performScrollTo().performClick()
+        compose.onNodeWithTag("event-edit").performScrollTo().performClick(); compose.onNodeWithText("Edit this occurrence").performClick()
         compose.onNodeWithText("Only this occurrence will change. The rest of the series is preserved.").assertExists()
         compose.onNodeWithText("Title").performTextReplacement("Changed occurrence")
         compose.onNodeWithTag("event-editor-list").performScrollToNode(hasTestTag("editor-calendar-2"))
@@ -61,15 +61,17 @@ class ExceptionUiTest {
         await { compose.onAllNodesWithTag("occurrence-${original.key}").fetchSemanticsNodes().isNotEmpty() }
         tag("occurrence-${original.key}")
         compose.onNodeWithText("Individual change to a recurring event").assertExists()
-        compose.onNodeWithText("Skip this occurrence").performScrollTo().performClick()
-        click("Cancel")
-        assertNotNull(model.state.value.exceptions.single { it.eventId == parent.id }.replacement)
-        compose.onNodeWithText("Skip this occurrence").performScrollTo().performClick()
-        click("Skip")
+        compose.onNodeWithTag("event-delete").performScrollTo().performClick(); compose.onNodeWithTag("event-delete-one").performClick()
+        await { !model.state.value.busy && model.state.value.exceptions.single { it.eventId == parent.id }.replacement == null }
+        click("Undo")
+        await { !model.state.value.busy && model.state.value.exceptions.single { it.eventId == parent.id }.replacement != null }
+        await { compose.onAllNodesWithTag("occurrence-${original.key}").fetchSemanticsNodes().isNotEmpty() }
+        tag("occurrence-${original.key}")
+        compose.onNodeWithTag("event-delete").performScrollTo().performClick(); compose.onNodeWithTag("event-delete-one").performClick()
         await { !model.state.value.busy && model.state.value.exceptions.single { it.eventId == parent.id }.replacement == null }
         compose.onNodeWithTag("occurrence-${original.key}").assertDoesNotExist()
         manageSeries()
-        compose.onNodeWithTag("series-list").performScrollToNode(hasTestTag("series-exceptions-${parent.id}"))
+        compose.onNodeWithTag("series-list").performScrollToNode(hasTestTag("series-more-${parent.id}")); tag("series-more-${parent.id}")
         tag("series-exceptions-${parent.id}")
         compose.onNodeWithText("Skipped").assertExists()
         click("Restore original")

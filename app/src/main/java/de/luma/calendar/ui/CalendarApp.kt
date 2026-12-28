@@ -260,6 +260,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         BadgedBox(badge = { if (filterActive) Badge() }) { Icon(Icons.Filter, t("Filter"), tint = if (showFilters || filterActive) MaterialTheme.colorScheme.primary else LocalContentColor.current) }
                     }
                 }
+                val chosenEvents = rememberEventSelection()
                 val haptic = LocalHapticFeedback.current
                 val periodActions = Modifier.semantics { customActions = listOf(-1L to t("Vorheriger Zeitraum"), 1L to t("Nächster Zeitraum")).map { (step, label) -> CustomAccessibilityAction(label) { dateText = move(date, CalendarView.valueOf(view), step, state.settings.weekDays, today).toString(); true } } }
                 val viewSwitch: @Composable (Modifier) -> Unit = { modifier ->
@@ -268,11 +269,11 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     }
                 }
                 if (page == "search") {
-                    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SelectionHead(chosenEvents.keys, chosenEvents.open.map { it.key }) { Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ back() }) { Icon(Icons.Back, t("Zurück")) }
                         Text(t("Suche"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                         filterButton()
-                    }
+                    } }
                     OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                         placeholder = { Text(t("Titel, Ort oder Notiz suchen")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true,
                         trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Close, t("Suche leeren")) } }, shape = RoundedCornerShape(18.dp), colors = pageField())
@@ -281,7 +282,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     }
                 } else {
                     LimitText(if (tight) 1.1f else 1.3f) { Column {
-                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SelectionHead(chosenEvents.keys, chosenEvents.open.map { it.key }) { Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton({ jump = true }, (if (compact && tight) Modifier else if (compact) Modifier.weight(1f, fill = false) else if (wide) Modifier else Modifier.weight(1f)).then(periodActions), contentPadding = PaddingValues(horizontal = 8.dp)) {
                             Text(if (view == CalendarView.YEAR.name) date.year.toString() else if (view == CalendarView.MONTH.name || view == CalendarView.AGENDA.name) date.format(if (tight) Formats.pattern(locale, "yMMM") else Formats.monthTitle(locale)) else if (view == CalendarView.WEEK.name && state.settings.weekNumbers) t("KW") + " " + weekViewStart(date, state.settings.weekDays, state.settings.mondayFirst).let { if (it.dayOfWeek == DayOfWeek.SUNDAY) it.plusDays(1) else it }.get(WeekFields.ISO.weekOfWeekBasedYear()) + if (compact && tight) "" else " · " + date.format(Formats.pattern(locale, if (tight) "MMM" else "yMMM")) else date.format(if (tight && date.year == today.year) Formats.pattern(locale, "MMMd") else Formats.mediumDate(locale)),
                                 Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(fontSize = if (compact) 18.sp else 20.sp), color = textInk(TextArea.HEADER, MaterialTheme.colorScheme.background) ?: MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -294,7 +295,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         if (compact) filterButton()
                         IconButton({ navigate("search") }, Modifier.testTag("nav-search")) { Icon(Icons.Search, t("Suche")) }
                         if (!wide) IconButton(onClick = { navigate("settings") }, modifier = Modifier.testTag("nav-settings")) { SettingsIcon() }
-                    }
+                    } }
                     if (!compact) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { viewSwitch(Modifier.weight(1f)); filterButton() }
                     } }
                 }
@@ -323,6 +324,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     var total = 0f
                     detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (kotlin.math.abs(total) > 80.dp.toPx()) dateText = move(date, CalendarView.valueOf(view), if (total < 0) 1 else -1, state.settings.weekDays, today).toString() }) { _, amount -> total += amount }
                 }
+                CompositionLocalProvider(LocalEventSelection provides chosenEvents) { Column(Modifier.weight(1f)) {
                 if (state.loading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else if (state.error != null) Text(state.error, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
@@ -337,6 +339,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", from.minusYears(1).year, from.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                             Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         CapNotice(found.size)
+                        EventSelectionScope(chosenEvents, found)
                         Box(if (page == "search") Modifier else swipe.testTag("agenda-swipe")) { AgendaList(found, today, onOpen = { selected = it }, onAdd = { openEditor(draft(date)) }) }
                     }
                 } else {
@@ -359,6 +362,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             val start = weekStart(first, state.settings.mondayFirst)
                             val occurrences = remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, start, locale) { displayed(start, start.plusDays(42)) }
                             val day = occurrences.filter { onDay(it, date) }
+                            if (state.settings.monthList) EventSelectionScope(chosenEvents, day)
                             if (wide) Row(Modifier.fillMaxSize()) {
                                 BoxWithConstraints(Modifier.weight(1.5f).fillMaxHeight()) {
                                     val height = maxHeight
@@ -416,6 +420,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                     }
                     }
                 }
+                } }
+                if (chosenEvents.keys.active) EventActions(chosenEvents, state, model)
             }
         }
         }
@@ -437,9 +443,9 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         EventDetails(occurrence, state.busy, { selected = null },
             onEdit = { selected = null; openEditor(parent) },
             onDuplicate = { selected = null; openEditor(occurrence.asSingleEvent().copy(id = 0, calendarId = if (occurrence.event.calendarId < 0 || occurrence.event.calendarId in de.luma.calendar.data.SubscribedCalendars.ids.value) draft(date).calendarId else occurrence.event.calendarId, title = t("%1\$s (Kopie)", occurrence.event.title.take(190)))) },
-            onDelete = { model.delete(parent) },
+            onDelete = { model.delete(parent) }, trashDays = state.settings.trashDays,
             onEditOccurrence = { selected = null; openEditor(occurrence.asSingleEvent(), occurrence, parent) },
-            onSkip = { occurrence.originalStart?.let { model.skipOccurrence(parent, it) } },
+            onSkip = { model.deleteOccurrences(listOf(occurrence)); selected = null },
             onRestore = { occurrence.originalStart?.let { model.restoreOccurrence(parent.id, it) } },
             onManage = { managedSeries = parent.id; selected = null },
             onTemplate = { name -> model.saveTemplate(EventTemplate(name = name, event = (if (occurrence.originalStart != null && !occurrence.changed) parent.futureDraft(occurrence.originalStart) else occurrence.asSingleEvent()).copy(id = 0))); selected = null },
@@ -789,8 +795,11 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
     val holiday = occurrence.event.category == Category.HOLIDAY
     val fill = if (ongoing || holiday) tint.copy(alpha = .16f).compositeOver(MaterialTheme.colorScheme.surface) else MaterialTheme.colorScheme.surfaceContainerLow
     val ink = textInk(TextArea.LISTS, fill)
-    Surface(Modifier.fillMaxWidth().alpha(if (LocalDimPast.current && now >= occurrence.end.toInstant()) .5f else 1f).padding(vertical = 3.dp).testTag("occurrence-${occurrence.key}").clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick), shape = RoundedCornerShape(16.dp),
-        color = fill, border = if (ongoing) BorderStroke(1.5.dp, tint.copy(alpha = .9f)) else cardBorder()) {
+    val selection = LocalEventSelection.current
+    val marked = selection != null && occurrence.key in selection.keys
+    val touch = if (selection == null) Modifier.clickable(onClick = onClick) else Modifier.selectOnHold(selection.keys, occurrence.key, selection.allows(occurrence), onClick).chosen(marked)
+    Surface(Modifier.fillMaxWidth().alpha(if (LocalDimPast.current && now >= occurrence.end.toInstant()) .5f else 1f).padding(vertical = 3.dp).testTag("occurrence-${occurrence.key}").clip(RoundedCornerShape(16.dp)).then(touch), shape = RoundedCornerShape(16.dp),
+        color = fill, border = if (marked) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else if (ongoing) BorderStroke(1.5.dp, tint.copy(alpha = .9f)) else cardBorder()) {
         Row(Modifier.height(IntrinsicSize.Min).padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(4.dp).fillMaxHeight().background(tint, CircleShape))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -800,6 +809,7 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
                 if (tags.isNotEmpty()) Text(tags.joinToString(" · "), Modifier.padding(top = 2.dp), color = if (ongoing) MaterialTheme.colorScheme.primary else Color(readableAccent(tint.toArgb(), fill.toArgb())), style = MaterialTheme.typography.labelSmall)
             }
             if (occurrence.originalStart != null) Icon(Icons.Repeat, t(if (occurrence.changed) "Einzeländerung einer Serie" else "Serientermin"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (selection?.keys?.active == true && selection.allows(occurrence)) Icon(if (marked) Icons.Check else Icons.Circle, null, Modifier.padding(start = 8.dp).size(20.dp), tint = if (marked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

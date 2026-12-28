@@ -33,7 +33,7 @@ class BulkActionsUiTest {
     @After fun cleanup() {
         await { !state.busy }
         (compose.activity.application as CalendarApplication).scope.cancel()
-        runBlocking { val db = CalendarDatabase.get(compose.activity); db.notes().all().forEach { db.notes().delete(it.id) }; db.tasks().all().forEach { db.tasks().delete(it.id) }; db.events().all().forEach { db.events().delete(it.id) }; db.trash().clear() }
+        runBlocking { val db = CalendarDatabase.get(compose.activity); db.notes().all().forEach { db.notes().delete(it.id) }; db.tasks().all().forEach { db.tasks().delete(it.id) }; db.events().all().forEach { db.events().delete(it.id) }; db.categories().all().filter { it.name in listOf("Sammeln", "Probe") }.forEach { db.categories().delete(it.id) }; db.trash().clear() }
         SettingsStore(compose.activity).write(AppSettings())
     }
     private fun tasks(vararg tasks: CalendarTask) { tasks.forEach { task -> val count = state.tasks.size; model.saveTask(task); settled { state.tasks.size == count + 1 } }; click("nav-tasks") }
@@ -92,6 +92,36 @@ class BulkActionsUiTest {
         hold("trash-${entries[0].id}"); compose.onNodeWithTag("trash-${entries[1].id}").performClick(); compose.onNodeWithText("2 ausgewählt").assertExists()
         click("selection-restore"); settled { state.notes.size == 2 }
         hold("trash-${entries[2].id}"); click("selection-delete"); click("trash-confirm"); settled { model.trash.value?.isEmpty() == true }; assertEquals(2, state.notes.size)
+    }
+    private fun events(vararg events: Event): List<Event> { val db = CalendarDatabase.get(compose.activity); val ids = runBlocking { events.map { db.events().insert(it) } }; settled { ids.all { id -> state.events.any { it.id == id } } }; return ids.map { id -> state.events.single { it.id == id } } }
+    private fun key(event: Event, day: LocalDate = LocalDate.now()) = EventEngine.occurrences(listOf(event), day, day.plusDays(1)).first().key
+    @Test fun severalEventsAreMarkedMovedAndDeletedWithoutTouchingTheRestOfASeries() {
+        val today = LocalDate.now()
+        val (one, two, series) = events(Event(title = "Zahnarzt", start = today.atTime(9, 0).toString(), end = today.atTime(10, 0).toString()), Event(title = "Friseur", start = today.atTime(11, 0).toString(), end = today.atTime(12, 0).toString()),
+            Event(title = "Training", start = today.atTime(18, 0).toString(), end = today.atTime(19, 0).toString(), repeat = Repeat.DAILY, until = today.plusDays(4).toString()))
+        val work = runBlocking { CalendarDatabase.get(compose.activity).categories().insert(EventCategory(name = "Sammeln")) }; settled { state.categories.any { it.id == work } }
+        click("nav-calendar"); click("nav-agenda"); await { !gone("occurrence-${key(one)}") }
+        hold("occurrence-${key(one)}"); compose.onNodeWithTag("occurrence-${key(series)}").performClick(); compose.onNodeWithText("2 ausgewählt").assertExists(); assertTrue(gone("nav-create"))
+        click("selection-date"); click("selection-date-1")
+        settled { state.events.single { it.id == one.id }.start == today.plusDays(1).atTime(9, 0).toString() && state.exceptions.singleOrNull { it.eventId == series.id }?.replacement?.start == today.plusDays(1).atTime(18, 0).toString() }
+        undo(); settled { state.events.single { it.id == one.id } == one && state.exceptions.none { it.eventId == series.id } }
+        hold("occurrence-${key(one)}"); compose.onNodeWithTag("occurrence-${key(two)}").performClick(); click("selection-category"); click("selection-category-1"); settled { state.events.count { it.categoryId == work } == 2 }
+        hold("occurrence-${key(one)}"); compose.onNodeWithTag("occurrence-${key(series)}").performClick(); click("selection-delete")
+        compose.onNodeWithTag("ask-text").assertTextContains("Von Serien verschwinden nur die markierten Termine.", substring = true); click("delete-confirm")
+        settled { state.events.none { it.id == one.id } && state.events.any { it.id == series.id } && state.exceptions.single { it.eventId == series.id }.replacement == null }
+        undo(); settled { state.events.any { it.id == one.id } && state.exceptions.none { it.eventId == series.id } }
+        hold("occurrence-${key(two)}"); click("nav-calendar".takeIf { !gone(it) } ?: "selection-close"); assertTrue(gone("selection-bar"))
+    }
+    @Test fun categoriesTemplatesAndShiftPlansComeBackAfterDeleting() {
+        val db = CalendarDatabase.get(compose.activity); val category = runBlocking { db.categories().insert(EventCategory(name = "Probe")) }
+        val event = events(Event(title = "Mit Kategorie", start = "2027-01-05T09:00", end = "2027-01-05T10:00", categoryId = category)).single()
+        model.saveTemplate(EventTemplate(name = "Muster", event = event.copy(id = 0))); settled { state.templates.size == 1 }
+        model.removeCategories(listOf(category)); settled { state.categories.none { it.id == category } && state.events.single().categoryId == null && state.templates.single().event.categoryId == null }
+        undo(); settled { state.categories.any { it.id == category } && state.events.single() == event && state.templates.single().event.categoryId == category }
+        val template = state.templates.single(); model.deleteTemplates(listOf(template.id)); settled { state.templates.isEmpty() }; undo(); settled { state.templates == listOf(template) }
+        val plan = ShiftPresets.types.values.take(2).let { types -> ShiftPlan(id = 1, name = "Früh", types = types, cycle = types.map { it.id }, anchor = "2027-01-01") }
+        model.saveShiftPlan(plan, new = true); settled { state.shifts.size == 1 }; val saved = state.shifts.single(); model.removeShiftPlan(saved.id); settled { state.shifts.isEmpty() }; undo(); settled { state.shifts == listOf(saved) }
+        model.removeShiftPlan(saved.id); settled { state.shifts.isEmpty() }; model.deleteTemplates(listOf(template.id)); settled { state.templates.isEmpty() }
     }
     @Test fun notesTakeTheirSizeColourAndReminderFromTheCardMenu() {
         model.saveNote(CalendarNote(title = "Rezept", body = (1..30).joinToString("\n") { "Zeile $it" }, reminder = LocalDateTime.now().plusDays(1).withNano(0).toString())); settled { state.notes.size == 1 }

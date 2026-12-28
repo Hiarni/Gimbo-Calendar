@@ -8,6 +8,7 @@ import de.luma.calendar.R
 
 object LocalizedText {
     val plurals: Map<String, Int> = mapOf(
+        "%1\$s Kategorien" to R.plurals.count_categories,
         "Gelöschtes bleibt %1\$s Tage im Papierkorb." to R.plurals.count_trash_days,
         "%1\$s Termine" to R.plurals.count_events,
         "%1\$s Aufgaben angelegt" to R.plurals.count_tasks_created,
@@ -1467,6 +1468,29 @@ object LocalizedText {
         "Keine Treffer." to R.string.gimbo_8ab6ffbfe788,
         "Schulgruppe" to R.string.gimbo_f89760a209bb,
         "Land" to R.string.gimbo_d9df90d8002f,
+        "Als Standard" to R.string.gimbo_7c0705fab961,
+        "Kalender löschen" to R.string.gimbo_7bf59adda5cb,
+        "„%1\$s“ wird gelöscht. Termine, Serien, Aufgaben und Vorlagen werden in den gewählten Kalender verschoben. Erinnerungen bleiben erhalten." to R.string.gimbo_367caacb01f7,
+        "Abo entfernen" to R.string.gimbo_715e4daf4e9f,
+        "Kalender löschen?" to R.string.gimbo_7a24385daec8,
+        "Verschieben & löschen" to R.string.gimbo_45958f00733c,
+        "Termine und Vorlagen bleiben erhalten, sie verlieren nur die Kategorie." to R.string.gimbo_6db961222e9b,
+        "Nur diesen Termin löschen" to R.string.gimbo_c6b22b678118,
+        "Gesamte Serie löschen" to R.string.gimbo_13852151c576,
+        "Weitere Aktionen" to R.string.gimbo_383b7f232d7d,
+        "Auch alle vergangenen und zukünftigen Wiederholungen verschwinden." to R.string.gimbo_99d1e1bcb464,
+        "Gesamte Serie löschen?" to R.string.gimbo_370714a04754,
+        "Termin löschen?" to R.string.gimbo_f7eb0937433c,
+        "Eine Woche später" to R.string.gimbo_4fbedf371ec8,
+        "Ohne Kategorie" to R.string.gimbo_94d38f5d9b44,
+        "Von Serien verschwinden nur die markierten Termine." to R.string.gimbo_975a3fd0305e,
+        "Schichtplan löschen" to R.string.gimbo_1b41d9d0522b,
+        "Umbenennen" to R.string.gimbo_a0aa20d8c296,
+        "Termine aus diesen Vorlagen bleiben erhalten." to R.string.gimbo_b5c58641df2d,
+        "Kategorie gelöscht" to R.string.gimbo_15dafa46149e,
+        "Schichtplan gelöscht" to R.string.gimbo_1d6ea9daf99b,
+        "Vorlage gelöscht" to R.string.gimbo_bd9dd2a43796,
+        "Kalender gelöscht. Termine wurden übernommen." to R.string.gimbo_8a7f303f9fad,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

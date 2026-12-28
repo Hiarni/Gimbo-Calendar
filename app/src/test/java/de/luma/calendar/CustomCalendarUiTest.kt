@@ -33,11 +33,12 @@ class CustomCalendarUiTest {
         manage()
         click("Add calendar")
         compose.onNodeWithText("Calendar name").performTextInput("Sport")
-        compose.onNodeWithText("Custom colour (RRGGBB)").performScrollTo().performTextReplacement("1976D2")
+        compose.onNodeWithTag("color-field").performScrollTo().performClick()
+        compose.onNodeWithTag("colour-hex").performScrollTo().performTextReplacement("1976D2"); compose.onNodeWithTag("color-done").performClick()
         click("Save")
         await { !model.state.value.busy && model.state.value.calendars.any { it.name == "Sport" } }
         val calendar = model.state.value.calendars.single { it.name == "Sport" }
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("default-calendar-${calendar.id}"))
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("calendar-more-${calendar.id}")); compose.onNodeWithTag("calendar-more-${calendar.id}").performClick()
         compose.onNodeWithTag("default-calendar-${calendar.id}").performSemanticsAction(SemanticsActions.OnClick) { it() }
         await { !model.state.value.busy && model.state.value.settings.defaultCalendarId == calendar.id }
         back(); back()

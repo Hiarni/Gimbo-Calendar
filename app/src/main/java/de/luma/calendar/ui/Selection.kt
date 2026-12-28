@@ -81,6 +81,11 @@ internal class BarAction(val label: String, val icon: ImageVector, val tag: Stri
     val ink = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     DropdownMenuItem({ Text(label) }, onClick, if (tag == null) Modifier else Modifier.testTag(tag), enabled = enabled, leadingIcon = { Icon(icon, null) }, colors = MenuDefaults.itemColors(textColor = ink, leadingIconColor = if (danger) ink else MaterialTheme.colorScheme.onSurfaceVariant))
 }
+@Composable internal fun MoreMenu(name: String, tag: String, content: @Composable ((() -> Unit) -> Unit) -> Unit) = Box {
+    var open by remember { mutableStateOf(false) }
+    IconButton({ open = true }, Modifier.size(44.dp).testTag(tag)) { Icon(Icons.More, texts()("Aktionen") + ": " + name, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    DropdownMenu(open, { open = false }) { content { action -> open = false; action() } }
+}
 @Composable internal fun MenuLine() = HorizontalDivider(Modifier.padding(vertical = 4.dp))
 
 @Composable internal fun Modifier.chosen(selected: Boolean): Modifier = if (selected) semantics { this.selected = true } else this

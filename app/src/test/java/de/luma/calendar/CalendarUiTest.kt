@@ -38,12 +38,9 @@ class CalendarUiTest {
         compose.onNodeWithText("Titel, Ort oder Notiz suchen").performTextInput("aktualisiert")
         compose.waitUntil(10000) { compose.onAllNodesWithText("Kalender UI aktualisiert").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Kalender UI aktualisiert").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.waitUntil(10000) { compose.onAllNodesWithText("Termin entfernen").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Termin entfernen").performScrollTo().performClick()
-        compose.onNodeWithText("Abbrechen").performClick()
-        compose.onNodeWithText("Bearbeiten").assertExists()
-        compose.onNodeWithText("Termin entfernen").performScrollTo().performClick()
-        compose.onNodeWithText("Entfernen", substring = false).performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithTag("event-delete").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("event-edit").assertExists(); compose.onNodeWithTag("event-copy").assertExists(); compose.onNodeWithTag("event-share").assertExists()
+        compose.onNodeWithTag("event-delete").performClick()
         compose.waitUntil(10000) { compose.onAllNodesWithText("Platz für deine Pläne.").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Platz für deine Pläne.").assertExists()
     }

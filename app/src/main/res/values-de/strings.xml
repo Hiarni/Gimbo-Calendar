@@ -1563,4 +1563,31 @@
     <string name="gimbo_8ab6ffbfe788">Keine Treffer.</string>
     <string name="gimbo_f89760a209bb">Schulgruppe</string>
     <string name="gimbo_d9df90d8002f">Land</string>
+    <string name="gimbo_7c0705fab961">Als Standard</string>
+    <string name="gimbo_7bf59adda5cb">Kalender löschen</string>
+    <string name="gimbo_367caacb01f7">„%1$s“ wird gelöscht. Termine, Serien, Aufgaben und Vorlagen werden in den gewählten Kalender verschoben. Erinnerungen bleiben erhalten.</string>
+    <string name="gimbo_715e4daf4e9f">Abo entfernen</string>
+    <string name="gimbo_7a24385daec8">Kalender löschen?</string>
+    <string name="gimbo_45958f00733c">Verschieben &amp; löschen</string>
+    <string name="gimbo_6db961222e9b">Termine und Vorlagen bleiben erhalten, sie verlieren nur die Kategorie.</string>
+    <string name="gimbo_c6b22b678118">Nur diesen Termin löschen</string>
+    <string name="gimbo_13852151c576">Gesamte Serie löschen</string>
+    <string name="gimbo_383b7f232d7d">Weitere Aktionen</string>
+    <string name="gimbo_99d1e1bcb464">Auch alle vergangenen und zukünftigen Wiederholungen verschwinden.</string>
+    <string name="gimbo_370714a04754">Gesamte Serie löschen?</string>
+    <string name="gimbo_f7eb0937433c">Termin löschen?</string>
+    <string name="gimbo_4fbedf371ec8">Eine Woche später</string>
+    <string name="gimbo_94d38f5d9b44">Ohne Kategorie</string>
+    <string name="gimbo_975a3fd0305e">Von Serien verschwinden nur die markierten Termine.</string>
+    <string name="gimbo_1b41d9d0522b">Schichtplan löschen</string>
+    <string name="gimbo_a0aa20d8c296">Umbenennen</string>
+    <string name="gimbo_b5c58641df2d">Termine aus diesen Vorlagen bleiben erhalten.</string>
+    <string name="gimbo_15dafa46149e">Kategorie gelöscht</string>
+    <string name="gimbo_1d6ea9daf99b">Schichtplan gelöscht</string>
+    <string name="gimbo_bd9dd2a43796">Vorlage gelöscht</string>
+    <string name="gimbo_8a7f303f9fad">Kalender gelöscht. Termine wurden übernommen.</string>
+    <plurals name="count_categories">
+        <item quantity="one">%1$s Kategorie</item>
+        <item quantity="other">%1$s Kategorien</item>
+    </plurals>
 </resources>

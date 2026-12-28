@@ -200,6 +200,11 @@ private val extraTypes = listOf("U", "K")
                             FilledTonalButton({ model.clearFormError(); model.shiftDraft.value = ShiftDraft(plan) }, Modifier.weight(1f).testTag("shift-edit-${plan.id}"), enabled = !state.busy, contentPadding = compact) { Text(t("Bearbeiten"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             OutlinedButton({ hoursOf = plan.id }, Modifier.weight(1f).testTag("shift-hours-${plan.id}"), contentPadding = compact) { Text(t("Stunden"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             OutlinedButton({ shareFailed = false; sharing = plan.id }, Modifier.testTag("shift-share-${plan.id}"), contentPadding = compact) { Icon(Icons.Share, t("Teilen"), Modifier.size(18.dp)) }
+                            MoreMenu(plan.name, "shift-more-${plan.id}") { run ->
+                                MenuEntry(t("Bearbeiten"), Icons.Edit, enabled = !state.busy) { run { model.clearFormError(); model.shiftDraft.value = ShiftDraft(plan) } }
+                                MenuLine()
+                                MenuEntry(t("Löschen"), Icons.Delete, "shift-delete-${plan.id}", danger = true, enabled = !state.busy) { run { model.removeShiftPlan(plan.id) } }
+                            }
                         }
                     }
                 }
@@ -366,7 +371,6 @@ private val extraTypes = listOf("U", "K")
     var dayEdit by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var month by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var discard by rememberSaveable { mutableStateOf(false) }
-    var removing by rememberSaveable { mutableStateOf(false) }
     var open by rememberSaveable { mutableStateOf(if (initial.cycle.size <= 2) "rhythm" else "") }
     var addType by remember { mutableStateOf(false) }
     fun isOpen(key: String) = key in open.split(',')
@@ -561,7 +565,7 @@ private val extraTypes = listOf("U", "K")
             }
         }
         if (onRemove != null) item {
-            TextButton({ removing = true }, Modifier.testTag("shift-remove")) { Icon(Icons.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp)); Text(t("Schichtplan entfernen"), color = MaterialTheme.colorScheme.error) }
+            TextButton(onRemove, Modifier.testTag("shift-remove")) { Icon(Icons.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp)); Text(t("Schichtplan löschen"), color = MaterialTheme.colorScheme.error) }
         }
     }
 
@@ -598,8 +602,6 @@ private val extraTypes = listOf("U", "K")
         }
     }
     if (discard) DiscardChangesDialog({ discard = false; onCancel() }, { discard = false })
-    if (removing && onRemove != null) AlertDialog(onDismissRequest = { removing = false }, title = { Text(t("Schichtplan entfernen?")) }, text = { Text(t("„%1\$s“ wird mit allen Tagesänderungen entfernt. Termine bleiben erhalten.", initial.name)) },
-        confirmButton = { TextButton({ removing = false; onRemove() }, Modifier.testTag("shift-remove-confirm")) { Text(t("Entfernen")) } }, dismissButton = { TextButton({ removing = false }) { Text(t("Abbrechen")) } })
 }
 
 @OptIn(ExperimentalLayoutApi::class)

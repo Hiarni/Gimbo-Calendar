@@ -111,7 +111,7 @@ class PlanningUiTest {
         compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Serie UI"))
         compose.onAllNodesWithText("Serie UI").onFirst().performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.onNodeWithText("Ab diesem Termin bearbeiten").performScrollTo().performClick()
+        compose.onNodeWithTag("event-edit").performScrollTo().performClick(); compose.onNodeWithText("Ab diesem Termin bearbeiten").performClick()
         compose.onNodeWithText("Titel").performTextReplacement("Serie ab heute UI")
         compose.onNodeWithText("Speichern").performClick(); compose.onNodeWithText("Serie ab hier ändern?").assertExists()
         assertEquals(1, runBlocking { db.events().all().size })
@@ -130,7 +130,7 @@ class PlanningUiTest {
         compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Vorlage UI"))
         compose.onNodeWithText("Vorlage UI").performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.onNodeWithText("Als Vorlage speichern").performScrollTo().performClick()
+        compose.onNodeWithTag("event-more").performScrollTo().performClick(); compose.onNodeWithText("Als Vorlage speichern").performScrollTo().performClick()
         compose.onNodeWithText("Name").performTextReplacement("Planungsvorlage UI")
         compose.onNodeWithText("Speichern").performClick()
         await { !model.state.value.busy && model.state.value.templates.size == 1 }

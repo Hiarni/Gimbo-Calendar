@@ -132,7 +132,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             catch (error: Exception) { mutableState.update { it.copy(formError = AppLocale.wrap(getApplication()).userError(error.message)) } }
         }
     }
-    fun removeCategory(id: Long) = operation { CategoryRepository(database).remove(id) }
+    fun removeCategories(ids: List<Long>) = operation {
+        val repository = CategoryRepository(database)
+        val removed = database.withTransaction { ids.distinct().mapNotNull { repository.remove(it) } }
+        if (removed.isNotEmpty()) offerUndo(if (removed.size == 1) t("Kategorie gelöscht") else t("%1\$s gelöscht", AppLocale.wrap(getApplication()).plural("%1\$s Kategorien", removed.size))) { operation { database.withTransaction { removed.forEach { repository.bringBack(it) } } } }
+    }
     private suspend fun shiftsChanged() {
         mutableState.update { it.copy(shifts = shiftStore.read()) }
         getApplication<CalendarApplication>().scope.launch { logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(getApplication()) }; logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
@@ -145,7 +149,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableState.update { it.copy(shiftCompletion = it.shiftCompletion + 1) }
     }
     fun setShiftPlanEnabled(id: Long, enabled: Boolean) = operation { shiftStore.write(ShiftPartner.enabled(shiftStore.read(), id, enabled)); shiftsChanged() }
-    fun removeShiftPlan(id: Long) = operation { shiftStore.write(shiftStore.read().filterNot { it.id == id }); de.luma.calendar.reminders.ReminderLedger.forget(getApplication(), "shift", id); shiftsChanged() }
+    fun removeShiftPlan(id: Long) = operation {
+        val before = shiftStore.read(); val index = before.indexOfFirst { it.id == id }; if (index < 0) return@operation
+        shiftStore.write(before.filterNot { it.id == id }); de.luma.calendar.reminders.ReminderLedger.forget(getApplication(), "shift", id); shiftsChanged()
+        offerUndo(t("Schichtplan gelöscht")) { operation { val now = shiftStore.read(); if (now.none { it.id == id }) { shiftStore.write(now.toMutableList().apply { add(index.coerceAtMost(size), before[index]) }); shiftsChanged() } } }
+    }
     fun setShiftDay(planId: Long, date: java.time.LocalDate, typeId: String?) = setShiftDays(planId, date, date, typeId)
     fun setShiftDays(planId: Long, first: java.time.LocalDate, last: java.time.LocalDate, typeId: String?) = operation {
         val context = AppLocale.wrap(getApplication())
@@ -297,7 +305,13 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         if (value.id == 0L) { require(database.templates().count() < 1000) { "Maximal 1.000 Vorlagen." }; database.templates().insert(value) }
         else check(database.templates().update(value) == 1)
     }; mutableMessages.emit(t("Vorlage gespeichert")) }
-    fun deleteTemplate(id: Long) = operation { database.templates().delete(id) }
+    fun deleteTemplates(ids: List<Long>) = operation {
+        val removed = database.withTransaction { database.templates().all().filter { it.id in ids }.onEach { database.templates().delete(it.id) } }
+        if (removed.isNotEmpty()) offerUndo(if (removed.size == 1) t("Vorlage gelöscht") else t("%1\$s gelöscht", AppLocale.wrap(getApplication()).plural("%1\$s Vorlagen", removed.size))) { operation { database.withTransaction {
+            val calendars = database.calendars().all().map { it.id }; val categories = database.categories().all().map { it.id }
+            removed.filter { it.calendarId in calendars }.forEach { template -> database.templates().insert(if (template.event.categoryId == null || template.event.categoryId in categories) template else template.copy(event = template.event.copy(categoryId = null))) }
+        } } }
+    }
     var unlockedNote by androidx.compose.runtime.mutableStateOf<Long?>(null)
         private set
     val pictures = de.luma.calendar.integrations.PictureIntake(viewModelScope) { uri -> de.luma.calendar.integrations.NoteImages.take(getApplication(), uri) }
@@ -467,11 +481,29 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             before.forEach { (key, old) -> if (database.events().find(key.first) != null) { if (old == null) database.exceptions().delete(key.first, key.second) else database.exceptions().save(old) } }
         } } }
     }
+    fun moveOccurrences(chosen: List<Occurrence>, days: Long) = operation {
+        fun Event.moved() = copy(start = java.time.LocalDateTime.parse(start).plusDays(days).toString(), end = java.time.LocalDateTime.parse(end).plusDays(days).toString())
+        val whole = chosen.filter { it.originalStart == null }.map { it.event.id }.distinct()
+        val single = chosen.filter { it.originalStart != null }.distinctBy { it.key }
+        val (events, changes) = database.withTransaction {
+            val events = whole.mapNotNull { id -> database.events().find(id)?.also { eventRepository.save(it.moved()) } }
+            val changes = single.map { o -> val id = o.event.id; val start = o.originalStart!!
+                val old = database.exceptions().forEvent(id).firstOrNull { it.originalStart == start }
+                eventRepository.exception(database.events().find(id) ?: error("Dieser Termin wurde bereits entfernt."), start, o.asSingleEvent().moved()); (id to start) to old }
+            events to changes
+        }
+        offerUndo(t("%1\$s verschoben", counted(TrashKind.EVENT, events.size + changes.size))) { operation { database.withTransaction {
+            events.forEach { if (database.events().find(it.id) != null) eventRepository.save(it) }
+            changes.forEach { (key, old) -> if (database.events().find(key.first) != null) { if (old == null) database.exceptions().delete(key.first, key.second) else database.exceptions().save(old) } }
+        } } }
+    }
     fun changeEvents(ids: List<Long>, message: String, change: (Event) -> Event) = operation {
         val before = database.withTransaction { ids.distinct().mapNotNull { id ->
             val old = database.events().find(id) ?: return@mapNotNull null
             val new = change(old); if (new == old) return@mapNotNull null
-            val changes = database.exceptions().forEvent(id); eventRepository.save(new); old to changes
+            val changes = database.exceptions().forEvent(id); eventRepository.save(new)
+            changes.forEach { exception -> exception.replacement?.let { r -> val next = change(r); if (next != r) database.exceptions().save(exception.copy(replacement = next)) } }
+            old to changes
         } }
         if (before.isEmpty()) mutableMessages.emit(t("Hier gibt es nichts zu ändern."))
         else offerUndo(t(message, counted(TrashKind.EVENT, before.size))) { operation { database.withTransaction { before.forEach { (old, changes) -> if (database.events().find(old.id) != null) { eventRepository.save(old); changes.forEach { database.exceptions().save(it) } } } } } }
@@ -580,7 +612,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val settings = mutableState.value.settings
         if (settings.defaultCalendarId == source) this.settings(settings.copy(defaultCalendarId = target))
         mutableState.update { it.copy(calendarCompletion = it.calendarCompletion + 1) }
-        mutableMessages.emit(t("Kalender entfernt. Termine wurden übernommen."))
+        mutableMessages.emit(t("Kalender gelöscht. Termine wurden übernommen."))
     }
     fun defaultCalendar(id: Long) = operation {
         require(database.calendars().find(id) != null) { "Bitte einen vorhandenen Kalender wählen." }

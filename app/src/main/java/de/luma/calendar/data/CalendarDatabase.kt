@@ -202,11 +202,13 @@ abstract class CalendarDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS trash (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, kind TEXT NOT NULL, itemId INTEGER NOT NULL, title TEXT NOT NULL, payload BLOB NOT NULL, files TEXT NOT NULL, bytes INTEGER NOT NULL, deletedAt INTEGER NOT NULL)")
             }
         }
+        internal fun open(context: Context) = builder(context, "luma-calendar.db").build()
         fun get(context: Context): CalendarDatabase {
             val app = context.applicationContext
+            if (app is de.luma.calendar.CalendarApplication) return app.database
             instance?.takeIf { owner?.get() === app }?.let { return it }
             return synchronized(this) {
-                instance?.takeIf { owner?.get() === app } ?: builder(context, "luma-calendar.db").build().also { instance = it; owner = java.lang.ref.WeakReference(app) }
+                instance?.takeIf { owner?.get() === app } ?: open(context).also { instance = it; owner = java.lang.ref.WeakReference(app) }
             }
         }
     }

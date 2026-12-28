@@ -14,6 +14,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
     override val workManagerConfiguration: androidx.work.Configuration get() = androidx.work.Configuration.Builder().build()
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, error -> android.util.Log.e("GimboCalendar", "Background task failed", error) })
     var safetyNet = 0L
+    val database by lazy { CalendarDatabase.open(this) }
     val deviceConnections by lazy { de.luma.calendar.integrations.DeviceCalendarConnections(this, scope) }
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     override fun onCreate() {

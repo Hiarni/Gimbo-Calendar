@@ -83,6 +83,35 @@ class UndoUiTest {
         model.removeShiftPlan(saved.id); settled { state.shifts.isEmpty() }; assertFalse(key in ReminderLedger.delivered(compose.activity))
         undo(); settled { state.shifts == listOf(saved) }; assertTrue(key in ReminderLedger.delivered(compose.activity))
     }
+    @Test fun aShiftPlanComesBackBesideANewOne() {
+        val saved = plan(); val key = ReminderLedger.key("shift", saved.id, Instant.now(), "heute"); ReminderLedger.mark(compose.activity, setOf(key)); model.removeShiftPlan(saved.id); settled { state.shifts.isEmpty() }
+        model.saveShiftPlan(saved.copy(name = "Neu"), new = true); settled { state.shifts.singleOrNull()?.name == "Neu" }; assertEquals(saved.id, state.shifts.single().id)
+        undo(); settled { state.shifts.map { it.name } == listOf("Früh", "Neu") }; assertEquals(2, state.shifts.map { it.id }.distinct().size); assertFalse(key in ReminderLedger.delivered(compose.activity))
+        val partner = saved.copy(id = 4, partner = true); assertEquals(listOf(false, true), de.luma.calendar.shiftPlansRestored(listOf(partner.copy(id = 9)), partner, 0).map { it.enabled })
+    }
+    @Test fun undoKeepsALaterOrderOfTheTasks() {
+        val id = task("Eins"); model.changeTasks(listOf(id), "%1\$s geändert") { it.copy(important = true) }; settled { state.tasks.single().important }
+        runBlocking { db.tasks().place(id, 77) }; undo(); val back = runBlocking { db.tasks().find(id)!! }; back.let { assertFalse(it.important); assertEquals(77L, it.position) }
+    }
+    @Test fun undoWorksWhenTheOldCalendarIsGone() {
+        val gone = runBlocking { db.calendars().insert(UserCalendar(name = "Weg", color = 0xFF4C8BF5)) }; val stays = runBlocking { db.calendars().insert(UserCalendar(name = "Bleibt", color = 0xFF4C8BF5)) }; settled { state.calendars.any { it.id == stays } }
+        fun make(title: String, calendar: Long, repeat: Repeat = Repeat.NONE) = event(Event(title = title, start = today.atTime(9, 0).toString(), end = today.atTime(10, 0).toString(), calendarId = calendar, repeat = repeat))
+        val events = listOf(make("X", gone), make("Z", stays)); val series = make("Serie", 1L, Repeat.DAILY); val taskId = runBlocking { db.tasks().insert(CalendarTask(title = "Aufgabe", calendarId = gone)) }
+        runBlocking { EventRepository(db).exception(series, series.start, series.copy(title = "Einzeln", calendarId = gone, repeat = Repeat.NONE)) }
+        fun chosen() = EventEngine.occurrences(events + series, today, today.plusDays(1), exceptions = runBlocking { db.exceptions().all() })
+        assertEquals(3, chosen().size)
+        model.changeOccurrences(chosen(), "%1\$s geändert") { it.copy(calendarId = 1L, title = it.title + "!") }; settled { runBlocking { db.events().find(events[0].id)!! }.title == "X!" }
+        runBlocking { CalendarRepository(db).removeAndMove(gone, 1L) }; undo()
+        assertEquals(listOf("X" to 1L, "Z" to stays), events.map { e -> runBlocking { db.events().find(e.id)!! }.let { it.title to it.calendarId } })
+        runBlocking { db.exceptions().forEvent(series.id).single() }.let { assertEquals("Einzeln", it.replacement!!.title); assertEquals(1L, it.calendarId) }
+        runBlocking { db.tasks().delete(taskId); db.events().all().forEach { db.events().delete(it.id) }; db.calendars().delete(stays) }
+    }
+    @Test fun hundredsOfDatesChangeAndComeBack() {
+        val series = event(Event(title = "Täglich", start = today.atTime(9, 0).toString(), end = today.atTime(10, 0).toString(), repeat = Repeat.DAILY))
+        val chosen = EventEngine.occurrences(listOf(series), today, today.plusDays(365)); assertEquals(365, chosen.size)
+        model.changeOccurrences(chosen, "%1\$s geändert") { it.copy(title = "Anders") }; settled { runBlocking { db.exceptions().count() } == 365 }
+        undo(); assertEquals(0, runBlocking { db.exceptions().count() })
+    }
     @Test fun deletingAShiftPlanWithUnsavedChangesAsksFirst() {
         plan(); click("nav-overview"); await { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag("day-planner"))
@@ -114,9 +143,11 @@ class UndoUiTest {
         assertSame(latest.window!!.decorView, question.view.rootView)
     }
     @Test fun clearedEntriesComeBackOnceAndNotAfterConverting() {
-        model.saveNote(CalendarNote(title = "Liste", kind = NoteKind.CHECKLIST, items = listOf(NoteItem("a", "A", true), NoteItem("b", "B"), NoteItem("c", "C")))); settled { state.notes.size == 1 }
+        model.saveNote(CalendarNote(title = "Liste", kind = NoteKind.CHECKLIST, items = listOf(NoteItem("b", "B"), NoteItem("a", "A", true), NoteItem("c", "C")))); settled { state.notes.size == 1 }
         click("nav-notes"); click("note-${state.notes.single().id}")
         click("note-clear-checked"); click("note-clear-undo"); listOf("A", "B", "C").forEach { text -> compose.onAllNodes(hasSetTextAction() and hasText(text)).assertCountEquals(1) }
+        fun top(text: String) = compose.onNode(hasSetTextAction() and hasText(text)).fetchSemanticsNode().positionInRoot.y
+        assertTrue(top("B") < top("A") && top("A") < top("C"))
         click("note-clear-checked"); click("note-more"); click("note-convert"); click("note-more"); click("note-convert")
         assertFalse(shown("note-clear-undo")); compose.onAllNodes(hasSetTextAction() and hasText("B")).assertCountEquals(1)
     }

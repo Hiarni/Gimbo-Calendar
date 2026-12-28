@@ -125,8 +125,23 @@ class BulkActionsUiTest {
         assertEquals(club, changes().single().replacement!!.calendarId); assertEquals(sport, changes().single().replacement!!.categoryId)
         undo(); settled { changes().single().let { it.calendarId == 1L && it.replacement!!.calendarId == 1L } && state.exceptions.none { it.calendarId == club } }
         model.changeOccurrences(chosen(), "%1\$s geändert") { it.copy(calendarId = club) }; settled { changes().single().calendarId == club }
-        runBlocking { db.moveContent(club, 1L) { db.events().moveCalendar(club, 1L) } }
-        assertTrue(changes().all { it.calendarId == 1L && it.replacement!!.calendarId == 1L }); runBlocking { db.calendars().delete(club) }
+        runBlocking { CalendarRepository(db).removeAndMove(club, 1L) }
+        assertTrue(changes().all { it.calendarId == 1L && it.replacement!!.calendarId == 1L }); assertTrue(runBlocking { db.calendars().all() }.none { it.id == club })
+        runBlocking {
+            val json = CalendarFiles.backup(db.events().all(), db.calendars().all(), db.exceptions().all(), categories = db.categories().all())
+            val restored = androidx.room.Room.inMemoryDatabaseBuilder(compose.activity, CalendarDatabase::class.java).addCallback(CalendarDatabase.defaultsCallback).allowMainThreadQueries().build()
+            try {
+                CalendarRepository(restored).import(CalendarFiles.readCalendarBackup(json))
+                assertEquals("Training", restored.events().all().single().title); assertEquals(today.atTime(18, 0).toString(), restored.exceptions().all().single().originalStart); assertNotNull(restored.exceptions().all().single().replacement!!.categoryId)
+            } finally { restored.close() }
+        }
+    }
+    @Test fun notesHiddenByTheSearchAreNotDeleted() {
+        listOf("Einkauf", "Urlaub").forEachIndexed { index, title -> model.saveNote(CalendarNote(title = title)); settled { state.notes.size == index + 1 } }
+        fun note(title: String) = state.notes.single { it.title == title }
+        click("nav-notes"); hold("note-${note("Einkauf").id}"); compose.onNodeWithTag("note-${note("Urlaub").id}").performClick(); compose.onNodeWithText("2 ausgewählt").assertExists()
+        model.changeNotes(listOf(note("Einkauf").id), "%1\$s archiviert") { it.copy(archived = true) }; settled { note("Einkauf").archived }; await { compose.onAllNodesWithText("1 ausgewählt").fetchSemanticsNodes().isNotEmpty() }
+        click("selection-delete"); settled { state.notes.map { it.title } == listOf("Einkauf") }
     }
     @Test fun aLongPressWorksInTheDayListToo() {
         val today = LocalDate.now(); model.settings(state.settings.copy(dayGrid = false, dayStart = 9)); settled { !state.settings.dayGrid }

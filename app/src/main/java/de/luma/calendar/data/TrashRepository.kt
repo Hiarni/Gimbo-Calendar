@@ -46,9 +46,9 @@ class TrashRepository(private val db: CalendarDatabase, private val days: () -> 
         db.tasks().delete(id)
     }
 
-    private suspend fun calendar(id: Long): Long = if (db.calendars().find(id) != null && !db.subscriptions().subscribed(id)) id
+    suspend fun calendar(id: Long): Long = if (db.calendars().find(id) != null && !db.subscriptions().subscribed(id)) id
         else db.calendars().all().firstOrNull { !db.subscriptions().subscribed(it.id) }?.id ?: error("Bitte einen vorhandenen Kalender wählen.")
-    private suspend fun usable(event: Event) = event.copy(calendarId = calendar(event.calendarId), categoryId = event.categoryId?.takeIf { db.categories().find(it) != null })
+    suspend fun usable(event: Event) = event.copy(calendarId = calendar(event.calendarId), categoryId = event.categoryId?.takeIf { db.categories().find(it) != null })
 
     suspend fun restore(id: Long): Unit = db.withTransaction {
         val item = db.trash().find(id) ?: error("Dieser Eintrag ist nicht mehr im Papierkorb.")

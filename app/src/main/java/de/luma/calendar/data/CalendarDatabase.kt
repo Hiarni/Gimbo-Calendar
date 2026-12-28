@@ -28,6 +28,7 @@ interface ExceptionDao {
     @Query("SELECT * FROM event_exceptions ORDER BY eventId, originalStart") suspend fun all(): List<EventException>
     @Query("SELECT COUNT(*) FROM event_exceptions") suspend fun count(): Int
     @Query("SELECT * FROM event_exceptions WHERE eventId = :id ORDER BY originalStart") suspend fun forEvent(id: Long): List<EventException>
+    @Query("SELECT * FROM event_exceptions WHERE eventId = :id AND originalStart = :start") suspend fun find(id: Long, start: String): EventException?
     @Query("SELECT * FROM event_exceptions WHERE calendarId = :id") suspend fun forCalendar(id: Long): List<EventException>
     @Upsert suspend fun save(exception: EventException)
     @Query("DELETE FROM event_exceptions WHERE eventId = :id AND originalStart = :start") suspend fun delete(id: Long, start: String): Int

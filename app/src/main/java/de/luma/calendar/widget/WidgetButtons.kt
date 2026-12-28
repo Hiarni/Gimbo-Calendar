@@ -38,7 +38,7 @@ import de.luma.calendar.ui.*
     }) {
         shown.forEach { button -> key(button) {
             Surface(Modifier.onPlaced { places[button] = Rect(it.positionInParent(), it.size.toSize()) }.dragged(order, button).padding(vertical = 3.dp).fillMaxWidth().testTag("button-${button.name}"), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                Row(Modifier.dragOnHold(order, button).semantics { customActions = listOf(CustomAccessibilityAction(t("Nach oben")) { shift(button, -1) }, CustomAccessibilityAction(t("Nach unten")) { shift(button, 1) }) }.heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.dragOnHold(order, button).semantics(mergeDescendants = true) { customActions = listOf(CustomAccessibilityAction(t("Nach oben")) { shift(button, -1) }, CustomAccessibilityAction(t("Nach unten")) { shift(button, 1) }) }.heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).dragHandle(order, button).testTag("button-drag-${button.name}"), contentAlignment = Alignment.Center) { Icon(Icons.Drag, t("Verschieben"), Modifier.size(22.dp)) }
                     Icon(painterResource(button.icon), null, Modifier.size(22.dp))
                     Text(t(button.label), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)

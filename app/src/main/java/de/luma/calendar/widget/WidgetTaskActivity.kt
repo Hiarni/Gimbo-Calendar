@@ -68,7 +68,8 @@ class WidgetTaskActivity : ComponentActivity() {
             var asking by rememberSaveable { mutableStateOf(false) }
             var busy by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { val found = withContext(Dispatchers.IO) { dao.find(id) }; if (found == null) result = Result(t("Diese Aufgabe gibt es nicht mehr."), null) else task = found }
-            LaunchedEffect(result) { if (result != null) { delay(if (result?.undo == null) 2_500 else 7_000); finish() } }
+            val waits = androidx.compose.ui.platform.LocalAccessibilityManager.current
+            LaunchedEffect(result) { if (result != null) { val base = if (result?.undo == null) 2_500L else 7_000L; delay(waits?.calculateRecommendedTimeoutMillis(base, containsText = true, containsControls = result?.undo != null) ?: base); finish() } }
             fun run(action: suspend () -> Result?) {
                 if (busy) return
                 busy = true

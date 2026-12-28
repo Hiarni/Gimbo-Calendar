@@ -7,6 +7,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -107,9 +108,47 @@ class WidgetActionsTest {
     }
     @Test fun tickingASubtaskKeepsTheRestAndIgnoresStaleTaps() = runBlocking {
         val db = CalendarDatabase.get(context); val id = db.tasks().insert(CalendarTask(title = "Schritte", steps = steps))
-        assertTrue(CalendarWidgets.checkStep(context, id, "b", true)); assertEquals(listOf(true, true, false), db.tasks().find(id)!!.steps.map { it.checked })
-        assertFalse(CalendarWidgets.checkStep(context, id, "b", true)); assertFalse(CalendarWidgets.checkStep(context, id, "weg", true)); assertFalse(CalendarWidgets.checkStep(context, 99_999, "b", true))
+        assertTrue(CalendarWidgets.checkStep(context, id, "b", true, null)); assertEquals(listOf(true, true, false), db.tasks().find(id)!!.steps.map { it.checked })
+        assertFalse(CalendarWidgets.checkStep(context, id, "b", true, null)); assertFalse(CalendarWidgets.checkStep(context, id, "weg", true, null)); assertFalse(CalendarWidgets.checkStep(context, 99_999, "b", true, null))
         db.tasks().delete(id); Unit
+    }
+    @Test fun aTapFromTheLastRoundDoesNotTickTheNextOne() = runBlocking {
+        val db = CalendarDatabase.get(context); val id = db.tasks().insert(CalendarTask(title = "Runde", due = today.toString(), anchor = today.toString(), repeat = Repeat.DAILY, steps = steps))
+        val row = frame(WidgetSettings(top = listOf(TASKS), left = emptyList()), tasks = listOf(db.tasks().find(id)!!), expanded = setOf(id)).views.apply(context, AppWidgetHostView(context)).lists().single()
+        row.tap(2); val tapped = next(); Robolectric.buildActivity(WidgetTapActivity::class.java, tapped).create()
+        assertEquals(today.toString(), Shadows.shadowOf(context as Application).broadcastIntents.last { it.action == CalendarWidgets.STEP }.getStringExtra("due"))
+        assertTrue(CalendarWidgets.completeTask(context, id, today.toString())); assertFalse(CalendarWidgets.checkStep(context, id, "b", true, today.toString()))
+        assertTrue(db.tasks().find(id)!!.steps.none { it.checked }); db.tasks().delete(id); Unit
+    }
+    @Test fun aLongParagraphFillsALargeTile() {
+        val note = CalendarNote(id = 1, title = "Lang", body = "Wort ".repeat(400).trim())
+        fun text(size: WidgetNoteSize, columns: Int = 1) = view(WidgetSettings(top = listOf(NOTES), left = emptyList(), noteSize = size, noteColumns = columns), 380 to 420, listOf(note)).rows(NOTES).single().let { if (columns > 1) slots(it).flatten().single() else it }.findViewById<TextView>(R.id.widget_note_text).text.toString()
+        for (columns in 1..2) assertTrue(text(WidgetNoteSize.LARGE, columns).length > 1500)
+        assertTrue(text(WidgetNoteSize.MEDIUM).let { it.length in 200..500 && it.endsWith("…") })
+    }
+    @Test fun bothOrientationsTogetherFitTheTransferBuffer() {
+        val long = "Eine ziemlich lange Zeile mit Text darin, damit es voll wird. ".repeat(4)
+        val many = (1L..40L).map { id -> CalendarTask(id = id, title = long.take(200), due = today.toString(), steps = (1..20).map { NoteItem("$id-$it", long.take(200)) }) }
+        val notes = (1L..40L).map { CalendarNote(id = it, title = long.take(200), body = (long + "\n").repeat(20), position = it) }
+        val events = (1..60).map { Event(id = it.toLong(), title = long.take(120), start = today.plusDays(it % 20L).atTime(9, 0).toString(), end = today.plusDays(it % 20L).atTime(10, 0).toString(), location = "Raum") }
+        for (columns in 1..3) {
+            val options = WidgetSettings(top = listOf(MONTH), left = listOf(EVENTS), right = listOf(TASKS), side = listOf(NOTES), entries = 30, titleLines = 3, noteColumns = columns, noteSize = WidgetNoteSize.LARGE, buttons = WidgetButton.entries.toList())
+            fun views(size: Pair<Int, Int>, thin: Int) = CalendarWidgets.render(context, 71, true, AppSettings(), events, UserCalendar.defaults(), emptyList(), many, false, options = options, size = size, shown = YearMonth.from(today), week = today, notes = notes, expanded = many.map { it.id }.toSet(), thin = thin).views
+            val tried = mutableListOf<Int>(); val made = CalendarWidgets.fitted { thin -> tried += thin; android.widget.RemoteViews(views(900 to 420, thin), views(700 to 800, thin)) }
+            println("WIDGETPAIR $columns $tried ${CalendarWidgets.bytes(made)}"); assertTrue(CalendarWidgets.bytes(made) <= CalendarWidgets.MAX_BYTES); assertTrue(tried.size in 2..4)
+            made.apply(context, AppWidgetHostView(context)).lists().map { it.adapter.count }.let { counts -> println("WIDGETROWS $columns $counts"); assertTrue("$counts", counts.size >= 2 && counts.all { it > 0 } && counts.count { it >= 7 } >= 2) }
+        }
+    }
+    @Test fun largeTextKeepsRoomForTheTaskTitle() {
+        RuntimeEnvironment.setFontScale(2f)
+        try {
+            val task = CalendarTask(id = 1, title = "Geschenk besorgen", due = today.toString(), steps = (1..12).map { NoteItem("$it", "S$it") }); val density = context.resources.displayMetrics.density
+            for (width in listOf(210, 300, 380)) {
+                val row = frame(WidgetSettings(top = listOf(TASKS), left = emptyList()), width to 420, listOf(task)).apply(context, FrameLayout(context)).rows(TASKS).first()
+                row.measure(View.MeasureSpec.makeMeasureSpec(((width - 24) * density).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+                val title = row.findViewById<View>(R.id.widget_event_title).measuredWidth / density; println("WIDGETTITLE $width $title"); assertTrue("$width: $title", title >= 80)
+            }
+        } finally { RuntimeEnvironment.setFontScale(1f) }
     }
 
     private fun note(id: Long, title: String, lines: Int = 0, size: NoteSize = NoteSize.MEDIUM) = CalendarNote(id = id, title = title, body = (1..lines).joinToString("\n") { "Zeile $it" }, size = size, position = id)
@@ -194,7 +233,9 @@ class WidgetWindowTest {
         Shadows.shadowOf(AppWidgetManager.getInstance(controller.get())).addBoundWidget(id, AppWidgetProviderInfo().apply { provider = ComponentName(context, MonthWidget::class.java) })
         controller.setup(); wait { shown("widget-settings") }; compose.onNodeWithTag("widget-tab-2").performClick(); compose.waitForIdle()
         fun tap(tag: String) { compose.onNodeWithTag("widget-settings").performScrollToNode(hasAnyDescendant(hasTestTag(tag))); compose.onNodeWithTag(tag).performScrollTo().performClick(); compose.waitForIdle() }
-        tap("button-add-NOTES"); tap("button-add-TODAY"); tap("button-remove-NEW_EVENT")
+        tap("button-add-NOTES"); tap("button-add-TODAY")
+        assertEquals(listOf("Nach oben", "Nach unten"), compose.onNode(hasText("Heute") and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label })
+        tap("button-remove-NEW_EVENT")
         compose.onNodeWithTag("button-TODAY").assertExists(); compose.onNodeWithTag("button-add-NEW_EVENT").assertExists()
         compose.onNodeWithText("Speichern").performClick(); wait { store.read(id).buttons == listOf(WidgetButton.NOTES, WidgetButton.TODAY) }; store.remove(id)
     }

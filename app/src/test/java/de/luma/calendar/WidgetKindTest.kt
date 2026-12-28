@@ -20,6 +20,7 @@ import org.junit.Assert.*
 import org.junit.runner.RunWith
 import org.robolectric.*
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.*
 
 @RunWith(RobolectricTestRunner::class)
@@ -130,6 +131,19 @@ class WidgetKindTest {
         fun intent(id: Int): Intent { row.findViewById<View>(id).performClick(); return Shadows.shadowOf(context as Application).nextStartedActivity }
         intent(R.id.widget_line_check).let { assertEquals("b", it.getStringExtra("item")); assertTrue(it.getBooleanExtra("checked", false)) }
         intent(R.id.widget_line_text).let { assertEquals(5L, it.getLongExtra("noteId", 0)); assertEquals("notes", it.getStringExtra("page")); assertFalse(it.hasExtra("item")) }
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun aLongItemIsShownInFullAndAShortOneIsEasyToHit() {
+        val long = "Sehr langer Punkt mit vielen Wörtern ".repeat(8).trim()
+        val rows = render(WidgetKind.NOTE.defaults.copy(noteId = 5), listOf(list.copy(items = listOf(NoteItem("a", long), NoteItem("b", "Ei"))))).rows(NOTES)
+        fun text(value: String): TextView {
+            val row = rows.first { it.findViewById<TextView?>(R.id.widget_line_text)?.text?.toString() == value }
+            row.measure(View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); row.layout(0, 0, row.measuredWidth, row.measuredHeight)
+            return row.findViewById(R.id.widget_line_text)
+        }
+        text(long).let { assertTrue(it.lineCount > 2); assertTrue(it.height >= it.layout.height + it.paddingTop + it.paddingBottom) }
+        assertTrue(text("Ei").height >= (40 * context.resources.displayMetrics.density).toInt())
     }
 
     @Test fun everyWidgetOpensItsOwnSetup() {

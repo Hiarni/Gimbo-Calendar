@@ -691,6 +691,7 @@ object CalendarWidgets {
                 setImageViewResource(R.id.widget_line_check, if (item.checked) R.drawable.ic_widget_checked else R.drawable.ic_widget_unchecked)
                 setInt(R.id.widget_line_check, "setColorFilter", noteInk)
                 setContentDescription(R.id.widget_line_check, context.text(if (item.checked) "Als offen markieren" else "Als erledigt markieren") + ": " + item.text)
+                setInt(R.id.widget_line_text, "setMinimumHeight", (40 * context.resources.displayMetrics.density).toInt())
                 setOnClickFillInIntent(R.id.widget_line_text, fill(openIntent(context, today, page = "notes", noteId = note.id)))
                 setOnClickFillInIntent(R.id.widget_line_check, Intent().setData(Uri.parse("luma://widget-item/${note.id}/${Uri.encode(item.id)}/${item.checked}")).putExtra("itemNote", note.id).putExtra("item", item.id).putExtra("checked", !item.checked))
             }

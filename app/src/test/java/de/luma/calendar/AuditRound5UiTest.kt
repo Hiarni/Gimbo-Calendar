@@ -65,6 +65,20 @@ class AuditRound5UiTest {
         runBlocking { CalendarWidgets.checkItem(compose.activity, note.id, "a", true) }
         await { compose.onAllNodes(ticks).fetchSemanticsNodes().size == before + 1 }
     }
+    @Test fun aTickFromTheWidgetReachesAChangedEditorAndSurvivesSaving() {
+        model.saveNote(CalendarNote(title = "Einkauf", kind = NoteKind.CHECKLIST, items = listOf(NoteItem("a", "Milch"), NoteItem("b", "Brot")), calendarId = model.state.value.defaultCalendarId())); await { model.state.value.notes.size == 1 && !model.state.value.busy }
+        val note = model.state.value.notes.single()
+        openNote(note.id); await { exists(hasTestTag("note-title")) }
+        compose.onNodeWithTag("note-title").performTextReplacement("Einkauf Samstag")
+        val ticks = hasAnyAncestor(isDialog()) and isToggleable() and isOn()
+        val before = compose.onAllNodes(ticks).fetchSemanticsNodes().size
+        runBlocking { CalendarWidgets.checkItem(compose.activity, note.id, "a", true) }
+        await { compose.onAllNodes(ticks).fetchSemanticsNodes().size == before + 1 }
+        compose.onNodeWithTag("note-title").assertTextContains("Einkauf Samstag")
+        compose.onNodeWithText("Speichern").performClick(); await { !exists(hasTestTag("note-title")) && !model.state.value.busy && model.state.value.notes.single().title != "Einkauf" }
+        val saved = model.state.value.notes.single()
+        Assert.assertEquals("Einkauf Samstag", saved.title); Assert.assertEquals(listOf(true, false), saved.items.map { it.checked })
+    }
     @Test fun plusInTheTasksWidgetKeepsAnOpenDraftAndOtherwiseStartsEmpty() {
         val db = CalendarDatabase.get(compose.activity)
         runBlocking { db.tasks().all().forEach { db.tasks().delete(it.id) }; db.tasks().insert(CalendarTask(title = "Reifen")) }

@@ -42,6 +42,8 @@ import java.time.*
     fun write(text: String) { field = TextFieldValue(text, TextRange(text.length)) }
     var labels by rememberSaveable { mutableStateOf(note.labels.joinToString(", ")) }
     var items by rememberSaveable { mutableStateOf(note.items) }
+    var base by remember { mutableStateOf(note) }
+    LaunchedEffect(note.items) { if (note.items != base.items) { items = note.copy(items = items).mergedWith(base, note).items; base = note } }
     var kind by rememberSaveable { mutableStateOf(note.kind) }
     var color by rememberSaveable { mutableLongStateOf(note.color) }
     var pinned by rememberSaveable { mutableStateOf(note.pinned) }

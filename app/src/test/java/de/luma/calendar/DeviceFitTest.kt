@@ -39,12 +39,12 @@ abstract class DeviceFit(private val font: Float) {
             val text = result.single()
             assertEquals("$tag: ${text.layoutInput.text}", 1, text.lineCount)
             assertFalse("$tag: ${text.layoutInput.text}", text.isLineEllipsized(0))
-            assertTrue("$tag: ${text.layoutInput.text}", text.getLineRight(0) - text.getLineLeft(0) <= node.boundsInRoot.width + 2)
+            assertTrue("$tag: ${text.layoutInput.text} ${text.getLineRight(0) - text.getLineLeft(0)} in ${node.boundsInRoot} of ${node.size}", text.getLineRight(0) - text.getLineLeft(0) <= node.boundsInRoot.width + 2)
         }
     }
 
     @Test fun navigationAndViewSwitchAreFullyReadable() {
-        compose.waitUntil(15_000) { settle(); !model.state.value.loading }
+        compose.waitUntil(15_000) { settle(); !model.state.value.loading }; settle()
         listOf("nav-overview", "nav-calendar", "nav-notes", "nav-tasks", "view-MONTH", "view-WEEK", "view-DAY", "nav-agenda", "view-YEAR").forEach(::whole)
         val root = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot
         listOf("nav-overview", "nav-tasks", "nav-settings", "go-today", "nav-search").forEach { tag ->

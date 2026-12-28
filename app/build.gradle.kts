@@ -7,10 +7,16 @@ plugins {
 
 val robolectricSdk35 by configurations.creating
 val robolectricSdk29 by configurations.creating
-val prepareRobolectricSdk by tasks.registering(Copy::class) {
-    from(robolectricSdk35)
-    from(robolectricSdk29)
-    into(layout.buildDirectory.dir("robolectric-sdk"))
+val robolectricDeps = layout.buildDirectory.file("robolectric-deps.properties")
+val prepareRobolectricSdk by tasks.registering {
+    val jars = files(robolectricSdk35, robolectricSdk29)
+    val target = robolectricDeps
+    inputs.files(jars)
+    outputs.file(target)
+    doLast {
+        val prefix = "android-all-instrumented"
+        target.get().asFile.writeText(jars.joinToString("\n", postfix = "\n") { "org.robolectric\\:$prefix\\:${it.nameWithoutExtension.removePrefix("$prefix-")}=${it.invariantSeparatorsPath}" })
+    }
 }
 
 fun buildString(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
@@ -38,7 +44,7 @@ android {
             it.dependsOn(prepareRobolectricSdk)
             it.maxHeapSize = "2g"
             if (providers.environmentVariable("CI").isPresent) it.testLogging { events("started", "failed") }
-            it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-sdk").get().asFile.absolutePath)
+            it.systemProperty("robolectric-deps.properties", robolectricDeps.get().asFile.absolutePath)
             if (providers.gradleProperty("screenshots").isPresent) {
                 it.systemProperty("screenshots.dir", rootProject.file("docs/screenshots").absolutePath)
                 it.forkEvery = 1
@@ -90,9 +96,9 @@ dependencies {
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    robolectricSdk35("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+    robolectricSdk35("org.robolectric:android-all-instrumented:15-robolectric-14663667-2-i7")
     robolectricSdk29("org.robolectric:android-all-instrumented:10-robolectric-5803371-i7")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

@@ -121,6 +121,25 @@ class WidgetKindTest {
         db.notes().all().forEach { db.notes().delete(it.id) }
     }
 
+    @Test fun theBoxTicksAndTheTextOpensTheNote() {
+        val options = WidgetKind.NOTE.defaults.copy(noteId = 5)
+        val frame = CalendarWidgets.render(context, 70, false, AppSettings(), emptyList(), UserCalendar.defaults(), emptyList(), emptyList(), false, options = options, size = 320 to 400, shown = YearMonth.from(today), week = today, notes = listOf(this.list))
+        val list = frame.views.apply(context, android.appwidget.AppWidgetHostView(context)).findViewById<ListView>(frame.lists.getValue(NOTES).view)
+        list.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1200, View.MeasureSpec.EXACTLY)); list.layout(0, 0, 600, 1200)
+        val row = (0 until list.childCount).map { list.getChildAt(it) }.first { it.findViewById<TextView?>(R.id.widget_line_text)?.text?.toString() == "Käse" }
+        fun intent(id: Int): Intent { row.findViewById<View>(id).performClick(); return Shadows.shadowOf(context as Application).nextStartedActivity }
+        intent(R.id.widget_line_check).let { assertEquals("b", it.getStringExtra("item")); assertTrue(it.getBooleanExtra("checked", false)) }
+        intent(R.id.widget_line_text).let { assertEquals(5L, it.getLongExtra("noteId", 0)); assertEquals("notes", it.getStringExtra("page")); assertFalse(it.hasExtra("item")) }
+    }
+
+    @Test fun everyWidgetOpensItsOwnSetup() {
+        val setups = listOf(12, 13).map { id ->
+            Robolectric.buildActivity(WidgetTapActivity::class.java, Intent(context, WidgetTapActivity::class.java).putExtra("configure", id)).create()
+            Shadows.shadowOf(context as Application).nextStartedActivity
+        }
+        assertFalse(setups[0].filterEquals(setups[1]))
+    }
+
     @Test fun tapsReachTheTickTheSetupAndANewTask() {
         val app = context as Application
         Robolectric.buildActivity(WidgetTapActivity::class.java, Intent(context, WidgetTapActivity::class.java).putExtra("itemNote", 5L).putExtra("item", "b").putExtra("checked", true)).create()

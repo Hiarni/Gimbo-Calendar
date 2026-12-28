@@ -115,7 +115,7 @@ object CalendarWidgets {
     internal fun navigate(context: Context, id: Int, amount: Int, week: Boolean = false): PendingIntent = PendingIntent.getBroadcast(context, id,
         Intent(context, WidgetClockReceiver::class.java).setAction(if (week) WEEK else MONTH).setData(Uri.parse("luma://widget-${if (week) "week" else "month"}/$id/$amount"))
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra(if (week) "weeks" else "months", amount), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    private fun configure(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(context, id, Intent(context, WidgetConfigurationActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun configure(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(context, id, Intent(context, WidgetConfigurationActivity::class.java).setData(Uri.parse("luma://configure/$id")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun midnight(context: Context): PendingIntent = PendingIntent.getBroadcast(context, 0, Intent(context, WidgetClockReceiver::class.java).setData(Uri.parse("luma://widget-clock")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     internal fun nextMidnight(now: ZonedDateTime): Instant = now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant()
@@ -691,7 +691,8 @@ object CalendarWidgets {
                 setImageViewResource(R.id.widget_line_check, if (item.checked) R.drawable.ic_widget_checked else R.drawable.ic_widget_unchecked)
                 setInt(R.id.widget_line_check, "setColorFilter", noteInk)
                 setContentDescription(R.id.widget_line_check, context.text(if (item.checked) "Als offen markieren" else "Als erledigt markieren") + ": " + item.text)
-                setOnClickFillInIntent(R.id.widget_line_root, Intent().setData(Uri.parse("luma://widget-item/${note.id}/${Uri.encode(item.id)}/${item.checked}")).putExtra("itemNote", note.id).putExtra("item", item.id).putExtra("checked", !item.checked))
+                setOnClickFillInIntent(R.id.widget_line_text, fill(openIntent(context, today, page = "notes", noteId = note.id)))
+                setOnClickFillInIntent(R.id.widget_line_check, Intent().setData(Uri.parse("luma://widget-item/${note.id}/${Uri.encode(item.id)}/${item.checked}")).putExtra("itemNote", note.id).putExtra("item", item.id).putExtra("checked", !item.checked))
             }
         }
         fun noteLines(note: CalendarNote): List<RemoteViews> = buildList {

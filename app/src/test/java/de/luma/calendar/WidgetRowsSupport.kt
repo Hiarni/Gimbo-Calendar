@@ -21,8 +21,8 @@ internal fun View.texts(id: Int): List<String> = when {
     this is ViewGroup -> (0 until childCount).flatMap { getChildAt(it).texts(id) }
     else -> emptyList()
 }
-internal fun ListView.tap(index: Int, child: Int? = null) {
-    val row = adapter.getView(index, null, this)
+internal fun ListView.tap(index: Int, child: Int? = null, reused: View? = null) {
+    val row = adapter.getView(index, reused, this)
     addViewInLayoutForTest(row)
     if (child == null) performItemClick(row, index, index.toLong()) else row.findViewById<View>(child).performClick()
 }

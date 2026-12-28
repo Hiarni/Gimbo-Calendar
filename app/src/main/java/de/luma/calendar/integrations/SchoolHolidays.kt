@@ -50,7 +50,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         validate(country, region, group); require(year in 1900..2100)
         val query = "countryIsoCode=$country&validFrom=$year-01-01&validTo=$year-12-31&subdivisionCode=${Uri.encode(region)}&groupCode=${Uri.encode(group)}"
         val content = download("$BASE/SchoolHolidays?$query")
-        if (parse(content, country, region, group, year).isEmpty() && keep && stored(file(country, region, group, year)) > 0) return
+        if (parse(content, country, region, group, year).isEmpty() && keep && stored(file(country, region, group, year)) > 0) { synchronized(lock) { File(directory, file(country, region, group, year)).setLastModified(System.currentTimeMillis()) }; return }
         require(region.isNotEmpty() || JSONArray(content).let { a -> (0 until a.length()).all { a.getJSONObject(it).optBoolean("nationwide", true) } }) { "Bitte eine Region wählen. Schulferien unterscheiden sich je Region." }
         val wrapper = JSONObject().put("country", country).put("region", region).put("group", group).put("year", year).put("data", JSONArray(content))
         write(file(country, region, group, year), wrapper.toString())

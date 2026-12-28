@@ -39,7 +39,7 @@ object AppLocale {
         return if (supported == AppLanguage.SYSTEM) Locale.ENGLISH else system
     }
     fun wrap(context: Context): Context {
-        val config = Configuration(context.resources.configuration)
+        val config = Configuration()
         config.setLocales(LocaleList(locale(context)))
         return context.createConfigurationContext(config)
     }

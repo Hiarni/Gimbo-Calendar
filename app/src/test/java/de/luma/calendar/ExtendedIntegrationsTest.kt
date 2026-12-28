@@ -81,6 +81,9 @@ class ExtendedIntegrationsTest {
         offline = true; val later = System.currentTimeMillis() + 40L * 86_400_000
         assertEquals(SchoolResult.READY, store.ensure(chosen, 2026, now = later)); assertEquals(listOf("Sommer 2026", "Sommer 2027"), store.read(chosen).events(chosen, Locale.GERMAN).map { it.title }.sorted())
         offline = false; empty = true; assertEquals(SchoolResult.READY, store.ensure(chosen, 2026, now = later)); assertEquals("an empty answer keeps what is there", 2, store.read(chosen).events(chosen, Locale.GERMAN).size)
+        fun age() = java.io.File(context.filesDir, "school-holidays").listFiles()!!.forEach { it.setLastModified(System.currentTimeMillis() - 40L * 86_400_000) }
+        age(); asked.clear(); store.ensure(chosen, 2026); assertEquals(2, asked.count { it.contains("SchoolHolidays") })
+        asked.clear(); store.ensure(chosen, 2026); assertTrue("an empty answer counts as asked", asked.none { it.contains("SchoolHolidays") }); assertEquals(2, store.read(chosen).events(chosen, Locale.GERMAN).size)
         offline = true; assertThrows(IOException::class.java) { store.ensure(chosen, 2026, force = true) }; assertEquals(2, store.read(chosen).loadedYears.size)
         assertThrows(IOException::class.java) { store.ensure(chosen.copy(schoolCountry = "LU", schoolRegion = ""), 2026) }
     }

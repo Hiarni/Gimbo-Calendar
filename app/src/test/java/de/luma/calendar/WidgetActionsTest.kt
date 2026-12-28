@@ -94,12 +94,19 @@ class WidgetActionsTest {
     }
     @Test fun anEmptyListReusingATaskRowForgetsTheTask() {
         val options = WidgetSettings(top = emptyList(), left = listOf(TASKS), right = listOf(NOTES), ratio = 50)
-        val empty = frame(options, tasks = emptyList(), notes = emptyList()).views.apply(context, AppWidgetHostView(context))
-        empty.lists().forEachIndexed { index, list -> list.tap(0); next().let { assertFalse(it.hasExtra("menuTask")); assertEquals(listOf("tasks", "notes")[index], it.getStringExtra("page")) } }
+        val host = AppWidgetHostView(context); val full = frame(options, notes = listOf(CalendarNote(id = 5, title = "Notiz"))).views.apply(context, host); host.addView(full); val rows = full.lists().map { it.rows().first() }; assertEquals("Paket", rows[0].findViewById<TextView>(R.id.widget_event_title).text.toString())
+        val empty = full.also { frame(options, tasks = emptyList(), notes = emptyList()).views.reapply(context, it) }
+        empty.lists().forEachIndexed { index, list -> list.tap(0, reused = rows[index]); next().let { assertFalse(it.hasExtra("menuTask")); assertEquals(listOf("tasks", "notes")[index], it.getStringExtra("page")) } }
     }
     @Test fun theActionWindowKeepsItsUndoWhenTheDeviceTurns() {
         val info = context.packageManager.getActivityInfo(ComponentName(context, WidgetTaskActivity::class.java), 0).configChanges
         listOf(android.content.pm.ActivityInfo.CONFIG_ORIENTATION, android.content.pm.ActivityInfo.CONFIG_SCREEN_SIZE, android.content.pm.ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE, android.content.pm.ActivityInfo.CONFIG_UI_MODE).forEach { assertTrue(info and it != 0) }
+    }
+    @Test fun theTranslatedContextFollowsDarkModeAndTextSize() {
+        val wrapped = de.luma.calendar.i18n.AppLocale.wrap(context); assertEquals("de", wrapped.resources.configuration.locales[0].language)
+        fun night() = wrapped.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        RuntimeEnvironment.setQualifiers("+night"); try { assertEquals(android.content.res.Configuration.UI_MODE_NIGHT_YES, night()) } finally { RuntimeEnvironment.setQualifiers("+notnight") }
+        assertEquals(android.content.res.Configuration.UI_MODE_NIGHT_NO, night())
     }
     @Test fun manySubtasksStayWithinTheRowLimit() {
         val many = (1L..5L).map { id -> CalendarTask(id = id, title = "T$id", steps = (1..50).map { NoteItem("$it", "S$it") }) }
@@ -111,6 +118,25 @@ class WidgetActionsTest {
         assertTrue(CalendarWidgets.checkStep(context, id, "b", true, null)); assertEquals(listOf(true, true, false), db.tasks().find(id)!!.steps.map { it.checked })
         assertFalse(CalendarWidgets.checkStep(context, id, "b", true, null)); assertFalse(CalendarWidgets.checkStep(context, id, "weg", true, null)); assertFalse(CalendarWidgets.checkStep(context, 99_999, "b", true, null))
         db.tasks().delete(id); Unit
+    }
+    @Test fun theReceiverTicksASubtaskOfADatedTask() {
+        val db = CalendarDatabase.get(context); val id = runBlocking { db.tasks().insert(CalendarTask(title = "Heute", due = today.toString(), steps = steps)) }
+        val list = frame(WidgetSettings(top = listOf(TASKS), left = emptyList()), tasks = listOf(runBlocking { db.tasks().find(id)!! }), expanded = setOf(id)).views.apply(context, AppWidgetHostView(context)).lists().single()
+        list.tap(2); Robolectric.buildActivity(WidgetTapActivity::class.java, next()).create(); WidgetClockReceiver().onReceive(context, Shadows.shadowOf(context as Application).broadcastIntents.last { it.action == CalendarWidgets.STEP })
+        val until = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < until && runBlocking { db.tasks().find(id)!! }.steps.none { it.id == "b" && it.checked }) { Thread.sleep(20); Shadows.shadowOf(Looper.getMainLooper()).idle() }
+        assertEquals(listOf(true, true, false), runBlocking { db.tasks().find(id)!! }.steps.map { it.checked }); runBlocking { db.tasks().delete(id) }; Unit
+    }
+    @Test fun aFullWidgetStaysWithinTheLimitInARealUpdate() = runBlocking {
+        val db = CalendarDatabase.get(context); val long = "Eine ziemlich lange Zeile mit Text darin, damit es voll wird. ".repeat(4)
+        val made = (1..30).map { db.tasks().insert(CalendarTask(title = long.take(200), due = today.toString(), steps = (1..20).map { NoteItem("$it", long.take(200)) })) }
+        val notes = (1..30).map { db.notes().insert(CalendarNote(title = long.take(200), body = (long + "\n").repeat(20), position = it.toLong())) }
+        val manager = AppWidgetManager.getInstance(context); val shadow = Shadows.shadowOf(manager); shadow.setAlwaysRecreateViewsDuringUpdate(true); val id = shadow.createWidget(MonthWidget::class.java, R.layout.calendar_widget); val store = WidgetSettingsStore(context)
+        manager.updateAppWidgetOptions(id, android.os.Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 700); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 900); putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 420); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 800) })
+        store.write(id, WidgetSettings(top = listOf(MONTH), left = listOf(TASKS), right = listOf(NOTES), titleLines = 3, noteSize = WidgetNoteSize.LARGE)); made.forEach { store.expand(id, it) }
+        assertEquals(made.toSet(), store.expanded(id)); CalendarWidgets.update(context); val counts = shadow.getViewFor(id).lists().map { it.adapter.count }
+        println("WIDGETUPDATE $counts"); assertEquals(2, counts.size); assertTrue("$counts", counts[0] in 30..60 && counts[1] == 15)
+        made.forEach { db.tasks().delete(it) }; notes.forEach { db.notes().delete(it) }; store.remove(id)
     }
     @Test fun aTapFromTheLastRoundDoesNotTickTheNextOne() = runBlocking {
         val db = CalendarDatabase.get(context); val id = db.tasks().insert(CalendarTask(title = "Runde", due = today.toString(), anchor = today.toString(), repeat = Repeat.DAILY, steps = steps))

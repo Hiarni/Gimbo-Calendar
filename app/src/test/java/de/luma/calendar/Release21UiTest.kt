@@ -110,6 +110,7 @@ class Release21UiTest {
         await { compose.onAllNodesWithText(substring = true, text = weekHeader(today.minusWeeks(1))).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Config(qualifiers = "de-rDE-w411dp-h891dp")
     @Test fun threeDayWeekViewSwipesByThreeDays() {
         val today = LocalDate.now()
         model.settings(model.state.value.settings.copy(weekDays = 3, weekNumbers = false))
@@ -151,6 +152,7 @@ class Release21UiTest {
         assertFalse(compose.activity.isFinishing)
     }
 
+    @Config(qualifiers = "de-rDE-w411dp-h891dp")
     @Test fun agendaSwipesByMonthFromTheFirst() {
         compose.onNodeWithTag("nav-calendar").performClick()
         await { compose.onAllNodesWithTag("nav-agenda").fetchSemanticsNodes().isNotEmpty() }
@@ -161,6 +163,7 @@ class Release21UiTest {
         await { compose.onAllNodesWithText(next.format(Formats.monthTitle(Locale.GERMANY))).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Config(qualifiers = "de-rDE-w411dp-h891dp")
     @Test fun dayGridShowsTheTimeGridInDayView() {
         model.settings(model.state.value.settings.copy(dayGrid = true))
         await { model.state.value.settings.dayGrid && !model.state.value.busy }

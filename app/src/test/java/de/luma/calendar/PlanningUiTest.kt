@@ -44,6 +44,27 @@ class PlanningUiTest {
         compose.onNodeWithTag("task-${task.id}").onChildren().filter(isToggleable()).onFirst().assertIsEnabled().performClick()
         await { !runBlocking { db.tasks().find(task.id)!!.completed } }
     }
+    @Test fun searchingTasksKeepsTheDoneSwitchAndShowsANewTask() {
+        fun shown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        fun search(text: String) {
+            if (compose.onAllNodesWithTag("tasks-search").fetchSemanticsNodes().isEmpty()) compose.onNodeWithTag("tasks-search-open").performClick()
+            compose.onNodeWithTag("tasks-search").performTextReplacement(text); compose.waitForIdle()
+        }
+        runBlocking { CalendarDatabase.get(compose.activity).tasks().insert(CalendarTask(title = "Steuer 2025", completed = true)) }
+        await { model.state.value.tasks.size == 1 }
+        compose.onNodeWithTag("nav-tasks").performClick(); compose.waitForIdle()
+        assertFalse(shown("Steuer 2025"))
+        search("steuer"); await { shown("Steuer 2025") }
+        assertFalse(compose.onNodeWithTag("tasks-show-done").fetchSemanticsNode().config.contains(SemanticsActions.OnClick))
+        compose.onNodeWithTag("task-quick").performTextInput("Milch morgen"); compose.onNodeWithTag("task-quick-add").performClick()
+        await { !model.state.value.busy && shown("Milch") }
+        assertFalse(shown("Steuer 2025"))
+    }
+    @Test fun theWeatherCacheIsFoundInTheSettings() {
+        compose.waitForIdle(); compose.onAllNodesWithTag("nav-settings").onFirst().performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("settings-search").performTextInput("Wettercache")
+        await { compose.onAllNodesWithTag("settings-group-connect").fetchSemanticsNodes().isNotEmpty() }
+    }
     @Test fun quickTaskStarAndPostponeThroughTheTaskList() {
         compose.waitForIdle(); compose.onNodeWithTag("nav-tasks").performClick()
         compose.onNodeWithTag("task-quick").performTextInput("Steuer heute !")

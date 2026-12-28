@@ -391,7 +391,7 @@
     <string name="next_0a4b9c929b">Mit zusätzlicher Schreibfreigabe lassen sich einfache Einzeltermine direkt im Gerätekalender ändern. Serien und Einladungen bleiben in der ursprünglichen App.</string>
     <string name="next_d2f0674df7">Im Gerätekalender bearbeiten</string>
     <string name="next_0733dbb13e">Im Gerätekalender entfernen</string>
-    <string name="next_04f964e9ef">Diese Schulferien sind schreibgeschützt. Land, Region und Schulgruppe in den Erweiterungen ändern.</string>
+    <string name="next_04f964e9ef">Diese Schulferien sind schreibgeschützt. Land, Region und Schulgruppe unter „Einstellungen &gt; Feiertage &amp; Ferien“ ändern.</string>
     <string name="next_7a2a0803af">Alle Funktionen sind frei nutzbar. Kein Gimbo Kalender-Konto nötig. Gerätekalender verwenden vorhandene Android-Konten.</string>
     <string name="next_bb806de9bd">Bitte eine Datei über die Dateiauswahl öffnen.</string>
     <string name="next_8e098b1262">Nicht unterstützter Dateityp.</string>
@@ -433,7 +433,7 @@
     <string name="next_0d6609825b">Deine Termine, Aufgaben und Anhangkopien liegen privat auf dem Gerät. Kein Gimbo Kalender-Konto oder eigener Server. Deinstallation löscht lokale Daten; bewusst exportierte Dateien bleiben bestehen.</string>
     <string name="next_4f789d8285">JSON, ZIP und ICS sind unverschlüsselt. Nur ZIP enthält Anhangdateien. Wähle den Speicherort bewusst; Android-Appbackup ist deaktiviert.</string>
     <string name="next_49298502a9">Kalender, Kontakte und ungefährer Standort benötigen freiwillige Freigaben. Kontokalender und ihre Änderungen synchronisiert der Android-Anbieter. Anhänge werden nur aus gewählten Dateien kopiert.</string>
-    <string name="next_d00206222c">Wetter- und Ortssuchcache kannst du in Verbindungen &amp; Erweiterungen entfernen. Karten, Besprechungslinks und Teilen öffnen externe Apps mit dem gewählten Inhalt; dort gelten deren Datenschutzregeln.</string>
+    <string name="next_d00206222c">Wetter- und Ortssuchcache kannst du unter „Einstellungen &gt; Verbindungen“ entfernen. Karten, Besprechungslinks und Teilen öffnen externe Apps mit dem gewählten Inhalt; dort gelten deren Datenschutzregeln.</string>
     <string name="next_0c337cc464">Datenquellen: OpenHolidays und OpenStreetMap · ODbL 1.0; MET Norway · CC BY 4.0. Gimbo fasst Wetterwerte zusammen.</string>
     <string name="next_8e0b955942">OpenHolidays: Quelle und Lizenz</string>
     <string name="next_b05963697e">OpenStreetMap: Quelle und Lizenz</string>

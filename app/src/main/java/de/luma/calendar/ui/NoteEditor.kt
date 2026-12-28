@@ -159,8 +159,9 @@ import java.time.*
                         if (locked) NoteFact(Icons.Lock, t("Gesperrt"), !busy, Modifier.testTag("note-locked-fact")) { sheet = "lock" }
                     } }
                 }
-                HorizontalDivider(Modifier.widthIn(max = 840.dp))
-                Row(Modifier.widthIn(max = 840.dp).fillMaxWidth().clickable(enabled = !busy, role = Role.Button) { picking = "date" }.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp).testTag("note-reminder"), verticalAlignment = Alignment.CenterVertically) {
+                val cramped = WindowInsets.ime.getBottom(LocalDensity.current) > 0 && LocalConfiguration.current.screenHeightDp < 480
+                if (!cramped) HorizontalDivider(Modifier.widthIn(max = 840.dp))
+                if (!cramped) Row(Modifier.widthIn(max = 840.dp).fillMaxWidth().clickable(enabled = !busy, role = Role.Button) { picking = "date" }.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp).testTag("note-reminder"), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Bell, null, Modifier.size(22.dp))
                     val moment = reminder?.let(LocalDateTime::parse)
                     Text(moment?.let { noteMoment(t, it) + if (it <= LocalDateTime.now()) " · " + t("Vorbei") else "" } ?: t("Erinnerung setzen"), Modifier.weight(1f).padding(start = 14.dp), style = MaterialTheme.typography.bodyLarge)
@@ -177,7 +178,7 @@ import java.time.*
         }
     }
     if (unlocked || !note.locked) when (sheet) {
-        "labels" -> LabelDialog(labels, allLabels, { sheet = null }) { labels = it; sheet = null }
+        "labels" -> LabelDialog(labels, allLabels, locked || note.locked, { sheet = null }) { labels = it; sheet = null }
         "calendar" -> AlertDialog({ sheet = null }, title = { Text(t("Kalender")) }, text = { Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) { calendars.forEach { c ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).selectable(calendar == c.id, role = Role.RadioButton) { calendar = c.id; sheet = null }.heightIn(min = 48.dp).padding(horizontal = 4.dp).testTag("note-calendar-${c.id}"), verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(calendar == c.id, null); Text(c.displayName { t(it) }, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
@@ -196,11 +197,11 @@ import java.time.*
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun LabelDialog(value: String, known: List<String>, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+@Composable private fun LabelDialog(value: String, known: List<String>, secure: Boolean, onDismiss: () -> Unit, onDone: (String) -> Unit) {
     val t = texts()
     var text by rememberSaveable { mutableStateOf(value) }
     val chosen = text.split(',', '،').map(String::trim).filter(String::isNotBlank)
-    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = FieldDialog, title = { Text(t("Etiketten")) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = if (secure) SecureFieldDialog else FieldDialog, title = { Text(t("Etiketten")) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(text, { text = it.take(420) }, Modifier.fillMaxWidth().testTag("note-labels-field"), placeholder = { Text(t("Etiketten (mit Komma trennen)")) }, shape = RoundedCornerShape(16.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { known.forEach { label -> ChoiceChip(label in chosen, { text = (if (label in chosen) chosen - label else chosen + label).joinToString(", ").take(420) }, { Text(label) }) } }
     } }, confirmButton = { TextButton({ onDone(text) }, Modifier.testTag("note-labels-done")) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })

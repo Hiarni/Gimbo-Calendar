@@ -103,4 +103,5 @@ fun lumaColorScheme(settings: AppSettings, dark: Boolean): androidx.compose.mate
 }
 
 internal val FieldDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+internal val SecureFieldDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn)
 internal fun Modifier.fieldDialog() = padding(24.dp).widthIn(max = 560.dp)

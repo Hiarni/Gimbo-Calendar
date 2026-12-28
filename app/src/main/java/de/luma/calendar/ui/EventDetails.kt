@@ -54,7 +54,7 @@ fun EventDetails(occurrence: Occurrence, busy: Boolean, onDismiss: () -> Unit, o
             event.reminderOffsets.forEach { minutes -> Text(if (minutes == 0) t("Erinnerung zum Beginn") else if (minutes % 1440 == 0) t.plural("Erinnerung %1\$s Tage vorher", minutes / 1440) else if (minutes % 60 == 0) t.plural("Erinnerung %1\$s Stunden vorher", minutes / 60) else t.plural("Erinnerung %1\$s Minuten vorher", minutes), style = MaterialTheme.typography.bodySmall) }
             if (event.allDay && event.reminderOffsets.isNotEmpty()) Text(t("Ganztags-Erinnerung um %1\$s", Formats.timeText(t.context, locale, event.allDayReminderTime)), style = MaterialTheme.typography.bodySmall)
             if (event.category == Category.HOLIDAY) {
-                Text(t(if (event.notes.endsWith("OpenHolidays · ODbL 1.0")) "Diese Schulferien sind schreibgeschützt. Land, Region und Schulgruppe in den Erweiterungen ändern." else "Dieser Feiertag ist schreibgeschützt. Land und Region ändern oder Feiertage in den Einstellungen ausblenden."), style = MaterialTheme.typography.bodySmall)
+                Text(t(if (event.notes.endsWith("OpenHolidays · ODbL 1.0")) "Diese Schulferien sind schreibgeschützt. Land, Region und Schulgruppe unter „Einstellungen > Feiertage & Ferien“ ändern." else "Dieser Feiertag ist schreibgeschützt. Land und Region ändern oder Feiertage in den Einstellungen ausblenden."), style = MaterialTheme.typography.bodySmall)
                 Text(t("Feiertagskalender"), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onDismiss, Modifier.fillMaxWidth()) { Text(t("Schließen")) }
             } else {

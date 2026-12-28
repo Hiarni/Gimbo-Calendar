@@ -55,6 +55,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
     val problems = de.luma.calendar.reminders.Notices.problems
     val requested by settingsRequest
     val view = "KALENDER"; val pages = "NOTIZEN & AUFGABEN"; val handling = "BEDIENUNG"; val data = "DATEN & APP"
+    val pickers = rememberDataPickers(model)
     fun words(vararg keys: String) = keys.map { t(it) }
     val groups = listOf(
         SettingsGroup("look", Icons.Palette, t("Design & Farben"), t("Hell oder dunkel, Akzent, Schriftfarben"), "AUSSEHEN", words("Darstellung", "Design", "Akzentfarbe", "Systemfarben verwenden (Material You)", "Tiefschwarz für OLED-Displays", "Schriftfarben")),
@@ -68,7 +69,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         SettingsGroup("gestures", Icons.Gesture, t("Gesten im Kalender"), t("Wischen, Tippen und Zoomen"), handling, words("Gesten", "Wischen", "Doppeltippen", "Lange drücken", "Zoomen")),
         SettingsGroup("reminders", Icons.Bell, t("Erinnerungen & Hinweise"), if (notifications && precise) t("Benachrichtigungen und genaue Alarme aktiv") else t("Benachrichtigungen prüfen"), handling, words("Benachrichtigungen erlauben", "Genaue Alarme erlauben", "Akku nicht einschränken") + de.luma.calendar.reminders.Notices.Kind.entries.map { t(it.label) }),
         SettingsGroup("widgets", Icons.Overview, t("Widgets"), t("Für den Startbildschirm hinzufügen"), handling, de.luma.calendar.widget.WidgetKind.entries.map { t(it.label) }),
-        SettingsGroup("connect", Icons.People, t("Verbindungen"), if ("connect" in problems) t("Ein Abo oder eine Kalenderfreigabe braucht Aufmerksamkeit") else t("Abos, gemeinsam planen, Gerätekalender"), data, words("Gemeinsam planen", "Verbundene Gerätekalender", "Kalender abonnieren", "Wetter")),
+        SettingsGroup("connect", Icons.People, t("Verbindungen"), if ("connect" in problems) t("Ein Abo oder eine Kalenderfreigabe braucht Aufmerksamkeit") else t("Abos, gemeinsam planen, Gerätekalender"), data, words("Gemeinsam planen", "Verbundene Gerätekalender", "Kalender abonnieren", "Wetter", "Wettercache entfernen")),
         SettingsGroup("backup", Icons.Archive, t("Sicherung"), if ("backup" in problems) t("Letzte automatische Sicherung fehlgeschlagen") else t("Automatisch, speichern, wiederherstellen"), data, words("Sichern & Übertragen", "Wöchentlich automatisch sichern (ZIP mit Anhängen)", "ZIP-Sicherung mit Anhängen speichern", "Terminsicherung speichern", "Verschlüsselte Sicherung speichern", "ZIP-Sicherung importieren", "Gimbo-Sicherung importieren")),
         SettingsGroup("transfer", Icons.Share, t("Import & Export"), t("ICS-Dateien, Geburtstage, Gerätekalender"), data, words("Sichern & Übertragen", "Termine importieren (.ics)", "Kalender exportieren (.ics)", "Gerätekalender importieren", "Geburtstage aus Kontakten importieren", "Aufgaben exportieren (.ics)", "Aufgaben importieren (.ics)")),
         SettingsGroup("trash", Icons.Delete, t("Papierkorb"), t("Gelöschtes 30 Tage lang zurückholen"), data),
@@ -82,6 +83,9 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         val at = groups.indexOfFirst { it.key == key }
         if (at >= 0) list.scrollToItem(at + groups.take(at).map { it.theme }.distinct().size)
     } }
+    val urgent = groups.filter { it.theme == "BRAUCHT AUFMERKSAMKEIT" }.map { it.key }
+    var seen by remember { mutableStateOf(urgent) }
+    LaunchedEffect(urgent) { if (urgent != seen) { seen = urgent; if (urgent.isNotEmpty() && list.firstVisibleItemIndex <= urgent.size + 1) list.scrollToItem(0) } }
     val sharing = !state.busy && !state.loading && state.error == null
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -236,11 +240,11 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 TextButton({ de.luma.calendar.data.AutoBackup.now(context); backups++ }) { Text(t("Jetzt sichern")) }
                                 }
                                         SettingHead(t("Speichern"))
-                                        model?.let { ArchiveSave(sharing, it) }
+                                        if (model != null) ArchiveSave(sharing, pickers.saveArchive)
                                         SettingRow(t("Terminsicherung speichern"), enabled = sharing, note = t("Alles ohne Anhänge, in einer kleinen Datei"), onClick = onBackup)
                                         model?.let { BackupProtection(state, it, autoFolder != null) }
                                         SettingHead(t("Wiederherstellen"))
-                                        model?.let { ArchiveRestore(!state.busy, it) }
+                                        if (model != null) ArchiveRestore(!state.busy, pickers.openArchive)
                                         SettingRow(t("Gimbo-Sicherung importieren"), enabled = sharing, note = t("Für Sicherungen ohne Anhänge und verschlüsselte"), onClick = onRestore)
                                         SettingNote(t("Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien und Vorlagen. Verbindungen und Abos richtest du neu ein."))
                                     }
@@ -250,7 +254,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         SettingRow(t("Kalender exportieren (.ics)"), enabled = sharing, onClick = onIcs)
                                         SettingRow(t("Gerätekalender importieren"), enabled = !state.busy, onClick = onDeviceCalendars)
                                         SettingRow(t("Geburtstage aus Kontakten importieren"), enabled = !state.busy, note = t("Als jährliche Termine. Ein erneuter Import erzeugt Duplikate."), onClick = onContactBirthdays)
-                                        model?.let { TaskTransfer(!state.busy && !state.loading, it) }
+                                        if (model != null) TaskTransfer(!state.busy && !state.loading, pickers.openTasks, pickers.saveTasks)
                                     }
                         "about" -> {
                                 SettingRow(t("Datenschutz & Datenquellen"), onClick = { privacy = true })

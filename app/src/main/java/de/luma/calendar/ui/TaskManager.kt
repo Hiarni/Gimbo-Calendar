@@ -51,7 +51,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().testTag("tasks-page")) {
             PageHead(t("Aufgaben"), state.tasks.count { !it.completed }, query, { query = it }, t("Aufgaben suchen"), "tasks-search")
-            TaskList(state, model, onNotifications, create, query)
+            TaskList(state, model, onNotifications, create, query) { query = "" }
         }
         if (railSlot != null) {
             val label = t("Neue Aufgabe")
@@ -62,7 +62,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-@Composable internal fun TaskList(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, query: String = "") {
+@Composable internal fun TaskList(state: CalendarState, model: CalendarViewModel, onNotifications: () -> Unit = {}, createRequest: Long = 0, query: String = "", onAdded: () -> Unit = {}) {
     val t = texts()
     var edit by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
     var remove by rememberSaveable { mutableStateOf<CalendarTask?>(null) }
@@ -102,7 +102,7 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
         val task = TaskQuickAdd.parse(quick, today, t.locale, calendar ?: defaultCalendar) ?: return
         if (state.busy || state.tasks.size >= 10000) return
         val valid = runCatching { task.checked() }.isSuccess
-        model.quickTask(task.copy(important = task.important || onlyImportant)); if (valid) quick = ""
+        model.quickTask(task.copy(important = task.important || onlyImportant)); if (valid) { quick = ""; onAdded() }
     }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -149,9 +149,9 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
             }
             if (done.isNotEmpty()) {
                 item(key = "section-done") {
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp).toggleable(showDone, role = Role.Switch) { showDone = it }.testTag("tasks-show-done").padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp).then(if (words.isEmpty()) Modifier.toggleable(showDone, role = Role.Switch) { showDone = it } else Modifier).testTag("tasks-show-done").padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(t("Erledigt") + " · " + done.size, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Icon(if (showDone || words.isNotEmpty()) Icons.Up else Icons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (words.isEmpty()) Icon(if (showDone) Icons.Up else Icons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (showDone || words.isNotEmpty()) items(done, key = { it.id }) { task -> TaskRow(task, TaskSection.DONE, today, state, order, {}, { toggle(task) }, {}, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { remove = task }, { removeWithUndo(task) }) { id -> model.updateTask(task, task.copy(steps = task.steps.map { if (it.id == id) it.copy(checked = !it.checked) else it })) } }

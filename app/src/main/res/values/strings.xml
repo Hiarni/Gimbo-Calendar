@@ -391,7 +391,7 @@
     <string name="next_0a4b9c929b">With additional write permission, simple one-off events can be changed directly in the device calendar. Edit series and invitations in the original app.</string>
     <string name="next_d2f0674df7">Edit in device calendar</string>
     <string name="next_0733dbb13e">Remove from device calendar</string>
-    <string name="next_04f964e9ef">These school holidays are read-only. Change country, region and school group in Extensions.</string>
+    <string name="next_04f964e9ef">These school holidays are read-only. Change country, region and school group under “Settings &gt; Holidays &amp; school breaks”.</string>
     <string name="next_7a2a0803af">All features are free to use. No Gimbo account needed. Device calendars use existing Android accounts.</string>
     <string name="next_bb806de9bd">Please open a file using the document picker.</string>
     <string name="next_8e098b1262">Unsupported file type.</string>
@@ -433,7 +433,7 @@
     <string name="next_0d6609825b">Your events, tasks and attachment copies stay privately on your device. No Gimbo account or server. Uninstalling removes local data; files you deliberately export remain.</string>
     <string name="next_4f789d8285">JSON, ZIP and ICS are unencrypted. Only ZIP includes attachment files. Choose the destination carefully; Android app backup is disabled.</string>
     <string name="next_49298502a9">Calendar, contacts and approximate location require optional permissions. Your Android account provider syncs account calendars and edits. Attachments are copied only from selected files.</string>
-    <string name="next_d00206222c">Remove weather and place-search caches in Connections &amp; extensions. Maps, meeting links and sharing open external apps with the selected content; their privacy policies apply.</string>
+    <string name="next_d00206222c">Remove weather and place-search caches under “Settings &gt; Connections”. Maps, meeting links and sharing open external apps with the selected content; their privacy policies apply.</string>
     <string name="next_0c337cc464">Data sources: OpenHolidays and OpenStreetMap · ODbL 1.0; MET Norway · CC BY 4.0. Gimbo summarises weather values.</string>
     <string name="next_8e0b955942">OpenHolidays: source and licence</string>
     <string name="next_b05963697e">OpenStreetMap: source and licence</string>

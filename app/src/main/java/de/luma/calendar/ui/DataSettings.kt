@@ -45,23 +45,30 @@ import java.time.LocalDate
     }
 }
 
-@Composable internal fun ArchiveSave(enabled: Boolean, model: CalendarViewModel) {
-    val t = texts()
-    val archive = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { it?.let(model::exportArchive) }
-    SettingRow(t("ZIP-Sicherung mit Anhängen speichern"), enabled, t("Alles, auch Bilder und Dateien")) { archive.launch("Gimbo-Kalender-${LocalDate.now()}.zip") }
+internal class DataPickers(val saveArchive: () -> Unit, val openArchive: () -> Unit, val saveTasks: () -> Unit, val openTasks: () -> Unit)
+
+@Composable internal fun rememberDataPickers(model: CalendarViewModel?): DataPickers {
+    val archive = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri -> uri?.let { model?.exportArchive(it) } }
+    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { model?.prepareArchive(it) } }
+    val tasksOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/calendar")) { uri -> uri?.let { model?.exportTasks(it) } }
+    val tasksIn = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { model?.prepareTasks(it) } }
+    return DataPickers({ archive.launch("Gimbo-Kalender-${LocalDate.now()}.zip") }, { restore.launch(arrayOf("application/zip", "application/octet-stream")) },
+        { tasksOut.launch("Gimbo-Kalender-Aufgaben.ics") }, { tasksIn.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) })
 }
 
-@Composable internal fun ArchiveRestore(enabled: Boolean, model: CalendarViewModel) {
+@Composable internal fun ArchiveSave(enabled: Boolean, onSave: () -> Unit) {
     val t = texts()
-    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::prepareArchive) }
-    SettingRow(t("ZIP-Sicherung importieren"), enabled) { restore.launch(arrayOf("application/zip", "application/octet-stream")) }
+    SettingRow(t("ZIP-Sicherung mit Anhängen speichern"), enabled, t("Alles, auch Bilder und Dateien"), onClick = onSave)
 }
 
-@Composable internal fun TaskTransfer(enabled: Boolean, model: CalendarViewModel) {
+@Composable internal fun ArchiveRestore(enabled: Boolean, onOpen: () -> Unit) {
     val t = texts()
-    val tasksOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/calendar")) { it?.let(model::exportTasks) }
-    val tasksIn = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::prepareTasks) }
+    SettingRow(t("ZIP-Sicherung importieren"), enabled, onClick = onOpen)
+}
+
+@Composable internal fun TaskTransfer(enabled: Boolean, onOpen: () -> Unit, onSave: () -> Unit) {
+    val t = texts()
     SettingHead(t("Aufgaben"))
-    SettingRow(t("Aufgaben importieren (.ics)"), enabled, t("Gleicht vorhandene Aufgaben ab, ohne eigene Änderungen zu überschreiben")) { tasksIn.launch(arrayOf("text/calendar", "text/plain", "application/octet-stream")) }
-    SettingRow(t("Aufgaben exportieren (.ics)"), enabled) { tasksOut.launch("Gimbo-Kalender-Aufgaben.ics") }
+    SettingRow(t("Aufgaben importieren (.ics)"), enabled, t("Gleicht vorhandene Aufgaben ab, ohne eigene Änderungen zu überschreiben"), onClick = onOpen)
+    SettingRow(t("Aufgaben exportieren (.ics)"), enabled, onClick = onSave)
 }

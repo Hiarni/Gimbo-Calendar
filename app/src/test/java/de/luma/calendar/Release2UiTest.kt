@@ -33,6 +33,7 @@ class Release2UiTest {
     @After fun cleanup() { (compose.activity.application as CalendarApplication).scope.coroutineContext[Job]?.cancel() }
     private fun title(month: YearMonth) = month.atDay(1).format(Formats.monthTitle(Locale.GERMANY))
 
+    @Config(qualifiers = "de-rDE-w411dp-h891dp")
     @Test fun swipingWalksThroughEveryMonthWithoutSkippingTheCurrentOne() {
         compose.onNodeWithTag("nav-calendar").performClick()
         val now = YearMonth.now()

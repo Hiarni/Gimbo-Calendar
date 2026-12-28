@@ -684,6 +684,7 @@ object CalendarWidgets {
             setInt(R.id.widget_line_text, "setPaintFlags", android.graphics.Paint.ANTI_ALIAS_FLAG or (if (item?.checked == true) android.graphics.Paint.STRIKE_THRU_TEXT_FLAG else 0) or if (bold) android.graphics.Paint.FAKE_BOLD_TEXT_FLAG else 0)
             setViewVisibility(R.id.widget_line_text, if (text.isEmpty()) View.GONE else View.VISIBLE)
             setViewVisibility(R.id.widget_line_check, if (item == null) View.GONE else View.VISIBLE)
+            setInt(R.id.widget_line_text, "setMinimumHeight", if (item == null) 0 else (40 * context.resources.displayMetrics.density).toInt())
             setViewVisibility(R.id.widget_line_image, if (picture == null) View.GONE else View.VISIBLE)
             if (picture != null) setImageViewBitmap(R.id.widget_line_image, picture)
             if (item == null) setOnClickFillInIntent(R.id.widget_line_root, fill(openIntent(context, today, page = "notes", noteId = note.id)))
@@ -691,7 +692,6 @@ object CalendarWidgets {
                 setImageViewResource(R.id.widget_line_check, if (item.checked) R.drawable.ic_widget_checked else R.drawable.ic_widget_unchecked)
                 setInt(R.id.widget_line_check, "setColorFilter", noteInk)
                 setContentDescription(R.id.widget_line_check, context.text(if (item.checked) "Als offen markieren" else "Als erledigt markieren") + ": " + item.text)
-                setInt(R.id.widget_line_text, "setMinimumHeight", (40 * context.resources.displayMetrics.density).toInt())
                 setOnClickFillInIntent(R.id.widget_line_text, fill(openIntent(context, today, page = "notes", noteId = note.id)))
                 setOnClickFillInIntent(R.id.widget_line_check, Intent().setData(Uri.parse("luma://widget-item/${note.id}/${Uri.encode(item.id)}/${item.checked}")).putExtra("itemNote", note.id).putExtra("item", item.id).putExtra("checked", !item.checked))
             }

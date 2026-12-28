@@ -5,7 +5,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -85,7 +85,7 @@ internal class DragSlot(val key: Any, val area: Rect)
     return remember(state) { DragOrder(scope, true, step, { state.layoutInfo.visibleItemsInfo.map { DragSlot(it.key, Rect(0f, it.offset.toFloat(), 1f, (it.offset + it.size).toFloat())) } },
         { 0f..state.layoutInfo.viewportEndOffset.toFloat() }, state::scrollBy, { state.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }) }
 }
-@Composable internal fun rememberDragOrder(state: LazyGridState): DragOrder {
+@Composable internal fun rememberDragOrder(state: LazyStaggeredGridState): DragOrder {
     val scope = rememberCoroutineScope(); val step = with(LocalDensity.current) { 10.dp.toPx() }
     return remember(state) { DragOrder(scope, false, step, { state.layoutInfo.visibleItemsInfo.map { DragSlot(it.key, Rect(it.offset.toOffset(), it.size.toSize())) } },
         { 0f..state.layoutInfo.viewportEndOffset.toFloat() }, state::scrollBy, { state.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }) }

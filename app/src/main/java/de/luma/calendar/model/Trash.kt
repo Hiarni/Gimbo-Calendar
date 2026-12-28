@@ -11,16 +11,19 @@ enum class TrashKind(val label: String) { EVENT("Termin"), NOTE("Notiz"), TASK("
 @Entity(tableName = "trash")
 class TrashItem(@PrimaryKey(autoGenerate = true) val id: Long = 0, val kind: TrashKind, val itemId: Long, val title: String, val payload: ByteArray, val files: String, val bytes: Long, val deletedAt: Long)
 data class TrashEntry(val id: Long, val kind: TrashKind, val itemId: Long, val title: String, val files: String, val bytes: Long, val deletedAt: Long) {
-    fun daysLeft(now: Long = System.currentTimeMillis()): Int = ((deletedAt + Trash.KEEP - now + Trash.DAY - 1) / Trash.DAY).toInt().coerceIn(1, Trash.DAYS)
+    fun daysLeft(days: Int = Trash.DAYS, now: Long = System.currentTimeMillis()): Int? = if (days >= Trash.FOREVER) null else ((deletedAt + days * Trash.DAY - now + Trash.DAY - 1) / Trash.DAY).toInt().coerceIn(1, maxOf(1, days))
 }
 
 data class TrashedEvent(val event: Event, val exceptions: List<EventException>, val travel: TravelPlan?, val attachments: List<EventAttachment>)
 data class TrashedTask(val task: CalendarTask, val origin: TaskOrigin?)
 
+val TrashKind.deleted: String get() = when (this) { TrashKind.EVENT -> "Termin gelöscht"; TrashKind.NOTE -> "Notiz gelöscht"; TrashKind.TASK -> "Aufgabe gelöscht" }
+
 object Trash {
     const val DAYS = 30
     const val DAY = 86_400_000L
-    const val KEEP = DAYS * DAY
+    const val FOREVER = 36500
+    val CHOICES = listOf(0, 1, 3, 7, 14, 30, 60, 90, 180, 365, FOREVER)
     const val MAX_COUNT = 2000
     const val MAX_PAYLOAD = 1_500_000
 

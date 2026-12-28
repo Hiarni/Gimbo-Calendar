@@ -149,6 +149,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         if (!state.loading && !state.sourcesLoading && calendarFilterGone(activeCalendar, displayCalendars, ShiftEngine.own(state.shifts).isNotEmpty(), !state.holidaysLoaded || calendarEvents.any { it.category == Category.HOLIDAY })) activeCalendar = null
     }
     LaunchedEffect(model) { model.messages.collect { snackbar.showSnackbar(it) } }
+    LaunchedEffect(model) { model.undos.collect { notice -> val before = snackbar.currentSnackbarData; launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { if (snackbar.showSnackbar(notice.text, notice.action?.let { t("Rückgängig") }, duration = if (notice.action == null) SnackbarDuration.Short else SnackbarDuration.Long) == SnackbarResult.ActionPerformed) notice.action?.invoke() }; before?.dismiss() } }
+    val selecting = remember { mutableStateOf(false) }
     LaunchedEffect(permissionMessage) { if (permissionMessage != null) { snackbar.showSnackbar(permissionMessage); clearPermission() } }
     CompletionEffect(state.editCompletion) {
         editor = null; occurrenceEdit = null; occurrenceParent = null; futureStart = null; futurePending = null; resetSeries = null; selected = null
@@ -191,16 +193,16 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         filterEvent = { matches(it) && (state.settings.shiftsInLists || activeCalendar == ShiftEngine.CALENDAR_BASE || !ShiftEngine.isShift(it)) })
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar, if (selecting.value || !wide && page in listOf("tasks", "notes")) Modifier.padding(bottom = 76.dp) else Modifier) },
         bottomBar = {
-            if (!wide) LimitText(1.2f) { Column { if (lightTheme()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant); NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+            if (!wide && !selecting.value) LimitText(1.2f) { Column { if (lightTheme()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant); NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 navItems.forEach { (key, label, icon) ->
                     NavigationBarItem(page == key || (key == "calendar" && page == "search"), { navigate(key, root = true) }, modifier = Modifier.testTag("nav-$key"), icon = { Icon(icon, label) }, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
                 }
             } } }
         },
         floatingActionButton = {
-            if (!wide && page in listOf("calendar", "overview", "search") && !(page == "calendar" && view == CalendarView.YEAR.name && !state.settings.yearLarge)) {
+            if (!wide && !selecting.value && page in listOf("calendar", "overview", "search") && !(page == "calendar" && view == CalendarView.YEAR.name && !state.settings.yearLarge)) {
                 val label = t("Neuer Termin")
                 FloatingActionButton({ openEditor(draft(if (page == "overview") today else date)) },
                     Modifier.testTag("nav-create").semantics { contentDescription = label }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Add, null) }
@@ -209,7 +211,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     ) { padding ->
         val fade = remember { Animatable(1f) }
         LaunchedEffect(page) { fade.snapTo(0f); fade.animateTo(1f, tween(180)) }
-        pageStates.SaveableStateProvider(page) {
+        CompositionLocalProvider(LocalSelecting provides selecting) { pageStates.SaveableStateProvider(page) {
         val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
         val railAction = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
         Row(Modifier.fillMaxSize().then(if (wide) Modifier else Modifier.padding(padding))) {
@@ -233,9 +235,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 else PlanningOverview(state, remember(calendarEvents, state.exceptions, today, deviceZone) { EventEngine.occurrences(calendarEvents, today, today.plusDays(7), exceptions = state.exceptions) }, { selected = it }, { dateText = it.toString(); if (view == CalendarView.YEAR.name) { view = CalendarView.MONTH.name; prevView = CalendarView.YEAR.name }; navigate("calendar", root = true) }, { openTasks() }, { navigate("categories") },
                     onQuickAdd = { text -> QuickAdd.parse(text, today, locale, allowEmpty = true)?.let { parsed -> openEditor(quickEvent(parsed, draft(parsed.date, parsed.time?.hour ?: 9))) } },
                     onAllowNotifications = onAllowNotifications, onPrecise = onPrecise, onSettings = { settingsRequest.value = "holidays"; navigate("settings") }, onFinishTask = { task ->
-                        model.finishTask(task, today) { message, action ->
-                            scope.launch { snackbar.currentSnackbarData?.dismiss(); if (snackbar.showSnackbar(t(message), t("Rückgängig"), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) action() }
-                        }
+                        model.finishTask(task, today) { message, action -> model.offerUndo(t(message), action) }
                     }, onShifts = { navigate("shifts") }, onQuickTask = model::quickTask, onPlanTask = { task, start, minutes ->
                     val calendar = state.defaultCalendarId()
                     model.save(plannedEvent(task.title, start, minutes, calendar, state.calendars.firstOrNull { it.id == calendar }?.defaultCategory ?: Category.PERSONAL), inline = false)
@@ -420,7 +420,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         }
         }
         }
-    }
+    } }
     }
     if (jump) DatePickerDialog(date, { jump = false }, { dateText = it.toString(); jump = false })
     if (replaceDraft) DiscardChangesDialog({ replaceDraft = false; editorDirty = false; if (editorFile != null && model.state.value.sharedFile?.toString() == editorFile) model.cancelSharedFile(); editorFile = null }, { keepDraft() }, "replace-draft")

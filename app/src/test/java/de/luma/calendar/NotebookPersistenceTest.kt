@@ -103,7 +103,7 @@ class NotebookPersistenceTest {
             assertEquals("08:30", migrated.tasks().find(42)!!.reminderTime)
             assertTrue(migrated.notes().all().isEmpty())
             assertTrue(NoteRepository(migrated).save(CalendarNote(title = "After migration")) > 0)
-            assertEquals(12, migrated.openHelper.readableDatabase.version)
+            assertEquals(13, migrated.openHelper.readableDatabase.version)
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun schemaEightMigrationAddsTaskPriorityAndNotesWithDefaults(): Unit = runBlocking {
@@ -127,7 +127,7 @@ class NotebookPersistenceTest {
             assertEquals("08:30", task.reminderTime); assertFalse(task.important); assertEquals("", task.notes)
             migrated.tasks().update(task.copy(important = true, notes = "Belege"))
             assertEquals(task.copy(important = true, notes = "Belege"), migrated.tasks().find(42))
-            assertEquals(12, migrated.openHelper.readableDatabase.version)
+            assertEquals(13, migrated.openHelper.readableDatabase.version)
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun schemaElevenMigrationAddsLockPicturesStepsAndTheTrash(): Unit = runBlocking {
@@ -147,8 +147,9 @@ class NotebookPersistenceTest {
             assertTrue(migrated.tasks().find(42)!!.steps.isEmpty())
             val note = NoteRepository(migrated).save(CalendarNote(title = "Privat", locked = true))
             assertTrue(migrated.notes().find(note)!!.locked)
+            assertEquals(NoteSize.MEDIUM, migrated.notes().find(note)!!.size)
             TrashRepository(migrated).task(42); assertEquals("Keep task", migrated.trash().all().single().title)
-            assertEquals(12, migrated.openHelper.readableDatabase.version)
+            assertEquals(13, migrated.openHelper.readableDatabase.version)
         } finally { migrated.close(); context.deleteDatabase(name) }
     }
     @Test fun everyLanguageHasNativeNavigationAndUnsupportedTextFallsBackToEnglish() {

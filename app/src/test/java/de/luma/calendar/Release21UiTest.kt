@@ -83,7 +83,7 @@ class Release21UiTest {
         val task = runBlocking { db.tasks().find(id)!! }
         model.deleteTask(task)
         await { !model.state.value.busy }
-        model.restoreTask(task)
+        await { compose.onAllNodesWithText("Rückgängig").fetchSemanticsNodes().isNotEmpty() }; compose.onNodeWithText("Rückgängig").performClick()
         await { !model.state.value.busy && model.state.value.tasks.any { it.id == id } }
         assertEquals(id, runBlocking { db.integrations().origin("uid-1")?.taskId })
     }

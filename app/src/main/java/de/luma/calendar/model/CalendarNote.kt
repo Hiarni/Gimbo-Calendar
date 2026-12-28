@@ -7,6 +7,7 @@ import java.util.UUID
 
 enum class NoteKind { TEXT, CHECKLIST }
 enum class NoteSort(val label: String) { MANUAL("Eigene Reihenfolge"), CHANGED("Zuletzt geändert"), CREATED("Zuletzt erstellt"), TITLE("Titel A–Z"), COLOR("Nach Farbe") }
+enum class NoteSize(val label: String) { SMALL("Klein"), MEDIUM("Mittel"), LARGE("Groß"), WIDE("Breit") }
 data class NoteImage(val id: String, val mime: String, val bytes: Long, val width: Int, val height: Int) : java.io.Serializable
 data class NoteItem(val id: String = UUID.randomUUID().toString(), val text: String, val checked: Boolean = false) : java.io.Serializable
 
@@ -16,7 +17,8 @@ data class CalendarNote(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
     val items: List<NoteItem> = emptyList(), val labels: List<String> = emptyList(), val color: Long = 0xFFB9A7FF, val pinned: Boolean = false, val archived: Boolean = false,
     val calendarId: Long = 1, val createdAt: Long = System.currentTimeMillis(), val updatedAt: Long = createdAt,
     @ColumnInfo(defaultValue = "0") val position: Long = 0, @ColumnInfo(defaultValue = "NULL") val reminder: String? = null,
-    @ColumnInfo(defaultValue = "0") val locked: Boolean = false, @ColumnInfo(defaultValue = "'[]'") val images: List<NoteImage> = emptyList()) : java.io.Serializable {
+    @ColumnInfo(defaultValue = "0") val locked: Boolean = false, @ColumnInfo(defaultValue = "'[]'") val images: List<NoteImage> = emptyList(),
+    @ColumnInfo(defaultValue = "'MEDIUM'") val size: NoteSize = NoteSize.MEDIUM) : java.io.Serializable {
     fun checked(): CalendarNote {
         require(id >= 0 && calendarId > 0 && createdAt >= 0 && updatedAt >= createdAt) { "Bitte Eingaben prüfen." }
         require(title.isNotBlank() || body.isNotBlank() || images.isNotEmpty() || items.any { it.text.isNotBlank() }) { "Bitte Notizinhalt eingeben." }
@@ -61,12 +63,12 @@ object NoteCodec {
         .put("items", JSONArray(NotePayloadConverter().items(note.items))).put("labels", JSONArray(note.labels)).put("color", note.color)
         .put("pinned", note.pinned).put("archived", note.archived).put("calendarId", note.calendarId).put("createdAt", note.createdAt).put("updatedAt", note.updatedAt)
         .put("position", note.position).put("reminder", note.reminder ?: JSONObject.NULL)
-        .apply { if (note.locked) put("locked", true); if (note.images.isNotEmpty()) put("images", JSONArray(NotePayloadConverter().images(note.images))) }
+        .apply { if (note.locked) put("locked", true); if (note.images.isNotEmpty()) put("images", JSONArray(NotePayloadConverter().images(note.images))); if (note.size != NoteSize.MEDIUM) put("size", note.size.name) }
     fun read(note: JSONObject): CalendarNote = CalendarNote(note.getLong("id"), note.getString("title"), note.getString("body"), NoteKind.valueOf(note.getString("kind")),
         NotePayloadConverter().readItems(note.getJSONArray("items").toString()), NotePayloadConverter().readLabels(note.getJSONArray("labels").toString()), note.getLong("color"),
         note.getBoolean("pinned"), note.getBoolean("archived"), note.getLong("calendarId"), note.getLong("createdAt"), note.getLong("updatedAt"),
         note.optLong("position", 0), if (note.isNull("reminder")) null else note.getString("reminder"), note.optBoolean("locked", false),
-        note.optJSONArray("images")?.let { NotePayloadConverter().readImages(it.toString()) }.orEmpty()).checked()
+        note.optJSONArray("images")?.let { NotePayloadConverter().readImages(it.toString()) }.orEmpty(), NoteSize.entries.firstOrNull { it.name == note.optString("size") } ?: NoteSize.MEDIUM).checked()
 }
 
 object NoteConvert {

@@ -85,7 +85,7 @@ interface NoteDao {
     @Query("DELETE FROM notes WHERE id = :id") suspend fun delete(id: Long): Int
     @Query("UPDATE notes SET calendarId = :target WHERE calendarId = :source") suspend fun moveCalendar(source: Long, target: Long): Int
 }
-@Database(entities = [CalendarNote::class, EventCategory::class, Event::class, UserCalendar::class, EventException::class, CalendarTask::class, EventTemplate::class, EventAttachment::class, TravelPlan::class, TaskOrigin::class, CalendarSubscription::class, SubscriptionEvent::class, TrashItem::class], version = 12, exportSchema = true)
+@Database(entities = [CalendarNote::class, EventCategory::class, Event::class, UserCalendar::class, EventException::class, CalendarTask::class, EventTemplate::class, EventAttachment::class, TravelPlan::class, TaskOrigin::class, CalendarSubscription::class, SubscriptionEvent::class, TrashItem::class], version = 13, exportSchema = true)
 @TypeConverters(EventPayloadConverter::class)
 abstract class CalendarDatabase : RoomDatabase() {
     abstract fun notes(): NoteDao
@@ -162,7 +162,7 @@ abstract class CalendarDatabase : RoomDatabase() {
             }
         }
         fun builder(context: Context, name: String) = Room.databaseBuilder(context.applicationContext, CalendarDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, SubscriptionRepository.MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12).addCallback(defaultsCallback)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, SubscriptionRepository.MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13).addCallback(defaultsCallback)
         fun memoryBuilder(context: Context) = Room.inMemoryDatabaseBuilder(context.applicationContext, CalendarDatabase::class.java)
             .addCallback(defaultsCallback)
         val MIGRATION_6_7 = object : Migration(6, 7) {
@@ -201,6 +201,9 @@ abstract class CalendarDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE notes ADD COLUMN images TEXT NOT NULL DEFAULT '[]'")
                 db.execSQL("CREATE TABLE IF NOT EXISTS trash (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, kind TEXT NOT NULL, itemId INTEGER NOT NULL, title TEXT NOT NULL, payload BLOB NOT NULL, files TEXT NOT NULL, bytes INTEGER NOT NULL, deletedAt INTEGER NOT NULL)")
             }
+        }
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) { db.execSQL("ALTER TABLE notes ADD COLUMN size TEXT NOT NULL DEFAULT 'MEDIUM'") }
         }
         internal fun open(context: Context) = builder(context, "luma-calendar.db").build()
         fun get(context: Context): CalendarDatabase {

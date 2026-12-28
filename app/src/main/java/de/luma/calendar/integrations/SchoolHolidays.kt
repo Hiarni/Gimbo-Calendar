@@ -20,6 +20,9 @@ data class SchoolSnapshot(val periods: List<SchoolPeriod> = emptyList(), val cou
     fun events(settings: AppSettings, locale: Locale) = if (!settings.schoolHolidays) emptyList() else periods.filter { it.country == settings.schoolCountry && it.region == settings.schoolRegion && it.group == settings.schoolGroup }.distinctBy { it.id }.map { it.event(locale) }
 }
 
+data class SchoolLoad(val busy: Boolean = false, val problem: String? = null)
+enum class SchoolResult { READY, REGION_NEEDED }
+
 class SchoolHolidays(context: Context, private val download: (String) -> String = IntegrationHttp::download) {
     private val directory = File(context.filesDir, "school-holidays").apply { mkdirs() }
     fun metadata(country: String) {
@@ -28,6 +31,20 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         choices(regions); choices(groups)
         write("regions-$country.json", regions); write("groups-$country.json", groups)
     }
+    private fun age(name: String, now: Long) = AtomicFile(File(directory, name)).let { file -> runCatching { file.openRead().close() }.fold({ (now - file.baseFile.lastModified()).coerceAtLeast(0) }, { Long.MAX_VALUE }) }
+    fun ensure(settings: AppSettings, year: Int, force: Boolean = false, now: Long = System.currentTimeMillis()): SchoolResult {
+        val country = settings.schoolCountry
+        fun refresh(name: String, load: () -> Unit) {
+            val age = age(name, now)
+            if (!force && age < STALE) return
+            try { load() } catch (error: Exception) { if (force || age == Long.MAX_VALUE) throw error }
+        }
+        refresh("groups-$country.json") { metadata(country) }
+        if (settings.schoolRegion.isEmpty() && read(settings).regions.isNotEmpty()) return SchoolResult.REGION_NEEDED
+        for (y in year..minOf(year + 1, 2100)) refresh(file(country, settings.schoolRegion, settings.schoolGroup, y)) { fetch(country, settings.schoolRegion, settings.schoolGroup, y) }
+        return SchoolResult.READY
+    }
+    private fun file(country: String, region: String, group: String, year: Int) = "periods-" + java.util.UUID.nameUUIDFromBytes("$country/$region/$group/$year".toByteArray()) + ".json"
     fun fetch(country: String, region: String, group: String, year: Int) {
         validate(country, region, group); require(year in 1900..2100)
         val query = "countryIsoCode=$country&validFrom=$year-01-01&validTo=$year-12-31&subdivisionCode=${Uri.encode(region)}&groupCode=${Uri.encode(group)}"
@@ -35,8 +52,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         parse(content, country, region, group, year)
         require(region.isNotEmpty() || JSONArray(content).let { a -> (0 until a.length()).all { a.getJSONObject(it).optBoolean("nationwide", true) } }) { "Bitte eine Region wählen. Schulferien unterscheiden sich je Region." }
         val wrapper = JSONObject().put("country", country).put("region", region).put("group", group).put("year", year).put("data", JSONArray(content))
-        val key = java.util.UUID.nameUUIDFromBytes("$country/$region/$group/$year".toByteArray()).toString()
-        write("periods-$key.json", wrapper.toString())
+        write(file(country, region, group, year), wrapper.toString())
         synchronized(lock) { directory.listFiles().orEmpty().filter { it.name.startsWith("periods-") }.sortedByDescending { it.lastModified() }.drop(12).forEach { AtomicFile(it).delete() } }
     }
     fun read(settings: AppSettings): SchoolSnapshot = synchronized(lock) {
@@ -59,6 +75,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
     companion object {
         const val BASE = "https://openholidaysapi.org"
         private const val MAX_CHOICES = 5000
+        private const val STALE = 30L * 86_400_000
         private val CODE = Regex("[\\p{L}\\p{N}-]+")
         private val lock = Any()
         fun validate(country: String, region: String, group: String) { require(country.matches(Regex("[A-Z]{2}")) && listOf(region, group).all { it.isEmpty() || it.length <= 80 && it.matches(CODE) }) }

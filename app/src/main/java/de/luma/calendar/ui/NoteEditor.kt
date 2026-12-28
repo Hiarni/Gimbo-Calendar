@@ -33,7 +33,7 @@ import de.luma.calendar.integrations.PictureIntake
 import java.time.*
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit, onChanged: (Boolean) -> Unit = {}, onShare: (CalendarNote) -> Unit = {}, onRemove: (() -> Unit)? = null, onTransfer: (() -> Unit)? = null, unlocked: Boolean = true, onUnlock: () -> Unit = {}, allLabels: List<String> = emptyList(), defaultCalendar: Long = note.calendarId, intake: PictureIntake, onPick: () -> Unit = {}, onPicked: () -> Unit = {}) {
+@Composable internal fun NoteEditor(note: CalendarNote, calendars: List<UserCalendar>, busy: Boolean, remoteError: String?, onDismiss: () -> Unit, onSave: (CalendarNote) -> Unit, onChanged: (Boolean) -> Unit = {}, onShare: (CalendarNote) -> Unit = {}, onRemove: (() -> Unit)? = null, onTransfer: (() -> Unit)? = null, unlocked: Boolean = true, onUnlock: () -> Unit = {}, allLabels: List<String> = emptyList(), defaultCalendar: Long = note.calendarId, intake: PictureIntake, onPick: () -> Unit = {}, onPicked: () -> Unit = {}, askReminder: Boolean = false, onAsked: () -> Unit = {}) {
     val t = texts()
     val context = LocalContext.current
     var title by rememberSaveable { mutableStateOf(note.title) }
@@ -57,6 +57,8 @@ import java.time.*
     var discard by rememberSaveable { mutableStateOf(false) }
     var palette by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(askReminder, unlocked) { if (askReminder && (unlocked || !note.locked)) { picking = "date"; onAsked() } }
+    var cleared by remember { mutableStateOf<List<NoteItem>?>(null) }
     var menu by remember { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -101,7 +103,7 @@ import java.time.*
                 LimitText(1.2f) { Row(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ close() }, enabled = !busy) { Icon(Icons.Back, t("Zurück")) }
                     Spacer(Modifier.weight(1f))
-                    IconButton({ palette = !palette }, Modifier.size(44.dp).testTag("note-palette"), enabled = !busy) { Icon(Icons.Palette, t("Farbe")) }
+                    IconButton({ palette = true }, Modifier.size(44.dp).testTag("note-palette"), enabled = !busy) { Icon(Icons.Palette, t("Farbe")) }
                     IconToggleButton(pinned, { pinned = it }, Modifier.size(44.dp).testTag("note-pin"), enabled = !busy, colors = IconButtonDefaults.iconToggleButtonColors(checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer, checkedContentColor = MaterialTheme.colorScheme.onSurface)) { Icon(Icons.Pin, t(if (pinned) "Loslösen" else "Anheften")) }
                     Box {
                         IconButton({ menu = true }, Modifier.size(44.dp).testTag("note-more"), enabled = !busy) { Icon(Icons.More, t("Notizaktionen")) }
@@ -109,6 +111,7 @@ import java.time.*
                             fun run(action: () -> Unit) { menu = false; action() }
                             DropdownMenuItem({ Text(t("Bilder hinzufügen") + if (images.isEmpty()) "" else " · ${images.size}/${CalendarNote.MAX_IMAGES}") }, { run(pick) }, Modifier.testTag("note-picture-add"), enabled = !loading && images.size < CalendarNote.MAX_IMAGES, leadingIcon = { Icon(Icons.Picture, null) })
                             DropdownMenuItem({ Text(t(if (kind == NoteKind.TEXT) "In Checkliste umwandeln" else "In Text umwandeln")) }, { run(::convert) }, Modifier.testTag("note-convert"), leadingIcon = { Icon(if (kind == NoteKind.TEXT) Icons.Agenda else Icons.Notes, null) })
+                            DropdownMenuItem({ Text(t(if (reminder == null) "Erinnerung setzen" else "Erinnerung ändern")) }, { run { picking = "date" } }, Modifier.testTag("note-reminder"), leadingIcon = { Icon(Icons.Bell, null) })
                             DropdownMenuItem({ Text(t("Etiketten")) }, { run { sheet = "labels" } }, Modifier.testTag("note-labels"), leadingIcon = { Icon(Icons.Tag, null) })
                             DropdownMenuItem({ Column { Text(t("Kalender")); home?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) } } }, { run { sheet = "calendar" } }, Modifier.testTag("note-calendar"), leadingIcon = { Icon(Icons.Calendar, null) })
                             DropdownMenuItem({ Text(t(if (locked) "Sperre aufheben" else "Notiz sperren")) }, { run { if (locked) locked = false else lock() } }, Modifier.testTag("note-lock"), leadingIcon = { Icon(Icons.Lock, null) })
@@ -117,7 +120,7 @@ import java.time.*
                                 if (onTransfer != null) DropdownMenuItem({ Text(t("In Aufgabe oder Termin umwandeln")) }, { run(onTransfer) }, Modifier.testTag("note-transfer"), enabled = !changed && !loading, leadingIcon = { Icon(Icons.TaskBox, null) })
                                 DropdownMenuItem({ Text(t("Teilen")) }, { run { onShare(draft()) } }, Modifier.testTag("note-share"), enabled = !loading && images == note.images, leadingIcon = { Icon(Icons.Share, null) })
                                 DropdownMenuItem({ Text(t(if (note.archived) "Wiederherstellen" else "Archivieren")) }, { run { save(!note.archived) } }, Modifier.testTag("note-archive"), enabled = !loading, leadingIcon = { Icon(Icons.Archive, null) })
-                                if (onRemove != null) DropdownMenuItem({ Text(t("Entfernen")) }, { run(onRemove) }, leadingIcon = { Icon(Icons.Delete, null) })
+                                if (onRemove != null) { MenuLine(); MenuEntry(t("Löschen"), Icons.Delete, "note-delete", danger = true) { run(onRemove) } }
                                 Text(t("Letzte Änderung %1\$s", noteMoment(t, Instant.ofEpochMilli(note.updatedAt).atZone(ZoneId.systemDefault()).toLocalDateTime())), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         } }
@@ -125,11 +128,16 @@ import java.time.*
                     Button({ save() }, Modifier.padding(start = 6.dp, end = 4.dp), enabled = !busy && !loading, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(t("Speichern"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 } }
                 if (error != null || remoteError != null) Text(error ?: remoteError!!, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
-                if (palette) Surface(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 12.dp).heightIn(max = 260.dp), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) { Box(Modifier.verticalScroll(rememberScrollState()).padding(14.dp)) { ColorPicker(color, !busy) { color = it } } }
                 LazyColumn(Modifier.weight(1f).widthIn(max = 840.dp).fillMaxWidth().testTag("note-editor").pointerInput(kind, busy) {
                     detectTapGestures { spot -> if (!busy && spot.y > (list.layoutInfo.visibleItemsInfo.lastOrNull()?.let { it.offset + it.size } ?: 0)) runCatching { typing.requestFocus() } }
                 }, list, contentPadding = PaddingValues(bottom = 24.dp)) {
                     item(key = "title".hashCode()) { TextField(title, { title = it.take(200) }, Modifier.fillMaxWidth().testTag("note-title"), placeholder = { Text(t("Titel"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }, textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), singleLine = true, enabled = !busy, colors = bare) }
+                    reminder?.let(LocalDateTime::parse)?.let { moment -> item(key = "reminder".hashCode()) { Row(Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).testTag("note-reminder-chip"), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f, fill = false).clickable(enabled = !busy, role = Role.Button) { picking = "date" }.heightIn(min = 44.dp).padding(start = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                            Icon(Icons.Bell, t("Erinnerung"), Modifier.size(18.dp)); Text(noteMoment(t, moment) + if (moment <= LocalDateTime.now()) " · " + t("Vorbei") else "", style = MaterialTheme.typography.labelLarge)
+                        }
+                        IconButton({ reminder = null }, Modifier.size(44.dp).testTag("note-reminder-clear"), enabled = !busy) { Icon(Icons.Close, t("Erinnerung entfernen"), Modifier.size(18.dp)) }
+                    } } }
                     item(key = "body".hashCode()) { TextField(field, { next -> field = if (next.text.length <= 20000) next else next.text.take(20000).let { TextFieldValue(it, TextRange(minOf(next.selection.end, it.length))) } }, Modifier.fillMaxWidth().then(if (kind == NoteKind.TEXT) Modifier.focusRequester(typing) else Modifier).testTag("note-body"), placeholder = { Text(t("Inhalt")) }, minLines = if (kind == NoteKind.TEXT) 3 else 1, enabled = !busy, colors = bare) }
                     if (images.isNotEmpty()) item(key = "pictures".hashCode()) { PictureStrip(images, busy, { viewing = it }) { image -> images = images - image } }
                     if (kind == NoteKind.CHECKLIST) {
@@ -150,9 +158,11 @@ import java.time.*
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onNext = { addEntry() }))
                             IconButton({ addEntry() }, enabled = !busy && entry.isNotBlank() && items.size < 200, modifier = Modifier.testTag("note-add-item")) { Icon(Icons.Check, t("Eintrag hinzufügen")) }
                         } }
-                        if (items.any { it.checked }) item { FlowRow(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton({ items = NoteConvert.checkedLast(items) }, enabled = !busy) { Text(t("Erledigte nach unten")) }
-                            TextButton({ items = NoteConvert.withoutChecked(items) }, Modifier.testTag("note-clear-checked"), enabled = !busy) { Text(t("Erledigte entfernen")) }
+                        if (items.any { it.checked } || cleared != null) item { FlowRow(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (items.any { it.checked }) {
+                                TextButton({ items = NoteConvert.checkedLast(items) }, enabled = !busy) { Text(t("Erledigte nach unten")) }
+                                TextButton({ cleared = items; items = NoteConvert.withoutChecked(items) }, Modifier.testTag("note-clear-checked"), enabled = !busy) { Text(t("Erledigte löschen")) }
+                            } else cleared?.let { before -> TextButton({ items = before.filter { old -> items.none { it.id == old.id } }.let { back -> before.mapNotNull { old -> items.firstOrNull { it.id == old.id } ?: old.takeIf { it in back } } + items.filter { new -> before.none { it.id == new.id } } }.take(200); cleared = null }, Modifier.testTag("note-clear-undo"), enabled = !busy) { Text(t("Rückgängig")) } }
                         } }
                     }
                     if (tags.isNotEmpty() || locked || calendar != defaultCalendar) item(key = "facts".hashCode()) { FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -160,14 +170,6 @@ import java.time.*
                         if (calendar != defaultCalendar && home != null) NoteFact(Icons.Calendar, home, !busy) { sheet = "calendar" }
                         if (locked) NoteFact(Icons.Lock, t("Gesperrt"), !busy, Modifier.testTag("note-locked-fact")) { sheet = "lock" }
                     } }
-                }
-                val cramped = WindowInsets.ime.getBottom(LocalDensity.current) > 0 && LocalConfiguration.current.screenHeightDp < 480
-                if (!cramped) HorizontalDivider(Modifier.widthIn(max = 840.dp))
-                if (!cramped) Row(Modifier.widthIn(max = 840.dp).fillMaxWidth().clickable(enabled = !busy, role = Role.Button) { picking = "date" }.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp).testTag("note-reminder"), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Bell, null, Modifier.size(22.dp))
-                    val moment = reminder?.let(LocalDateTime::parse)
-                    Text(moment?.let { noteMoment(t, it) + if (it <= LocalDateTime.now()) " · " + t("Vorbei") else "" } ?: t("Erinnerung setzen"), Modifier.weight(1f).padding(start = 14.dp), style = MaterialTheme.typography.bodyLarge)
-                    if (moment != null) IconButton({ reminder = null }, Modifier.testTag("note-reminder-clear"), enabled = !busy) { Icon(Icons.Close, t("Erinnerung entfernen"), Modifier.size(20.dp)) }
                 }
             }
         } }
@@ -189,6 +191,7 @@ import java.time.*
             text = { Text(t("Öffnet nur mit Fingerabdruck, Gesicht oder Geräte-PIN, das Widget zeigt nur den Titel. Der Inhalt wird versteckt, nicht verschlüsselt; Sicherungen enthalten ihn lesbar.")) },
             confirmButton = { TextButton({ locked = !locked; sheet = null }, Modifier.testTag("note-lock-confirm")) { Text(t(if (locked) "Sperre aufheben" else "Sperren")) } }, dismissButton = { TextButton({ sheet = null }) { Text(t("Abbrechen")) } })
     }
+    if (palette) ColorSheet(color, { palette = false }, live = { color = it })
     if (discard) DiscardChangesDialog(onDismiss, { discard = false }, onSave = { discard = false; save() })
 }
 

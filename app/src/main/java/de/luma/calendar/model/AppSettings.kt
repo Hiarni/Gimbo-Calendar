@@ -7,7 +7,7 @@ enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Hell"), DARK(
 enum class CalendarView(val label: String) { MONTH("Monat"), WEEK("Woche"), DAY("Tag"), AGENDA("Agenda"), YEAR("Jahr") }
 enum class ShiftStyle(val label: String) { CHIP("Als Eintrag"), TINT("Als Tagesfarbe"), CODE("Als Kürzel") }
 enum class DayGesture(val label: String) { NONE("Nichts"), SELECT("Tag auswählen"), OPEN("Tagesansicht öffnen"), CREATE("Neuer Termin") }
-enum class TaskGesture(val label: String) { NONE("Nichts"), COMPLETE("Erledigen"), POSTPONE("Einen Tag später"), IMPORTANT("Wichtig umschalten"), DELETE("Entfernen") }
+enum class TaskGesture(val label: String) { NONE("Nichts"), COMPLETE("Erledigen"), POSTPONE("Einen Tag später"), IMPORTANT("Wichtig umschalten"), DELETE("Löschen") }
 enum class MonthStyle(val label: String) { DETAILED("Titel und Farben"), COMPACT("Markierungen") }
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -56,4 +56,6 @@ data class AppSettings(
     val inks: TextInks = TextInks(),
     val notesGrid: Boolean = false,
     val noteSort: NoteSort = NoteSort.MANUAL,
+    val noteColumns: Int = 0,
+    val trashDays: Int = Trash.DAYS,
 )

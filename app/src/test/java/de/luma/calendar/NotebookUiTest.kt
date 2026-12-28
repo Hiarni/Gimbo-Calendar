@@ -67,9 +67,9 @@ class NotebookUiTest {
     @Test fun settingsReturnKeepsSectionAndCustomHexColourSurvives() {
         compose.onNodeWithTag("nav-settings").performClick()
         compose.onNodeWithTag("settings-group-look").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
-        compose.onNodeWithTag("custom-colour").performScrollTo().performClick()
-        compose.onNodeWithTag("colour-hex").performTextReplacement("123456")
-        compose.onNodeWithText("Apply").performClick()
+        compose.onNodeWithTag("color-field").performScrollTo().performClick()
+        compose.onNodeWithTag("colour-hex").performScrollTo().performTextReplacement("123456")
+        compose.onNodeWithTag("color-done").performClick()
         await { model.state.value.settings.accent == 0xFF123456 }
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-organize"))
         compose.onNodeWithTag("settings-group-organize").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }

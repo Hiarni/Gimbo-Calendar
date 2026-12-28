@@ -71,12 +71,43 @@ class TrashTest {
         assertTrue(File(folder, image.id).isFile); assertFalse(File(NoteImages.staging(context), image.id).exists())
         val start = 1_800_000_000_000L
         trash.note(id, start)
-        assertEquals(30, entry().daysLeft(start)); assertEquals(1, entry().daysLeft(start + Trash.KEEP - 1))
-        trash.purge(start + Trash.KEEP - 1); assertEquals(1, db.trash().all().size)
-        trash.purge(start + Trash.KEEP); assertTrue(db.trash().all().isEmpty())
+        assertEquals(30, entry().daysLeft(now = start)); assertEquals(1, entry().daysLeft(now = start + 30 * Trash.DAY - 1))
+        trash.purge(start + 30 * Trash.DAY - 1); assertEquals(1, db.trash().all().size)
+        trash.purge(start + 30 * Trash.DAY); assertTrue(db.trash().all().isEmpty())
         store.collectGarbage(); assertFalse(File(folder, image.id).exists())
     }
 
+    @Test fun theChosenTimeDecidesHowLongThingsStay() = runBlocking {
+        var days = 7; val own = TrashRepository(db) { days }; val start = 1_800_000_000_000L
+        suspend fun task(title: String) = db.tasks().insert(CalendarTask(title = title))
+        own.task(task("Woche"), start)
+        assertEquals(7, entry().daysLeft(7, start)); assertNull(entry().daysLeft(Trash.FOREVER, start))
+        own.purge(start + 7 * Trash.DAY - 1); assertEquals(1, db.trash().all().size)
+        assertEquals(0, own.expiring(7, start + 6 * Trash.DAY)); assertEquals(1, own.expiring(3, start + 6 * Trash.DAY)); assertEquals(1, own.expiring(0, start))
+        days = Trash.FOREVER; own.purge(start + 4000 * Trash.DAY); assertEquals(1, db.trash().all().size)
+        days = 0; val gone = task("Sofort"); own.task(gone, start)
+        assertNull(db.tasks().find(gone)); assertTrue(db.trash().all().isEmpty())
+        assertTrue(runCatching { own.undo(TrashKind.TASK, gone) }.isFailure)
+    }
+    @Test fun manyAtOnceGoAndComeBackTogether() = runBlocking {
+        val tasks = (1..5).map { db.tasks().insert(CalendarTask(title = "Aufgabe $it")) }; val note = db.notes().insert(CalendarNote(title = "Notiz", size = NoteSize.WIDE))
+        val before = db.tasks().all(); val items = tasks.map { TrashKind.TASK to it } + (TrashKind.NOTE to note)
+        trash.all(items); assertTrue(db.tasks().all().isEmpty()); assertEquals(6, db.trash().all().size)
+        trash.undoAll(items); assertEquals(before, db.tasks().all()); assertEquals(NoteSize.WIDE, db.notes().find(note)!!.size); assertTrue(db.trash().all().isEmpty())
+        trash.all(items); trash.remove(db.trash().all().filter { it.kind == TrashKind.TASK }.map { it.id }); assertEquals("Notiz", entry().title)
+        trash.restoreAll(listOf(entry().id)); assertEquals(1, db.notes().all().size)
+    }
+    @Test fun noteSizesSurviveBackupsAndOldOnesReadAsMedium() = runBlocking {
+        val note = CalendarNote(id = 3, title = "Groß", size = NoteSize.LARGE)
+        assertEquals(note, NoteCodec.read(NoteCodec.json(note)))
+        assertEquals(NoteSize.MEDIUM, NoteCodec.read(NoteCodec.json(note).apply { remove("size") }).size)
+        assertEquals(NoteSize.MEDIUM, NoteCodec.read(NoteCodec.json(note).put("size", "RIESIG")).size)
+        val id = db.notes().insert(note.copy(id = 0)); val first = db.notes().find(id)!!
+        val notes = NoteRepository(db); notes.change(listOf(id)) { it.copy(size = NoteSize.SMALL, pinned = true) }
+        assertEquals(first.copy(size = NoteSize.SMALL, pinned = true), db.notes().find(id))
+        notes.save(first.copy(title = "Neu"), first); assertEquals(NoteSize.SMALL, db.notes().find(id)!!.size)
+        notes.revert(listOf(first)); assertEquals(NoteSize.LARGE, db.notes().find(id)!!.size); assertEquals("Neu", db.notes().find(id)!!.title)
+    }
     @Test fun onlyEntriesWithFilesLeaveForSpace() = runBlocking {
         val mb = 1024L * 1024; val start = 1_800_000_000_000L
         suspend fun put(title: String, bytes: Long, at: Long) { trash.note(db.notes().insert(CalendarNote(title = title, images = if (bytes == 0L) emptyList() else listOf(NoteImage(java.util.UUID.randomUUID().toString(), "image/png", bytes, 4, 4)))), at) }

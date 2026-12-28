@@ -42,7 +42,6 @@ import de.luma.calendar.data.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 import de.luma.calendar.ui.ChoiceChip
-import de.luma.calendar.ui.CustomColorDialog
 import de.luma.calendar.ui.DatePickerDialog
 import de.luma.calendar.ui.GimboTheme
 import de.luma.calendar.ui.Icons
@@ -53,6 +52,7 @@ import de.luma.calendar.ui.textRoom
 import de.luma.calendar.ui.WidgetSketch
 import de.luma.calendar.ui.cardBorder
 import de.luma.calendar.ui.gimboPalette
+import de.luma.calendar.ui.ColorPicker
 import kotlinx.coroutines.*
 import java.time.LocalDate
 import java.time.ZoneId
@@ -455,24 +455,7 @@ private val backdrops = listOf(listOf(Color(0xFF486782), Color(0xFF1F2938)), lis
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable private fun WidgetColors(value: Long, swatches: List<Long>, tag: String, select: (Long) -> Unit) {
-    val t = texts()
-    var custom by rememberSaveable { mutableStateOf(false) }
-    FlowRow(Modifier.testTag(tag), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        swatches.distinct().forEach { color ->
-            Surface(onClick = { select(color) }, color = Color(color), shape = CircleShape,
-                border = BorderStroke(if (color == value) 3.dp else 1.dp, if (color == value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.size(38.dp).semantics { contentDescription = t("Farbe %1\$s", "#%06X".format(Locale.ROOT, color and 0xFFFFFF)); selected = color == value }) {}
-        }
-        Surface(onClick = { custom = true }, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            border = BorderStroke(if (value !in swatches) 3.dp else 1.dp, if (value !in swatches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.size(38.dp).semantics { contentDescription = t("Eigene Farbe") }) {
-            Box(Modifier.padding(4.dp).clip(CircleShape).background(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))))
-        }
-    }
-    if (custom) CustomColorDialog(value, { custom = false }) { select(it or 0xFF000000L); custom = false }
-}
+@Composable private fun WidgetColors(value: Long, swatches: List<Long>, tag: String, select: (Long) -> Unit) = ColorPicker(value or 0xFF000000L, palette = swatches.distinct(), tag = tag) { select(it or 0xFF000000L) }
 
 @Composable private fun WidgetSection(label: String, raw: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val t = texts()

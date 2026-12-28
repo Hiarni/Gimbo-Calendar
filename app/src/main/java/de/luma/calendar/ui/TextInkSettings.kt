@@ -17,13 +17,11 @@ import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 import java.util.Locale
 
-private val inkColors = (listOf(0xFFFFFFFFL, 0xFFE9E7EFL, 0xFFBAC1CAL, 0xFF6B6B78L, 0xFF2A2A33L, 0xFF000000L) + gimboPalette).distinct()
+private val inkColors = (neutralColors + gimboPalette).distinct()
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun TextInkSettings(inks: TextInks, areas: List<TextArea>, onChange: (TextInks) -> Unit) {
     val t = texts()
     var editing by rememberSaveable { mutableStateOf<TextArea?>(null) }
-    var custom by rememberSaveable { mutableStateOf<TextArea?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         areas.forEach { area ->
             val color = inks[area]
@@ -42,24 +40,10 @@ private val inkColors = (listOf(0xFFFFFFFFL, 0xFFE9E7EFL, 0xFFBAC1CAL, 0xFF6B6B7
         SettingSwitch(t("Schrift bei Bedarf aufhellen oder abdunkeln, damit sie lesbar bleibt"), inks.readable, Modifier.testTag("ink-readable")) { onChange(inks.copy(readable = it)) }
         TextButton({ onChange(TextInks()) }, Modifier.testTag("ink-reset")) { Text(t("Alle Schriftfarben zurücksetzen")) }
     }
-    editing?.let { area ->
-        val current = inks[area]
-        AlertDialog({ editing = null }, title = { Text(t(area.label)) }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChoiceChip(current == null, { onChange(inks.with(area, null)); editing = null }, { Text(t("Automatisch")) }, Modifier.testTag("ink-auto"))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    inkColors.forEach { value ->
-                        Surface(onClick = { onChange(inks.with(area, value)) }, shape = CircleShape, color = Color(value),
-                            border = BorderStroke(if (value == current) 3.dp else 1.dp, if (value == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.size(42.dp).semantics { contentDescription = t("Farbe %1\$s", "#%06X".format(Locale.ROOT, value and 0xFFFFFF)); selected = value == current }) {
-                            Box(contentAlignment = Alignment.Center) { if (value == current) Icon(Icons.Check, null, tint = Color(textOnAccent(value.toInt()))) }
-                        }
-                    }
-                }
-                OutlinedButton({ custom = area; editing = null }, Modifier.fillMaxWidth().testTag("ink-custom")) { Text(t("Eigene Farbe")) }
-                if (current != null && areas.size > 1) TextButton({ onChange(areas.fold(inks) { all, one -> all.with(one, current) }); editing = null }, Modifier.testTag("ink-all")) { Text(t("Diese Farbe für alle Bereiche nehmen")) }
-            }
-        }, confirmButton = { TextButton({ editing = null }) { Text(t("Fertig")) } })
+    editing?.let { area -> val current = inks[area]
+        ColorSheet(current ?: 0xFFFFFFFFL, { editing = null }, inkColors, t(area.label), { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceChip(current == null, { onChange(inks.with(area, null)); editing = null }, { Text(t("Automatisch")) }, Modifier.testTag("ink-auto"))
+            if (current != null && areas.size > 1) AssistChip({ onChange(areas.fold(inks) { all, one -> all.with(one, current) }); editing = null }, { Text(t("Diese Farbe für alle Bereiche nehmen")) }, Modifier.testTag("ink-all"))
+        } }, live = { onChange(inks.with(area, it)) })
     }
-    custom?.let { area -> CustomColorDialog(inks[area] ?: 0xFFFFFFFFL, { custom = null }) { onChange(inks.with(area, it)); custom = null } }
 }

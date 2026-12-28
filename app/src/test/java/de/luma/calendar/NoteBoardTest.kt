@@ -54,17 +54,21 @@ class NoteBoardTest {
         val changed = model.state.value.notes.single { it.title == "A" }.let { it.updatedAt == it.createdAt || it.updatedAt - it.createdAt < 1000 }
         assertTrue(changed)
         add("Neu"); assertEquals(listOf("Neu", "B", "C", "A"), order())
-        compose.onNodeWithContentDescription("Raster").performClick(); await { model.state.value.settings.notesGrid }
+        compose.onNodeWithTag("notes-view").performClick(); compose.onNodeWithTag("notes-view-2").performClick(); await { model.state.value.settings.notesGrid }
         drag(compose.onNodeWithTag("note-${id("A")}"), compose.onNodeWithTag("note-${id("Neu")}"))
         await { !model.state.value.busy && order().first() == "A" }
         model.saveNote(model.state.value.notes.single { it.title == "C" }.copy(title = "C2")); await { "C2" in order() && !model.state.value.busy }
         assertEquals("A", order().first())
     }
-    @Test fun aLongPressWithoutMovingOpensTheMenuInsteadOfTheNote() {
+    @Test fun aLongPressWithoutMovingSelectsInsteadOfOpening() {
         add("Eins", "Zwei"); compose.onNodeWithTag("nav-notes").performClick()
         compose.onNodeWithTag("note-${id("Eins")}").performTouchInput { longClick() }; compose.waitForIdle()
         compose.onNodeWithTag("note-editor").assertDoesNotExist()
-        compose.onNodeWithText("Archivieren").assertExists()
+        compose.onNodeWithTag("selection-bar").assertExists(); compose.onNodeWithTag("nav-notes").assertDoesNotExist()
+        compose.onNodeWithTag("note-${id("Zwei")}").performClick(); compose.onNodeWithTag("note-editor").assertDoesNotExist()
+        compose.onNodeWithTag("selection-size").performClick(); compose.onNodeWithTag("selection-size-3").performClick()
+        await { !model.state.value.busy && model.state.value.notes.all { it.size == NoteSize.WIDE } }
+        compose.onNodeWithTag("selection-bar").assertDoesNotExist(); compose.onNodeWithTag("nav-notes").assertExists()
     }
     @Test fun draggingInAnotherSortTurnsThatOrderIntoTheOwnOne() {
         add("Birne", "Apfel", "Dattel", "Clementine"); compose.onNodeWithTag("nav-notes").performClick()
@@ -102,13 +106,12 @@ class NoteBoardTest {
         task("Rechnung").assertExists(); task("Paket").assertDoesNotExist()
         compose.onNodeWithTag("tasks-search-open").performClick(); compose.waitForIdle(); task("Paket").assertExists()
     }
-    @Test fun editorKeepsOnlyTheReminderBelowAndTheRestInTheMenu() {
+    @Test fun editorKeepsTheReminderInTheMenuAndShowsItUnderTheTitle() {
         add("Reise"); compose.onNodeWithTag("nav-notes").performClick(); compose.onNodeWithTag("note-${id("Reise")}").performClick()
         await { compose.onAllNodesWithTag("note-editor").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("note-reminder").assertIsDisplayed()
-        listOf("note-lock", "note-labels", "note-calendar", "note-picture-add", "note-convert").forEach { compose.onNodeWithTag(it).assertDoesNotExist() }
+        listOf("note-reminder", "note-lock", "note-labels", "note-calendar", "note-picture-add", "note-convert").forEach { compose.onNodeWithTag(it).assertDoesNotExist() }
         compose.onNodeWithTag("note-more").performClick()
-        listOf("note-lock", "note-labels", "note-calendar", "note-picture-add", "note-convert").forEach { compose.onNodeWithTag(it).assertExists() }
+        listOf("note-reminder", "note-lock", "note-labels", "note-calendar", "note-picture-add", "note-convert").forEach { compose.onNodeWithTag(it).assertExists() }
         compose.onNodeWithTag("note-labels").performClick(); compose.onNodeWithTag("note-labels-field").performTextInput("Urlaub"); compose.onNodeWithTag("note-labels-done").performClick()
         compose.onNodeWithText("Urlaub").assertExists(); compose.onNodeWithText("Speichern").performClick()
         await { !model.state.value.busy && model.state.value.notes.single().labels == listOf("Urlaub") }
@@ -131,7 +134,7 @@ class NoteBoardTest {
         model.saveTask(CalendarTask(title = "Vier")); await { model.state.value.tasks.size == 4 && !model.state.value.busy }
         assertEquals("Vier", TaskGroups.group(model.state.value.tasks, LocalDate.now()).values.flatten().last().title)
         compose.onNodeWithTag("task-${task("Zwei").id}").performTouchInput { longClick() }; compose.waitForIdle()
-        compose.onNodeWithText("Aufgabe entfernen?").assertExists()
+        compose.onNodeWithTag("selection-bar").assertExists()
     }
     @Test fun noteRemindersRingOnceAndFollowTheNote(): Unit = runBlocking {
         val context = compose.activity.applicationContext; val db = CalendarDatabase.get(context)

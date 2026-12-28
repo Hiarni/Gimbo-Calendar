@@ -116,7 +116,7 @@ class NoteTransferUiTest {
         compose.onNodeWithContentDescription("Einstellungen").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-trash")); compose.onNodeWithTag("settings-group-trash").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }; compose.waitForIdle()
         await { compose.onAllNodesWithText("Behalten").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Wiederherstellen: Behalten").performClick(); await { !state.busy && state.notes.map { it.id } == listOf(kept.id) }
+        compose.onNodeWithContentDescription("Zurückholen: Behalten").performClick(); await { !state.busy && state.notes.map { it.id } == listOf(kept.id) }
         compose.onNodeWithContentDescription("Endgültig löschen: Weg").performClick(); compose.onNodeWithTag("trash-confirm").performClick()
         await { compose.onAllNodesWithText("Der Papierkorb ist leer.").fetchSemanticsNodes().isNotEmpty() }
     }

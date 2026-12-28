@@ -44,7 +44,7 @@ object Icons {
     val Clock by lazy { icon("Zeit", "M22,12A10,10 0,1 1,2,12A10,10 0,1 1,22,12M12,6V12L16,15") }
     val Location by lazy { icon("Ort", "M12,22C8,17 4,13 4,9A8,8 0,1 1,20,9C20,13 16,17 12,22M15,9A3,3 0,1 1,9,9A3,3 0,1 1,15,9") }
     val Repeat by lazy { icon("Wiederholung", "M3,8H18L15,5M18,8L15,11M21,16H6L9,13M6,16L9,19") }
-    val Delete by lazy { icon("Entfernen", "M3,6H21M9,6V3H15V6M5,6L6,21H18L19,6M10,10V17M14,10V17") }
+    val Delete by lazy { icon("Löschen", "M3,6H21M9,6V3H15V6M5,6L6,21H18L19,6M10,10V17M14,10V17") }
     val Today by lazy { icon("Heute", "M5,4H19Q21,4 21,6V20Q21,22 19,22H5Q3,22 3,20V6Q3,4 5,4M7,2V7M17,2V7M3,10H21M14,15A2,2 0,1 1,10,15A2,2 0,1 1,14,15") }
     val Sort by lazy { icon("Sortieren", "M7,4V20M7,20L3,16M7,20L11,16M17,20V4M17,4L13,8M17,4L21,8") }
     val Drag by lazy { icon("Verschieben", "M5,9H19M5,15H19") }
@@ -54,5 +54,11 @@ object Icons {
     val Picture by lazy { icon("Bild", "M5,4H19Q21,4 21,6V18Q21,20 19,20H5Q3,20 3,18V6Q3,4 5,4M3,16L8,11L13,16L16,13L21,17M16,8.5A1,1 0,1 1,14,8.5A1,1 0,1 1,16,8.5") }
     val Ruler by lazy { icon("Größe", "M4,8H20Q21,8 21,9V15Q21,16 20,16H4Q3,16 3,15V9Q3,8 4,8M7,8V11M11,8V12M15,8V11M18,8V11") }
     val TaskBox by lazy { icon("Aufgaben", "M6,3H18Q21,3 21,6V18Q21,21 18,21H6Q3,21 3,18V6Q3,3 6,3M8,12L11,15L16,9") }
+    val Edit by lazy { icon("Bearbeiten", "M4,20L5,15L16,4Q18,2 20,4Q22,6 20,8L9,19ZM14,6L18,10") }
+    val Copy by lazy { icon("Duplizieren", "M10,8H19Q21,8 21,10V19Q21,21 19,21H10Q8,21 8,19V10Q8,8 10,8M16,8V5Q16,3 14,3H5Q3,3 3,5V14Q3,16 5,16H8") }
+    val Select by lazy { icon("Auswählen", "M21,12A9,9 0,1 1,3,12A9,9 0,1 1,21,12M8,12L11,15L16,9") }
+    val Circle by lazy { icon("Nicht ausgewählt", "M21,12A9,9 0,1 1,3,12A9,9 0,1 1,21,12") }
+    val Tune by lazy { icon("Anpassen", "M4,7H13M19,7H20M4,17H5M11,17H20M19,7A3,3 0,1 1,13,7A3,3 0,1 1,19,7M11,17A3,3 0,1 1,5,17A3,3 0,1 1,11,17") }
+    val Columns by lazy { icon("Spalten", "M4,3H9Q10,3 10,4V20Q10,21 9,21H4Q3,21 3,20V4Q3,3 4,3M15,3H20Q21,3 21,4V20Q21,21 20,21H15Q14,21 14,20V4Q14,3 15,3") }
     val Check by lazy { icon("Ausgewählt", "M4,12L9,17L20,6") }
 }

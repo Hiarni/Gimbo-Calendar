@@ -75,20 +75,16 @@ private fun CalendarEditor(calendar: UserCalendar, busy: Boolean, remoteError: S
     val t = texts()
     val originalName = calendar.displayName { t(it) }
     var name by rememberSaveable(calendar.id) { mutableStateOf(originalName) }
-    var hex by rememberSaveable(calendar.id) { mutableStateOf("%06X".format(calendar.color and 0xFFFFFF)) }
+    var chosen by rememberSaveable(calendar.id) { mutableLongStateOf(calendar.color) }
     var error by remember { mutableStateOf<String?>(null) }
     var discard by rememberSaveable { mutableStateOf(false) }
-    val chosen = hex.takeIf { it.matches(Regex("[0-9A-Fa-f]{6}")) }?.toLongOrNull(16)?.or(0xFF000000)
     val changed = name != originalName || chosen != calendar.color
     fun close() { if (!busy) { if (changed) discard = true else onDismiss() } }
     AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { close() }, title = { Text(t(if (calendar.id == 0L) "Kalender hinzufügen" else "Kalender bearbeiten")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(name, { name = it.take(60); error = null }, Modifier.fillMaxWidth(), label = { Text(t("Kalendername")) }, singleLine = true, isError = error != null || remoteError != null)
-                Text(t("Kalenderfarbe"), style = MaterialTheme.typography.titleSmall)
-                ColorPicker(chosen ?: calendar.color, !busy) { hex = "%06X".format(java.util.Locale.ROOT, it and 0xFFFFFF); error = null }
-                OutlinedTextField(hex, { hex = it.removePrefix("#").take(6).uppercase(); error = null }, Modifier.fillMaxWidth(), label = { Text(t("Eigene Farbe (RRGGBB)")) },
-                    prefix = { Text("#") }, singleLine = true)
+                ColorPicker(chosen, !busy, t("Kalenderfarbe")) { chosen = it; error = null }
                 if (error != null || remoteError != null) Text(error ?: remoteError!!, color = MaterialTheme.colorScheme.error)
                 if (calendar.id != 0L) {
                     TextButton(onDelete, enabled = canDelete && !busy) { Text(t("Kalender entfernen")) }
@@ -97,7 +93,7 @@ private fun CalendarEditor(calendar: UserCalendar, busy: Boolean, remoteError: S
             }
         }, confirmButton = { TextButton({
             try {
-                val value = calendar.copy(name = name, color = chosen ?: 0,
+                val value = calendar.copy(name = name, color = chosen,
                     defaultCategory = if (name.trim() == originalName) calendar.defaultCategory else null).checked()
                 error = null; onSave(value)
             } catch (failure: Exception) { error = t.error(failure.message) }

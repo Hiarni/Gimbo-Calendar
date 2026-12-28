@@ -72,7 +72,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         SettingsGroup("connect", Icons.People, t("Verbindungen"), if ("connect" in problems) t("Ein Abo oder eine Kalenderfreigabe braucht Aufmerksamkeit") else t("Abos, gemeinsam planen, Gerätekalender"), data, words("Gemeinsam planen", "Verbundene Gerätekalender", "Kalender abonnieren", "Wetter", "Wettercache entfernen")),
         SettingsGroup("backup", Icons.Archive, t("Sicherung"), if ("backup" in problems) t("Letzte automatische Sicherung fehlgeschlagen") else t("Automatisch, speichern, wiederherstellen"), data, words("Sichern & Übertragen", "Wöchentlich automatisch sichern (ZIP mit Anhängen)", "ZIP-Sicherung mit Anhängen speichern", "Terminsicherung speichern", "Verschlüsselte Sicherung speichern", "ZIP-Sicherung importieren", "Gimbo-Sicherung importieren")),
         SettingsGroup("transfer", Icons.Share, t("Import & Export"), t("ICS-Dateien, Geburtstage, Gerätekalender"), data, words("Sichern & Übertragen", "Termine importieren (.ics)", "Kalender exportieren (.ics)", "Gerätekalender importieren", "Geburtstage aus Kontakten importieren", "Aufgaben exportieren (.ics)", "Aufgaben importieren (.ics)")),
-        SettingsGroup("trash", Icons.Delete, t("Papierkorb"), t("Gelöschtes 30 Tage lang zurückholen"), data),
+        SettingsGroup("trash", Icons.Delete, t("Papierkorb"), t("Gelöschtes zurückholen · %1\$s", trashName(t, settings.trashDays)), data),
         SettingsGroup("about", Icons.Info, t("Update & Info"), update?.let { t("v%1\$s verfügbar", it.version) } ?: t("Gimbo Kalender %1\$s", de.luma.calendar.BuildConfig.VERSION_NAME), data, words("Datenschutz & Datenquellen", "Open-Source-Lizenzen", "Jetzt prüfen", "Automatisch nach Updates suchen", "Update-Datei nach dem Installieren behalten", "Was ist neu")),
     ).map { if (it.key in problems || it.key == "about" && update != null) it.copy(theme = "BRAUCHT AUFMERKSAMKEIT") else it }.sortedBy { it.theme != "BRAUCHT AUFMERKSAMKEIT" }
     val needle = query.trim().lowercase(locale)
@@ -125,7 +125,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         SettingSwitch(t("Tiefschwarz für OLED-Displays"), settings.pureBlack) { onSettings(settings.copy(pureBlack = it)) }
                                         SettingHead(t("Akzentfarbe"))
                                         if (android.os.Build.VERSION.SDK_INT >= 31) SettingSwitch(t("Systemfarben verwenden (Material You)"), settings.dynamicColor) { onSettings(settings.copy(dynamicColor = it)) }
-                                        if (!settings.dynamicColor || android.os.Build.VERSION.SDK_INT < 31) ColorPicker(settings.accent, !state.busy) { onSettings(settings.copy(accent = it)) }
+                                        if (!settings.dynamicColor || android.os.Build.VERSION.SDK_INT < 31) ColorPicker(settings.accent, !state.busy, t("Akzentfarbe")) { onSettings(settings.copy(accent = it)) }
                                         SettingHead(t("Schriftfarben"))
                                         SettingNote(t("Automatisch wählt helle oder dunkle Schrift passend zum Untergrund."))
                                         TextInkSettings(settings.inks, TextArea.entries) { onSettings(settings.copy(inks = it)) }
@@ -168,7 +168,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                     }
                                     "holidays" -> {
                                         HolidaySettings(state, onSettings, onHolidayImport, onFetchHolidays, onRemoveHolidayImport)
-                                        model?.let { SchoolSettings(state, it) }
+                                        model?.let { SchoolSettings(state, onSettings) { it.loadSchool(force = true) } }
                                     }
                                     "shifts" -> {
                                         SettingRow(t("Schichtpläne verwalten"), onClick = onShifts)

@@ -33,6 +33,7 @@ data class CalendarState(
     val calendarCompletion: Long = 0,
     val calendarError: String? = null,
     val school: de.luma.calendar.integrations.SchoolSnapshot = de.luma.calendar.integrations.SchoolSnapshot(),
+    val schoolLoad: de.luma.calendar.integrations.SchoolLoad = de.luma.calendar.integrations.SchoolLoad(),
     val holidays: HolidaySnapshot = HolidaySnapshot(),
     val holidaysLoaded: Boolean = false,
     val settings: AppSettings = AppSettings(),
@@ -82,6 +83,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private val mutableMessages = kotlinx.coroutines.channels.Channel<String>(64, kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     private fun kotlinx.coroutines.channels.SendChannel<String>.emit(value: String) { trySend(value) }
     val messages = mutableMessages.receiveAsFlow()
+    private val mutableUndos = kotlinx.coroutines.channels.Channel<UndoNotice>(8, kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
+    val undos = mutableUndos.receiveAsFlow()
+    fun offerUndo(text: String, action: (() -> Unit)?) { mutableUndos.trySend(UndoNotice(text, action)) }
+    private fun counted(kind: TrashKind, count: Int) = AppLocale.wrap(getApplication()).plural(when (kind) { TrashKind.EVENT -> "%1\$s Termine"; TrashKind.NOTE -> "%1\$s Notizen"; TrashKind.TASK -> "%1\$s Aufgaben" }, count)
     private fun t(source: String, vararg arguments: Any) = AppLocale.wrap(getApplication()).text(source, *arguments)
     fun syncDeviceCalendar(calendar: DeviceCalendar) = operation {
         val result = SharedCalendars.requestSync(getApplication(), calendar)
@@ -110,7 +115,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             val holidays = try { holidayStore.read() } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot read holidays", error); HolidaySnapshot() }
             val school = try { schoolStore.read(mutableState.value.settings) } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { android.util.Log.e("GimboCalendar", "Cannot read school holidays", error); de.luma.calendar.integrations.SchoolSnapshot() }
             mutableState.update { it.copy(holidays = holidays, school = school, holidaysLoaded = true) }
-            autoHolidays(mutableState.value.settings)
+            autoHolidays(mutableState.value.settings); loadSchool()
         }
         viewModelScope.launch {
             database.observeSnapshot { mutableState.update { it.copy(loading = false, error = t("Termine konnten nicht geladen werden. Bitte die App erneut öffnen.")) } }.catch { mutableState.update { it.copy(loading = false, error = t("Termine konnten nicht geladen werden. Bitte die App erneut öffnen.")) } }
@@ -151,17 +156,24 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val old = mutableState.value.settings
         settingsStore.write(value)
         mutableState.update { it.copy(settings = value) }
+        if (old.trashDays != value.trashDays) operation { trashRepository.purge(); sweepFiles() }
         if (old.copy(timelineZoom = value.timelineZoom, uiScale = value.uiScale, pureBlack = value.pureBlack, dimPast = value.dimPast, dayGrid = value.dayGrid, swipePaging = value.swipePaging, pinchZoom = value.pinchZoom,
-                notesGrid = value.notesGrid, dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
-        if (listOf(old.schoolHolidays, old.schoolCountry, old.schoolRegion, old.schoolGroup) != listOf(value.schoolHolidays, value.schoolCountry, value.schoolRegion, value.schoolGroup))
-            viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); val now = mutableState.value.settings; if (listOf(now.schoolHolidays, now.schoolCountry, now.schoolRegion, now.schoolGroup) == listOf(value.schoolHolidays, value.schoolCountry, value.schoolRegion, value.schoolGroup)) mutableState.update { it.copy(school = snapshot) } } }
+                notesGrid = value.notesGrid, noteColumns = value.noteColumns, trashDays = value.trashDays, dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
+        if (old.schoolChoice() != value.schoolChoice()) {
+            viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); mutableState.update { if (it.settings.schoolChoice() == value.schoolChoice()) it.copy(school = snapshot) else it } } }
+            loadSchool()
+        }
         getApplication<CalendarApplication>().scope.launch { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
         autoHolidays(value)
     }
     private var holidayJob: kotlinx.coroutines.Job? = null
     private var holidayJobCountry: String? = null
     private val holidayTried = java.util.Collections.synchronizedSet(mutableSetOf<String>())
-    fun retryHolidays() { if (mutableState.value.holidaysLoaded) autoHolidays(mutableState.value.settings) }
+    fun retryHolidays() {
+        if (!mutableState.value.holidaysLoaded) return
+        autoHolidays(mutableState.value.settings)
+        if (mutableState.value.schoolLoad.problem != null && android.os.SystemClock.elapsedRealtime() - schoolTried > 60_000) loadSchool()
+    }
     private fun autoHolidays(value: AppSettings) {
         if (!value.holidays || !value.holidayAuto || android.os.Build.FINGERPRINT == "robolectric") return
         if (holidayJob?.isActive == true && holidayJobCountry == value.holidayCountry) return
@@ -237,8 +249,29 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun saveTravel(plan: TravelPlan) = operation { database.withTransaction { require(database.events().find(plan.eventId)?.allDay == false) { "Abfahrtserinnerungen benötigen einen Termin mit Uhrzeit." }; database.integrations().travel(plan.checked()) }; mutableMessages.emit(t("Abfahrtserinnerung gespeichert")) }
     fun removeTravel(id: Long) = operation { database.integrations().removeTravel(id) }
     fun clearWeather() = operation { de.luma.calendar.integrations.WeatherStore(getApplication()).clear(); getApplication<Application>().getSharedPreferences("weather-inputs", 0).edit().clear().commit(); de.luma.calendar.integrations.PlaceSearch(getApplication()).clear(); mutableMessages.emit(t("Wettercache entfernt")) }
-    fun loadSchoolMetadata() = operation { try { schoolStore.metadata(mutableState.value.settings.schoolCountry) } finally { mutableState.update { it.copy(school = schoolStore.read(it.settings)) } } }
-    fun fetchSchool(year: Int) = operation { val s = mutableState.value.settings; schoolStore.fetch(s.schoolCountry, s.schoolRegion, s.schoolGroup, year); mutableState.update { it.copy(school = schoolStore.read(it.settings)) }; logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }; mutableMessages.emit(t("Schulferien geladen")) }
+    private var schoolJob: kotlinx.coroutines.Job? = null
+    private var schoolTried = 0L
+    private fun AppSettings.schoolChoice() = listOf(schoolHolidays, schoolCountry, schoolRegion, schoolGroup)
+    fun loadSchool(force: Boolean = false) {
+        val wanted = mutableState.value.settings
+        if (!force && android.os.Build.FINGERPRINT == "robolectric") return
+        schoolJob?.cancel()
+        if (!wanted.schoolHolidays) { mutableState.update { it.copy(schoolLoad = de.luma.calendar.integrations.SchoolLoad()) }; return }
+        schoolTried = android.os.SystemClock.elapsedRealtime()
+        mutableState.update { it.copy(schoolLoad = de.luma.calendar.integrations.SchoolLoad(busy = true)) }
+        schoolJob = viewModelScope.launch(Dispatchers.IO) {
+            var result: de.luma.calendar.integrations.SchoolResult? = null
+            val problem = try { result = schoolStore.ensure(wanted, LocalDate.now().year, force); null }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (error: Exception) { android.util.Log.w("GimboCalendar", "Cannot load school holidays", error); AppLocale.wrap(getApplication()).userError(error.message) }
+            if (!isActive) return@launch
+            val snapshot = schoolStore.read(wanted)
+            mutableState.update { if (it.settings.schoolChoice() == wanted.schoolChoice()) it.copy(school = snapshot, schoolLoad = de.luma.calendar.integrations.SchoolLoad(problem = problem)) else it }
+            if (result == de.luma.calendar.integrations.SchoolResult.REGION_NEEDED && wanted.holidayCountry == wanted.schoolCountry && snapshot.regions.any { it.code == wanted.holidayRegion })
+                withContext(Dispatchers.Main) { mutableState.value.settings.let { if (it.schoolChoice() == wanted.schoolChoice()) settings(it.copy(schoolRegion = wanted.holidayRegion)) } }
+            else if (problem == null) logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
+        }
+    }
     fun attach(eventId: Long, uri: Uri) = operation { de.luma.calendar.integrations.AttachmentStore(getApplication()).add(eventId, uri); mutableMessages.emit(t("Anhang gespeichert")) }
     fun removeAttachment(id: String) = operation { de.luma.calendar.integrations.AttachmentStore(getApplication()).remove(id) }
     fun exportArchive(uri: Uri) = operation(durable = true) {
@@ -300,7 +333,31 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         }
         mutableMessages.emit(AppLocale.wrap(getApplication()).plural("%1\$s Aufgaben angelegt", tasks.size))
     }
-    fun deleteNote(id: Long) = noteOperation { trashRepository.note(id) }
+    fun changeNotes(ids: List<Long>, message: String, action: (CalendarNote) -> CalendarNote) = noteOperation {
+        val before = database.withTransaction { val old = ids.mapNotNull { database.notes().find(it) }.filter { action(it) != it }; NoteRepository(database).change(old.map { it.id }, action); old }
+        if (before.isNotEmpty()) offerUndo(t(message, counted(TrashKind.NOTE, before.size))) { noteOperation { NoteRepository(database).revert(before) } }
+    }
+    fun deleteNote(id: Long) = delete(listOf(TrashKind.NOTE to id))
+    fun delete(items: List<Pair<TrashKind, Long>>) = operation {
+        if (items.isEmpty()) return@operation
+        val undoable = mutableState.value.settings.trashDays != 0
+        trashRepository.all(items)
+        if (!undoable) sweepFiles()
+        if (items.any { it.first == TrashKind.NOTE }) withContext(NonCancellable) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
+        val kind = items.first().first
+        val text = if (items.size > 1) t("%1\$s gelöscht", counted(kind, items.size)) else t(kind.deleted)
+        offerUndo(text, if (undoable) ({ restore(items) }) else null)
+    }
+    private fun restore(items: List<Pair<TrashKind, Long>>) = noteOperation { trashRepository.undoAll(items) }
+    fun changeTasks(ids: List<Long>, message: String, change: (CalendarTask) -> CalendarTask?) = operation {
+        val changed = database.withTransaction { ids.mapNotNull { id ->
+            val old = database.tasks().find(id) ?: return@mapNotNull null
+            val new = change(old)?.checked()?.takeIf { it != old } ?: return@mapNotNull null
+            check(database.tasks().update(new) == 1); old to new
+        } }
+        if (changed.isEmpty()) { mutableMessages.emit(t("Hier gibt es nichts zu ändern.")); return@operation }
+        offerUndo(t(message, counted(TrashKind.TASK, changed.size))) { operation { database.withTransaction { changed.forEach { (old, new) -> if (database.tasks().find(new.id)?.copy(position = old.position) == new.copy(position = old.position)) database.tasks().update(old) } } } }
+    }
     fun saveTask(task: CalendarTask, initial: CalendarTask? = null) = formOperation { database.withTransaction {
         val current = if (task.id == 0L || initial == null) null else database.tasks().find(task.id)
         val value = (if (current != null && current != initial) task.mergedWith(initial!!, current) else task).checked()
@@ -327,14 +384,14 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         database.tasks().insert(value)
         mutableMessages.emit(t("Aufgabe gespeichert"))
     }
-    private val trashRepository = TrashRepository(database)
+    private val trashRepository = TrashRepository(database) { mutableState.value.settings.trashDays }
+    suspend fun trashExpiring(days: Int): Int = withContext(Dispatchers.IO) { trashRepository.expiring(days) }
     val trash = database.trash().observe().retrying().stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000), null)
-    fun restoreTrash(id: Long) = operation { trashRepository.restore(id); mutableMessages.emit(t("Wiederhergestellt")) }
-    fun removeTrash(id: Long) = operation { trashRepository.remove(id); sweepFiles() }
+    fun restoreTrash(ids: List<Long>) = noteOperation { trashRepository.restoreAll(ids); mutableMessages.emit(t("Wiederhergestellt")) }
+    fun removeTrash(ids: List<Long>) = operation { trashRepository.remove(ids); sweepFiles() }
     fun clearTrash() = operation { trashRepository.clear(); sweepFiles() }
     private suspend fun sweepFiles() = logged("Cannot clean attachments") { de.luma.calendar.integrations.AttachmentStore(getApplication()).collectGarbageIfIdle() }
-    fun restoreTask(task: CalendarTask) = operation { trashRepository.undo(TrashKind.TASK, task.id) }
-    fun deleteTask(task: CalendarTask) = operation { trashRepository.task(task.id) }
+    fun deleteTask(task: CalendarTask) = delete(listOf(TrashKind.TASK to task.id))
     fun save(event: Event, inline: Boolean = true) = if (inline) eventOperation { saveEvent(event) } else operation { saveEvent(event) }
     private fun dismissReminder(id: Long, affects: (String?) -> Boolean = { true }) {
         if (id <= 0) return
@@ -384,10 +441,40 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun delete(event: Event) = operation {
         require(event.id > 0) { "Ungültige Feiertagsdaten." }
         require(!database.subscriptions().subscribed(database.events().find(event.id)?.calendarId ?: event.calendarId)) { SubscriptionRepository.READ_ONLY }
+        val undoable = mutableState.value.settings.trashDays != 0
         trashRepository.event(event.id)
+        if (!undoable) sweepFiles()
         logged("Cannot cancel reminders") { ReminderScheduler.cancel(getApplication(), event) }
         mutableState.update { it.copy(editCompletion = it.editCompletion + 1, savedWithReminder = false) }
-        mutableMessages.emit(t("Termin entfernt"))
+        offerUndo(t("Termin gelöscht"), if (undoable) ({ restore(listOf(TrashKind.EVENT to event.id)) }) else null)
+    }
+    fun deleteOccurrences(chosen: List<Occurrence>) = operation {
+        val whole = chosen.filter { it.originalStart == null }.distinctBy { it.event.id }
+        val single = chosen.mapNotNull { o -> o.originalStart?.let { o.event.id to it } }.distinct()
+        require((whole.map { it.event.id } + single.map { it.first }).all { it > 0 }) { "Ungültige Feiertagsdaten." }
+        val undoable = whole.isEmpty() || mutableState.value.settings.trashDays != 0
+        val before = database.withTransaction {
+            whole.forEach { o -> require(!database.subscriptions().subscribed(database.events().find(o.event.id)?.calendarId ?: o.event.calendarId)) { SubscriptionRepository.READ_ONLY } }
+            val old = single.associateWith { (id, start) -> database.exceptions().forEvent(id).firstOrNull { it.originalStart == start } }
+            single.forEach { (id, start) -> eventRepository.exception(database.events().find(id) ?: error("Dieser Termin wurde bereits entfernt."), start, null) }
+            trashRepository.all(whole.map { TrashKind.EVENT to it.event.id }); old
+        }
+        if (!undoable) sweepFiles()
+        logged("Cannot cancel reminders") { whole.forEach { ReminderScheduler.cancel(getApplication(), it.event) }; single.forEach { (id, start) -> dismissReminder(id) { it == null || it == start } } }
+        val text = if (whole.size + single.size == 1) t("Termin gelöscht") else t("%1\$s gelöscht", counted(TrashKind.EVENT, whole.size + single.size))
+        if (!undoable) offerUndo(text, null) else offerUndo(text) { operation { database.withTransaction {
+            trashRepository.undoAll(whole.map { TrashKind.EVENT to it.event.id })
+            before.forEach { (key, old) -> if (database.events().find(key.first) != null) { if (old == null) database.exceptions().delete(key.first, key.second) else database.exceptions().save(old) } }
+        } } }
+    }
+    fun changeEvents(ids: List<Long>, message: String, change: (Event) -> Event) = operation {
+        val before = database.withTransaction { ids.distinct().mapNotNull { id ->
+            val old = database.events().find(id) ?: return@mapNotNull null
+            val new = change(old); if (new == old) return@mapNotNull null
+            val changes = database.exceptions().forEvent(id); eventRepository.save(new); old to changes
+        } }
+        if (before.isEmpty()) mutableMessages.emit(t("Hier gibt es nichts zu ändern."))
+        else offerUndo(t(message, counted(TrashKind.EVENT, before.size))) { operation { database.withTransaction { before.forEach { (old, changes) -> if (database.events().find(old.id) != null) { eventRepository.save(old); changes.forEach { database.exceptions().save(it) } } } } } }
     }
     private suspend fun exportText(ics: Boolean) = database.withTransaction {
         val events = database.events().all()
@@ -557,6 +644,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         }
     }
 }
+class UndoNotice(val text: String, val action: (() -> Unit)?)
 internal fun sharedFileProblem(context: android.content.Context, uri: Uri): String? {
     val resolver = context.contentResolver
     val mime = resolver.getType(uri)?.lowercase(java.util.Locale.ROOT) ?: return "Nicht unterstützter Dateityp."

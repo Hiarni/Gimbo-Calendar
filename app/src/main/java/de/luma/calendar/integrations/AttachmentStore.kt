@@ -70,7 +70,7 @@ class AttachmentStore(private val context: Context, private val database: Calend
             id
         }
     }
-    suspend fun saveNote(note: de.luma.calendar.model.CalendarNote): Long = mutex.withLock {
+    suspend fun saveNote(note: de.luma.calendar.model.CalendarNote, initial: de.luma.calendar.model.CalendarNote? = null): Long = mutex.withLock {
         val created = mutableListOf<File>()
         val staged = NoteImages.staging(context)
         val gone = note.images.filter { NoteImages.file(context, it.id) == null }
@@ -81,7 +81,7 @@ class AttachmentStore(private val context: Context, private val database: Calend
             val fresh = value.images.filter { !file(it.id).isFile }
             database.requireRoom(fresh.map { it.bytes })
             fresh.forEach { image -> val target = file(image.id); created += target; File(staged, image.id).copyTo(target, overwrite = true) }
-            de.luma.calendar.data.NoteRepository(database).save(value)
+            de.luma.calendar.data.NoteRepository(database).save(value, initial)
         } } catch (error: Exception) { created.forEach { it.delete() }; throw error }
             .also { created.forEach { File(staged, it.name).delete() } }
     }

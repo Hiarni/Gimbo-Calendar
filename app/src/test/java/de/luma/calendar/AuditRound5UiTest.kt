@@ -56,6 +56,15 @@ class AuditRound5UiTest {
         compose.onNodeWithTag("iphone-subscribe").performScrollTo()
         compose.onNodeWithTag("iphone-subscribe").performClick(); await { !exists(hasTestTag("shared-calendars")) && exists(hasText("Kalender abonnieren")) }
     }
+    @Test fun aTickFromTheWidgetShowsUpInAnUnchangedEditor() {
+        model.saveNote(CalendarNote(title = "Einkauf", kind = NoteKind.CHECKLIST, items = listOf(NoteItem("a", "Milch")), calendarId = model.state.value.defaultCalendarId())); await { model.state.value.notes.size == 1 && !model.state.value.busy }
+        val note = model.state.value.notes.single()
+        openNote(note.id); await { exists(hasSetTextAction() and hasText("Milch")) }
+        val ticks = hasAnyAncestor(isDialog()) and isToggleable() and isOn()
+        val before = compose.onAllNodes(ticks).fetchSemanticsNodes().size
+        runBlocking { CalendarWidgets.checkItem(compose.activity, note.id, "a", true) }
+        await { compose.onAllNodes(ticks).fetchSemanticsNodes().size == before + 1 }
+    }
     @Test fun plusInTheTasksWidgetKeepsAnOpenDraftAndOtherwiseStartsEmpty() {
         val db = CalendarDatabase.get(compose.activity)
         runBlocking { db.tasks().all().forEach { db.tasks().delete(it.id) }; db.tasks().insert(CalendarTask(title = "Reifen")) }

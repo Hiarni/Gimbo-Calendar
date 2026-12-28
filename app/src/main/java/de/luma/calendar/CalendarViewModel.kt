@@ -277,10 +277,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun backInApp() { if (away != 0L && android.os.SystemClock.elapsedRealtime() - away > PICKER_TIME) relockNotes(); away = 0 }
     fun clearNoteError() { mutableState.update { it.copy(noteError = null) } }
     private fun noteOperation(block: suspend () -> Unit) = operation { try { block() } finally { withContext(NonCancellable) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } } } }
-    fun saveNote(note: CalendarNote) = noteOperation {
+    fun saveNote(note: CalendarNote, initial: CalendarNote? = null) = noteOperation {
         mutableState.update { it.copy(noteError = null) }
         try {
-            de.luma.calendar.integrations.AttachmentStore(getApplication()).saveNote(note)
+            de.luma.calendar.integrations.AttachmentStore(getApplication()).saveNote(note, initial)
             sweepFiles()
             mutableState.update { it.copy(noteCompletion = it.noteCompletion + 1) }
             mutableMessages.emit(t("Notiz gespeichert"))

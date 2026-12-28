@@ -28,6 +28,10 @@ data class CalendarNote(@PrimaryKey(autoGenerate = true) val id: Long = 0, val t
         require(labels.size <= 10 && labels.all { it.isNotBlank() && it.length <= 40 }) { "Ungültige Notizetiketten." }
         return copy(title = title.trim(), items = items.map { it.copy(text = it.text.trim()) }, labels = labels.map(String::trim).distinctBy { it.lowercase(Locale.ROOT) })
     }
+    fun mergedWith(initial: CalendarNote, current: CalendarNote): CalendarNote = copy(items = items.map { item ->
+        val before = initial.items.firstOrNull { it.id == item.id }; val now = current.items.firstOrNull { it.id == item.id }
+        if (before != null && now != null && before.checked == item.checked) item.copy(checked = now.checked) else item
+    })
     val untitled: String get() = if (locked) "Gesperrte Notiz" else if (kind == NoteKind.CHECKLIST) "Checkliste" else if (images.isNotEmpty()) "Bild" else "Textnotiz"
     fun preview(): Pair<String, String> {
         if (locked) return title to ""

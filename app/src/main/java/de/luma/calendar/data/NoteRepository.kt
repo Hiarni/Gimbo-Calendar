@@ -4,7 +4,7 @@ import androidx.room.withTransaction
 import de.luma.calendar.model.*
 
 class NoteRepository(private val db: CalendarDatabase) {
-    suspend fun save(note: CalendarNote): Long = db.withTransaction {
+    suspend fun save(note: CalendarNote, initial: CalendarNote? = null): Long = db.withTransaction {
         val value = note.copy(updatedAt = maxOf(System.currentTimeMillis(), note.createdAt)).checked()
         require(db.calendars().find(value.calendarId) != null) { "Bitte einen vorhandenen Kalender wählen." }
         if (value.id == 0L) {
@@ -12,7 +12,7 @@ class NoteRepository(private val db: CalendarDatabase) {
             db.notes().insert(value)
         } else {
             val current = db.notes().find(value.id) ?: error("Diese Notiz wurde bereits entfernt.")
-            check(db.notes().update(value.copy(position = current.position)) == 1) { "Diese Notiz wurde bereits entfernt." }
+            check(db.notes().update((if (initial == null) value else value.mergedWith(initial, current)).copy(position = current.position)) == 1) { "Diese Notiz wurde bereits entfernt." }
             value.id
         }
     }

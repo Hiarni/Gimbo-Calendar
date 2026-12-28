@@ -43,6 +43,18 @@ class NotebookPersistenceTest {
         repo.remove(id)
         assertNotNull(db.tasks().find(taskId)); assertTrue(db.notes().all().isEmpty())
     }
+    @Test fun savingAnOpenEditorKeepsTicksMadeInTheWidget(): Unit = runBlocking {
+        val repo = NoteRepository(db)
+        val id = repo.save(CalendarNote(title = "Einkauf", kind = NoteKind.CHECKLIST, items = listOf(NoteItem("a", "Milch"), NoteItem("b", "Brot"), NoteItem("c", "Salz", true))))
+        val opened = db.notes().find(id)!!
+        assertTrue(repo.checkItem(id, "a", true)); assertTrue(repo.checkItem(id, "c", false))
+        repo.save(opened.copy(title = "Einkauf Samstag", items = opened.items.map { if (it.id == "b") it.copy(checked = true) else it } + NoteItem("d", "Eier")), opened)
+        val saved = db.notes().find(id)!!
+        assertEquals("Einkauf Samstag", saved.title)
+        assertEquals(listOf("a" to true, "b" to true, "c" to false, "d" to false), saved.items.map { it.id to it.checked })
+        repo.save(saved.copy(items = saved.items.map { it.copy(checked = false) }), saved)
+        assertTrue(db.notes().find(id)!!.items.none { it.checked })
+    }
     @Test fun jsonSevenRestoresNotesWithRemappedIdsAndReadsOlderBackups(): Unit = runBlocking {
         val id = NoteRepository(db).save(CalendarNote(title = "Journal", body = "One\nTwo", labels = listOf("Home"), pinned = true))
         val note = db.notes().find(id)!!

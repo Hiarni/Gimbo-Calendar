@@ -91,6 +91,17 @@ class PageHeadFitTest {
         compose.onNodeWithTag("notes-search-open").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("notes-search").assertDoesNotExist()
     }
+    @Config(qualifiers = "en-rGB-w411dp-h891dp-420dpi")
+    @Test fun tomorrowIsWrittenInFullInTheAgenda() {
+        val today = LocalDate.now()
+        val event = Event(id = 1, title = "Yoga", start = today.plusDays(1).atTime(9, 0).toString(), end = today.plusDays(1).atTime(10, 0).toString(), calendarId = 1)
+        val shown = EventEngine.occurrences(listOf(event), today, today.plusDays(3))
+        compose.setContent { AgendaList(shown, today, {}, {}) }
+        val node = compose.onNodeWithTag("agenda-day-${today.plusDays(1)}", useUnmergedTree = true).fetchSemanticsNode(); val result = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(result)
+        assertEquals("Tomorrow", result.single().layoutInput.text.text); assertFalse(result.single().hasVisualOverflow)
+        assertTrue(result.single().getLineRight(0) - result.single().getLineLeft(0) <= node.boundsInRoot.width + 1)
+    }
     @Test fun aLowRailEntryIsReadOnceAndNamesTheHint() {
         compose.setContent { Column { RailEntry(false, "Notizen", "a", true, onClick = {}) { Icon(Icons.Add, "Notizen") }; RailEntry(false, "Einstellungen", "b", true, "Bitte prüfen", {}) { Icon(Icons.Add, "Einstellungen") } } }
         compose.onNodeWithTag("a").fetchSemanticsNode().config.let { assertEquals("Notizen", it[SemanticsProperties.Text].single().text); assertFalse(it.contains(SemanticsProperties.ContentDescription)) }

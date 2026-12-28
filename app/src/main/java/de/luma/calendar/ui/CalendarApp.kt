@@ -838,7 +838,8 @@ internal fun AgendaList(events: List<Occurrence>, today: LocalDate, onOpen: (Occ
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     val isToday = date == today
                     LimitText(1.2f) { Column(Modifier.width(52.dp).padding(top = 6.dp).semantics(mergeDescendants = true) { contentDescription = date.pretty(locale) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(when (date) { today -> t("Heute"); today.plusDays(1) -> t("Morgen"); else -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) }, style = MaterialTheme.typography.labelSmall, color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(when (date) { today -> t("Heute"); today.plusDays(1) -> t("Morgen"); else -> date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) }, style = MaterialTheme.typography.labelSmall, color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false,
+                            modifier = Modifier.testTag("agenda-day-$date"), autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(7.sp, MaterialTheme.typography.labelSmall.fontSize, .5.sp))
                         Box(Modifier.size(36.dp).background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                             Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, color = if (isToday) MaterialTheme.colorScheme.onPrimary else textInk(TextArea.DAYS, MaterialTheme.colorScheme.background) ?: MaterialTheme.colorScheme.onSurface)
                         }

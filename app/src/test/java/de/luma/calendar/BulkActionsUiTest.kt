@@ -112,6 +112,52 @@ class BulkActionsUiTest {
         undo(); settled { state.events.any { it.id == one.id } && state.exceptions.none { it.eventId == series.id } }
         hold("occurrence-${key(two)}"); click("nav-calendar".takeIf { !gone(it) } ?: "selection-close"); assertTrue(gone("selection-bar"))
     }
+    @Test fun aMarkedDateOfASeriesChangesAloneAndKeepsItsCalendarStraight() {
+        val today = LocalDate.now(); val db = CalendarDatabase.get(compose.activity)
+        val club = runBlocking { db.calendars().insert(UserCalendar(name = "Verein", color = 0xFF4C8BF5)) }
+        val sport = runBlocking { db.categories().insert(EventCategory(name = "Sammeln")) }; settled { state.calendars.any { it.id == club } && state.categories.any { it.id == sport } }
+        val series = events(Event(title = "Training", start = today.atTime(18, 0).toString(), end = today.atTime(19, 0).toString(), repeat = Repeat.DAILY, until = today.plusDays(4).toString())).single()
+        fun chosen() = EventEngine.occurrences(state.events, today, today.plusDays(1), exceptions = state.exceptions).filter { it.event.id == series.id }
+        fun changes() = runBlocking { db.exceptions().forEvent(series.id) }
+        model.changeOccurrences(chosen(), "%1\$s geändert") { it.copy(categoryId = sport) }; settled { changes().size == 1 && state.exceptions.any { it.eventId == series.id } }
+        assertEquals(series, state.events.single { it.id == series.id }); assertEquals(sport, changes().single().replacement!!.categoryId)
+        model.changeOccurrences(chosen(), "%1\$s geändert") { it.copy(calendarId = club) }; settled { changes().single().calendarId == club && state.exceptions.any { it.calendarId == club } }
+        assertEquals(club, changes().single().replacement!!.calendarId); assertEquals(sport, changes().single().replacement!!.categoryId)
+        undo(); settled { changes().single().let { it.calendarId == 1L && it.replacement!!.calendarId == 1L } && state.exceptions.none { it.calendarId == club } }
+        model.changeOccurrences(chosen(), "%1\$s geändert") { it.copy(calendarId = club) }; settled { changes().single().calendarId == club }
+        runBlocking { db.moveContent(club, 1L) { db.events().moveCalendar(club, 1L) } }
+        assertTrue(changes().all { it.calendarId == 1L && it.replacement!!.calendarId == 1L }); runBlocking { db.calendars().delete(club) }
+    }
+    @Test fun aLongPressWorksInTheDayListToo() {
+        val today = LocalDate.now(); model.settings(state.settings.copy(dayGrid = false, dayStart = 9)); settled { !state.settings.dayGrid }
+        val event = events(Event(title = "Zahnarzt", start = today.atStartOfDay().toString(), end = today.plusDays(1).atStartOfDay().toString(), allDay = true)).single()
+        click("nav-calendar"); click("view-DAY"); compose.waitForIdle(); compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0); await { !gone("occurrence-${key(event)}") }
+        hold("occurrence-${key(event)}"); compose.onNodeWithText("1 ausgewählt").assertExists(); compose.onNodeWithTag("selection-delete").assertIsEnabled()
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; await { gone("selection-bar") }
+        hold("occurrence-${key(event)}"); click("selection-delete"); settled { state.events.none { it.id == event.id } }
+    }
+    @Test fun hiddenEntriesLeaveTheSelection() {
+        tasks(CalendarTask(title = "Milch"), CalendarTask(title = "Brot"))
+        hold("task-${task("Milch").id}"); compose.onNodeWithTag("task-${task("Brot").id}").performClick(); compose.onNodeWithText("2 ausgewählt").assertExists()
+        model.changeTasks(listOf(task("Milch").id), "%1\$s erledigt") { it.finish(LocalDate.now()) }; settled { task("Milch").completed }; await { compose.onAllNodesWithText("1 ausgewählt").fetchSemanticsNodes().isNotEmpty() }
+        click("selection-delete"); settled { state.tasks.map { it.title } == listOf("Milch") }
+    }
+    @Test fun severalNotesTakeTheColourOfTheFirst() {
+        model.saveNote(CalendarNote(title = "Lila", color = gimbo(0))); settled { state.notes.size == 1 }; model.saveNote(CalendarNote(title = "Grün", color = gimbo(3))); settled { state.notes.size == 2 }
+        click("nav-notes"); hold("note-${state.notes.single { it.title == "Lila" }.id}"); compose.onNodeWithTag("note-${state.notes.single { it.title == "Grün" }.id}").performClick()
+        click("selection-color"); await { !gone("color-done") }; val first = state.notes.first().color; val other = state.notes.last().color; assertNotEquals(first, other)
+        click("color-done"); assertEquals(2, state.notes.map { it.color }.distinct().size)
+        await { gone("color-sheet") }; click("selection-color"); await { !gone("color-done") }
+        compose.onNodeWithTag("color-palette").onChildAt(de.luma.calendar.ui.gimboPalette.indexOf(first)).performSemanticsAction(SemanticsActions.OnClick) { it() }; click("color-done"); settled { state.notes.all { it.color == first } }
+    }
+    private fun gimbo(index: Int) = de.luma.calendar.ui.gimboPalette[index]
+    @Test fun deletingAnOpenNoteWithNewTextAsksFirst() {
+        model.saveNote(CalendarNote(title = "Entwurf", body = "alt")); settled { state.notes.size == 1 }; val id = state.notes.single().id
+        click("nav-notes"); compose.onNodeWithTag("note-$id").performClick(); await { compose.onAllNodes(hasSetTextAction() and hasText("alt")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction() and hasText("alt")).performTextReplacement("viel neuer Text")
+        click("note-more"); click("note-delete"); compose.onNodeWithTag("ask-text").assertTextContains("Nicht gespeicherte Änderungen gehen verloren.", substring = true); assertEquals(1, state.notes.size)
+        click("delete-confirm"); settled { state.notes.isEmpty() }
+    }
     @Test fun categoriesTemplatesAndShiftPlansComeBackAfterDeleting() {
         val db = CalendarDatabase.get(compose.activity); val category = runBlocking { db.categories().insert(EventCategory(name = "Probe")) }
         val event = events(Event(title = "Mit Kategorie", start = "2027-01-05T09:00", end = "2027-01-05T10:00", categoryId = category)).single()

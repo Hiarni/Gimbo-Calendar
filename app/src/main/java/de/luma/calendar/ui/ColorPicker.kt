@@ -61,10 +61,11 @@ internal fun colorHex(color: Long) = "%06X".format(Locale.ROOT, color and 0xFFFF
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun ColorSheet(initial: Long, onDismiss: () -> Unit, palette: List<Long> = gimboPalette, title: String? = null, extra: (@Composable () -> Unit)? = null, live: (Long) -> Unit = {}, onPicked: (Long) -> Unit = {}) {
+@Composable internal fun ColorSheet(initial: Long, onDismiss: () -> Unit, palette: List<Long> = gimboPalette, title: String? = null, extra: (@Composable () -> Unit)? = null, mixed: Boolean = false, live: (Long) -> Unit = {}, onPicked: (Long) -> Unit = {}) {
     val t = texts()
     val context = LocalContext.current
     val start = rememberSaveable { initial }
+    var touched by rememberSaveable { mutableStateOf(false) }
     var color by rememberSaveable { mutableLongStateOf(initial or 0xFF000000L) }
     val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(initial.toInt(), it) } }
     var hue by rememberSaveable { mutableFloatStateOf(hsv[0]) }
@@ -77,11 +78,11 @@ internal fun colorHex(color: Long) = "%06X".format(Locale.ROOT, color and 0xFFFF
     LaunchedEffect(dragged) { dragged?.let { kotlinx.coroutines.delay(80); send(it) } }
     fun pick(value: Long, typed: Boolean = false) {
         FloatArray(3).also { android.graphics.Color.colorToHSV(value.toInt(), it) }.let { if (it[1] > 0f && it[2] > 0f) hue = it[0]; saturation = it[1]; brightness = it[2] }
-        color = value; dragged = null; if (!typed) hex = colorHex(value)
+        color = value; touched = true; dragged = null; if (!typed) hex = colorHex(value)
         live(value)
     }
-    fun mix(h: Float = hue, s: Float = saturation, b: Float = brightness) { hue = h; saturation = s; brightness = b; color = android.graphics.Color.HSVToColor(floatArrayOf(h, s, b)).toLong() and 0xFFFFFFFFL; hex = colorHex(color); dragged = color }
-    fun close() { if (color != start) { if (dragged != null) live(color); RecentColors.add(context, color); onPicked(color) }; onDismiss() }
+    fun mix(h: Float = hue, s: Float = saturation, b: Float = brightness) { hue = h; saturation = s; brightness = b; color = android.graphics.Color.HSVToColor(floatArrayOf(h, s, b)).toLong() and 0xFFFFFFFFL; hex = colorHex(color); touched = true; dragged = color }
+    fun close() { if (color != start || mixed && touched) { if (dragged != null) live(color); RecentColors.add(context, color); onPicked(color) }; onDismiss() }
     ModalBottomSheet({ close() }, Modifier.testTag("color-sheet"), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetMaxWidth = 760.dp, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.imePadding()) {
             LimitText(1.3f) { Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {

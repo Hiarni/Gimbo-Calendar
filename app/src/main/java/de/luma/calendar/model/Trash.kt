@@ -24,7 +24,7 @@ object Trash {
     const val DAY = 86_400_000L
     const val FOREVER = 36500
     val CHOICES = listOf(0, 1, 3, 7, 14, 30, 60, 90, 180, 365, FOREVER)
-    const val MAX_COUNT = 2000
+    const val MAX_COUNT = 10_000
     const val MAX_PAYLOAD = 1_500_000
 
     fun pack(value: JSONObject): ByteArray = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(value.toString().toByteArray(Charsets.UTF_8)) } }.toByteArray()

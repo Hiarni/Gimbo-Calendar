@@ -1134,7 +1134,7 @@ object LocalizedText {
         "Ein Tipp auf den Titel springt zurück zum aktuellen Monat oder zur aktuellen Woche. Das Zahnrad in der Kopfzeile öffnet diese Einstellungen wieder. Ist das Widget für die Kopfzeile zu klein, öffnet ein Tipp auf eine freie Stelle sie." to R.string.gimbo_e2b2a94db194,
         "Das Abo kam leer zurück. Die bisherigen Termine bleiben, bis es auch nach über einer Stunde noch leer ist." to R.string.gimbo_5bb7143327fd,
         "Für die Wochenansicht das Widget höher ziehen." to R.string.gimbo_ce00e736bb58,
-        "Nager erhält Land und Jahr. Sind Feiertage eingeschaltet, lädt die App dieses und nächstes Jahr selbst (abschaltbar). Nur auf bewussten Abruf: OpenHolidays erhält Land, Jahr, Region und Schulgruppe, Nominatim den Suchort und die Sprache, MET Norway Wetterkoordinaten. Anbieter sehen auch IP-Adresse und technische Anfragedaten. Keine automatische Übertragung deiner Kontakte, Anhänge oder gesamten Termintexte." to R.string.gimbo_a1c20cf372a8,
+        "Nager erhält Land und Jahr. Sind Feiertage eingeschaltet, lädt die App dieses und nächstes Jahr selbst (abschaltbar). OpenHolidays erhält Land, Jahr, Region und Schulgruppe; sind Schulferien eingeschaltet, ebenfalls für dieses und nächstes Jahr und höchstens alle 30 Tage neu. Nur auf bewussten Abruf: Nominatim erhält den Suchort und die Sprache, MET Norway Wetterkoordinaten. Anbieter sehen auch IP-Adresse und technische Anfragedaten. Keine automatische Übertragung deiner Kontakte, Anhänge oder gesamten Termintexte." to R.string.gimbo_a1c20cf372a8,
         "Update-Prüfung: Beim Öffnen und einmal am Tag im Hintergrund fragt die App bei GitHub nach der neuesten Version (abschaltbar unter Update & Info). GitHub sieht dabei IP-Adresse und technische Anfragedaten." to R.string.gimbo_e56111e361a1,
         "Alle %1\$s Tage" to R.string.gimbo_176296b0f1bb,
         "Alle %1\$s Jahre" to R.string.gimbo_2e41e5ff0ca4,
@@ -1462,6 +1462,7 @@ object LocalizedText {
         "Nicht mehr wichtig" to R.string.gimbo_1fe4e29bf54f,
         "Knöpfe in der Kopfzeile" to R.string.gimbo_e95f1831a93c,
         "Punktmenü an jeder Aufgabe" to R.string.gimbo_228ee7428b4b,
+        "Nicht gespeicherte Änderungen gehen verloren." to R.string.gimbo_3dffe746cb70,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

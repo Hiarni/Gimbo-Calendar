@@ -481,32 +481,25 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             before.forEach { (key, old) -> if (database.events().find(key.first) != null) { if (old == null) database.exceptions().delete(key.first, key.second) else database.exceptions().save(old) } }
         } } }
     }
-    fun moveOccurrences(chosen: List<Occurrence>, days: Long) = operation {
-        fun Event.moved() = copy(start = java.time.LocalDateTime.parse(start).plusDays(days).toString(), end = java.time.LocalDateTime.parse(end).plusDays(days).toString())
+    fun moveOccurrences(chosen: List<Occurrence>, days: Long) = changeOccurrences(chosen, "%1\$s verschoben") {
+        it.copy(start = java.time.LocalDateTime.parse(it.start).plusDays(days).toString(), end = java.time.LocalDateTime.parse(it.end).plusDays(days).toString())
+    }
+    fun changeOccurrences(chosen: List<Occurrence>, message: String, change: (Event) -> Event) = operation {
         val whole = chosen.filter { it.originalStart == null }.map { it.event.id }.distinct()
         val single = chosen.filter { it.originalStart != null }.distinctBy { it.key }
         val (events, changes) = database.withTransaction {
-            val events = whole.mapNotNull { id -> database.events().find(id)?.also { eventRepository.save(it.moved()) } }
-            val changes = single.map { o -> val id = o.event.id; val start = o.originalStart!!
+            val events = whole.mapNotNull { id -> database.events().find(id)?.takeIf { change(it) != it }?.also { eventRepository.save(change(it)) } }
+            val changes = single.mapNotNull { o -> val id = o.event.id; val start = o.originalStart!!; val now = o.asSingleEvent(); val next = change(now)
+                if (next == now) return@mapNotNull null
                 val old = database.exceptions().forEvent(id).firstOrNull { it.originalStart == start }
-                eventRepository.exception(database.events().find(id) ?: error("Dieser Termin wurde bereits entfernt."), start, o.asSingleEvent().moved()); (id to start) to old }
+                eventRepository.exception(database.events().find(id) ?: error("Dieser Termin wurde bereits entfernt."), start, next); (id to start) to old }
             events to changes
         }
-        offerUndo(t("%1\$s verschoben", counted(TrashKind.EVENT, events.size + changes.size))) { operation { database.withTransaction {
+        if (events.isEmpty() && changes.isEmpty()) { mutableMessages.emit(t("Hier gibt es nichts zu ändern.")); return@operation }
+        offerUndo(t(message, counted(TrashKind.EVENT, events.size + changes.size))) { operation { database.withTransaction {
             events.forEach { if (database.events().find(it.id) != null) eventRepository.save(it) }
             changes.forEach { (key, old) -> if (database.events().find(key.first) != null) { if (old == null) database.exceptions().delete(key.first, key.second) else database.exceptions().save(old) } }
         } } }
-    }
-    fun changeEvents(ids: List<Long>, message: String, change: (Event) -> Event) = operation {
-        val before = database.withTransaction { ids.distinct().mapNotNull { id ->
-            val old = database.events().find(id) ?: return@mapNotNull null
-            val new = change(old); if (new == old) return@mapNotNull null
-            val changes = database.exceptions().forEvent(id); eventRepository.save(new)
-            changes.forEach { exception -> exception.replacement?.let { r -> val next = change(r); if (next != r) database.exceptions().save(exception.copy(replacement = next)) } }
-            old to changes
-        } }
-        if (before.isEmpty()) mutableMessages.emit(t("Hier gibt es nichts zu ändern."))
-        else offerUndo(t(message, counted(TrashKind.EVENT, before.size))) { operation { database.withTransaction { before.forEach { (old, changes) -> if (database.events().find(old.id) != null) { eventRepository.save(old); changes.forEach { database.exceptions().save(it) } } } } } }
     }
     private suspend fun exportText(ics: Boolean) = database.withTransaction {
         val events = database.events().all()

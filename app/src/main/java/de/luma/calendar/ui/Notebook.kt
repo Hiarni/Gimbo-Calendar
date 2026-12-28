@@ -38,7 +38,8 @@ import de.luma.calendar.model.*
     var viewing by remember { mutableStateOf(false) }
     var coloring by rememberSaveable { mutableStateOf<List<Long>?>(null) }
     val selection = rememberSelection<Long>()
-    SelectionScope(selection, if (state.loading) null else state.notes.map { it.id })
+    var shown by remember { mutableStateOf<List<Long>?>(null) }
+    SelectionScope(selection, if (state.loading) null else shown)
     var reminded by rememberSaveable { mutableStateOf(false) }
     var local by remember { mutableStateOf<List<Long>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -75,13 +76,12 @@ import de.luma.calendar.model.*
     LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; create(if (createList) NoteKind.CHECKLIST else NoteKind.TEXT) } }
     val viewStates = rememberSaveableStateHolder()
     fun archiveNotes(ids: List<Long>, archived: Boolean) { model.changeNotes(ids, if (archived) "%1\$s archiviert" else "%1\$s wiederhergestellt") { it.copy(archived = archived) }; selection.clear() }
-    val delete = rememberDelete(state, model) { selection.clear(); editing = null }
+    val delete = rememberDelete(state, model, { editing != null && editorChanged }) { selection.clear(); editing = null }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().testTag("notebook")) {
-        var shown by remember { mutableStateOf(emptyList<Long>()) }
         val allLabels = remember(state.notes) { state.notes.flatMap { it.labels }.distinct().sorted() }
         LaunchedEffect(allLabels, state.loading) { if (!state.loading && label != null && label !in allLabels) label = null }
-        SelectionHead(selection, shown) { PageHead(t("Notizen"), state.notes.count { !it.archived }, query, { query = it }, t("Notizen suchen"), "notes-search") {
+        SelectionHead(selection, shown.orEmpty()) { PageHead(t("Notizen"), state.notes.count { !it.archived }, query, { query = it }, t("Notizen suchen"), "notes-search") {
             Box {
                 IconButton({ sorting = true }, Modifier.testTag("notes-sort")) { Icon(Icons.Sort, t("Sortieren")) }
                 DropdownMenu(sorting, { sorting = false }) {
@@ -99,7 +99,7 @@ import de.luma.calendar.model.*
                     }
                     MenuLine()
                     Text(t("Größe für alle"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    NoteSize.entries.filter { it != NoteSize.WIDE }.forEach { size -> DropdownMenuItem({ Text(t(size.label)) }, { viewing = false; model.changeNotes(shown, "%1\$s geändert") { it.copy(size = size) } }, Modifier.testTag("notes-size-${size.name}"), enabled = !state.busy && shown.isNotEmpty(), leadingIcon = { Icon(Icons.Ruler, null) }) }
+                    NoteSize.entries.filter { it != NoteSize.WIDE }.forEach { size -> DropdownMenuItem({ Text(t(size.label)) }, { viewing = false; model.changeNotes(shown.orEmpty(), "%1\$s geändert") { it.copy(size = size) } }, Modifier.testTag("notes-size-${size.name}"), enabled = !state.busy && shown.orEmpty().isNotEmpty(), leadingIcon = { Icon(Icons.Ruler, null) }) }
                 }
             }
         } }
@@ -117,7 +117,7 @@ import de.luma.calendar.model.*
             sorted.filter { note -> note.archived == archive && (label == null || label in note.labels) && (words.isEmpty() || haystacks[note.id].orEmpty().let { text -> words.all { text.contains(it) } }) }
         }
         val notes = local?.let { ids -> found.sortedBy { note -> ids.indexOf(note.id).let { if (it < 0) Int.MAX_VALUE else it } } } ?: found
-        LaunchedEffect(notes) { shown = notes.map { it.id } }
+        LaunchedEffect(notes, state.loading) { if (!state.loading) shown = notes.map { it.id } }
         val pinned = notes.filter { it.pinned }; val others = notes.filterNot { it.pinned }
         val listState = rememberLazyListState(); val gridState = rememberLazyStaggeredGridState()
         val listOrder = rememberDragOrder(listState); val gridOrder = rememberDragOrder(gridState)
@@ -140,7 +140,7 @@ import de.luma.calendar.model.*
         val card: @Composable (CalendarNote, DragOrder, Modifier, Boolean) -> Unit = { note, order, modifier, narrow -> NoteCard(note, grid, narrow, state.busy, order, selection, modifier, { open(note) }, { model.toggleNoteItem(note.id, it) }, { step(note, it) }, { size -> model.changeNotes(listOf(note.id), "%1\$s geändert") { it.copy(size = size) } }) { action -> when (action) {
             NoteAction.PIN -> model.pinNote(note.id)
             NoteAction.COLOR -> coloring = listOf(note.id)
-            NoteAction.REMIND -> { reminding = note.id; open(note) }
+            NoteAction.REMIND -> guarded(note) { reminding = note.id; open(note) }
             NoteAction.ARCHIVE -> archiveNotes(listOf(note.id), !note.archived)
             NoteAction.TRANSFER -> guarded(note) { transferring = note }
             NoteAction.SHARE -> guarded(note) { shareNote(context, t, note); if (editing == null) model.relockNotes() }
@@ -175,7 +175,7 @@ import de.luma.calendar.model.*
                 BarAction(t("Löschen"), Icons.Delete, "delete", danger = true) { delete(TrashKind.NOTE, ids) }))
         }
     }
-    coloring?.let { ids -> ColorSheet(state.notes.firstOrNull { it.id in ids }?.color ?: CalendarNote().color, { coloring = null }) { color -> model.changeNotes(ids, "%1\$s geändert") { it.copy(color = color) }; selection.clear() } }
+    coloring?.let { ids -> ColorSheet(state.notes.firstOrNull { it.id in ids }?.color ?: CalendarNote().color, { coloring = null }, mixed = ids.size > 1) { color -> model.changeNotes(ids, "%1\$s geändert") { it.copy(color = color) }; selection.clear() } }
     val canAdd = !state.busy && !state.loading && state.notes.size < CalendarNote.MAX_COUNT
     if (railSlot != null) {
         val textLabel = t("Neue Notiz"); val checklistLabel = t("Neue Checkliste")

@@ -49,11 +49,11 @@ internal fun taskDayLabel(t: Texts, value: String?, today: LocalDate): String = 
     LaunchedEffect(createRequest) { if (createRequest > consumed) { consumed = createRequest; create++ } }
     var query by rememberSaveable { mutableStateOf("") }
     val selection = rememberSelection<Long>()
-    var shown by remember { mutableStateOf(emptyList<Long>()) }
-    SelectionScope(selection, if (state.loading) null else state.tasks.map { it.id })
+    var shown by remember { mutableStateOf<List<Long>?>(null) }
+    SelectionScope(selection, if (state.loading) null else shown)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().testTag("tasks-page")) {
-            SelectionHead(selection, shown) { PageHead(t("Aufgaben"), state.tasks.count { !it.completed }, query, { query = it }, t("Aufgaben suchen"), "tasks-search") }
+            SelectionHead(selection, shown.orEmpty()) { PageHead(t("Aufgaben"), state.tasks.count { !it.completed }, query, { query = it }, t("Aufgaben suchen"), "tasks-search") }
             Box(Modifier.weight(1f)) { TaskList(state, model, onNotifications, create, query, selection, { shown = it }, openTask) { query = "" } }
             if (selection.active) TaskActions(state, model, selection)
         }
@@ -109,7 +109,7 @@ private fun nextWeek(today: LocalDate): LocalDate = today.with(TemporalAdjusters
         opened = openTask.first; if (edit != null && draft) return@LaunchedEffect
         state.tasks.firstOrNull { it.id == openTask.second }?.let { session++; model.clearFormError(); edit = it }
     }
-    val delete = rememberDelete(state, model) { edit = null }
+    val delete = rememberDelete(state, model, { edit != null && draft }) { edit = null }
     fun duplicate(task: CalendarTask) = model.quickTask(task.copy(id = 0, title = t("%1\$s (Kopie)", task.title.take(190)), completed = false, position = 0, steps = task.steps.map { NoteItem(text = it.text) }))
     fun steps(task: CalendarTask, steps: List<NoteItem>) { val after = task.copy(steps = steps); model.updateTask(task, after) }
     fun toggle(task: CalendarTask) {
@@ -167,7 +167,7 @@ private fun nextWeek(today: LocalDate): LocalDate = today.with(TemporalAdjusters
         val done = groups[TaskSection.DONE].orEmpty()
         val doneShown = showDone || words.isNotEmpty()
         val listed = groups.filterKeys { it != TaskSection.DONE || doneShown }.values.flatten().map { it.id }
-        LaunchedEffect(listed) { onShown(listed) }
+        LaunchedEffect(listed, state.loading) { if (!state.loading) onShown(listed) }
         val row: @Composable LazyItemScope.(CalendarTask, TaskSection, List<CalendarTask>) -> Unit = { task, section, tasks ->
             TaskRow(task, section, today, state, order, selection, { step(tasks, task, it) }, { toggle(task) }, { postpone(task) }, { model.updateTask(task, task.copy(important = !task.important)) }, { model.clearFormError(); edit = task }, { delete(TrashKind.TASK, listOf(task.id)) }, { duplicate(task) }) { steps(task, it) }
         }

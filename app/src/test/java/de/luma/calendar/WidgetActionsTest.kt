@@ -91,6 +91,15 @@ class WidgetActionsTest {
         fun tapped(options: WidgetSettings): Intent { frame(options).views.apply(context, AppWidgetHostView(context)).lists().first().tap(0); return next() }
         assertEquals(1L, tapped(narrow).getLongExtra("menuTask", 0)); assertEquals("tasks", tapped(narrow.copy(taskMenu = false)).getStringExtra("page"))
     }
+    @Test fun anEmptyListReusingATaskRowForgetsTheTask() {
+        val options = WidgetSettings(top = emptyList(), left = listOf(TASKS), right = listOf(NOTES), ratio = 50)
+        val empty = frame(options, tasks = emptyList(), notes = emptyList()).views.apply(context, AppWidgetHostView(context))
+        empty.lists().forEachIndexed { index, list -> list.tap(0); next().let { assertFalse(it.hasExtra("menuTask")); assertEquals(listOf("tasks", "notes")[index], it.getStringExtra("page")) } }
+    }
+    @Test fun theActionWindowKeepsItsUndoWhenTheDeviceTurns() {
+        val info = context.packageManager.getActivityInfo(ComponentName(context, WidgetTaskActivity::class.java), 0).configChanges
+        listOf(android.content.pm.ActivityInfo.CONFIG_ORIENTATION, android.content.pm.ActivityInfo.CONFIG_SCREEN_SIZE, android.content.pm.ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE, android.content.pm.ActivityInfo.CONFIG_UI_MODE).forEach { assertTrue(info and it != 0) }
+    }
     @Test fun manySubtasksStayWithinTheRowLimit() {
         val many = (1L..5L).map { id -> CalendarTask(id = id, title = "T$id", steps = (1..50).map { NoteItem("$it", "S$it") }) }
         val rows = frame(WidgetSettings(top = listOf(TASKS), left = emptyList()), tasks = many, expanded = (1L..5L).toSet()).apply(context, FrameLayout(context)).rows(TASKS)

@@ -89,6 +89,10 @@ class TrashTest {
         assertNull(db.tasks().find(gone)); assertTrue(db.trash().all().isEmpty())
         assertTrue(runCatching { own.undo(TrashKind.TASK, gone) }.isFailure)
     }
+    @Test fun moreThanTwoThousandTasksComeBackCompletely() = runBlocking {
+        val ids = (1..2100).map { db.tasks().insert(CalendarTask(title = "T$it", completed = true)) }.map { TrashKind.TASK to it }
+        trash.all(ids); assertEquals(0, db.tasks().count()); assertEquals(2100, db.trash().all().size); trash.undoAll(ids); assertEquals(2100, db.tasks().count())
+    }
     @Test fun manyAtOnceGoAndComeBackTogether() = runBlocking {
         val tasks = (1..5).map { db.tasks().insert(CalendarTask(title = "Aufgabe $it")) }; val note = db.notes().insert(CalendarNote(title = "Notiz", size = NoteSize.WIDE))
         val before = db.tasks().all(); val items = tasks.map { TrashKind.TASK to it } + (TrashKind.NOTE to note)

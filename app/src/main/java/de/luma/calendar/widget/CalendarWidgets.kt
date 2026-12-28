@@ -725,8 +725,9 @@ object CalendarWidgets {
                 setViewVisibility(R.id.widget_step_check, View.INVISIBLE); setOnClickFillInIntent(R.id.widget_step_root, fill(openIntent(context, today, page = "tasks", taskId = task.id)))
             })
         }
-        fun hint(title: String, detail: String, area: TextArea = TextArea.LISTS): RemoteViews = line(title, detail, area).apply {
+        fun hint(title: String, detail: String, area: TextArea = TextArea.LISTS, page: String? = null): RemoteViews = line(title, detail, area).apply {
             setInt(R.id.widget_event_title, "setMaxLines", 3); setViewVisibility(R.id.widget_calendar_color, View.INVISIBLE)
+            if (page != null) setOnClickFillInIntent(R.id.widget_event_root, fill(openIntent(context, today, page = page)))
         }
         var pictures = 0
         fun linesOf(note: CalendarNote) = when (options.noteSize) {
@@ -816,7 +817,7 @@ object CalendarWidgets {
             } }
             val sorted = NoteOrder.sort(shown, settings.noteSort).take(MAX_ROWS)
             val room = partWidth(WidgetPart.NOTES); val columns = minOf(options.noteColumns, (room + 5) / (TILE_WIDTH + 5)).coerceAtLeast(1)
-            return (if (columns == 1) sorted.map { noteRow(it) } else tiles(sorted, columns, (room - 5 * (columns - 1)) / columns)).ifEmpty { listOf(hint(context.text("Keine Notizen"), context.text("Neue Notizen legst du in Gimbo Kalender an"))) }
+            return (if (columns == 1) sorted.map { noteRow(it) } else tiles(sorted, columns, (room - 5 * (columns - 1)) / columns)).ifEmpty { listOf(hint(context.text("Keine Notizen"), context.text("Neue Notizen legst du in Gimbo Kalender an"), page = "notes")) }
         }
         val mixTasks = options.tasks && WidgetPart.TASKS !in parts
         fun taskEntry(task: CalendarTask, plain: Boolean): Entry {
@@ -856,9 +857,9 @@ object CalendarWidgets {
         fun rows(part: WidgetPart): List<RemoteViews> = when (part) {
             WidgetPart.TASKS -> tasks.filter { !it.completed && (options.calendars == null || it.calendarId in options.calendars) && when (options.taskMode) { WidgetTasks.ALL -> true; WidgetTasks.DUE -> it.due != null && LocalDate.parse(it.due) <= today; WidgetTasks.IMPORTANT -> it.important } }
                 .sortedWith(compareBy({ it.due == null }, { it.due }, { !it.important })).take(MAX_ROWS).flatMap { listOf(entry(taskEntry(it, false), TextArea.TASKS)) + steps(it, TextArea.TASKS) }
-                .ifEmpty { listOf(hint(context.text("Keine offenen Aufgaben"), context.text("Neue Aufgaben legst du in Gimbo Kalender an"), TextArea.TASKS)) }
+                .ifEmpty { listOf(hint(context.text("Keine offenen Aufgaben"), context.text("Neue Aufgaben legst du in Gimbo Kalender an"), TextArea.TASKS, "tasks")) }
             WidgetPart.NOTES -> noteList()
-            else -> eventRows().ifEmpty { listOf(hint(context.text(if (unavailable) "Gerätekalender nicht verfügbar" else "Platz für deine Pläne."), context.text(if (unavailable) "Verbindungen in Gimbo Kalender prüfen" else "Keine Einträge im gewählten Zeitraum"))) }
+            else -> eventRows().ifEmpty { listOf(hint(context.text(if (unavailable) "Gerätekalender nicht verfügbar" else "Platz für deine Pläne."), context.text(if (unavailable) "Verbindungen in Gimbo Kalender prüfen" else "Keine Einträge im gewählten Zeitraum"), page = "overview")) }
         }
         val lists = mutableMapOf<WidgetPart, WidgetList>()
         fun place(slots: List<Slot>, column: List<WidgetPart>, room: Int, below: Boolean = false): Boolean {

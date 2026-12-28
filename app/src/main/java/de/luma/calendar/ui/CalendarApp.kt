@@ -402,6 +402,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                         CalendarView.DAY -> {
                             val occurrences = remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, date, locale) { displayed(date, date.plusDays(1)) }
                             CapNotice(occurrences.size)
+                            if (!state.settings.dayGrid) EventSelectionScope(chosenEvents, occurrences)
                             if (state.settings.dayGrid) Box(swipe.testTag("day-grid")) { LimitText(1.15f) { WeekTimeline(date, occurrences, today, { selected = it }, { day, hour -> openEditor(draft(day, hour)) }, onDay = {}, count = 1, startHour = state.settings.dayStart, settings = state.settings, onZoom = saveZoom, plans = state.shifts, onMove = ::moveOccurrence) } }
                             else Box(swipe) { DayTimeline(date, occurrences, today, { selected = it }, { hour -> openEditor(draft(date, hour)) }, state.settings.dayStart, state.shifts) }
                         }

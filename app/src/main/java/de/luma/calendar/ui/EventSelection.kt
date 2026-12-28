@@ -43,7 +43,7 @@ internal fun shareEvents(context: Context, occurrences: List<Occurrence>, t: Tex
     fun done(action: () -> Unit) { action(); selection.keys.clear() }
     fun delete() = done { model.deleteOccurrences(chosen) }
     fun move(days: Long) = done { model.moveOccurrences(chosen, days) }
-    fun change(action: (Event) -> Event) = done { model.changeEvents(chosen.map { it.event.id }, "%1\$s geändert", action) }
+    fun change(action: (Event) -> Event) = done { model.changeOccurrences(chosen, "%1\$s geändert", action) }
     SelectionActions(!state.busy && chosen.isNotEmpty(), listOfNotNull(
         BarAction(t("Datum"), Icons.Calendar, "date", choices = listOf(t("Einen Tag früher") to { move(-1) }, t("Einen Tag später") to { move(1) }, t("Eine Woche später") to { move(7) })),
         BarAction(t("Kalender"), Icons.Circle, "calendar", choices = state.calendars.filter { it.id !in selection.locked }.map { c -> c.displayName { t(it) } to { change { it.copy(calendarId = c.id) } } }).takeIf { it.choices.size > 1 },

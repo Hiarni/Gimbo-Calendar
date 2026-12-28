@@ -51,6 +51,22 @@ class ExtendedIntegrationsTest {
         assertThrows(IllegalArgumentException::class.java) { SchoolHolidays.parse(school.replace("2027-01-06", "2026-01-01"), "DE", "DE-BY", "", 2026) }
         assertThrows(IllegalArgumentException::class.java) { SchoolHolidays.validate("DE", "../private", "") }
     }
+    @Test fun austrianAndSwissSchoolRegionsLoadDespiteUmlautsAndLongLists() {
+        fun name(text: String) = """[{"language":"DE","text":"$text"},{"language":"EN","text":"$text"}]"""
+        val austria = listOf("AT-KÄ" to "Kärnten", "AT-NÖ" to "Niederösterreich", "AT-OÖ" to "Oberösterreich", "AT-WI" to "Wien").joinToString(",", "[", "]") { (code, text) -> """{"code":"$code","name":${name(text)}}""" }
+        val swiss = (1..1989).joinToString(",", "[", "]") { """{"code":"CH-$it","name":${name("Ort $it")}}""" }
+        val period = """[{"id":"00000000-0000-0000-0000-000000000002","type":"School","startDate":"2027-02-01","endDate":"2027-02-06","name":${name("Semesterferien")}}]"""
+        val asked = mutableListOf<String>()
+        val store = SchoolHolidays(context) { url -> asked += url; when { url.contains("SchoolHolidays") -> period; url.contains("Subdivisions") -> if (url.endsWith("AT")) austria else swiss; url.contains("Countries") -> """[{"isoCode":"AT","name":${name("Österreich")}}]"""; else -> "[]" } }
+        store.metadata("AT"); store.metadata("CH")
+        val settings = AppSettings(schoolHolidays = true, schoolCountry = "AT", schoolRegion = "AT-NÖ")
+        assertEquals(listOf("AT-KÄ", "AT-NÖ", "AT-OÖ", "AT-WI"), store.read(settings).regions.map { it.code })
+        assertEquals(1989, store.read(settings.copy(schoolCountry = "CH")).regions.size)
+        store.fetch("AT", "AT-NÖ", "", 2027)
+        assertTrue(asked.last(), asked.last().contains("subdivisionCode=AT-N%C3%96&"))
+        assertEquals("Semesterferien", store.read(settings).events(settings, Locale.GERMAN).single().title)
+        listOf("AT/NÖ", "AT NÖ", "..", "AT-NÖ&x=1").forEach { assertThrows(it, IllegalArgumentException::class.java) { SchoolHolidays.validate("AT", it, "") } }
+    }
     @Test fun providerHierarchiesAndSchoolSettingsSurviveReopening() {
         val metadata = """[{"code":"DE-BY","name":[{"language":"DE","text":"Bayern"},{"language":"EN","text":"Bavaria"}],"children":[{"code":"DE-BY-X","name":[{"language":"EN","text":"Area"}],"children":[]}]}]"""
         assertEquals(listOf("DE-BY", "DE-BY-X"), SchoolHolidays.choices(metadata).map { it.code })

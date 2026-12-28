@@ -58,8 +58,10 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
     }
     companion object {
         const val BASE = "https://openholidaysapi.org"
+        private const val MAX_CHOICES = 5000
+        private val CODE = Regex("[\\p{L}\\p{N}-]+")
         private val lock = Any()
-        fun validate(country: String, region: String, group: String) { require(country.matches(Regex("[A-Z]{2}")) && listOf(region, group).all { it.isEmpty() || it.length <= 80 && it.matches(Regex("[A-Za-z0-9-]+")) }) }
+        fun validate(country: String, region: String, group: String) { require(country.matches(Regex("[A-Z]{2}")) && listOf(region, group).all { it.isEmpty() || it.length <= 80 && it.matches(CODE) }) }
         fun names(array: JSONArray): Map<String, String> {
             require(array.length() in 1..30)
             val values = (0 until array.length()).map { i -> array.getJSONObject(i).let { it.getString("language").uppercase(Locale.ROOT) to it.getString("text").trim() } }.toMap()
@@ -70,9 +72,9 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         fun choices(text: String, countries: Boolean = false): List<HolidayChoice> {
             require(text.toByteArray().size <= HolidayStore.MAX_BYTES)
             val result = mutableListOf<HolidayChoice>()
-            fun walk(array: JSONArray, depth: Int) { require(depth <= 5 && array.length() <= 1000); for (i in 0 until array.length()) {
+            fun walk(array: JSONArray, depth: Int) { require(depth <= 5 && array.length() <= MAX_CHOICES); for (i in 0 until array.length()) {
                 val row = array.getJSONObject(i); val code = row.getString(if (countries) "isoCode" else "code")
-                require(if (countries) code.matches(Regex("[A-Z]{2}")) else code.length in 1..80 && code.matches(Regex("[A-Za-z0-9-]+"))); val all = names(row.getJSONArray("name")); val en = english(all); result += HolidayChoice(code, all["DE"] ?: en, en, all); require(result.size <= 1000)
+                require(if (countries) code.matches(Regex("[A-Z]{2}")) else code.length in 1..80 && code.matches(CODE)); val all = names(row.getJSONArray("name")); val en = english(all); result += HolidayChoice(code, all["DE"] ?: en, en, all); require(result.size <= MAX_CHOICES)
                 row.optJSONArray("children")?.let { walk(it, depth + 1) }
             } }
             walk(JSONArray(text), 0); require(result.map { it.code }.distinct().size == result.size); return result

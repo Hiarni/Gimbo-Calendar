@@ -67,9 +67,15 @@ import java.time.LocalDate
     }
     when (picker) {
         "country" -> ChoiceDialog(t("Land wählen"), school.countries.ifEmpty { listOf("DE", "AT", "CH").map { HolidayChoice(it, it, it) } }.map { it.code to countryName(it.code, t.locale) }.sortedWith(compareBy(java.text.Collator.getInstance(t.locale)) { it.second }), s.schoolCountry, { picker = null }) { onSettings(s.copy(schoolCountry = it, schoolRegion = "", schoolGroup = "")) }
-        "region" -> ChoiceDialog(t("Region wählen"), school.regions.map { it.code to it.label(t.locale) }, s.schoolRegion, { picker = null }) { onSettings(s.copy(schoolRegion = it, schoolGroup = "")) }
+        "region" -> ChoiceDialog(t("Region wählen"), schoolRegions(school.regions, t.locale).map { it.code to it.label(t.locale) }, s.schoolRegion, { picker = null }) { onSettings(s.copy(schoolRegion = it, schoolGroup = "")) }
         "group" -> ChoiceDialog(t("Schulgruppe wählen"), (if (school.regions.isEmpty()) emptyList() else listOf("" to t("Alle Gruppen"))) + school.groups.map { it.code to it.label(t.locale) }, s.schoolGroup, { picker = null }) { onSettings(s.copy(schoolGroup = it)) }
     }
+}
+
+internal fun schoolRegions(regions: List<HolidayChoice>, locale: java.util.Locale): List<HolidayChoice> {
+    val order = java.text.Collator.getInstance(locale)
+    val parents = regions.associateWith { region -> regions.filter { region.code.startsWith(it.code + "-") }.minByOrNull { it.code.length } ?: region }
+    return regions.sortedWith(compareBy<HolidayChoice, String>(order) { parents.getValue(it).label(locale) }.thenBy { parents.getValue(it).code }.thenBy { parents.getValue(it) != it }.thenBy(order) { it.label(locale) })
 }
 
 @Composable internal fun ChoiceRow(label: String, value: String, tag: String, alert: Boolean = false, onClick: () -> Unit) {

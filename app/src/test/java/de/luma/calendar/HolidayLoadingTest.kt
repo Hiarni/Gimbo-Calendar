@@ -77,6 +77,10 @@ class HolidayDetailsTest {
         fun top(code: String) = compose.onNodeWithTag("choice-$code").getUnclippedBoundsInRoot().top
         assertTrue(top("NL") < top("AT")); assertTrue(top("AT") < top("PL")); assertTrue(top("PL") < top("HU"))
     }
+    @Test fun regionsAreAlphabeticalAndKeepTheirPartsBelowThem() {
+        val regions = listOf("DE-BB" to "Brandenburg", "DE-BE" to "Berlin", "DE-BY" to "Bayern", "DE-BY-AU" to "Augsburg", "DE-TH" to "Thüringen", "DE-XX" to "Österland", "DE-SN" to "Sachsen").map { (code, name) -> HolidayChoice(code, name, name) }
+        assertEquals(listOf("Bayern", "Augsburg", "Berlin", "Brandenburg", "Österland", "Sachsen", "Thüringen"), schoolRegions(regions, java.util.Locale.GERMAN).map { it.de })
+    }
     @Test fun automaticLoadingIsOnlyPromisedWhenItIsOn() {
         var state by mutableStateOf(CalendarState(settings = AppSettings(holidays = false, holidayAuto = false)))
         compose.setContent { GimboTheme(state.settings) { Column { HolidaySettings(state, {}, {}, {}, {}) {} } } }

@@ -152,6 +152,7 @@ class WidgetKindTest {
             Shadows.shadowOf(context as Application).nextStartedActivity
         }
         assertFalse(setups[0].filterEquals(setups[1]))
+        assertTrue(setups.all { it.flags and Intent.FLAG_ACTIVITY_NEW_DOCUMENT != 0 && it.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0 && it.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK == 0 })
     }
 
     @Test fun tapsReachTheTickTheSetupAndANewTask() {

@@ -107,6 +107,7 @@ class WidgetActionsTest {
         fun night() = wrapped.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         RuntimeEnvironment.setQualifiers("+night"); try { assertEquals(android.content.res.Configuration.UI_MODE_NIGHT_YES, night()) } finally { RuntimeEnvironment.setQualifiers("+notnight") }
         assertEquals(android.content.res.Configuration.UI_MODE_NIGHT_NO, night())
+        RuntimeEnvironment.setFontScale(1.5f); try { assertEquals(1.5f, wrapped.resources.configuration.fontScale, 0.01f) } finally { RuntimeEnvironment.setFontScale(1f) }
     }
     @Test fun manySubtasksStayWithinTheRowLimit() {
         val many = (1L..5L).map { id -> CalendarTask(id = id, title = "T$id", steps = (1..50).map { NoteItem("$it", "S$it") }) }

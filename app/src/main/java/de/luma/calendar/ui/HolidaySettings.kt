@@ -42,7 +42,7 @@ fun HolidaySettings(state: CalendarState, onSettings: (AppSettings) -> Unit, onI
     val holidays = shown.filter { it.date.year == year }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingSwitch(t("Feiertage anzeigen"), settings.holidays, Modifier.testTag("holiday-on")) { onSettings(settings.copy(holidays = it)) }
-        if (!settings.holidays) SettingNote(t("Einschalten, die Feiertage lädt die App von selbst.")) else {
+        if (!settings.holidays) { if (settings.holidayAuto) SettingNote(t("Einschalten, die Feiertage lädt die App von selbst.")) } else {
             ChoiceRow(t("Land"), countryName, "holiday-country") { picker = "country" }
             if (device != null) {
                 if (settings.holidayCountry != device || settings.schoolCountry != device) FilledTonalButton({ onSettings(settings.withCountry(device)) }, Modifier.testTag("holiday-device")) { Text(t("Geräteland übernehmen: %1\$s", countryName(device, t.locale))) }

@@ -10,7 +10,7 @@ object HolidayNames {
         return when (plain) {
             "national holiday" -> if (country == "AT" && monthDay == "05-01") "Staatsfeiertag" else "Nationalfeiertag"
             "christmas day" -> if (country == "AT") "Christtag" else "1. Weihnachtsfeiertag"
-            "st. stephen's day", "saint stephen's day" -> if (country == "AT") "Stefanitag" else if (country == "CH") "Stephanstag" else "2. Weihnachtsfeiertag"
+            "st. stephen's day", "saint stephen's day" -> if (country == "AT") "Stefanitag" else if (country == "CH" || country == "LI") "Stephanstag" else "2. Weihnachtsfeiertag"
             "restoration day" -> if (country == "CH") "Wiederherstellung der Republik" else name
             "republic day" -> if (country == "CH") "Jahrestag der Republik" else "Tag der Republik"
             else -> NAMES[plain] ?: name

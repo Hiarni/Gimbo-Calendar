@@ -59,6 +59,7 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         private val storageLock = Any()
         const val MAX_BYTES = 2 * 1024 * 1024
         const val NO_COUNTRY = "Für dieses Land gibt es keine Feiertage zum Laden. Du kannst eine Feiertagsdatei (.ics) importieren."
+        const val FAILED = "Feiertage konnten nicht geladen werden. Bereits geladene Daten bleiben erhalten."
         private const val STALE = 30L * 86_400_000
         const val NO_YEAR = "Für dieses Jahr liefert der Anbieter keine Feiertage."
 
@@ -116,6 +117,6 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
                     (0 until regions.length()).map { regions.getString(it) }.toSet(), h.getBoolean("national"), imported)
             }
         }
-        private fun downloadHttps(url: String): String = de.luma.calendar.integrations.IntegrationHttp.download(url, "Feiertage konnten nicht geladen werden. Bereits geladene Daten bleiben erhalten.", NO_YEAR)
+        private fun downloadHttps(url: String): String = de.luma.calendar.integrations.IntegrationHttp.download(url, FAILED, NO_YEAR)
     }
 }

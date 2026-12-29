@@ -2,7 +2,7 @@
 
 <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1e9-1f1ea.svg" width="18" alt="DE"> <a href="README.md">Deutsch</a> &nbsp;·&nbsp; <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg" width="18" alt="GB"> <b>English</b>
 
-<img src="docs/store/icon-rounded-512.png" width="112" alt="Gimbo Calendar">
+<img src="docs/icon.png" width="112" alt="Gimbo Calendar">
 
 # Gimbo Calendar
 
@@ -76,7 +76,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 - Updates are signed with the Gimbo key: the app only installs versions with a valid Gimbo signature, and Android checks again before installing. More than 900 automated tests run on every change.
 - No account, no ads, no telemetry. The app only talks to GitHub (updates) and, when turned on, Nager.Date (public holidays), OpenHolidays (school holidays), OpenStreetMap Nominatim (place search), MET Norway (weather) and the addresses of subscribed calendars.
 
-<p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Calendar"></p>
+<p align="center"><img src="docs/banner.en.png" width="760" alt="Gimbo Calendar"></p>
 
 ## License
 

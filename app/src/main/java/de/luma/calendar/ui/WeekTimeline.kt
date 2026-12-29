@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +61,7 @@ import java.time.*
         if (anchor >= 0f) { androidx.compose.runtime.withFrameNanos { }; scroll.scrollTo((anchor * pixelsPerMinute).roundToInt()); anchor = -1f }
         kotlinx.coroutines.delay(600); if (zoom != settings.timelineZoom) onZoom(zoom)
     }
+    val hourLabels = remember(t.locale, Formats.is24Hour(t.context)) { (0..23).map { LocalTime.of(it, 0).format(Formats.time(t.context, t.locale)) } }
     val weekendSet = remember(t.locale) { weekendDays(t.locale) }
     val todayTint = MaterialTheme.colorScheme.primary.copy(alpha = .04f); val weekendTint = if (lightTheme()) MaterialTheme.colorScheme.surfaceDim.copy(alpha = .7f) else MaterialTheme.colorScheme.surfaceContainerLow; val holidayTint = Color(de.luma.calendar.model.Category.HOLIDAY.color).copy(alpha = .08f)
     fun dayTint(day: LocalDate) = when {
@@ -98,8 +100,9 @@ import java.time.*
                 days.forEach { day ->
                     val blocks = remember(timed, day, zone) { TimelineLayout.blocks(timed, day) }
                     var lifted by remember(day) { mutableStateOf(false) }
-                    Box(Modifier.zIndex(if (lifted) 1f else 0f).width(dayWidth).height(hourHeight * 24).background(dayTint(day))) {
-                        (0..23).forEach { hour -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = t("Termin am %1\$s hinzufügen", day.pretty(t.locale) + ", " + LocalTime.of(hour, 0).format(Formats.time(t.context, t.locale))), onClick = { onAdd(day, hour) })) { HorizontalDivider(color = line); VerticalDivider(Modifier.align(Alignment.TopStart), color = line) } }
+                    Box(Modifier.zIndex(if (lifted) 1f else 0f).width(dayWidth).height(hourHeight * 24).background(dayTint(day)).drawBehind { for (hour in 0..23) { val y = (hourHeight * hour).roundToPx() + .5.dp.toPx(); drawLine(line, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1.dp.toPx()) }; drawLine(line, androidx.compose.ui.geometry.Offset(.5.dp.toPx(), 0f), androidx.compose.ui.geometry.Offset(.5.dp.toPx(), size.height), 1.dp.toPx()) }) {
+                        val actions = remember(day, hourLabels) { day.pretty(t.locale).let { name -> hourLabels.map { t("Termin am %1\$s hinzufügen", "$name, $it") } } }
+                        actions.forEachIndexed { hour, label -> Box(Modifier.offset(y = hourHeight * hour).fillMaxWidth().height(hourHeight).clickable(onClickLabel = label) { onAdd(day, hour) }) }
                         blocks.forEach { block -> key(block.occurrence.key) {
                             var dragged by remember(block.occurrence.key) { mutableFloatStateOf(0f) }
                             var sideways by remember(block.occurrence.key) { mutableFloatStateOf(0f) }

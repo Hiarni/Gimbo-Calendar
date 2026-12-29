@@ -71,13 +71,14 @@ object SharedCalendars {
         }
         val work = WorkManager.getInstance(context)
         work.enqueueUniquePeriodicWork(CONNECTION_WORK, ExistingPeriodicWorkPolicy.UPDATE,
-            PeriodicWorkRequestBuilder<CalendarConnectionWorker>(30, TimeUnit.MINUTES).setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()).build())
+            PeriodicWorkRequestBuilder<CalendarConnectionWorker>(60, TimeUnit.MINUTES).setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()).build())
     }
 }
+internal fun connectionHour(hour: Int) = hour >= 6
 class CalendarConnectionWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val context = applicationContext
-        if (!SharedCalendarStore(context).background) return Result.success()
+        if (!SharedCalendarStore(context).background || !connectionHour(java.time.LocalTime.now().hour)) return Result.success()
         if (!DeviceCalendarSources.allowed(context)) return Result.success()
         DeviceCalendarLinksStore(context).read().distinctBy { it.account to it.accountType }.forEach { SharedCalendars.requestSync(context, it, manual = false) }
         return try {

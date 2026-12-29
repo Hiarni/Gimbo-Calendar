@@ -12,6 +12,28 @@
 
 </div>
 
+## 2.53.1
+
+- “Use device country” detects your country from SIM card, network and time zone and switches public and school holidays together
+- Public holidays show their loading status and the next dates, and refresh by themselves
+- Public holidays now cover 205 instead of 43 countries and territories
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-6.svg" alt="6 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | “Use device country” no longer takes the country of the language setting, such as Germany on a phone in Austria |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | Taking the same country again keeps the state and the school region |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | If loading public holidays fails, you see the reason and can try again |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | Loaded public holidays are renewed every 30 days, so corrections by the provider arrive |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | Many foreign holidays had English names in the German app |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | School holidays for Belgium load once you have chosen the school group |
+
+</details>
+
 ## 2.53.0
 
 - Press and hold to select several tasks, notes or events at once; delete, move or change them together, and “Undo” takes it back

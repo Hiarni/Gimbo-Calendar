@@ -12,6 +12,28 @@
 
 </div>
 
+## 2.53.1
+
+- „Geräteland übernehmen“ erkennt dein Land über SIM-Karte, Netz und Zeitzone und stellt Feiertage und Schulferien zusammen um
+- Feiertage zeigen beim Laden ihren Stand und die nächsten Tage an und frischen sich von selbst auf
+- Feiertage gibt es jetzt für 205 statt 43 Länder und Gebiete, die gängigen mit deutschem Namen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | „Geräteland übernehmen“ nimmt nicht mehr das Land der Spracheinstellung, etwa Deutschland auf einem Handy in Österreich |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | Beim Übernehmen desselben Landes bleiben Bundesland und Schulregion erhalten |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | Schlägt das Laden der Feiertage fehl, siehst du den Grund und kannst es nochmal versuchen |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | Geladene Feiertage werden alle 30 Tage erneuert, Korrekturen des Anbieters kommen damit an |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | Viele ausländische Feiertage hießen in der deutschen App englisch |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | Schulferien für Belgien lassen sich laden, sobald du die Schulgruppe gewählt hast |
+
+</details>
+
 ## 2.53.0
 
 - Lange tippen markiert mehrere Aufgaben, Notizen oder Termine auf einmal; du löschst, verschiebst oder änderst sie zusammen, und „Rückgängig“ nimmt es wieder zurück

@@ -2,7 +2,7 @@
 
 <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1e9-1f1ea.svg" width="18" alt="DE"> <a href="CHANGELOG.md">Deutsch</a> &nbsp;·&nbsp; <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg" width="18" alt="GB"> <b>English</b>
 
-<img src="docs/store/icon-rounded-512.png" width="72" alt="Gimbo Kalender">
+<img src="docs/icon.png" width="72" alt="Gimbo Calendar">
 
 # Changelog
 
@@ -11,6 +11,29 @@
 [Download](../../releases/latest) · [README](README.en.md)
 
 </div>
+
+## 2.53.2
+
+- Every widget opens its own settings, even while those of another one are still open
+- The hourly wage in the shift plan uses the currency of your country, such as francs in Switzerland
+- Public holidays always tell you what is happening while they load and what went wrong
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-7.svg" alt="7 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | If the setup of one widget was still open, another widget could open the same page, and the choice ended up in the wrong widget |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Hourly wage, totals and export showed the currency of the app language instead of your country, such as euros in Switzerland |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | After quickly switching back and forth between countries, the progress and the error message were missing |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | If the provider sends unreadable data, the message now says so instead of asking you to check your input |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | The note about automatic loading only appears when it is switched on |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | For school holidays, countries and states are now listed alphabetically |
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | In the German app, 26 December in Liechtenstein now has its local name |
+
+</details>
 
 ## 2.53.1
 

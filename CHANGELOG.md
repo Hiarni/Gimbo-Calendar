@@ -2,7 +2,7 @@
 
 <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1e9-1f1ea.svg" width="18" alt="DE"> <b>Deutsch</b> &nbsp;·&nbsp; <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg" width="18" alt="GB"> <a href="CHANGELOG.en.md">English</a>
 
-<img src="docs/store/icon-rounded-512.png" width="72" alt="Gimbo Kalender">
+<img src="docs/icon.png" width="72" alt="Gimbo Kalender">
 
 # Änderungen
 
@@ -11,6 +11,29 @@
 [Download](../../releases/latest) · [README](README.md)
 
 </div>
+
+## 2.53.2
+
+- Jedes Widget öffnet seine eigenen Einstellungen, auch wenn die eines anderen noch offen sind
+- Der Stundenlohn im Schichtplan nutzt die Währung deines Landes, etwa Franken in der Schweiz
+- Feiertage sagen beim Laden immer, was gerade passiert und was schiefging
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-7.svg" alt="7 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | War die Einstellung eines Widgets noch offen, konnte ein anderes Widget dieselbe Seite öffnen, und die Auswahl landete im falschen Widget |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Stundenlohn, Summen und Export zeigten in der Schweiz Euro statt Franken, wenn in der App „Deutsch“ gewählt war |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | Nach schnellem Hin- und Herwechseln zwischen Ländern fehlten Ladeanzeige und Fehlermeldung |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | Liefert der Anbieter unlesbare Daten, steht das jetzt da statt „Bitte Eingaben prüfen“ |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | Der Hinweis auf selbsttätiges Laden erscheint nur noch, wenn es eingeschaltet ist |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | In den Schulferien stehen Länder und Bundesländer in der Auswahl jetzt alphabetisch |
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | In Liechtenstein heißt der 26. Dezember jetzt Stephanstag |
+
+</details>
 
 ## 2.53.1
 

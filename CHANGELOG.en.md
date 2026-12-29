@@ -12,6 +12,26 @@
 
 </div>
 
+## 2.53.0
+
+- Press and hold to select several tasks, notes or events at once; delete, move or change them together, and “Undo” takes it back
+- You decide how long deleted items stay in the trash: delete immediately (then without “Undo”), 1 to 365 days, or never automatically
+- Note tiles come in small, medium, large and wide, and widgets show them in up to three columns
+- In the widget you unfold subtasks, tick them off, and delete tasks or move them to tomorrow from the dot menu; you choose the buttons in the header, such as notes, tasks or search
+- Pick colours on one clear sheet with a palette, recent colours and your own; school holidays load by themselves once turned on
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-2.svg" alt="2 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Holidays-84CC16?style=flat-square" alt="Holidays"></picture> | School holidays for Austria and Switzerland load again; previously the region list never arrived |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | A snoozed event reminder still arrives after the event was deleted and brought back |
+
+</details>
+
 ## 2.52.0
 
 - Notes and tasks each have their own page in the navigation, and tasks can now be searched too; the note editor only shows “Set reminder” at the bottom, everything else is in the menu

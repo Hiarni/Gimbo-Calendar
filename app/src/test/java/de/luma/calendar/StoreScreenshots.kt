@@ -137,9 +137,10 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
             ).forEach { db.tasks().insert(it) }
             val now = System.currentTimeMillis()
             listOf(
-                CalendarNote(title = s("Einkauf", "Shopping"), kind = NoteKind.CHECKLIST, items = listOf(NoteItem(text = s("Brot", "Bread")), NoteItem(text = s("Äpfel", "Apples")), NoteItem(text = s("Milch", "Milk"), checked = true), NoteItem(text = s("Kaffee", "Coffee"))), labels = listOf(s("Haushalt", "Home")), color = 0xFFA5D6BE, pinned = true, createdAt = now - 4000, updatedAt = now - 4000),
-                CalendarNote(title = s("Urlaubsideen", "Holiday ideas"), body = s("Wanderung am See\nStädtetrip im Frühling\nFerienhaus am Meer", "Lakeside hike\nCity trip in spring\nCottage by the sea"), labels = listOf(s("Reisen", "Travel")), images = listOf(picture()), color = 0xFF9DCBEA, createdAt = now, updatedAt = now),
+                CalendarNote(title = s("Einkauf", "Shopping"), kind = NoteKind.CHECKLIST, items = listOf(NoteItem(text = s("Brot", "Bread")), NoteItem(text = s("Äpfel", "Apples")), NoteItem(text = s("Milch", "Milk"), checked = true), NoteItem(text = s("Kaffee", "Coffee"))), labels = listOf(s("Haushalt", "Home")), color = 0xFFA5D6BE, pinned = true, size = NoteSize.WIDE, createdAt = now - 4000, updatedAt = now - 4000),
+                CalendarNote(title = s("Urlaubsideen", "Holiday ideas"), body = s("Wanderung am See\nStädtetrip im Frühling\nFerienhaus am Meer", "Lakeside hike\nCity trip in spring\nCottage by the sea"), labels = listOf(s("Reisen", "Travel")), images = listOf(picture()), color = 0xFF9DCBEA, size = NoteSize.LARGE, createdAt = now, updatedAt = now),
                 CalendarNote(title = s("Buchtipps", "Book tips"), body = s("Drei Romane für den Winter notieren und in der Bibliothek reservieren.", "Note three novels for winter and reserve them at the library."), color = 0xFFB9A7FF, createdAt = now - 2000, updatedAt = now - 2000),
+                CalendarNote(title = s("WLAN Gäste", "Guest Wi-Fi"), body = s("Zettel am Kühlschrank", "Note on the fridge"), color = 0xFFFFD66A, size = NoteSize.SMALL, createdAt = now - 3000, updatedAt = now - 3000),
                 CalendarNote(title = s("Projekt-Ideen", "Project ideas"), kind = NoteKind.CHECKLIST, items = listOf(NoteItem(text = s("Entwurf skizzieren", "Sketch a draft"), checked = true), NoteItem(text = s("Feedback einholen", "Collect feedback")), NoteItem(text = s("Zeitplan festlegen", "Set a schedule"))), labels = listOf(s("Arbeit", "Work")), color = 0xFFF0BD91, createdAt = now - 1000, updatedAt = now - 1000),
             ).forEach { db.notes().insert(it) }
         }
@@ -288,7 +289,9 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.onNodeWithTag("nav-overview").performClick()
         capture("04-overview")
         compose.onNodeWithTag("nav-notes").performClick()
+        model.settings(model.state.value.settings.copy(notesGrid = true, noteColumns = 2)); await { model.state.value.settings.notesGrid }
         settle(); Thread.sleep(600); capture("05-notes")
+        model.settings(model.state.value.settings.copy(notesGrid = false, noteColumns = 0)); await { !model.state.value.settings.notesGrid }
         compose.onNodeWithTag("nav-tasks").performClick()
         capture("06-tasks")
         compose.onNodeWithTag("nav-calendar").performClick()

@@ -12,6 +12,26 @@
 
 </div>
 
+## 2.53.0
+
+- Lange tippen markiert mehrere Aufgaben, Notizen oder Termine auf einmal; du löschst, verschiebst oder änderst sie zusammen, und „Rückgängig“ nimmt es wieder zurück
+- Wie lange Gelöschtes im Papierkorb bleibt, stellst du selbst ein: sofort löschen (dann ohne „Rückgängig“), 1 bis 365 Tage oder nie automatisch
+- Notizkacheln gibt es klein, mittel, groß und breit, in Widgets auch in bis zu drei Spalten
+- Im Widget klappst du Unteraufgaben auf, hakst sie ab und löschst Aufgaben oder verschiebst sie auf morgen über das Punktmenü; die Knöpfe in der Kopfzeile wählst du frei, etwa Notizen, Aufgaben oder Suche
+- Farben wählst du auf einem übersichtlichen Blatt mit Palette, zuletzt benutzten und eigenen Farben; Schulferien laden nach dem Einschalten von selbst
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-2.svg" alt="2 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Feiertage-84CC16?style=flat-square" alt="Feiertage"></picture> | Schulferien für Österreich und die Schweiz werden wieder geladen; bisher kam keine Regionsliste an |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Eine auf später verschobene Terminerinnerung kommt auch dann noch, wenn der Termin gelöscht und zurückgeholt wurde |
+
+</details>
+
 ## 2.52.0
 
 - Notizen und Aufgaben haben je eine eigene Seite in der Navigation, Aufgaben lassen sich jetzt auch durchsuchen; im Notiz-Editor steht unten nur noch „Erinnerung setzen“, alles Weitere liegt im Menü

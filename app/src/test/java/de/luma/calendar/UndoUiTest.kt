@@ -155,7 +155,7 @@ class UndoUiTest {
         val template = EventTemplate(id = 5, name = "Muster", event = Event(title = "Muster", start = today.atTime(9, 0).toString(), end = today.atTime(10, 0).toString()))
         val shown = mutableStateOf(state.copy(templates = listOf(template)))
         compose.activityRule.scenario.onActivity { it.setContent { TemplateManager(shown.value, model) {} } }
-        click("template-5"); compose.onNodeWithTag("template-name").performTextReplacement("Anders"); compose.onNodeWithText("Abbrechen").performClick(); compose.waitForIdle()
+        click("template-5"); compose.onNodeWithTag("template-name").performTextReplacement("Anders"); compose.onNodeWithContentDescription("Abbrechen").performClick(); compose.waitForIdle()
         compose.onNodeWithText("Änderungen verwerfen?").assertExists(); assertTrue(shown("template-name"))
     }
     @Test fun theDeleteQuestionEndsWithItsSelection() {

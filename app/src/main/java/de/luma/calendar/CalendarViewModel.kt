@@ -64,14 +64,20 @@ data class CalendarState(
     val taskCompletion: Long = 0,
     val formError: String? = null,
     val shifts: List<ShiftPlan> = emptyList(),
+    val shiftTemplates: List<ShiftPlan> = emptyList(),
 )
 internal fun shiftPlansAfterSave(current: List<ShiftPlan>, plan: ShiftPlan, initial: ShiftPlan?, new: Boolean) =
     ShiftPartner.saved(current, if (new) plan.copy(id = (current.maxOfOrNull { it.id } ?: 0) + 1) else plan.mergedDays(initial, current.firstOrNull { it.id == plan.id }))
+@androidx.compose.runtime.Composable internal fun CalendarState.arranged(): CalendarState {
+    val templates = androidx.compose.runtime.remember(templates, settings.templateOrder) { arranged(templates, settings.templateOrder) { it.id } }
+    val categories = androidx.compose.runtime.remember(categories, settings.categoryOrder) { arranged(categories, settings.categoryOrder) { it.id } }
+    return if (templates === this.templates && categories === this.categories) this else copy(templates = templates, categories = categories)
+}
 internal fun shiftPlansRestored(current: List<ShiftPlan>, plan: ShiftPlan, index: Int): List<ShiftPlan> {
     val free = if (current.none { it.id == plan.id }) plan else plan.copy(id = current.maxOf { it.id } + 1)
     return current.toMutableList().apply { add(index.coerceAtMost(size), if (plan.partner && current.any { it.partner && it.enabled }) free.copy(enabled = false) else free) }
 }
-class ShiftDraft(val initial: ShiftPlan, val new: Boolean = false) { val plan = androidx.compose.runtime.mutableStateOf(initial) }
+class ShiftDraft(val initial: ShiftPlan, val new: Boolean = false, val section: String? = null) { val plan = androidx.compose.runtime.mutableStateOf(initial) }
 class CalendarViewModel(application: Application) : AndroidViewModel(application) {
     private val database = CalendarDatabase.get(application)
     private val calendarRepository = CalendarRepository(database)
@@ -81,9 +87,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private val holidayStore = HolidayStore(application)
     private val settingsStore = SettingsStore(application)
     private val shiftStore = ShiftStore(application)
+    private val shiftTemplateStore = ShiftStore.templates(application)
     private val connections = (application as CalendarApplication).deviceConnections
     private val sourceDate = MutableStateFlow(LocalDate.now())
-    private val mutableState = MutableStateFlow(CalendarState(settings = settingsStore.read(), shifts = shiftStore.read()))
+    private val mutableState = MutableStateFlow(CalendarState(settings = settingsStore.read(), shifts = shiftStore.read(), shiftTemplates = shiftTemplateStore.read()))
     val state = mutableState.asStateFlow()
     private val mutableMessages = kotlinx.coroutines.channels.Channel<String>(64, kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     private fun kotlinx.coroutines.channels.SendChannel<String>.emit(value: String) { trySend(value) }
@@ -143,6 +150,25 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val removed = database.withTransaction { ids.distinct().mapNotNull { repository.remove(it) } }
         if (removed.isNotEmpty()) offerUndo(if (removed.size == 1) t("Kategorie gelöscht") else t("%1\$s gelöscht", AppLocale.wrap(getApplication()).plural("%1\$s Kategorien", removed.size))) { operation { database.withTransaction { removed.forEach { repository.bringBack(it) } } } }
     }
+    fun mergeCategories(source: Long, target: Long) = operation {
+        val repository = CategoryRepository(database)
+        val removed = repository.merge(source, target) ?: return@operation
+        offerUndo(t("Kategorien zusammengeführt")) { operation { repository.bringBack(removed, target) } }
+    }
+    fun arrangeShiftPlans(order: List<Long>) = operation { shiftStore.write(arranged(shiftStore.read(), order) { it.id }); shiftsChanged() }
+    fun setShiftRecord(planId: Long, date: java.time.LocalDate, record: ShiftRecord?) = operation { shiftStore.write(shiftStore.read().map { if (it.id == planId) it.withRecord(date, record) else it }); shiftsChanged() }
+    fun saveShiftTemplate(plan: ShiftPlan, name: String) = operation {
+        val current = shiftTemplateStore.read()
+        shiftTemplateStore.write(current + plan.asTemplate((current.maxOfOrNull { it.id } ?: 0) + 1, name)); templatesChanged()
+        mutableMessages.emit(t("Vorlage gespeichert"))
+    }
+    fun renameShiftTemplate(id: Long, name: String) = operation { shiftTemplateStore.write(shiftTemplateStore.read().map { if (it.id == id) it.copy(name = name) else it }); templatesChanged() }
+    fun removeShiftTemplate(id: Long) = operation {
+        val before = shiftTemplateStore.read(); val index = before.indexOfFirst { it.id == id }; if (index < 0) return@operation
+        shiftTemplateStore.write(before.filterNot { it.id == id }); templatesChanged()
+        offerUndo(t("Vorlage gelöscht")) { operation { shiftTemplateStore.write(shiftPlansRestored(shiftTemplateStore.read(), before[index], index)); templatesChanged() } }
+    }
+    private fun templatesChanged() { mutableState.update { it.copy(shiftTemplates = shiftTemplateStore.read()) } }
     private suspend fun shiftsChanged() {
         mutableState.update { it.copy(shifts = shiftStore.read()) }
         getApplication<CalendarApplication>().scope.launch { logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(getApplication()) }; logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
@@ -172,7 +198,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableState.update { it.copy(settings = value) }
         if (old.trashDays != value.trashDays) operation { trashRepository.purge(); sweepFiles() }
         if (old.copy(timelineZoom = value.timelineZoom, uiScale = value.uiScale, pureBlack = value.pureBlack, dimPast = value.dimPast, dayGrid = value.dayGrid, swipePaging = value.swipePaging, pinchZoom = value.pinchZoom,
-                notesGrid = value.notesGrid, noteColumns = value.noteColumns, trashDays = value.trashDays, dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
+                notesGrid = value.notesGrid, noteColumns = value.noteColumns, trashDays = value.trashDays, shiftNav = value.shiftNav, templateOrder = value.templateOrder, categoryOrder = value.categoryOrder, pinnedTemplates = value.pinnedTemplates, dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
         if (old.schoolChoice() != value.schoolChoice()) {
             viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); mutableState.update { if (it.settings.schoolChoice() == value.schoolChoice()) it.copy(school = snapshot) else it } } }
             loadSchool()
@@ -517,7 +543,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     private suspend fun exportText(ics: Boolean) = database.withTransaction {
         val events = database.events().all()
-        if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else database.backupJson(events, shiftStore.read())
+        if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else database.backupJson(events, shiftStore.read(), shiftTemplateStore.read())
     }
     fun exportEncrypted(uri: Uri, password: CharArray) = operation(durable = true) {
         try { val text = exportText(false); output(uri).use { EncryptedBackups.writeJson(it, text, password) } } finally { password.fill(' ') }
@@ -583,12 +609,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun confirmImport() = operation(durable = true) {
         val backup = mutableState.value.pendingImport ?: return@operation
         val archive = mutableState.value.pendingArchive
-        shiftStore.fresh(backup.shifts)
+        shiftStore.fresh(backup.shifts); shiftTemplateStore.fresh(backup.shiftTemplates)
         var skipped = 0; val notesBefore = database.notes().count()
         val count = try { archive?.let { de.luma.calendar.integrations.AttachmentStore(getApplication()).restore(it) { name -> t(name) }.also { r -> skipped = r.second }.first } ?: calendarRepository.import(backup) { t(it) } }
             finally { archive?.let { done -> done.discard(); mutableState.update { it.copy(pendingImport = null, pendingArchive = null) } } }
         mutableState.update { it.copy(pendingImport = null, pendingArchive = null) }
-        val shiftsKept = backup.shifts.isEmpty() || runCatching { shiftStore.merge(backup.shifts) }.onFailure { android.util.Log.e("GimboCalendar", "Cannot store shift plans", it) }.isSuccess
+        val shiftsKept = backup.shifts.isEmpty() && backup.shiftTemplates.isEmpty() || runCatching { shiftStore.merge(backup.shifts); shiftTemplateStore.merge(backup.shiftTemplates); templatesChanged() }.onFailure { android.util.Log.e("GimboCalendar", "Cannot store shift plans", it) }.isSuccess
         if (backup.shifts.isNotEmpty()) shiftsChanged()
         if (backup.notes.isNotEmpty()) logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
         mutableMessages.emit((if (backup.notes.isEmpty() && backup.tasks.isEmpty() && backup.templates.isEmpty()) t("%1\$s hinzugefügt", AppLocale.wrap(getApplication()).plural("%1\$s Termine", count)) else t("Hinzugefügt · Termine: %1\$s · Aufgaben: %2\$s · Notizen: %3\$s · Vorlagen: %4\$s", count, backup.tasks.size, database.notes().count() - notesBefore, backup.templates.size)) + (if (shiftsKept) "" else " · " + t("Schichtpläne nicht übernommen")) + if (skipped > 0) " · " + t("Anhänge übersprungen, Speicher voll: %1\$s", skipped) else "")

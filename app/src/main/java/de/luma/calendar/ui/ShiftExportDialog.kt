@@ -47,6 +47,7 @@ fun shiftExportLabels(t: Texts) = ShiftExportLabels(
     sum = t("Summe"), total = t("Ist gesamt"), target = t("Soll"), difference = t("Differenz"), balance = t("Saldo seit Planbeginn"),
     holidayShifts = t("Schichten an Feiertagen"), page = t("Seite %1\$s von %2\$s", "%1\$s", "%2\$s"),
     extras = ShiftExtraKind.entries.associateWith { t(it.title) }, base = t("Grundlohn"), gross = t("Brutto gesamt"), extraHours = t("Zuschläge gesamt"), currency = payCurrency(t.context).currencyCode, unit = t("Std."),
+    pause = t("Pause %1\$s Min.", "%1\$s"), salary = t("Monatsgehalt"), bonus = t("Schichtzulage %1\$s", "%1\$s"), net = t("Netto geschätzt"),
 )
 
 object ShiftExportFiles {
@@ -76,8 +77,9 @@ object ShiftExportFiles {
     var failed by rememberSaveable { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
     val shown = YearMonth.parse(month)
-    val first = if (monthly) shown.atDay(1) else LocalDate.parse(fromText)
-    val last = if (monthly) shown.atEndOfMonth() else LocalDate.parse(untilText)
+    val (monthFirst, monthLast) = de.luma.calendar.model.ShiftPayroll.range(shown, plan.pay.cut)
+    val first = if (monthly) monthFirst else LocalDate.parse(fromText)
+    val last = if (monthly) monthLast else LocalDate.parse(untilText)
     val valid = last >= first && ChronoUnit.DAYS.between(first, last) < ShiftExports.MAX_DAYS
     val labels = shiftExportLabels(t)
     val name = ShiftExports.fileName(plan, first, last, if (pdf) "pdf" else "csv")
@@ -111,7 +113,7 @@ object ShiftExportFiles {
             }
             if (monthly) Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ month = shown.minusMonths(1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
-                Text(shown.atDay(1).format(Formats.monthTitle(locale)), Modifier.weight(1f).testTag("shift-export-title"), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+                Text(shiftPeriodTitle(plan, shown), Modifier.weight(1f).testTag("shift-export-title"), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 IconButton({ month = shown.plusMonths(1).toString() }) { Icon(Icons.Right, t("Nächster Zeitraum")) }
             } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssistChip({ picking = "from" }, { Text(t("Von %1\$s", first.format(Formats.mediumDate(locale)))) }, Modifier.testTag("shift-export-from"))

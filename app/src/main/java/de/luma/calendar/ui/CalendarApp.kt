@@ -11,13 +11,19 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.*
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.core.Animatable
@@ -47,6 +53,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import de.luma.calendar.model.*
 import de.luma.calendar.i18n.*
 import java.time.*
@@ -128,7 +135,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     val wide = screenWidth >= 840 || screenWidth >= 600 && screenWidth > screenHeight || compact && screenWidth >= 480
     val low = screenHeight < 440
     val tight = textRoom() < if (compact) 640 else 380
-    val navItems = listOf(Triple("overview", t("Heute"), Icons.Today), Triple("calendar", t("Kalender"), Icons.Calendar), Triple("notes", t("Notizen"), Icons.Notes), Triple("tasks", t("Aufgaben"), Icons.TaskBox))
+    val navItems = listOfNotNull(Triple("overview", t("Heute"), Icons.Today), Triple("calendar", t("Kalender"), Icons.Calendar), Triple("shifts", t("Schichten"), Icons.Shift).takeIf { state.settings.shiftNav }, Triple("notes", t("Notizen"), Icons.Notes), Triple("tasks", t("Aufgaben"), Icons.TaskBox))
     val today = rememberToday()
     var shownToday by rememberSaveable { mutableStateOf(today.toString()) }
     LaunchedEffect(today) { if (shownToday != today.toString()) { if (dateText == shownToday) dateText = today.toString(); shownToday = today.toString() } }
@@ -205,9 +212,10 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         snackbarHost = { SnackbarHost(snackbar, if (selecting.value || !wide && page in listOf("tasks", "notes")) Modifier.padding(bottom = 76.dp) else Modifier) },
         bottomBar = {
-            if (!wide && !selecting.value) LimitText(1.2f) { Column { if (lightTheme()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant); NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+            val tight = navItems.size > 4 && textRoom(false) < 392f
+            if (!wide && !selecting.value) LimitText(if (tight && textRoom(false) < 360f) 1f else 1.2f) { Column { if (lightTheme()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant); NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 navItems.forEach { (key, label, icon) ->
-                    NavigationBarItem(page == key || (key == "calendar" && page == "search"), { navigate(key, root = true) }, modifier = Modifier.testTag("nav-$key"), icon = { Icon(icon, label) }, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                    NavigationBarItem(page == key || (key == "calendar" && page == "search"), { navigate(key, root = true) }, modifier = Modifier.testTag("nav-$key"), icon = { Icon(icon, label) }, label = { Text(label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = if (tight) MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified) else LocalTextStyle.current) })
                 }
             } } }
         },
@@ -224,7 +232,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         CompositionLocalProvider(LocalSelecting provides selecting) { pageStates.SaveableStateProvider(page) {
         val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
         val railAction = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
-        Row(Modifier.fillMaxSize().then(if (wide) Modifier else Modifier.padding(padding))) {
+        Row(Modifier.fillMaxSize().then(if (wide) Modifier else Modifier.padding(padding).consumeWindowInsets(padding))) {
         if (wide) NavigationRail(Modifier.width(96.dp + padding.calculateStartPadding(direction)), containerColor = MaterialTheme.colorScheme.surfaceContainer,
             windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start + WindowInsetsSides.Vertical), header = {
             val action = railAction.value
@@ -252,11 +260,11 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 })
             }
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars) { navigate("subscriptions") }
-            else if (page == "categories") CategoryManager(state, model) { back() }
-            else if (page == "shifts") ShiftPlanner(state, model) { back() }
+            else if (page == "categories") CategoryManager(state, model, { id -> activeCalendar = null; activeCategory = id; search = ""; searchScope = 0; navigate("search") }) { back() }
+            else if (page == "shifts") ShiftPlanner(state, model, root = state.settings.shiftNav && pages.size <= 2) { back() }
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
             else if (page == "subscriptions") SubscriptionManager(state, model) { back() }
-            else if (page == "templates") TemplateManager(state, model) { back() }
+            else if (page == "templates") TemplateManager(state, model, { draft(today) }, { openEditor(it.draft(today)) }) { back() }
             else if (page == "tasks") TasksPage(state, model, onNotifications, if (wide) railAction else null, taskCreation, taskOpen)
             else if (page == "notes") NotesPage(state, model, onNotifications, noteCreation, if (wide) railAction else null, noteOpen, noteList) { note -> openEditor(NoteTransfer.event(note, draft(today))) }
             else if (page == "series") SeriesManager(state, model, { back() }, { event -> openEditor(event) }, { managedSeries = it.id })
@@ -444,7 +452,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     selected?.takeIf { ShiftEngine.isShift(it.event) }?.let { original ->
         val plan = state.shifts.firstOrNull { it.id == ShiftEngine.planOf(original.event) }
         if (plan == null) selected = null
-        else ShiftDayDialog(plan, ShiftEngine.dateOf(original.event), remember(state.holidays, state.settings, locale) { ShiftWork.holidays(state.holidays.visible(state.settings), locale) }, { selected = null }, onPlanner = { selected = null; navigate("shifts") }, onRange = { until, id -> model.setShiftDays(plan.id, ShiftEngine.dateOf(original.event), until, id); selected = null }) { id -> model.setShiftDay(plan.id, ShiftEngine.dateOf(original.event), id); selected = null }
+        else ShiftDayDialog(plan, ShiftEngine.dateOf(original.event), remember(state.holidays, state.settings, locale) { ShiftWork.holidays(state.holidays.visible(state.settings), locale) }, { selected = null }, onPlanner = { selected = null; navigate("shifts") }, onRecord = { model.setShiftRecord(plan.id, ShiftEngine.dateOf(original.event), it); selected = null }, onRange = { until, id -> model.setShiftDays(plan.id, ShiftEngine.dateOf(original.event), until, id); selected = null }) { id -> model.setShiftDay(plan.id, ShiftEngine.dateOf(original.event), id); selected = null }
     }
     selected?.takeUnless { ShiftEngine.isShift(it.event) }?.let { original ->
         val parent = calendarEvents.firstOrNull { it.id == original.event.id } ?: original.event
@@ -604,6 +612,12 @@ private fun YearGrid(year: Int, data: YearData, settings: AppSettings, currentDa
         val number = with(density) { minOf(layout.cellWidth * .68f, layout.cellHeight * .64f).coerceIn(8.dp, 18.dp).toSp() }
         val small = with(density) { (minOf(layout.cellWidth, layout.cellHeight) * .55f).coerceIn(7.dp, 13.dp).toSp() }
         val title = with(density) { (if (settings.yearLarge) 17.dp else 14.dp).toSp() }
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer(0)
+        val style = LocalTextStyle.current.copy(fontSize = number, lineHeight = number, letterSpacing = (-0.05).em)
+        val numbers = remember(style, density, locale) { (1..31).map { measurer.measure(it.toString(), style, maxLines = 1, softWrap = false) } }
+        val mirrored = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl
+        val primary = MaterialTheme.colorScheme.primary; val onPrimary = MaterialTheme.colorScheme.onPrimary; val ink = MaterialTheme.colorScheme.onSurface
+        val faint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f); val holidayFill = Color(Category.HOLIDAY.color).copy(alpha = .35f)
         LazyVerticalGrid(GridCells.Fixed(layout.columns), Modifier.fillMaxSize().testTag("year-grid"), contentPadding = PaddingValues(start = YEAR_EDGE, end = YEAR_EDGE, top = 4.dp, bottom = if (layout.fill) 8.dp else 100.dp),
             horizontalArrangement = Arrangement.spacedBy(YEAR_GAP), verticalArrangement = Arrangement.spacedBy(YEAR_ROW_GAP)) {
             items(12) { index ->
@@ -618,24 +632,29 @@ private fun YearGrid(year: Int, data: YearData, settings: AppSettings, currentDa
                         .semantics { contentDescription = "$name $year · " + t.plural("%1\$s Termine", count) }.padding(start = 2.dp).wrapContentHeight(Alignment.CenterVertically),
                         fontSize = title, lineHeight = title, fontWeight = FontWeight.Medium, color = if (YearMonth.from(currentDay) == month) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.height(YEAR_WEEKDAYS)) { weekdays.forEach { Text(it.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, locale), Modifier.weight(1f), fontSize = small, lineHeight = small, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f)) } }
-                    repeat(weeks) { row ->
-                        Row(Modifier.height(layout.cellHeight)) {
-                            repeat(7) { col ->
-                                val day = row * 7 + col - offset + 1
-                                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                                    if (day in 1..month.lengthOfMonth()) {
-                                        val date = month.atDay(day)
-                                        val today = date == currentDay
-                                        val n = counts[date] ?: 0
-                                        val fill = when { today -> MaterialTheme.colorScheme.primary; date in holidays -> Color(Category.HOLIDAY.color).copy(alpha = .35f); n >= 4 -> MaterialTheme.colorScheme.primary.copy(alpha = .5f); n >= 2 -> MaterialTheme.colorScheme.primary.copy(alpha = .32f); n == 1 -> MaterialTheme.colorScheme.primary.copy(alpha = .17f); else -> Color.Transparent }
-                                        Box(Modifier.size(cell * .94f).clip(CircleShape).background(fill).clickable(onClickLabel = date.format(Formats.dayTitle(locale))) { onDay(date) }.testTag("year-day-$date")
-                                            .semantics { contentDescription = listOfNotNull(date.pretty(locale), t("Heute").takeIf { today }, t("Feiertag").takeIf { date in holidays }, t.plural("%1\$s Termine", n).takeIf { n > 0 }, t("Schicht").takeIf { shifts[date] != null }).joinToString(" · ") }, contentAlignment = Alignment.Center) {
-                                            Text(day.toString(), Modifier.clearAndSetSemantics { }, fontSize = number, lineHeight = number, letterSpacing = (-0.05).em, color = if (today) MaterialTheme.colorScheme.onPrimary else if (settings.highlightWeekends && date.dayOfWeek in weekend) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f) else MaterialTheme.colorScheme.onSurface)
-                                        }
-                                        shifts[date]?.let { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.62f).height(if (cell >= 20.dp) 3.dp else 2.dp).background(Color(it), RoundedCornerShape(2.dp)).testTag("year-shift-$date")) }
-                                    }
-                                }
-                            }
+                    Layout({
+                        for (day in 1..month.lengthOfMonth()) {
+                            val date = month.atDay(day)
+                            Box(Modifier.clip(CircleShape).clickable { onDay(date) }.testTag("year-day-$date").semantics {
+                                contentDescription = listOfNotNull(date.pretty(locale), t("Heute").takeIf { date == currentDay }, t("Feiertag").takeIf { date in holidays }, t.plural("%1\$s Termine", counts[date] ?: 0).takeIf { (counts[date] ?: 0) > 0 }, t("Schicht").takeIf { shifts[date] != null }).joinToString(" · ")
+                            })
+                        }
+                    }, Modifier.fillMaxWidth().height(layout.cellHeight * weeks).drawBehind {
+                        val wide = size.width / 7; val high = size.height / weeks; val round = cell.toPx() * .94f
+                        for (day in 1..month.lengthOfMonth()) {
+                            val date = month.atDay(day); val place = day + offset - 1; val n = counts[date] ?: 0
+                            val left = wide * (if (mirrored) 6 - place % 7 else place % 7); val top = high * (place / 7)
+                            val fill = when { date == currentDay -> primary; date in holidays -> holidayFill; n >= 4 -> primary.copy(alpha = .5f); n >= 2 -> primary.copy(alpha = .32f); n == 1 -> primary.copy(alpha = .17f); else -> Color.Transparent }
+                            if (fill != Color.Transparent) drawCircle(fill, round / 2, Offset(left + wide / 2, top + high / 2))
+                            val text = numbers[day - 1]
+                            drawText(text, if (date == currentDay) onPrimary else if (settings.highlightWeekends && date.dayOfWeek in weekend) faint else ink, Offset(left + (wide - text.size.width) / 2, top + (high - text.size.height) / 2))
+                            shifts[date]?.let { val bar = Size(wide * .62f, (if (cell >= 20.dp) 3.dp else 2.dp).toPx()); drawRoundRect(Color(it), Offset(left + (wide - bar.width) / 2, top + high - bar.height), bar, CornerRadius(2.dp.toPx())) }
+                        }
+                    }) { days, constraints ->
+                        val wide = constraints.maxWidth / 7f; val high = constraints.maxHeight / weeks.toFloat(); val round = (cell.toPx() * .94f).roundToInt()
+                        val placed = days.map { it.measure(Constraints.fixed(round, round)) }
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placed.forEachIndexed { index, item -> val place = index + offset; item.placeRelative((wide * (place % 7) + (wide - round) / 2).roundToInt(), (high * (place / 7) + (high - round) / 2).roundToInt()) }
                         }
                     }
                 }

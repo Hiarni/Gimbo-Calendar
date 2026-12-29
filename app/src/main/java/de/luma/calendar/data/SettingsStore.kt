@@ -57,6 +57,9 @@ class SettingsStore(private val context: Context) {
         trashDays = trashDays(),
         inks = TextInks.read(prefs.getString("text-colors", null), prefs.getBoolean("text-readable", true)),
         pinnedTemplates = prefs.getStringSet("pinned-templates", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
+        shiftNav = prefs.getBoolean("shift-nav", false),
+        templateOrder = order("template-order"),
+        categoryOrder = order("category-order"),
     )
     fun write(settings: AppSettings) {
         prefs.edit().putString("month-style", settings.monthStyle.name).putBoolean("highlight-holidays", settings.highlightHolidays).putBoolean("highlight-weekends", settings.highlightWeekends).putBoolean("event-counts", settings.eventCounts).putBoolean("school", settings.schoolHolidays).putString("school-country", settings.schoolCountry).putString("school-region", settings.schoolRegion).putString("school-group", settings.schoolGroup).putString("theme", settings.theme.name).putLong("accent", settings.accent).putBoolean("dynamic-color", settings.dynamicColor).putBoolean("start-today", settings.startToday)
@@ -65,13 +68,15 @@ class SettingsStore(private val context: Context) {
             .putBoolean("holidays", settings.holidays).putString("holiday-country", settings.holidayCountry)
             .putString("holiday-region", settings.holidayRegion).putBoolean("holiday-import", settings.importedHolidays).putLong("default-calendar", settings.defaultCalendarId).putBoolean("month-list", settings.monthList)
             .putString("shift-style", settings.shiftStyle.name).putBoolean("shifts-in-lists", settings.shiftsInLists).putBoolean("holiday-auto", settings.holidayAuto)
-            .putStringSet("pinned-templates", settings.pinnedTemplates.map { it.toString() }.toSet())
+            .putStringSet("pinned-templates", settings.pinnedTemplates.map { it.toString() }.toSet()).putBoolean("shift-nav", settings.shiftNav)
+            .putString("template-order", settings.templateOrder.joinToString(",")).putString("category-order", settings.categoryOrder.joinToString(","))
             .putInt("week-days", settings.weekDays.takeIf { it in WEEK_DAYS } ?: 7).putInt("day-start", settings.dayStart.coerceIn(0, 12))
             .putBoolean("day-grid", settings.dayGrid).putInt("month-entries", settings.monthEntries.coerceIn(2, 4)).putBoolean("month-times", settings.monthTimes)
             .putBoolean("dim-past", settings.dimPast).putFloat("timeline-zoom", settings.timelineZoom.coerceIn(.5f, 2.5f)).putFloat("ui-scale", settings.uiScale.coerceIn(.85f, 1.2f)).putBoolean("pure-black", settings.pureBlack)
             .putBoolean("swipe-paging", settings.swipePaging).putBoolean("pinch-zoom", settings.pinchZoom).putBoolean("year-large", settings.yearLarge).putString("day-tap", settings.dayTap.name).putString("day-long-press", settings.dayLongPress.name)
             .putString("day-double-tap", settings.dayDoubleTap.name).putString("task-swipe-right", settings.taskSwipeRight.name).putString("task-swipe-left", settings.taskSwipeLeft.name).putBoolean("notes-grid", settings.notesGrid).putString("note-sort", settings.noteSort.name).putInt("note-columns", settings.noteColumns).putInt("trash-days", settings.trashDays).putString("text-colors", settings.inks.store()).putBoolean("text-readable", settings.inks.readable).apply()
     }
+    private fun order(key: String) = prefs.getString(key, null).orEmpty().split(',').mapNotNull { it.toLongOrNull() }
     private fun country(key: String) = prefs.getString(key, null) ?: DeviceCountry.find(context) ?: "DE"
     private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocales(context).firstOrNull()?.country.orEmpty())
 }

@@ -27,12 +27,21 @@ class CategoryRepository(private val database: CalendarDatabase) {
         database.categories().delete(id)
         removed
     }
-    suspend fun bringBack(removed: Removed) = database.withTransaction {
+    suspend fun merge(source: Long, target: Long): Removed? = database.withTransaction {
+        require(source != target && database.categories().find(target) != null) { "Diese Kategorie wurde entfernt." }
+        val removed = remove(source) ?: return@withTransaction null
+        assign(removed, null, target)
+        removed
+    }
+    private suspend fun assign(removed: Removed, from: Long?, to: Long) {
+        removed.events.mapNotNull { database.events().find(it) }.filter { it.categoryId == from }.forEach { database.events().update(it.copy(categoryId = to)) }
+        removed.changes.groupBy({ it.first }, { it.second }).forEach { (event, starts) -> database.exceptions().forEvent(event).filter { it.originalStart in starts && it.replacement != null && it.replacement.categoryId == from }.forEach { database.exceptions().save(it.copy(replacement = it.replacement!!.copy(categoryId = to))) } }
+        database.templates().all().filter { it.id in removed.templates && it.event.categoryId == from }.forEach { database.templates().update(it.copy(event = it.event.copy(categoryId = to))) }
+    }
+    suspend fun bringBack(removed: Removed, from: Long? = null) = database.withTransaction {
         val current = database.categories().all(); val value = removed.category
         if (current.any { it.id == value.id || it.name.equals(value.name, true) }) return@withTransaction
         database.categories().insert(value)
-        removed.events.mapNotNull { database.events().find(it) }.filter { it.categoryId == null }.forEach { database.events().update(it.copy(categoryId = value.id)) }
-        removed.changes.groupBy({ it.first }, { it.second }).forEach { (event, starts) -> database.exceptions().forEvent(event).filter { it.originalStart in starts && it.replacement != null && it.replacement.categoryId == null }.forEach { database.exceptions().save(it.copy(replacement = it.replacement!!.copy(categoryId = value.id))) } }
-        database.templates().all().filter { it.id in removed.templates && it.event.categoryId == null }.forEach { database.templates().update(it.copy(event = it.event.copy(categoryId = value.id))) }
+        assign(removed, from, value.id)
     }
 }

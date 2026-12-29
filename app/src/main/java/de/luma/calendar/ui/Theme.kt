@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.darkColorScheme
@@ -102,6 +103,6 @@ fun lumaColorScheme(settings: AppSettings, dark: Boolean): androidx.compose.mate
     )
 }
 
-internal val FieldDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-internal val SecureFieldDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn)
-internal fun Modifier.fieldDialog() = padding(24.dp).widthIn(max = 560.dp)
+internal val FieldDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+internal val SecureFieldDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn)
+internal fun Modifier.fieldDialog() = safeDrawingPadding().padding(24.dp).widthIn(max = 560.dp)

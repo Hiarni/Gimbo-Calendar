@@ -36,6 +36,9 @@ data class AppSettings(
     val shiftsInLists: Boolean = false,
     val holidayAuto: Boolean = true,
     val pinnedTemplates: Set<Long> = emptySet(),
+    val shiftNav: Boolean = false,
+    val templateOrder: List<Long> = emptyList(),
+    val categoryOrder: List<Long> = emptyList(),
     val weekDays: Int = 7,
     val dayStart: Int = 7,
     val dayGrid: Boolean = false,
@@ -62,3 +65,11 @@ data class AppSettings(
     fun withCountry(code: String) = copy(holidayCountry = code, holidayRegion = if (code == holidayCountry) holidayRegion else "", schoolCountry = code,
         schoolRegion = if (code == schoolCountry) schoolRegion else "", schoolGroup = if (code == schoolCountry) schoolGroup else "")
 }
+
+internal fun <T> arranged(items: List<T>, order: List<Long>, id: (T) -> Long): List<T> {
+    if (order.isEmpty()) return items
+    val places = order.withIndex().associate { it.value to it.index }
+    return items.sortedBy { places[id(it)] ?: Int.MAX_VALUE }
+}
+
+internal fun <T> moved(items: List<T>, from: Int, to: Int): List<T> = if (from !in items.indices || to !in items.indices) items else items.toMutableList().apply { add(to, removeAt(from)) }

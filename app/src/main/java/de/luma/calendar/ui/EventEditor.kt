@@ -36,7 +36,7 @@ fun DatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onSelect: (Local
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurrence: Boolean = false, remoteError: String? = null, futureOccurrence: Boolean = false, templates: List<EventTemplate> = emptyList(), external: Boolean = false, externalCalendarName: String = "", sharedAttachment: Boolean = false, startsDirty: Boolean = false, onDirty: (Boolean) -> Unit = {}, pinned: Set<Long> = emptySet(), onPin: (Long) -> Unit = {}, onSave: (Event) -> Unit) {
+fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurrence: Boolean = false, remoteError: String? = null, futureOccurrence: Boolean = false, templates: List<EventTemplate> = emptyList(), external: Boolean = false, externalCalendarName: String = "", sharedAttachment: Boolean = false, startsDirty: Boolean = false, onDirty: (Boolean) -> Unit = {}, pinned: Set<Long> = emptySet(), onPin: (Long) -> Unit = {}, heading: String? = null, headChanged: Boolean = false, head: (@Composable () -> Unit)? = null, onSave: (Event) -> Unit) {
     val t = texts()
     val locale = t.locale
     var templatePicker by remember { mutableStateOf(false) }
@@ -70,7 +70,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
     val kind = if (calendarId == event.calendarId) event.category else calendars.firstOrNull { it.id == calendarId }?.defaultCategory ?: Category.PERSONAL
     val changed = birthYear != event.birthYear?.toString().orEmpty() || categoryId != event.categoryId || additionalReminders != event.additionalReminders || reminderClock != event.allDayReminderTime || title != event.title || startText != event.start || endText != event.end || allDay != event.allDay || calendarId != event.calendarId ||
         location != event.location || notes != event.notes || repeating != RepeatChoice.of(event) || reminder != event.reminderMinutes || zone != event.zone
-    val dirty = changed || startsDirty
+    val dirty = changed || startsDirty || headChanged
     LaunchedEffect(dirty) { onDirty(dirty) }
     fun close() { if (!busy) { if (dirty) discard = true else onDismiss() } }
     fun changeStart(value: LocalDateTime) {
@@ -83,7 +83,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
         Surface(Modifier.fillMaxSize()) {
             val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
             Scaffold(contentWindowInsets = safe, topBar = { BoxWithConstraints {
-                TopAppBar(modifier = Modifier.padding(horizontal = ((maxWidth - 760.dp) / 2).coerceAtLeast(0.dp)), windowInsets = safe.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top), title = { Text(if (event.id == 0L) t("Ein neuer Moment.") else t("Termin bearbeiten")) },
+                TopAppBar(modifier = Modifier.padding(horizontal = ((maxWidth - 760.dp) / 2).coerceAtLeast(0.dp)), windowInsets = safe.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top), title = { Text(heading ?: if (event.id == 0L) t("Ein neuer Moment.") else t("Termin bearbeiten"), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     navigationIcon = { IconButton({ close() }, enabled = !busy) { Icon(Icons.Close, t("Abbrechen")) } },
                     actions = { TextButton(onClick = {
                         try {
@@ -97,7 +97,8 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                 BoxWithConstraints(Modifier.padding(padding).imePadding()) {
                 val side = ((maxWidth - 720.dp) / 2).coerceAtLeast(20.dp)
                 LazyColumn(Modifier.testTag("event-editor-list"), contentPadding = PaddingValues(horizontal = side, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (event.id == 0L && !external) item { OutlinedButton({ templatePicker = true }, Modifier.testTag("editor-templates")) { Text(t("Vorlage wählen")) } }
+                    head?.let { item { it() } }
+                    if (event.id == 0L && !external && head == null) item { OutlinedButton({ templatePicker = true }, Modifier.testTag("editor-templates")) { Text(t("Vorlage wählen")) } }
                     if (futureOccurrence) item { Text(t("Ab dem gewählten Serientermin. Frühere Vorkommen bleiben erhalten."), color = MaterialTheme.colorScheme.primary) }
                     if (singleOccurrence) item { Text(t("Nur dieses Vorkommen wird geändert. Die übrige Serie bleibt erhalten."), color = MaterialTheme.colorScheme.primary) }
                     else if (event.repeat != Repeat.NONE && event.id != 0L) item { Text(t("Änderungen gelten für die Serie. Bestehende Einzeländerungen behalten ihre eigenen Werte."), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }

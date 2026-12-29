@@ -8,16 +8,18 @@ import java.util.UUID
 
 object CalendarFiles {
     const val MAX_BYTES = 64 * 1024 * 1024
-    const val VERSION = 8
+    const val VERSION = 9
+    private const val EXTENDED = 8
     private const val PLAIN = 7
     private fun Event.newRepeat() = repeat != Repeat.NONE && (repeatOn.isNotEmpty() || interval > 99)
     private fun CalendarTask.newRepeat() = repeat != Repeat.NONE && (repeatOn.isNotEmpty() || interval > 99 || until != null || fromDone)
-    fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList(), shifts: List<ShiftPlan> = emptyList(), subscriptions: List<CalendarSubscription> = emptyList(), subscriptionLinks: List<SubscriptionEvent> = emptyList()): String {
+    fun backup(events: List<Event>, calendars: List<UserCalendar> = UserCalendar.defaults(), exceptions: List<EventException> = emptyList(), tasks: List<CalendarTask> = emptyList(), templates: List<EventTemplate> = emptyList(), travel: List<TravelPlan> = emptyList(), categories: List<EventCategory> = emptyList(), notes: List<CalendarNote> = emptyList(), origins: List<TaskOrigin> = emptyList(), shifts: List<ShiftPlan> = emptyList(), subscriptions: List<CalendarSubscription> = emptyList(), subscriptionLinks: List<SubscriptionEvent> = emptyList(), shiftTemplates: List<ShiftPlan> = emptyList()): String {
         val eventIds = events.mapIndexed { index, event -> event.id to index + 1L }.toMap()
         val taskIds = tasks.mapIndexed { index, task -> task.id to index + 1L }.filter { it.first > 0 }.toMap()
         val extended = notes.any { it.locked || it.images.isNotEmpty() } || tasks.any { it.steps.isNotEmpty() } ||
             events.any { it.newRepeat() } || exceptions.any { it.replacement?.newRepeat() == true } || templates.any { it.event.newRepeat() } || tasks.any { it.newRepeat() } || shifts.any { it.pay != ShiftPay() }
-        return JSONObject().put("format", "luma-calendar").put("version", if (extended) VERSION else PLAIN).put("shifts", ShiftCodec.json(shifts))
+        return JSONObject().put("format", "luma-calendar").put("version", if (shiftTemplates.isNotEmpty() || shifts.any { it.extended }) VERSION else if (extended) EXTENDED else PLAIN).put("shifts", ShiftCodec.json(shifts))
+            .also { if (shiftTemplates.isNotEmpty()) it.put("shiftTemplates", ShiftCodec.json(shiftTemplates)) }
             .put("notes", JSONArray().also { a -> notes.forEach { a.put(NoteCodec.json(it)) } })
             .put("categories", JSONArray().also { a -> categories.forEach { c -> a.put(JSONObject().put("id", c.id).put("name", c.name).put("color", c.color)) } })
             .put("calendars", JSONArray().also { array -> calendars.forEach { c ->
@@ -107,6 +109,7 @@ object CalendarFiles {
         require(origins.all { o -> o.uid.isNotBlank() && o.uid.length <= 512 && o.uid.none { it.isISOControl() } && o.taskId in 1..tasks.size && o.baseline.length <= 4096 } &&
             origins.map { it.uid }.distinct().size == origins.size && origins.map { it.taskId }.distinct().size == origins.size) { "Bitte Eingaben prüfen." }
         val shifts = root.optJSONArray("shifts")?.let { ShiftCodec.read(it) }.orEmpty()
+        val shiftTemplates = root.optJSONArray("shiftTemplates")?.let { ShiftCodec.read(it) }.orEmpty()
         val links = mutableListOf<SubscriptionEvent>()
         val subscriptions = root.optJSONArray("subscriptions")?.let { a ->
             require(a.length() <= UserCalendar.MAX_COUNT) { "Maximal 100 Kalender." }
@@ -118,6 +121,6 @@ object CalendarFiles {
         }.orEmpty()
         require(links.size <= events.size && events.associateBy { it.id }.let { byId -> links.all { link -> link.uid.isNotBlank() && link.uid.length <= 512 && byId[link.eventId]?.calendarId == link.calendarId } } &&
             links.map { it.eventId }.distinct().size == links.size && links.map { it.calendarId to it.uid }.distinct().size == links.size) { "Bitte Eingaben prüfen." }
-        return CalendarBackup(calendars, events, changes, tasks, templates, travel, categories, notes, origins, shifts = shifts, subscriptions = subscriptions, subscriptionLinks = links)
+        return CalendarBackup(calendars, events, changes, tasks, templates, travel, categories, notes, origins, shifts = shifts, subscriptions = subscriptions, subscriptionLinks = links, shiftTemplates = shiftTemplates)
     }
 }

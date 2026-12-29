@@ -95,7 +95,7 @@ class YearViewUiTest {
         ShiftStore(app).write(listOf(ShiftPlan(1, "Ich", listOf(early, free), listOf("F", "X"), today.toString())))
         ActivityScenario.launch(MainActivity::class.java).use {
             openYear()
-            await { compose.onAllNodesWithTag("year-shift-$today").fetchSemanticsNodes().isNotEmpty() }
+            await { compose.onAllNodes(hasTestTag("year-day-$today") and hasContentDescription("Schicht", substring = true)).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("nav-create").assertDoesNotExist()
             assertEquals(top("year-month-1"), top("year-month-3"), 0.5f)
             assertTrue(top("year-month-4") > top("year-month-1"))

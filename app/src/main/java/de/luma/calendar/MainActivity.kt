@@ -69,7 +69,8 @@ class MainActivity : ComponentActivity() {
             if (savedInstanceState.getBoolean("shareOpen")) target = target.copy(add = true, navigate = true, sharedTitle = savedInstanceState.getString("sharedTitle"), sharedNotes = savedInstanceState.getString("sharedNotes"))
         }
         setContent {
-            val state by model.state.collectAsStateWithLifecycle()
+            val current by model.state.collectAsStateWithLifecycle()
+            val state = current.arranged()
             LaunchedEffect(state.needsWritePermission) { if (state.needsWritePermission) { writeCalendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)); model.writePermissionLaunched() } }
             GimboTheme(state.settings) {
               CompositionLocalProvider(de.luma.calendar.ui.LocalDimPast provides state.settings.dimPast, de.luma.calendar.ui.LocalTextInks provides state.settings.inks, LocalCategories provides state.categories, LocalCalendars provides (state.calendars + state.deviceSources.calendars + de.luma.calendar.model.ShiftEngine.calendars(state.shifts))) {
@@ -175,17 +176,19 @@ class MainActivity : ComponentActivity() {
     }
     private fun shortcuts() = runCatching {
         val text = AppLocale.wrap(this)
-        val stamp = "${BuildConfig.VERSION_CODE}|${text.text("Neuer Termin")}"
+        val shifts = java.io.File(filesDir, "shifts.json").length() > 2
+        val stamp = "${BuildConfig.VERSION_CODE}|${text.text("Neuer Termin")}|$shifts"
         val prefs = getSharedPreferences("shortcuts", MODE_PRIVATE)
         if (prefs.getString("stamp", null) == stamp && androidx.core.content.pm.ShortcutManagerCompat.getDynamicShortcuts(this).isNotEmpty()) return@runCatching
         prefs.edit().putString("stamp", stamp).apply()
         fun shortcut(id: String, label: String, icon: Int, extras: Intent.() -> Unit) = androidx.core.content.pm.ShortcutInfoCompat.Builder(this, id).setShortLabel(text.text(label))
             .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(this, icon))
             .setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP).apply(extras)).build()
-        androidx.core.content.pm.ShortcutManagerCompat.setDynamicShortcuts(this, listOf(
+        androidx.core.content.pm.ShortcutManagerCompat.setDynamicShortcuts(this, listOfNotNull(
             shortcut("event", "Neuer Termin", R.drawable.ic_shortcut_event) { putExtra("add", true) },
             shortcut("note", "Neue Notiz", R.drawable.ic_shortcut_note) { putExtra("note", true) },
-            shortcut("today", "Heute", R.drawable.ic_shortcut_today) { putExtra("page", "overview") }))
+            shortcut("today", "Heute", R.drawable.ic_shortcut_today) { putExtra("page", "overview") },
+            if (shifts) shortcut("shifts", "Schichtplan", R.drawable.ic_shortcut_shift) { putExtra("page", "shifts") } else null))
     }
     private fun pinWidget(kind: WidgetKind) {
         val manager = AppWidgetManager.getInstance(this)

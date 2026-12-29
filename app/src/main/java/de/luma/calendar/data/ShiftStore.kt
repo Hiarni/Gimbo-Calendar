@@ -10,8 +10,8 @@ import de.luma.calendar.model.ShiftPlan
 import org.json.JSONArray
 import java.io.File
 
-class ShiftStore(context: Context) {
-    private val file = AtomicFile(File(context.applicationContext.filesDir, "shifts.json"))
+class ShiftStore(context: Context, name: String = "shifts.json") {
+    private val file = AtomicFile(File(context.applicationContext.filesDir, name))
     fun read(): List<ShiftPlan> = synchronized(LOCK) { runCatching {
         if (!file.baseFile.exists()) emptyList() else ShiftCodec.readTolerant(JSONArray(String(file.readFully(), Charsets.UTF_8))).let { (plans, skipped) -> if (skipped > 0) keepUnreadable(unreadable()); plans }
     }.onFailure { android.util.Log.e("GimboCalendar", "Cannot read shift plans", it); keepUnreadable(null) }.getOrDefault(emptyList()) }
@@ -47,6 +47,7 @@ class ShiftStore(context: Context) {
         return added.size
     }
     companion object {
+        fun templates(context: Context) = ShiftStore(context, "shift-templates.json")
         private val LOCK = Any()
         fun ics(plan: ShiftPlan, from: java.time.LocalDate, until: java.time.LocalDate, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
             val shown = listOf(plan.copy(enabled = true, partner = false))

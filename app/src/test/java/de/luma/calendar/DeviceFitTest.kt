@@ -58,6 +58,14 @@ abstract class DeviceFit(private val font: Float) {
             assertTrue(search, field.boundsInRoot.right <= root.right && field.boundsInRoot.right > root.right * .55f)
         }
     }
+
+    @Test fun fiveNavigationEntriesStayReadable() {
+        compose.waitUntil(15_000) { settle(); !model.state.value.loading }
+        model.settings(model.state.value.settings.copy(shiftNav = true)); settle()
+        listOf("nav-overview", "nav-calendar", "nav-shifts", "nav-notes", "nav-tasks").forEach(::whole)
+        compose.onNodeWithTag("nav-shifts").performClick(); settle(); compose.onNodeWithTag("shift-create").assertExists()
+        model.settings(model.state.value.settings.copy(shiftNav = false)); settle()
+    }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE)

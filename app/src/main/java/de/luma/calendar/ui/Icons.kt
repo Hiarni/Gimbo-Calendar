@@ -56,6 +56,7 @@ object Icons {
     val TaskBox by lazy { icon("Aufgaben", "M6,3H18Q21,3 21,6V18Q21,21 18,21H6Q3,21 3,18V6Q3,3 6,3M8,12L11,15L16,9") }
     val Edit by lazy { icon("Bearbeiten", "M4,20L5,15L16,4Q18,2 20,4Q22,6 20,8L9,19ZM14,6L18,10") }
     val Copy by lazy { icon("Duplizieren", "M10,8H19Q21,8 21,10V19Q21,21 19,21H10Q8,21 8,19V10Q8,8 10,8M16,8V5Q16,3 14,3H5Q3,3 3,5V14Q3,16 5,16H8") }
+    val Bookmark by lazy { icon("Vorlage", "M7,3H17Q19,3 19,5V21L12,16L5,21V5Q5,3 7,3") }
     val Select by lazy { icon("Auswählen", "M21,12A9,9 0,1 1,3,12A9,9 0,1 1,21,12M8,12L11,15L16,9") }
     val Circle by lazy { icon("Nicht ausgewählt", "M21,12A9,9 0,1 1,3,12A9,9 0,1 1,21,12") }
     val Tune by lazy { icon("Anpassen", "M4,7H13M19,7H20M4,17H5M11,17H20M19,7A3,3 0,1 1,13,7A3,3 0,1 1,19,7M11,17A3,3 0,1 1,5,17A3,3 0,1 1,11,17") }

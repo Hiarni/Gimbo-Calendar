@@ -20,9 +20,9 @@ import androidx.compose.ui.unit.*
     else CompositionLocalProvider(LocalDensity provides Density(density.density, most), content = content)
 }
 
-@Composable internal fun textRoom(): Float {
+@Composable internal fun textRoom(scaled: Boolean = true): Float {
     val density = LocalDensity.current
-    return with(density) { LocalWindowInfo.current.containerSize.width.toDp().value } / density.fontScale.coerceAtLeast(1f)
+    return with(density) { LocalWindowInfo.current.containerSize.width.toDp().value } / if (scaled) density.fontScale.coerceAtLeast(1f) else 1f
 }
 
 @Composable internal fun <T> SwitchRow(values: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, tag: (T) -> String, onSelect: (T) -> Unit) {

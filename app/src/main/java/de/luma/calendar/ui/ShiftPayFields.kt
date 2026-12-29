@@ -1,6 +1,5 @@
 package de.luma.calendar.ui
 
-import android.content.res.Resources
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -12,7 +11,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import de.luma.calendar.i18n.AppLocale
 import de.luma.calendar.i18n.Formats
+import de.luma.calendar.i18n.Texts
 import de.luma.calendar.i18n.texts
 import de.luma.calendar.model.*
 import java.text.NumberFormat
@@ -26,20 +27,21 @@ internal val ShiftExtraKind.title: String get() = when (this) {
     ShiftExtraKind.HOLIDAY -> "Feiertagszuschlag"
 }
 
-internal fun payCurrency(country: String = Resources.getSystem().configuration.locales[0].country): Currency =
+internal fun payCurrency(context: android.content.Context) = payCurrency(AppLocale.systemLocales(context).firstOrNull()?.country.orEmpty())
+internal fun payCurrency(country: String): Currency =
     runCatching { Currency.getInstance(Locale.Builder().setRegion(country).build()) }.getOrNull() ?: Currency.getInstance("EUR")
 
 internal fun hundredths(text: String, digits: Int): Int? =
     if (text.isEmpty()) 0 else Regex("\\d{0,$digits}([.,]\\d{0,2})?").matchEntire(text)?.let { ((text.replace(',', '.').trimEnd('.').toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) * java.math.BigDecimal(100)).toInt() }
 
-private fun money(value: Long, locale: Locale) = NumberFormat.getCurrencyInstance(locale).apply { currency = payCurrency(); payCurrency().defaultFractionDigits.coerceAtLeast(0).let { minimumFractionDigits = it; maximumFractionDigits = it } }.format(value / 100.0)
+private fun money(value: Long, t: Texts) = NumberFormat.getCurrencyInstance(t.locale).apply { val unit = payCurrency(t.context); currency = unit; unit.defaultFractionDigits.coerceAtLeast(0).let { minimumFractionDigits = it; maximumFractionDigits = it } }.format(value / 100.0)
 
 private fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberFormat.getNumberInstance(locale).apply { minimumFractionDigits = if (value % 100 == 0) 0 else 2; maximumFractionDigits = 2; isGroupingUsed = false }.format(value / 100.0)
 
 @Composable internal fun paySummary(pay: ShiftPay): String {
     val t = texts()
     return listOfNotNull(pay.night.takeIf { it > 0 }?.let { t("Nacht") to it }, pay.sunday.takeIf { it > 0 }?.let { t("Sonntag") to it }, pay.holiday.takeIf { it > 0 }?.let { t("Feiertag") to it })
-        .map { (name, rate) -> "$name ${ShiftExports.percent(rate, t.locale)}" }.plus(listOfNotNull(pay.wage.takeIf { it > 0 }?.let { t("%1\$s pro Stunde", money(it.toLong(), t.locale)) }))
+        .map { (name, rate) -> "$name ${ShiftExports.percent(rate, t.locale)}" }.plus(listOfNotNull(pay.wage.takeIf { it > 0 }?.let { t("%1\$s pro Stunde", money(it.toLong(), t)) }))
         .joinToString(" · ").ifEmpty { t("Keine") }
 }
 
@@ -47,7 +49,7 @@ private fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberFo
     val t = texts()
     val payout = pay.payout(account.total, ShiftMinutes(account.planned, account.night, account.sunday, account.holiday, account.both)) ?: return
     val paid = payout.base != null
-    @Composable fun value(number: Long) = if (paid) money(number, t.locale) else t("%1\$s Std.", hours(number.toInt()))
+    @Composable fun value(number: Long) = if (paid) money(number, t) else t("%1\$s Std.", hours(number.toInt()))
     HorizontalDivider()
     Text(t("Zuschläge und Lohn"), style = MaterialTheme.typography.titleSmall)
     payout.base?.let { HoursRow(t("Grundlohn"), value(it)) }
@@ -72,7 +74,7 @@ private fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberFo
         field("shift-pay-night", t("Nacht"), "%", pay.night, 3) { pay.copy(night = it) }
         field("shift-pay-sunday", t("Sonntag"), "%", pay.sunday, 3) { pay.copy(sunday = it) }
         field("shift-pay-holiday", t("Feiertag"), "%", pay.holiday, 3) { pay.copy(holiday = it) }
-        field("shift-pay-wage", t("Stundenlohn"), payCurrency().getSymbol(t.locale), pay.wage, 6) { pay.copy(wage = it) }
+        field("shift-pay-wage", t("Stundenlohn"), payCurrency(t.context).getSymbol(t.locale), pay.wage, 6) { pay.copy(wage = it) }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AssistChip({ picking = "from" }, { Text(t("Nacht ab %1\$s", Formats.timeText(context, t.locale, pay.nightFrom))) }, Modifier.testTag("shift-pay-from"))

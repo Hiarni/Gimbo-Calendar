@@ -31,7 +31,7 @@ object Formats {
         return result.toString().replace(Regex("a{2,}"), "a")
     }
     fun is24Hour(context: Context): Boolean = android.provider.Settings.System.getString(context.contentResolver, android.provider.Settings.System.TIME_12_24)?.let { it == "24" }
-        ?: DateFormat.getBestDateTimePattern(AppLocale.systemLocale(), "jm").contains('H')
+        ?: DateFormat.getBestDateTimePattern(AppLocale.systemLocales(context).firstOrNull() ?: Locale.getDefault(), "jm").contains('H')
     private fun clock(context: Context) = if (is24Hour(context)) "Hm" else "hm"
     fun monthTitle(locale: Locale) = pattern(locale, "yMMMM")
     fun dayTitle(locale: Locale) = pattern(locale, "MMMMEEEEd")

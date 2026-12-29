@@ -17,11 +17,12 @@ data class SchoolPeriod(val id: String, val start: LocalDate, val end: LocalDate
     fun event(locale: Locale) = Holiday("school/$country/$region/$group/$id", start, end, en, de).event(locale).let { it.copy(title = names[openHolidaysLanguage(locale)] ?: it.title) }.copy(notes = if (locale.language == "de") "Quelle: OpenHolidays · ODbL 1.0" else "Source: OpenHolidays · ODbL 1.0")
 }
 data class SchoolSnapshot(val periods: List<SchoolPeriod> = emptyList(), val countries: List<HolidayChoice> = emptyList(), val regions: List<HolidayChoice> = emptyList(), val groups: List<HolidayChoice> = emptyList(), val loadedYears: List<Int> = emptyList()) {
+    fun groupNeeded(settings: AppSettings) = regions.isEmpty() && groups.isNotEmpty() && settings.schoolGroup.isEmpty()
     fun events(settings: AppSettings, locale: Locale) = if (!settings.schoolHolidays) emptyList() else periods.filter { it.country == settings.schoolCountry && it.region == settings.schoolRegion && it.group == settings.schoolGroup }.distinctBy { it.id }.map { it.event(locale) }
 }
 
 data class SchoolLoad(val busy: Boolean = false, val problem: String? = null)
-enum class SchoolResult { READY, REGION_NEEDED }
+enum class SchoolResult { READY, REGION_NEEDED, GROUP_NEEDED }
 
 class SchoolHolidays(context: Context, private val download: (String) -> String = IntegrationHttp::download) {
     private val directory = File(context.filesDir, "school-holidays").apply { mkdirs() }
@@ -41,6 +42,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         }
         refresh("groups-$country.json") { metadata(country) }
         if (settings.schoolRegion.isEmpty() && read(settings).regions.isNotEmpty()) return SchoolResult.REGION_NEEDED
+        if (read(settings).groupNeeded(settings)) return SchoolResult.GROUP_NEEDED
         for (y in year..minOf(year + 1, 2100)) refresh(file(country, settings.schoolRegion, settings.schoolGroup, y)) { fetch(country, settings.schoolRegion, settings.schoolGroup, y, keep = !force) }
         return SchoolResult.READY
     }
@@ -51,7 +53,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         val query = "countryIsoCode=$country&validFrom=$year-01-01&validTo=$year-12-31&subdivisionCode=${Uri.encode(region)}&groupCode=${Uri.encode(group)}"
         val content = download("$BASE/SchoolHolidays?$query")
         if (parse(content, country, region, group, year).isEmpty() && keep && stored(file(country, region, group, year)) > 0) { synchronized(lock) { File(directory, file(country, region, group, year)).setLastModified(System.currentTimeMillis()) }; return }
-        require(region.isNotEmpty() || JSONArray(content).let { a -> (0 until a.length()).all { a.getJSONObject(it).optBoolean("nationwide", true) } }) { "Bitte eine Region wählen. Schulferien unterscheiden sich je Region." }
+        require(region.isNotEmpty() || group.isNotEmpty() || JSONArray(content).let { a -> (0 until a.length()).all { a.getJSONObject(it).optBoolean("nationwide", true) } }) { "Bitte eine Region wählen. Schulferien unterscheiden sich je Region." }
         val wrapper = JSONObject().put("country", country).put("region", region).put("group", group).put("year", year).put("data", JSONArray(content))
         write(file(country, region, group, year), wrapper.toString())
         synchronized(lock) { directory.listFiles().orEmpty().filter { it.name.startsWith("periods-") }.sortedByDescending { it.lastModified() }.drop(12).forEach { AtomicFile(it).delete() } }

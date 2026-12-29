@@ -55,7 +55,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 | **Notes & tasks** | Coloured cards with text, checklist and up to ten pictures, reminder, labels, archive, lock, can be turned into a task or event; tasks with subtasks, due date, repeat, star and note, search, swipe to complete; two separate pages, drag both into order |
 | **Widgets** | Month, week, agenda, planner, tasks, notes, single note, next event and countdown; unfold subtasks, edit tasks from the dot menu, notes in up to three columns; four areas including a full-height side column, free colours with opacity, font size and text colour per area |
 | **Shifts** | Hours account with target and balance; surcharges for night, Sunday and holiday with your own rates and night hours, with an hourly wage if you like; export as CSV or PDF |
-| **Extras** | Public holidays for 43 countries, school holidays, weather, attachments and travel planning, each optional |
+| **Extras** | Public holidays for 205 countries and territories, school holidays, weather, attachments and travel planning, each optional |
 | **Data** | Backup as JSON or ZIP, password-encrypted and weekly automatic if you like, trash with a period you choose (30 days by default), exchange via ICS and VTODO, subscriptions by link |
 | **Controls** | Press and hold to select several entries and delete, move or change them together, with "Undo"; configurable gestures, "New event" quick settings tile, light, dark or pure black, accent colour, display size, tablet and landscape (notch-aware), settings sorted by topic and searchable; German and English |
 

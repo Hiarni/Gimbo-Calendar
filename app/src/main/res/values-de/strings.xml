@@ -123,12 +123,9 @@
     <string name="text_englisch_edd87">Englisch</string>
     <string name="text_feiertage_anzeigen_63184">Feiertage anzeigen</string>
     <string name="text_land_wahlen_69e1f">Land wählen</string>
-    <string name="text_gerateland_ubernehmen_f3653">Geräteland übernehmen</string>
     <string name="text_nur_landesweite_feiertage_2c31c">Nur landesweite Feiertage</string>
     <string name="text_bundesland_region_wahlen_a26e5">Bundesland / Region wählen</string>
     <string name="text_feiertage_abrufen_a4180">Feiertage abrufen</string>
-    <string name="text_feiertage_werden_erst_beim_abrufen_geladen_nager_date_erhalt_lan_531f3">Feiertage werden erst beim Abrufen geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar.</string>
-    <string name="text_gemeindespezifische_feiertage_und_sonderregeln_konnen_fehlen_reg_e61ce">Gemeindespezifische Feiertage und Sonderregeln können fehlen. Region nach dem ersten Abruf auswählen.</string>
     <string name="text_noch_keine_feiertage_geladen_8e261">Noch keine Feiertage geladen.</string>
     <string name="text_feiertagsdatei_importieren_ics_a26f4">Feiertagsdatei importieren (.ics)</string>
     <string name="text_importierte_feiertage_anzeigen_be5a9">Importierte Feiertage anzeigen</string>
@@ -155,8 +152,6 @@
     <string name="text_zeitzone_1_s_85ee8">Zeitzone: %1$s</string>
     <string name="text_ort_1_s_6b705">Ort: %1$s</string>
     <string name="text_1_s_kopie_ab32b">%1$s (Kopie)</string>
-    <string name="text_land_1_s_29ebe">Land: %1$s</string>
-    <string name="text_geladene_jahre_1_s_07b58">Geladene Jahre: %1$s</string>
     <string name="text_importierte_eintrage_1_s_a0ff9">Importierte Einträge: %1$s</string>
     <string name="settings_label">Einstellungen</string>
     <string name="calendar_83a534a935">Kalendername: 1 bis 60 Zeichen.</string>
@@ -927,7 +922,6 @@
     <string name="gimbo_456d5bc7e72a">pro Monat</string>
     <string name="gimbo_5d598c710f37">pro Woche</string>
     <string name="gimbo_cd5ddf192f28">Schichterinnerungen</string>
-    <string name="gimbo_5982db85282f">Feiertage werden automatisch für dieses und nächstes Jahr geladen. Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladene Daten bleiben offline verfügbar.</string>
     <string name="gimbo_c94cf28a4245">Beginn, Zeitzone, Wiederholung oder ein früheres Enddatum passen nicht mehr zu allen Einzeländerungen. Nicht mehr passende Einzeländerungen und ausgelassene Vorkommen werden entfernt.</string>
     <string name="gimbo_c535c274fccc">Importierte Feiertage entfernen?</string>
     <string name="gimbo_7af5a6de0d58">Die importierte Feiertagsdatei wird gelöscht. Das lässt sich nicht rückgängig machen.</string>
@@ -1561,4 +1555,12 @@
     <string name="gimbo_e95f1831a93c">Knöpfe in der Kopfzeile</string>
     <string name="gimbo_228ee7428b4b">Punktmenü an jeder Aufgabe</string>
     <string name="gimbo_3dffe746cb70">Nicht gespeicherte Änderungen gehen verloren.</string>
+    <string name="gimbo_8ac6a74d974d">Geräteland übernehmen: %1$s</string>
+    <string name="gimbo_969e00529bed">Entspricht dem Geräteland. Gilt auch für die Schulferien.</string>
+    <string name="gimbo_66351f959105">Einschalten, die Feiertage lädt die App von selbst.</string>
+    <string name="gimbo_af60594b3c72">Feiertage werden geladen …</string>
+    <string name="gimbo_788499e33167">Nager.Date erhält Land, Jahr und deine IP-Adresse, keine Termine. Geladenes bleibt offline verfügbar.</string>
+    <string name="gimbo_4b6cf931613c">Gemeindespezifische Feiertage und Sonderregeln können fehlen.</string>
+    <string name="gimbo_c2bd9f2d1af1">Wähle deine Schulgruppe, dann erscheinen die Ferien.</string>
+    <string name="gimbo_2d23fdd28def">Für dieses Land gibt es keine Feiertage zum Laden. Du kannst eine Feiertagsdatei (.ics) importieren.</string>
 </resources>

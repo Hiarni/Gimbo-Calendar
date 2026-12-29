@@ -22,11 +22,11 @@ class SettingsStore(private val context: Context) {
         startView = CalendarView.entries.firstOrNull { it.name == prefs.getString("view", "MONTH") } ?: CalendarView.MONTH,
         language = AppLocale.language(context),
         schoolHolidays = prefs.getBoolean("school", false),
-        schoolCountry = prefs.getString("school-country", AppSettings().schoolCountry) ?: "DE",
+        schoolCountry = country("school-country"),
         schoolRegion = prefs.getString("school-region", "") ?: "",
         schoolGroup = prefs.getString("school-group", "") ?: "",
         holidays = prefs.getBoolean("holidays", false),
-        holidayCountry = prefs.getString("holiday-country", AppSettings().holidayCountry) ?: "DE",
+        holidayCountry = country("holiday-country"),
         holidayRegion = prefs.getString("holiday-region", "") ?: "",
         importedHolidays = prefs.getBoolean("holiday-import", true),
         defaultCalendarId = prefs.getLong("default-calendar", 1),
@@ -72,7 +72,8 @@ class SettingsStore(private val context: Context) {
             .putBoolean("swipe-paging", settings.swipePaging).putBoolean("pinch-zoom", settings.pinchZoom).putBoolean("year-large", settings.yearLarge).putString("day-tap", settings.dayTap.name).putString("day-long-press", settings.dayLongPress.name)
             .putString("day-double-tap", settings.dayDoubleTap.name).putString("task-swipe-right", settings.taskSwipeRight.name).putString("task-swipe-left", settings.taskSwipeLeft.name).putBoolean("notes-grid", settings.notesGrid).putString("note-sort", settings.noteSort.name).putInt("note-columns", settings.noteColumns).putInt("trash-days", settings.trashDays).putString("text-colors", settings.inks.store()).putBoolean("text-readable", settings.inks.readable).apply()
     }
-    private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocale().country)
+    private fun country(key: String) = prefs.getString(key, null) ?: DeviceCountry.find(context) ?: "DE"
+    private fun localMondayFirst() = mondayFirstFor(AppLocale.locale(context), AppLocale.systemLocales(context).firstOrNull()?.country.orEmpty())
 }
 internal val WEEK_DAYS = setOf(3, 5, 7)
 internal fun mondayFirstFor(locale: java.util.Locale, systemCountry: String): Boolean =

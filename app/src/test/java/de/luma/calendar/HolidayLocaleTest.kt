@@ -24,6 +24,9 @@ class HolidayLocaleTest {
         EventEngine.nextReminders(event, now, viewZone, exceptions).minByOrNull { it.trigger }?.let { it.occurrence to it.trigger }
     private fun readBackup(text: String) = CalendarFiles.readCalendarBackup(text).events.map { it.copy(id = 0) }
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val zone = java.util.TimeZone.getDefault()
+    @org.junit.Before fun withoutZoneCountry() = java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+    @org.junit.After fun restoreZone() = java.util.TimeZone.setDefault(zone)
     private val api = """[
         {"date":"2026-01-01","localName":"Neujahr","name":"New Year's Day","countryCode":"DE","global":true,"counties":null,"types":["Public"]},
         {"date":"2026-01-06","localName":"Heilige Drei Könige","name":"Epiphany","countryCode":"DE","global":false,"counties":["DE-BY","DE-BW"],"types":["Public"]},

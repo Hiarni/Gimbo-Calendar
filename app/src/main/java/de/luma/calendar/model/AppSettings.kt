@@ -58,4 +58,7 @@ data class AppSettings(
     val noteSort: NoteSort = NoteSort.MANUAL,
     val noteColumns: Int = 0,
     val trashDays: Int = Trash.DAYS,
-)
+) {
+    fun withCountry(code: String) = copy(holidayCountry = code, holidayRegion = if (code == holidayCountry) holidayRegion else "", schoolCountry = code,
+        schoolRegion = if (code == schoolCountry) schoolRegion else "", schoolGroup = if (code == schoolCountry) schoolGroup else "")
+}

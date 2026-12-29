@@ -123,12 +123,9 @@
     <string name="text_englisch_edd87">English</string>
     <string name="text_feiertage_anzeigen_63184">Show public holidays</string>
     <string name="text_land_wahlen_69e1f">Choose country</string>
-    <string name="text_gerateland_ubernehmen_f3653">Use device country</string>
     <string name="text_nur_landesweite_feiertage_2c31c">National holidays only</string>
     <string name="text_bundesland_region_wahlen_a26e5">Choose state / region</string>
     <string name="text_feiertage_abrufen_a4180">Fetch public holidays</string>
-    <string name="text_feiertage_werden_erst_beim_abrufen_geladen_nager_date_erhalt_lan_531f3">Holidays load only when you fetch them. Nager.Date receives country, year and your IP address, never your events. Downloaded data remain available offline.</string>
-    <string name="text_gemeindespezifische_feiertage_und_sonderregeln_konnen_fehlen_reg_e61ce">Local holidays and special rules may be missing. Select a region after the first fetch.</string>
     <string name="text_noch_keine_feiertage_geladen_8e261">No public holidays loaded yet.</string>
     <string name="text_feiertagsdatei_importieren_ics_a26f4">Import holiday file (.ics)</string>
     <string name="text_importierte_feiertage_anzeigen_be5a9">Show imported holidays</string>
@@ -155,8 +152,6 @@
     <string name="text_zeitzone_1_s_85ee8">Time zone: %1$s</string>
     <string name="text_ort_1_s_6b705">Location: %1$s</string>
     <string name="text_1_s_kopie_ab32b">%1$s (copy)</string>
-    <string name="text_land_1_s_29ebe">Country: %1$s</string>
-    <string name="text_geladene_jahre_1_s_07b58">Downloaded years: %1$s</string>
     <string name="text_importierte_eintrage_1_s_a0ff9">Imported entries: %1$s</string>
     <string name="settings_label">Settings</string>
     <string name="calendar_83a534a935">Calendar name: 1 to 60 characters.</string>
@@ -927,7 +922,6 @@
     <string name="gimbo_456d5bc7e72a">per month</string>
     <string name="gimbo_5d598c710f37">per week</string>
     <string name="gimbo_cd5ddf192f28">Shift reminders</string>
-    <string name="gimbo_5982db85282f">Public holidays load automatically for this and next year. Nager.Date receives the country, the year and your IP address, no events. Loaded data stays available offline.</string>
     <string name="gimbo_c94cf28a4245">The new start, time zone, repeat rule or earlier end date no longer fits every single change. Changes and skipped dates that no longer fit are removed.</string>
     <string name="gimbo_c535c274fccc">Remove imported holidays?</string>
     <string name="gimbo_7af5a6de0d58">The imported holiday file is deleted. This cannot be undone.</string>
@@ -1561,4 +1555,12 @@
     <string name="gimbo_e95f1831a93c">Buttons in the header</string>
     <string name="gimbo_228ee7428b4b">Dot menu on each task</string>
     <string name="gimbo_3dffe746cb70">Unsaved changes will be lost.</string>
+    <string name="gimbo_8ac6a74d974d">Use device country: %1$s</string>
+    <string name="gimbo_969e00529bed">Matches your device country. School holidays use it too.</string>
+    <string name="gimbo_66351f959105">Turn it on and the app loads the holidays by itself.</string>
+    <string name="gimbo_af60594b3c72">Loading public holidays …</string>
+    <string name="gimbo_788499e33167">Nager.Date receives the country, year and your IP address, no events. Loaded data stays available offline.</string>
+    <string name="gimbo_4b6cf931613c">Holidays of single municipalities and special rules may be missing.</string>
+    <string name="gimbo_c2bd9f2d1af1">Choose your school group to see the holidays.</string>
+    <string name="gimbo_2d23fdd28def">There are no public holidays to load for this country. You can import a holiday file (.ics).</string>
 </resources>

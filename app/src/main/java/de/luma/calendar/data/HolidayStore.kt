@@ -16,8 +16,14 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
     fun read(): HolidaySnapshot = synchronized(storageLock) { HolidaySnapshot(directory.listFiles().orEmpty().filter { it.extension == "json" }.flatMap { file ->
         runCatching { decode(AtomicFile(file).openRead().use { boundedText(it) }) }.getOrDefault(emptyList())
     }) }
+    private fun yearFile(country: String, year: Int) = java.io.File(directory, "$country-$year.json")
+    fun due(country: String, year: Int, now: Long = System.currentTimeMillis()): List<Int> {
+        val loaded = read().years(country)
+        return (year..minOf(year + 1, 2100)).filter { it !in loaded || now - yearFile(country, it).lastModified() > STALE }
+    }
     fun fetch(country: String, year: Int) {
-        require(country in COUNTRIES && year in 1900..2100) { "Ungültige Feiertagsdaten." }
+        require(country in COUNTRIES) { NO_COUNTRY }
+        require(year in 1900..2100) { "Ungültige Feiertagsdaten." }
         val holidays = parseApiV4(download("https://nagerholidays.com/api/v4/Holidays/$country/$year"), country, year)
         write("$country-$year.json", holidays)
     }
@@ -52,9 +58,12 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
     companion object {
         private val storageLock = Any()
         const val MAX_BYTES = 2 * 1024 * 1024
+        const val NO_COUNTRY = "Für dieses Land gibt es keine Feiertage zum Laden. Du kannst eine Feiertagsdatei (.ics) importieren."
+        private const val STALE = 30L * 86_400_000
         const val NO_YEAR = "Für dieses Jahr liefert der Anbieter keine Feiertage."
 
-        val COUNTRIES = setOf("AT", "DE", "CH", "GB", "US", "CA", "AU", "NZ", "IE", "FR", "IT", "ES", "NL", "BE", "DK", "SE", "NO", "FI", "PL", "PT", "CZ", "HU", "SK", "SI", "HR", "LU", "LI", "EE", "LV", "LT", "RO", "BG", "GR", "RS", "MT", "IS", "MX", "BR", "AR", "ZA", "JP", "KR", "SG")
+        val COUNTRIES: Set<String> = ("AD AG AI AL AM AO AR AT AU AW AX BA BB BD BE BF BG BH BI BJ BL BM BO BQ BR BS BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GW GY HK HN HR HT HU ID IE IM IQ IS IT JE JM JP KE KH KI KM KN KR KY " +
+            "KZ LC LI LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MN MP MQ MR MS MT MW MX MZ NA NC NE NF NG NI NL NO NR NU NZ PA PE PF PG PH PL PM PN PR PT PW PY RO RS RU RW SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TK TN TO TR TT TV TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE ZA ZM ZW").split(' ').toSet()
         fun boundedText(input: InputStream) = String(de.luma.calendar.integrations.AttachmentStore.bounded(input, MAX_BYTES, "Die Feiertagsdatei ist zu groß (maximal 2 MB)."), Charsets.UTF_8)
 
         fun parseApiV4(text: String, country: String, year: Int): List<Holiday> {
@@ -66,25 +75,9 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
                 val row = values.getJSONObject(i)
                 normalized.put(JSONObject(row.toString()).put("types", row.getJSONArray("holidayTypes"))
                     .put("counties", row.optJSONArray("subdivisionCodes") ?: JSONObject.NULL).put("global", row.getBoolean("nationalHoliday"))
-                    .put("localName", germanHolidayName(row.getString("name"), country, row.getString("date"))))
+                    .put("localName", HolidayNames.german(row.getString("name"), country, row.getString("date").takeLast(5))))
             }
             return parseApi(normalized.toString(), country, year)
-        }
-        private fun germanHolidayName(name: String, country: String, date: String): String = when (name.lowercase(java.util.Locale.ROOT)) {
-            "national holiday" -> if (country == "AT" && date.endsWith("-05-01")) "Staatsfeiertag" else "Nationalfeiertag"
-            "christmas day" -> if (country == "AT") "Christtag" else "1. Weihnachtsfeiertag"
-            "st. stephen's day", "saint stephen's day" -> if (country == "AT") "Stefanitag" else if (country == "CH") "Stephanstag" else "2. Weihnachtsfeiertag"
-            "boxing day" -> "2. Weihnachtsfeiertag"
-            "international women's day" -> "Internationaler Frauentag"; "world children's day" -> "Weltkindertag"
-            "repentance and prayer day", "day of repentance and prayer" -> "Buß- und Bettag"
-            "st. berchtold's day", "berchtold's day", "berchtoldstag" -> "Berchtoldstag"; "st. joseph's day", "saint joseph's day" -> "Josefstag"
-            "new year's day" -> "Neujahr"; "epiphany" -> "Heilige Drei Könige"; "good friday" -> "Karfreitag"
-            "easter sunday" -> "Ostersonntag"; "easter monday" -> "Ostermontag"; "labour day", "labor day" -> "Tag der Arbeit"
-            "ascension day" -> "Christi Himmelfahrt"; "pentecost", "pentecost sunday", "whit sunday" -> "Pfingstsonntag"
-            "whit monday", "pentecost monday" -> "Pfingstmontag"; "corpus christi" -> "Fronleichnam"; "assumption day", "assumption of mary" -> "Mariä Himmelfahrt"
-            "german unity day" -> "Tag der Deutschen Einheit"; "reformation day" -> "Reformationstag"; "all saints' day", "all saints day" -> "Allerheiligen"
-            "national day" -> "Nationalfeiertag"; "swiss national day" -> "Schweizer Bundesfeier"; "immaculate conception" -> "Mariä Empfängnis"
-            "new year's eve" -> "Silvester"; else -> name
         }
         fun parseApi(text: String, country: String, year: Int): List<Holiday> {
             require(text.toByteArray().size <= MAX_BYTES) { "Die Feiertagsdatei ist zu groß (maximal 2 MB)." }
@@ -117,9 +110,10 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
             val array = JSONArray(text)
             return (0 until array.length()).map { index -> val h = array.getJSONObject(index)
                 val regions = h.getJSONArray("regions")
-                Holiday(h.getString("uid"), LocalDate.parse(h.getString("date")), LocalDate.parse(h.getString("end")),
-                    h.getString("name"), h.getString("localName"), h.getString("country"),
-                    (0 until regions.length()).map { regions.getString(it) }.toSet(), h.getBoolean("national"), h.getBoolean("imported"))
+                val date = LocalDate.parse(h.getString("date")); val name = h.getString("name"); val country = h.getString("country"); val imported = h.getBoolean("imported")
+                val local = h.getString("localName").let { if (!imported && it == name) HolidayNames.german(name, country, h.getString("date").takeLast(5)) else it }
+                Holiday(h.getString("uid"), date, LocalDate.parse(h.getString("end")), name, local, country,
+                    (0 until regions.length()).map { regions.getString(it) }.toSet(), h.getBoolean("national"), imported)
             }
         }
         private fun downloadHttps(url: String): String = de.luma.calendar.integrations.IntegrationHttp.download(url, "Feiertage konnten nicht geladen werden. Bereits geladene Daten bleiben erhalten.", NO_YEAR)

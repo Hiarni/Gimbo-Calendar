@@ -26,12 +26,14 @@ object AppLocale {
     else SettingsStore(context).storedLanguage()
 
     fun systemLocale(): Locale = Resources.getSystem().configuration.locales[0]
-    fun systemLocales(): List<Locale> = Resources.getSystem().configuration.locales.let { list -> (0 until list.size()).map { list[it] } }
+    fun systemLocales(): List<Locale> = Resources.getSystem().configuration.locales.toList()
+    fun systemLocales(context: Context): List<Locale> = (if (Build.VERSION.SDK_INT >= 33) runCatching { context.getSystemService(LocaleManager::class.java).systemLocales.toList() }.getOrNull()?.ifEmpty { null } else null) ?: systemLocales()
+    private fun LocaleList.toList() = (0 until size()).map { get(it) }
     fun firstSupported(locales: List<Locale>, selected: AppLanguage = AppLanguage.SYSTEM): Locale = locales.firstOrNull { selected != AppLanguage.SYSTEM && AppLanguage.fromTag(it.toLanguageTag()) == selected }
         ?: locales.firstOrNull { AppLanguage.fromTag(it.toLanguageTag()) != AppLanguage.SYSTEM } ?: locales.firstOrNull() ?: Locale.ENGLISH
     fun locale(context: Context): Locale {
         val selected = language(context)
-        return resolve(selected, firstSupported(systemLocales(), selected))
+        return resolve(selected, firstSupported(systemLocales(context), selected))
     }
     fun resolve(selected: AppLanguage, system: Locale): Locale {
         val supported = AppLanguage.fromTag(system.toLanguageTag())

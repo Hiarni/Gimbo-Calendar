@@ -55,7 +55,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | **Notizen & Aufgaben** | Farbige Karten mit Text, Checkliste und bis zu zehn Bildern, Erinnerung, Etiketten, Archiv, Sperre, in Aufgabe oder Termin umwandelbar; Aufgaben mit Unteraufgaben, Fälligkeit, Serie, Stern und Notiz, Suche, Wischen zum Erledigen; zwei eigene Seiten, beides mit dem Finger verschieben |
 | **Widgets** | Monat, Woche, Agenda, Planer, Aufgaben, Notizen, einzelne Notiz, Nächster Termin und Countdown; Unteraufgaben aufklappen, Aufgaben über das Punktmenü bearbeiten, Notizen in bis zu drei Spalten; vier Bereiche samt Seitenspalte in voller Höhe, freie Farben samt Deckkraft, Schriftgröße und Schriftfarbe je Bereich |
 | **Schichten** | Stundenkonto mit Soll und Saldo; Zuschläge für Nacht, Sonntag und Feiertag mit eigenem Satz und eigener Nachtzeit, auf Wunsch mit Stundenlohn; Export als CSV oder PDF |
-| **Extras** | Feiertage für 43 Länder, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
+| **Extras** | Feiertage für 205 Länder und Gebiete, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
 | **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Papierkorb mit einstellbarer Frist (ab Werk 30 Tage), Austausch per ICS und VTODO, Abos per Link |
 | **Bedienung** | Mehrere Einträge durch langes Tippen markieren und zusammen löschen, verschieben oder ändern, mit „Rückgängig“; Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat (auch mit Notch), Einstellungen nach Themen mit Suche; Deutsch und Englisch |
 

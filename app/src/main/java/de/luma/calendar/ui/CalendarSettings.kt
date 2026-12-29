@@ -166,7 +166,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         SettingSwitch(t("Große Monate in der Jahresansicht"), settings.yearLarge, Modifier.testTag("year-large")) { onSettings(settings.copy(yearLarge = it)) }
                                     }
                                     "holidays" -> {
-                                        HolidaySettings(state, onSettings, onHolidayImport, onFetchHolidays, onRemoveHolidayImport)
+                                        HolidaySettings(state, onSettings, onHolidayImport, onFetchHolidays, onRemoveHolidayImport) { model?.loadHolidays() }
                                         model?.let { SchoolSettings(state, onSettings) { it.loadSchool(force = true) } }
                                     }
                                     "shifts" -> {

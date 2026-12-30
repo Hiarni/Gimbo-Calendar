@@ -182,6 +182,22 @@ class ShiftWageUiTest {
         series(council(4, -1, skip = listOf(0, 2)), once(5, 0), once(6, 2, 400)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); click("shift-entry-save"); settled { pay.items.single { it.id == 5 }.every == PayEvery.MONTH }
         assertEquals(listOf(900, 300, 300, 400, 300).map(::listOf), amounts(-1L..3L)); assertTrue(pay.items.single { it.id == 6 }.exception(pay.items.single { it.id == 5 }))
     }
+    @Test fun aReplacedSeriesEndsWhereTheNewOneStarts() {
+        series(council(4, -3, skip = listOf(0)), once(5, 0)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); repeat(2) { click("shift-entry-earlier") }; click("shift-entry-save"); settled { pay.items.single { it.id == 5 }.every == PayEvery.MONTH }
+        assertEquals(listOf(900, 300, 300, 300, 300).map(::listOf), amounts(-3L..1L))
+    }
+    @Test fun aReplacedSeriesRunsOnUntilALaterStart() {
+        series(council(4, -1, skip = listOf(0)), once(5, 0)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); repeat(2) { click("shift-entry-later") }; click("shift-entry-save"); settled { pay.items.single { it.id == 5 }.every == PayEvery.MONTH }
+        assertEquals(listOf(900, 900, 900, 300, 300).map(::listOf), amounts(-1L..3L))
+    }
+    @Test fun aReplacedSeriesKeepsItsEnd() {
+        series(council(4, -1, until = 2, skip = listOf(0)), once(5, 0), council(6, 3, 1000)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); compose.onNodeWithText("Endet mit", substring = true).assertExists(); click("shift-entry-save"); settled { pay.items.single { it.id == 5 }.every == PayEvery.MONTH }
+        assertEquals(listOf(900, 300, 300, 300, 1000, 1000).map(::listOf), amounts(-1L..4L))
+    }
+    @Test fun aReplacedYearlyPaymentMovesItsLaterExceptions() {
+        series(council(4, -12, skip = listOf(0, 24)).copy(every = PayEvery.YEAR), once(5, 0), once(6, 24, 400)); fromAccount("shift-rest-5"); click("shift-entry-YEAR"); click("shift-entry-later"); click("shift-entry-save"); settled { pay.items.single { it.id == 5 }.every == PayEvery.YEAR }
+        assertEquals(listOf(listOf(900), emptyList(), listOf(300), listOf(300), emptyList(), listOf(400), listOf(300)), listOf(-12L, 0L, 1L, 13L, 24L, 25L, 37L).map { amounts(it..it).single() })
+    }
     @Test fun aMovedYearlyPaymentTakesItsExceptionsAlong() {
         val next = council(4, -12, skip = listOf(12)).copy(every = PayEvery.YEAR)
         series(next, once(5, 12)); fromAccount("shift-rest-4"); await { shown("shift-entry-later") }; click("shift-entry-later"); click("shift-entry-save"); settled { pay.items.size == 3 }

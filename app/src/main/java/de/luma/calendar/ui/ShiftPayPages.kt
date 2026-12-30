@@ -164,21 +164,23 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
     val older = start != null && start.every != PayEvery.ONCE && YearMonth.parse(start.month) < month
     val split = older && (start != item || at != month)
     val apart = start != null && start.every != PayEvery.ONCE && item.every == PayEvery.ONCE
+    val origin = start?.let { own -> pay.items.firstOrNull(own::exception) }
     fun ended(value: PayItem) = value.copy(until = month.minusMonths(1).toString())
     fun saved(pay: ShiftPay): ShiftPay {
         val rest = pay.items.filter { it.id != start?.id }; val next = (pay.items.maxOfOrNull { it.id } ?: 0) + 1
         if (older && !split) return pay
         if (apart) return pay.copy(items = rest + start!!.without(month) + item.copy(id = next, month = month.toString(), of = start.id).checked())
         val until = if (item.every == PayEvery.YEAR) item.until?.let { minOf(YearMonth.parse(it).plusMonths(ChronoUnit.MONTHS.between(month, at)), YearMonth.of(2100, 12)).toString() } else item.until
-        val moved = if (start?.every == PayEvery.YEAR && item.every == PayEvery.YEAR) ChronoUnit.MONTHS.between(month, at) else 0L
+        val replaced = if (item.every != PayEvery.ONCE) rest.firstOrNull { start?.exception(it) == true } else null
+        val moved = if ((replaced ?: start)?.every == PayEvery.YEAR && item.every == PayEvery.YEAR) ChronoUnit.MONTHS.between(month, at) % 12 else 0L
+        val from = at.minusMonths(moved).toString()
         fun shifted(value: String) = minOf(YearMonth.parse(value).plusMonths(moved), YearMonth.of(2100, 12)).toString()
-        val replaced = if (start?.every == PayEvery.ONCE && item.every != PayEvery.ONCE) rest.filter(start::exception) else emptyList()
-        val value = item.copy(month = chosen, until = until, skip = item.skip.map(::shifted) + replaced.flatMap { it.skip }.filter { it > start!!.month }).checked()
+        val value = item.copy(month = chosen, until = until, skip = item.skip.map(::shifted) + replaced?.skip.orEmpty().filter { it >= from && it != start!!.month }.map(::shifted)).checked()
         if (split) return pay.copy(items = rest.map { if (it.exception(start!!) && it.month >= month.toString()) it.copy(month = shifted(it.month), of = next) else it } + ended(start!!) + value.copy(id = next))
         if (start == null) return pay.copy(items = rest + value.copy(id = next))
         val others = rest.mapNotNull {
-            if (it in replaced) (if (it.month < start.month) it.copy(until = YearMonth.parse(start.month).minusMonths(1).toString()) else null)
-            else if (replaced.any(it::exception) && it.month > start.month) it.copy(of = value.id)
+            if (it === replaced) (if (it.month < from) it.copy(until = listOfNotNull(it.until, YearMonth.parse(from).minusMonths(1).toString()).min(), skip = it.skip - start.month) else null)
+            else if (replaced != null && it.exception(replaced) && it.month >= from) it.copy(month = shifted(it.month), of = value.id)
             else if (it.exception(start)) it.copy(month = shifted(it.month))
             else it
         }
@@ -186,7 +188,7 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
     }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val slips = rememberCounted(listOf(landed, item, at, holidays)) {
-        val before = landed.copy(pay = landed.pay.copy(items = landed.pay.items.mapNotNull { if (it.id != start?.id) it else if (apart) it.without(month) else if (older) ended(it) else null }))
+        val before = landed.copy(pay = landed.pay.copy(items = landed.pay.items.mapNotNull { if (origin != null && it.id == origin.id && item.every != PayEvery.ONCE) null else if (it.id != start?.id) it else if (apart) it.without(month) else if (older) ended(it) else null }))
         ShiftWork.month(before, at, holidays).slip to ShiftWork.month(before.copy(pay = before.pay.copy(items = before.pay.items + item.checked().copy(id = 100_000, month = chosen, until = null, skip = emptyList()))), at, holidays).slip
     }
     fun leave() { if (item != (start ?: fresh) || at != (if (start == null) usualMonth(item.kind) else month)) discard = true else onBack() }
@@ -208,14 +210,14 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
             if (!rated) Text(t("Dafür fehlt ein Stundensatz. Trage ihn oder die Soll-Stunden unter „Lohn einrichten“ ein."), Modifier.testTag("shift-entry-unrated"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             OutlinedTextField(item.name, { item = item.copy(name = it.take(PayItem.MAX_NAME)) }, Modifier.fillMaxWidth().testTag("shift-entry-name"), label = { Text(t("Eigener Name (freiwillig)")) }, singleLine = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(PayEvery.ONCE to t("Nur dieser Monat"), PayEvery.YEAR to t("Jedes Jahr im %1\$s", at.atDay(1).format(Formats.pattern(t.locale, "LLLL"))), PayEvery.MONTH to t("Jeden Monat")).forEach { (every, label) -> ChoiceChip(item.every == every, { if (older && every != PayEvery.YEAR || start != null && start.every != PayEvery.ONCE && every == PayEvery.ONCE || every == PayEvery.MONTH && item.until?.let { chosen > it } == true) chosen = month.toString(); item = item.copy(every = every) }, { Text(label) }, Modifier.testTag("shift-entry-${every.name}")) }
+                listOf(PayEvery.ONCE to t("Nur dieser Monat"), PayEvery.YEAR to t("Jedes Jahr im %1\$s", at.atDay(1).format(Formats.pattern(t.locale, "LLLL"))), PayEvery.MONTH to t("Jeden Monat")).forEach { (every, label) -> ChoiceChip(item.every == every, { if (older && every != PayEvery.YEAR || start != null && start.every != PayEvery.ONCE && every == PayEvery.ONCE || every == PayEvery.MONTH && item.until?.let { chosen > it } == true) chosen = month.toString(); item = item.copy(every = every, until = if (origin == null) item.until else origin.until.takeIf { every != PayEvery.ONCE }) }, { Text(label) }, Modifier.testTag("shift-entry-${every.name}")) }
             }
             if (!apart && (!older || item.every == PayEvery.YEAR)) Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(t(if (item.every == PayEvery.ONCE) "Ausgezahlt im" else "Zum ersten Mal im")); Text(shiftPeriodTitle(plan, if (older && !split) YearMonth.parse(start!!.month) else at), Modifier.testTag("shift-entry-month"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
                 IconButton({ chosen = at.minusMonths(1).toString() }, Modifier.testTag("shift-entry-earlier"), enabled = at.year > 1900 && !(older && at <= month)) { Icon(Icons.Left, t("Vorheriger Monat")) }
                 IconButton({ chosen = at.plusMonths(1).toString() }, Modifier.testTag("shift-entry-later"), enabled = at.year < 2100 && !(item.every == PayEvery.MONTH && item.until != null && at.toString() >= item.until!!)) { Icon(Icons.Right, t("Nächster Monat")) }
             }
-            start?.until?.takeIf { !apart }?.let { Faint(t("Endet mit %1\$s.", shiftPeriodTitle(plan, YearMonth.parse(it)))) }
+            (start?.until ?: item.until)?.takeIf { !apart }?.let { Faint(t("Endet mit %1\$s.", shiftPeriodTitle(plan, YearMonth.parse(it)))) }
             if (split || apart) Faint(t(if (apart) "Nur dieser Monat wird anders. Davor und danach bleibt der Eintrag, wie er ist." else "Gilt ab diesem Monat. Frühere Monate bleiben, wie sie sind."))
         }
         val after = slips?.second

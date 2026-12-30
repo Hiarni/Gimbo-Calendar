@@ -12,6 +12,39 @@
 
 </div>
 
+## 2.56.1
+
+- Automatische Sicherungen von einem anderen Gerät oder vor einer Neuinstallation bleiben im Ordner erhalten
+- Zulagen, Abzüge und Sonderzahlungen zählen auch nach dem Ändern oder Verschieben einer Serie genau einmal
+- Erinnerungen kommen zuverlässig, auch nach verstellter Uhr, Zeitzonenwechsel oder ausgeschaltetem Handy
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-17.svg" alt="17 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Machst du aus einer Ausnahme eine Serie, stimmen Anfang und Ende, spätere Ausnahmen bleiben und kein Monat zählt doppelt |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Eine jährliche Zahlung nimmt ihre Ausnahmen mit, wenn du sie in einen anderen Monat verschiebst |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Eine geteilte Serie lässt sich nicht mehr vor die Teilung schieben und zählt dadurch nicht doppelt |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Vorlagen lassen keine Monate mehr aus, die im Original eine Ausnahme hatten |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Eine lange Zusammenfassung im PDF läuft auf weiteren Seiten weiter, statt unten abzubrechen |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Der Hinweis zur Ersatzruhe erklärt, wie du den freien Tag einträgst, ohne dass er doppelt bezahlt zählt |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Eine Sicherung vom selben Tag von einem anderen Gerät oder vor einer Neuinstallation wird nicht mehr ersetzt |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Aufgeräumt werden nur noch Sicherungen, die diese Installation selbst geschrieben hat |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Sicherungen mit sehr großen importierten Aufgaben lassen sich wieder einlesen |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Automatische Sicherung aus- und wieder einschalten lässt die Verschlüsselung eingeschaltet |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Eine beim Schreiben abgebrochene Sicherung wird beim nächsten Mal ersetzt |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Die Texte sagen richtig, was gesichert wird: auch Schichtpläne und Abo-Links, in der kleinen Datei aber keine Bilder und Anhänge |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | War die Uhr kurz falsch gestellt, kommen Erinnerungen danach trotzdem |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Eine verschobene Erinnerung bleibt, wenn du die Serie danach ab diesem Termin änderst oder auf „Einmalig“ stellst |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | War das Handy aus, werden auch zwei kurz aufeinander folgende Termine einer Serie nachgeholt |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Eine Terminmeldung öffnet den Termin auch nach einem Wechsel der Zeitzone |
+| <picture><img src="https://img.shields.io/badge/Datenschutz-64748B?style=flat-square" alt="Datenschutz"></picture> | „Datenschutz & Datenquellen“ nennt auch Lohn- und Steuerangaben und verschlüsselte Sicherungen |
+
+</details>
+
 ## 2.56.0
 
 - Netto statt nur Brutto: Lohnsteuer und Sozialversicherung für Österreich und Deutschland nach den Werten 2026 und 2027, für die Schweiz Sozialabgaben und eigene Sätze. Das Land erkennt die App selbst, jeder Abzug steht einzeln da, die Lohnsteuer mit Rechenweg zum Aufklappen

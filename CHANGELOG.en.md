@@ -12,6 +12,39 @@
 
 </div>
 
+## 2.56.1
+
+- Automatic backups from another device or from before a reinstall stay in the folder
+- Extra pay, deductions and bonuses count exactly once, even after you change or move a series
+- Reminders arrive reliably, even after a changed clock, a new time zone or a phone that was off
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-17.svg" alt="17 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | When you turn an exception into a series, start and end are right, later exceptions stay and no month counts twice |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A yearly payment takes its exceptions along when you move it to another month |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A split series can no longer be moved before the split and so does not count twice |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Templates no longer skip months that had an exception in the original |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A long summary in the PDF continues on further pages instead of being cut off |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | The note on time off in lieu explains how to enter the day off without it counting as paid twice |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | A backup from the same day by another device or from before a reinstall is no longer replaced |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Only backups written by this installation are cleaned up |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Backups with very large imported tasks can be restored again |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Turning automatic backup off and on again keeps encryption on |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | A backup cut off while being written is replaced next time |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | The texts correctly say what is backed up: shift plans and subscription links too, but no pictures or attachments in the small file |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Reminders still arrive after the clock was briefly set wrong |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | A snoozed reminder stays when you then change the series from that event on or make it a single event |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | After the phone was off, two events of a series close together are both caught up |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | An event notification opens the event even after a time zone change |
+| <picture><img src="https://img.shields.io/badge/Privacy-64748B?style=flat-square" alt="Privacy"></picture> | "Privacy & data sources" also covers pay and tax details and encrypted backups |
+
+</details>
+
 ## 2.56.0
 
 - Net pay, not just gross: income tax and social insurance for Austria and Germany with the 2026 and 2027 values, for Switzerland social contributions and your own rates. The app detects the country itself, and every deduction is listed, income tax opens up to show its calculation

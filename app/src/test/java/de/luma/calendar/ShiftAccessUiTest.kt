@@ -79,10 +79,10 @@ class ShiftAccessUiTest {
         type("shift-pay-wage", "20"); click("shift-guide-next"); click("shift-target-weekly"); type("shift-target", "38,5"); compose.onNodeWithText("Das sind im Schnitt 166,83 Stunden im Monat.").assertExists(); click("shift-guide-next")
         click("shift-guide-pause-45"); click("shift-guide-next"); click("shift-guide-de"); compose.onNodeWithTag("shift-pay-holiday").assertTextContains("125"); click("shift-guide-next")
         click("shift-allowance-add"); click("shift-allowance-idea-0"); compose.onNodeWithTag("shift-allowance-amount").performTextReplacement("105"); click("shift-allowance-save"); click("shift-guide-next")
-        type("shift-guide-gross", "3000"); type("shift-guide-net", "2040"); click("shift-guide-deduct"); compose.onNodeWithTag("shift-pay-deduct").assertTextContains("32"); back(); await { shown("shift-guide-ALLOWANCES") }; click("shift-guide-next")
+        click("shift-net-land"); click("choice-NONE"); type("shift-guide-gross", "3000"); type("shift-guide-net", "2040"); click("shift-guide-deduct"); compose.onNodeWithTag("shift-pay-deduct").assertTextContains("32"); back(); await { shown("shift-guide-ALLOWANCES") }; click("shift-guide-next"); click("shift-guide-next")
         click("shift-guide-next"); await { shown("shift-guide-gross-result") }; click("shift-guide-done"); await { shown("shift-allowance-0") }; compose.onNodeWithTag("shift-pay-wage").assertTextContains("20")
         click("shift-save"); settled { state.shifts.single().pay.paid }
-        val saved = state.shifts.single(); assertEquals(ShiftPay(wage = 2000, night = 2500, deep = 4000, sunday = 5000, holiday = 12500, deduct = 3200, allowances = listOf(ShiftAllowance("Schichtzulage", 10500))), saved.pay)
+        val saved = state.shifts.single(); assertEquals(ShiftPay(wage = 2000, night = 2500, deep = 4000, sunday = 5000, holiday = 12500, deduct = 3200, allowances = listOf(ShiftAllowance("Schichtzulage", 10500)), tax = PayTax(land = PayLand.NONE)), saved.pay)
         assertEquals(45, saved.types.first().pause); assertEquals(2310, saved.target); assertTrue(saved.weekly)
     }
     @Test fun theCurrencyIsChosenAtThePayAndCountsEverywhereWithoutConverting() {
@@ -96,7 +96,8 @@ class ShiftAccessUiTest {
         assertEquals("CHF", SettingsStore(compose.activity).read().currency)
         click("shift-save"); settled { state.shifts.single().pay.wage == 2100 }; click("shift-hours-1"); await { shown("shift-gross") }; val francs = gross(); assertTrue(francs, "CHF" in francs && "€" !in francs)
         model.settings(state.settings.copy(currency = "")); compose.waitForIdle(); val euros = gross(); assertTrue(euros, "€" in euros)
-        assertEquals(francs.filter { it.isDigit() }, euros.filter { it.isDigit() })
+        val number = Regex("[0-9][0-9.,’']*"); fun amount(text: String): String { return number.find(text)!!.value.filter { it.isDigit() } }
+        assertEquals(amount(francs), amount(euros))
     }
     @Test fun theCurrencyIsAlsoFoundInTheSettings() {
         click("nav-settings"); await { shown("settings-list") }; compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-shifts")); click("settings-group-shifts"); await { shown("pay-currency") }
@@ -106,7 +107,8 @@ class ShiftAccessUiTest {
     }
     @Test fun enteringPayFromTheAccountLandsAtThePayFields() {
         plans(plan(1, "Werk").copy(pay = ShiftPay()).withRecord(today, ShiftRecord("06:00", "15:00", 30))); model.settings(state.settings.copy(shiftNav = true)); click("nav-shifts")
-        click("shift-hours-1"); click("shift-pay-setup"); await { shown("shift-pay-guide") }; compose.onNodeWithTag("shift-pay-guide").assertIsDisplayed()
+        click("shift-hours-1"); click("shift-pay-setup"); await { shown("shift-setup") }; compose.onNodeWithTag("shift-pay-wage").assertIsDisplayed().performTextReplacement("20"); compose.onNodeWithTag("shift-target").performScrollTo().performTextReplacement("160")
+        await { compose.onNodeWithTag("shift-setup-net").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text.contains("€") }; click("shift-setup-save"); settled { state.shifts.single().pay.wage == 2000 }; assertEquals(9600, state.shifts.single().target); assertEquals(1, state.shifts.single().records.size); await { shown("shift-net") }
     }
     @Test fun mergedCategoriesCanBeSeparatedAgain() {
         listOf("Sport", "Training", "Büro").forEach { name -> model.saveCategory(EventCategory(name = name)); settled { state.categories.any { it.name == name } } }

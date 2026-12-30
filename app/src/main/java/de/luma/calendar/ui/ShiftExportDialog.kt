@@ -28,6 +28,8 @@ import de.luma.calendar.model.ShiftExtraKind
 import de.luma.calendar.model.ShiftExportLabels
 import de.luma.calendar.model.ShiftExports
 import de.luma.calendar.model.ShiftPlan
+import de.luma.calendar.model.PayCutKind
+import de.luma.calendar.model.PayKind
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
@@ -48,6 +50,7 @@ fun shiftExportLabels(t: Texts) = ShiftExportLabels(
     holidayShifts = t("Schichten an Feiertagen"), page = t("Seite %1\$s von %2\$s", "%1\$s", "%2\$s"),
     extras = ShiftExtraKind.entries.associateWith { t(it.title) }, base = t("Grundlohn"), gross = t("Brutto gesamt"), extraHours = t("Zuschläge gesamt"), currency = payCurrency(t).currencyCode, unit = t("Std."),
     pause = t("Pause %1\$s Min.", "%1\$s"), salary = t("Monatsgehalt"), bonus = t("Schichtzulage %1\$s", "%1\$s"), net = t("Netto geschätzt"), extra = t("Mehrarbeit"), offset = t("Ersatzruhe"),
+    kinds = PayKind.entries.associateWith { t(it.title) }, cuts = PayCutKind.entries.associateWith { t(it.title) }, average = t("Durchschnitt für Urlaub und Krankheit"),
 )
 
 object ShiftExportFiles {

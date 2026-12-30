@@ -157,6 +157,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     fun arrangeShiftPlans(order: List<Long>) = operation { shiftStore.write(arranged(shiftStore.read(), order) { it.id }); shiftsChanged() }
     fun setShiftRecord(planId: Long, date: java.time.LocalDate, record: ShiftRecord?) = operation { shiftStore.write(shiftStore.read().map { if (it.id == planId) it.withRecord(date, record) else it }); shiftsChanged() }
+    fun setShiftPay(planId: Long, change: (ShiftPlan) -> ShiftPlan) = operation { shiftStore.write(shiftStore.read().map { if (it.id == planId) change(it).checked() else it }); shiftsChanged() }
     fun saveShiftTemplate(plan: ShiftPlan, name: String) = operation {
         val current = shiftTemplateStore.read()
         shiftTemplateStore.write(current + plan.asTemplate((current.maxOfOrNull { it.id } ?: 0) + 1, name)); templatesChanged()

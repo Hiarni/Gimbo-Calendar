@@ -37,7 +37,7 @@ data class PayEarlier(val months: Int = 0, val current: Long = 0, val special: L
     fun with(slip: PaySlip) = PayEarlier(months + 1, current + slip.current, special + slip.special)
 }
 
-data class PaySlip(val month: YearMonth, val land: PayLand, val year: Int, val known: Boolean, val pay: Long, val entries: List<PayEntry>, val current: Long, val special: Long, val result: PayResult) {
+data class PaySlip(val month: YearMonth, val land: PayLand, val year: Int, val known: Boolean, val pay: Long, val entries: List<PayEntry>, val current: Long, val special: Long, val result: PayResult, val specialNet: Long = special) {
     private fun sum(match: (PayKind) -> Boolean) = entries.filter { match(it.item.kind) }.sumOf { it.value }
     val gross: Long get() = pay + sum { it.plus && it != PayKind.EXPENSES }
     val cuts: List<PayCut> get() = result.cuts
@@ -45,6 +45,7 @@ data class PaySlip(val month: YearMonth, val land: PayLand, val year: Int, val k
     val tax: Long get() = cuts.filter { !it.kind.social }.sumOf { it.value }
     val expenses: Long get() = sum { it == PayKind.EXPENSES }
     val benefit: Long get() = sum { it == PayKind.BENEFIT }
+    fun netOf(kind: PayKind): Long = if (special == 0L) 0L else ShiftPay.rounded(specialNet * sum { it == kind }, special)
     val withheld: Long get() = sum { !it.plus }
     val net: Long get() = gross - benefit - social - tax - withheld + expenses
     val exact: Boolean get() = cuts.isNotEmpty()
@@ -77,9 +78,11 @@ object PaySlips {
         val current = pay - free + sum { it.plus && !it.special && it != PayKind.EXPENSES }
         val special = sum { it.special }
         val relief = payout.relief
-        val result = if (land == PayLand.NONE) PayResult(if (plan.pay.deduct == 0) emptyList() else listOf(PayCut(PayCutKind.OWN, ShiftPay.rounded((current + special + free) * plan.pay.deduct, 10_000), plan.pay.deduct)))
+        fun settled(special: Long) = if (land == PayLand.NONE) PayResult(if (plan.pay.deduct == 0) emptyList() else listOf(PayCut(PayCutKind.OWN, ShiftPay.rounded((current + special + free) * plan.pay.deduct, 10_000), plan.pay.deduct)))
             else PayRules.settle(PayInput(current, special, part(relief.favored), part(relief.spared), part(relief.overtime), sum { it == PayKind.UNION }, relief.days, relief.nightly, earlier.months, earlier.current, earlier.special), tax, month.year)
-        return PaySlip(month, land, PayRules.valued(month.year), month.year in PayRules.years, pay, entries, current, special, result.copy(free = result.free + free))
+        val result = settled(special)
+        val apart = if (special == 0L) 0L else special - (result.cuts.sumOf { it.value } - settled(0).cuts.sumOf { it.value })
+        return PaySlip(month, land, PayRules.valued(month.year), month.year in PayRules.years, pay, entries, current, special, result.copy(free = result.free + free), apart)
     }
 
     fun extraDay(plan: ShiftPlan, month: YearMonth, today: LocalDate): LocalDate? {

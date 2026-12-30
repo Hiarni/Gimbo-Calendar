@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,7 +14,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.luma.calendar.i18n.texts
 import de.luma.calendar.model.*
@@ -27,6 +25,7 @@ private enum class GuideStep(val title: String, val hint: String) {
     BREAK("Wird deine Pause bezahlt?", "Eine unbezahlte Pause zählt nicht zur Arbeitszeit. Hier gilt sie für alle Schichten; einzelne kannst du später bei der Schicht ändern."),
     EXTRAS("Welche Zuschläge bekommst du?", "Zuschläge sind Prozente auf den Stundenlohn. Sie stehen im Tarif- oder Kollektivvertrag, im Arbeitsvertrag oder auf der Abrechnung. Was du nicht bekommst, bleibt leer."),
     ALLOWANCES("Bekommst du Zulagen?", "Zulagen sind feste Beträge, etwa für Schichtarbeit, Wechselschicht oder schwere Arbeit. Sie stehen auf der Abrechnung als eigene Zeile."),
+    NET("Was gilt für dein Netto?", "Daraus rechnet die App Steuern und Abgaben. Lass stehen, was du nicht weißt; du kannst es später ändern."),
     BILLING("Wie wird abgerechnet?", "Meist läuft die Abrechnung vom 1. bis zum Monatsende. Manche Betriebe rechnen etwa vom 16. bis zum 15."),
     CHECK("Passt das Ergebnis?", "Vergleiche den Monat mit deiner Abrechnung. Weicht etwas ab, geh zurück und passe den Wert an.")
 }
@@ -41,6 +40,7 @@ private enum class GuideStep(val title: String, val hint: String) {
     var filled by rememberSaveable { mutableIntStateOf(0) }
     var samples by rememberSaveable { mutableStateOf(emptyList<Int>()) }
     val kept = rememberKeptPay(held)
+    val window = rememberSaveable { mutableStateOf<String?>(null) }
     fun sample(rates: List<Int>) { plan.pay.sampled(rates, samples).let { (pay, used) -> plan = plan.copy(pay = pay); samples = used }; filled++ }
     val step = GuideStep.entries[index]
     fun leave() { if (plan != start) discard = true else onCancel() }
@@ -57,7 +57,7 @@ private enum class GuideStep(val title: String, val hint: String) {
                 Text(t(step.title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                 Text(t(step.hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (step) {
-                    GuideStep.WAGE -> WageFields(plan, mode, kept, { mode = it }) { plan = plan.copy(pay = it) }
+                    GuideStep.WAGE -> WageFields(plan, mode, kept, window, { mode = it }) { plan = plan.copy(pay = it) }
                     GuideStep.TARGET -> {
                         TargetFields(plan) { plan = it }
                         if (plan.target > 0) GuideNote(if (plan.weekly) t("Das sind im Schnitt %1\$s Stunden im Monat.", hours(Math.round(plan.target * 52 / 12.0).toInt())) else t("Das sind im Schnitt %1\$s Stunden pro Woche.", hours(Math.round(plan.target * 12 / 52.0).toInt())))
@@ -70,10 +70,11 @@ private enum class GuideStep(val title: String, val hint: String) {
                             AssistChip({ sample(listOf(0, 0, 0, 0, 0, 5000)) }, { Text(t("Österreich")) }, Modifier.testTag("shift-guide-at"))
                         }
                         GuideNote(t("Deutschland: bis zu diesen Sätzen bleiben Zuschläge steuerfrei, ein Anspruch ist das nicht. Österreich: Überstunden mindestens 50 Prozent. Alles andere regelt dein Vertrag."))
-                        key(filled) { SurchargeFields(plan.pay) { plan = plan.copy(pay = it) } }
+                        key(filled) { SurchargeFields(plan.pay, window) { plan = plan.copy(pay = it) } }
                     }
-                    GuideStep.ALLOWANCES -> if (plan.pay.paid) AllowanceFields(plan, false) { plan = plan.copy(pay = it) } else GuideNote(t("Zulagen brauchen einen Stundenlohn oder ein Gehalt. Ohne Betrag kannst du weitergehen."))
-                    GuideStep.BILLING -> BillingStep(plan.pay) { plan = plan.copy(pay = it) }
+                    GuideStep.ALLOWANCES -> if (plan.pay.paid) AllowanceFields(plan, window, false) { plan = plan.copy(pay = it) } else GuideNote(t("Zulagen brauchen einen Stundenlohn oder ein Gehalt. Ohne Betrag kannst du weitergehen."))
+                    GuideStep.NET -> if (plan.pay.paid) NetFields(plan, window) { plan = plan.copy(pay = it) } else GuideNote(t("Ein Netto gibt es nur mit Stundenlohn oder Gehalt. Ohne Betrag kannst du weitergehen."))
+                    GuideStep.BILLING -> { BillingFields(plan.pay) { plan = plan.copy(pay = it) }; if (plan.pay.paid) LeaveFields(plan.pay) { plan = plan.copy(pay = it) } }
                     GuideStep.CHECK -> CheckStep(plan, holidays)
                 }
             }
@@ -84,6 +85,7 @@ private enum class GuideStep(val title: String, val hint: String) {
             else Button({ index++ }, Modifier.weight(1f).testTag("shift-guide-next")) { Text(t("Weiter")) }
         }
     }
+    PayWindows(plan, window) { plan = plan.copy(pay = it) }
     if (discard) DiscardChangesDialog({ discard = false; onCancel() }, { discard = false })
 }
 
@@ -111,26 +113,6 @@ private enum class GuideStep(val title: String, val hint: String) {
     }
 }
 
-@Composable private fun BillingStep(pay: ShiftPay, onChange: (ShiftPay) -> Unit) {
-    val t = texts(); val sign = payCurrency(t).getSymbol(t.locale)
-    var gross by rememberSaveable { mutableIntStateOf(0) }
-    var net by rememberSaveable { mutableIntStateOf(0) }
-    var version by rememberSaveable { mutableIntStateOf(0) }
-    key(version) { BillingFields(pay, pay.paid, onChange) }
-    if (!pay.paid) return
-    HorizontalDivider()
-    Text(t("Abzüge aus einer Abrechnung ausrechnen"), style = MaterialTheme.typography.titleSmall)
-    Text(t("Trage Brutto und Netto einer normalen Abrechnung ein, ohne Urlaubs- oder Weihnachtsgeld. Der Satz ist ein Schätzwert, Zuschläge können anders besteuert sein."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AmountField("shift-guide-gross", t("Brutto"), sign, 0, 6, Modifier.weight(1f)) { gross = it }
-        AmountField("shift-guide-net", t("Netto"), sign, 0, 6, Modifier.weight(1f)) { net = it }
-    }
-    val rate = ShiftPay.deduction(gross, net)
-    FilledTonalButton({ rate?.let { onChange(pay.copy(deduct = it)); version++ } }, Modifier.testTag("shift-guide-deduct"), enabled = rate != null) {
-        Text(rate?.let { t("%1\$s Abzug übernehmen", ShiftExports.percent(it, t.locale)) } ?: t("Abzug übernehmen"))
-    }
-}
-
 @Composable private fun CheckStep(plan: ShiftPlan, holidays: Set<LocalDate>) {
     val t = texts()
     val now = remember { LocalDate.now() }
@@ -144,14 +126,15 @@ private enum class GuideStep(val title: String, val hint: String) {
         Text(shiftPeriodTitle(plan, month), Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.titleMedium)
         IconButton({ offset++ }, enabled = month.year < 2100) { Icon(Icons.Right, t("Nächster Zeitraum")) }
     }
-    val account = rememberShiftHours(plan, month, holidays)
-    val payout = account.payout
+    val account = rememberShiftHours(rememberLanded(plan), month, holidays)
+    val payout = account.payout; val slip = account.slip
     AccountCard("shift-guide-result", accent = true) {
         Text(t(if (payout?.base != null) "Brutto gesamt" else "Stunden gesamt"), style = MaterialTheme.typography.labelLarge)
         Text(if (payout?.base != null) money(payout.total, t) else t("%1\$s Std.", hours(account.total)), Modifier.testTag("shift-guide-gross-result"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-        payout?.net?.let { Text(t("Netto etwa %1\$s", money(it, t)), style = MaterialTheme.typography.bodySmall) }
+        slip?.takeIf { it.exact }?.let { Text(t("Netto etwa %1\$s", money(it.net, t)), Modifier.testTag("shift-guide-net-result"), style = MaterialTheme.typography.bodySmall) }
         if (payout?.base != null) Text(t("%1\$s Std.", hours(account.total)), style = MaterialTheme.typography.bodySmall)
     }
     if (payout != null) PayCard(payout)
+    if (slip != null && slip.exact) CutsCard(slip)
     GuideNote(t("Oft weichen ab: Zuschläge vom Vormonat, Urlaubs- und Weihnachtsgeld, Sachbezüge und Stunden, die nicht im Schichtplan stehen."))
 }

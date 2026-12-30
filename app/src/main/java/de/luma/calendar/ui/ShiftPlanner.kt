@@ -50,10 +50,10 @@ internal fun ShiftType.label(): String = listOf(name, time()).filter(String::isN
 @Composable
 internal fun ShiftType.time(): String { if (start == null || end == null || off) return ""; val t = texts(); return Formats.timeText(t.context, t.locale, start) + "–" + Formats.timeText(t.context, t.locale, end) }
 @Composable
-internal fun hours(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60}" else java.text.NumberFormat.getNumberInstance(texts().locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(minutes / 60.0)
+internal fun hours(minutes: Int): String = ShiftExports.short(minutes, texts().locale)
 @Composable
 internal fun signed(minutes: Int): String = (if (minutes > 0) "+" else if (minutes < 0) "−" else "") + hours(kotlin.math.abs(minutes))
-private val extraTypes = listOf("U", "K")
+private val extraTypes = listOf("U", "K", "ZA")
 
 @Composable internal fun ShiftCell(type: ShiftType?, label: String? = null, size: Int = 40, selected: Boolean = false, faded: Boolean = false, description: String? = null, onClick: (() -> Unit)? = null) {
     val back = type?.let { Color(it.color) } ?: MaterialTheme.colorScheme.surfaceContainerHighest
@@ -156,7 +156,7 @@ private val extraTypes = listOf("U", "K")
     }
     fun edit(plan: ShiftPlan, new: Boolean = false, section: String? = null) { model.clearFormError(); model.shiftDraft.value = ShiftDraft(plan, new, section) }
     val account = state.shifts.firstOrNull { it.id == accountOf }
-    if (account != null) ShiftAccountPage(account, accountMonth, holidays, { model.state.first { it.holidaysLoaded }.let { ShiftWork.holidays(it.holidays.visible(it.settings), locale) } }, { edit(account, section = "pay") }, { dayOf = account.id to it.toString() }) { accountOf = null }
+    if (account != null) ShiftAccountPage(account, accountMonth, holidays, { model.state.first { it.holidaysLoaded }.let { ShiftWork.holidays(it.holidays.visible(it.settings), locale) } }, { edit(account, section = "pay") }, { dayOf = account.id to it.toString() }, { model.setShiftPay(account.id, it) }, state.busy) { accountOf = null }
     else if (choosing) ShiftSystemPage(state.shiftTemplates, today, state.busy, model::renameShiftTemplate, model::removeShiftTemplate, { choosing = false }, { edit(it.started(nextId, it.name, today), new = true); choosing = false }) { preset ->
         edit(ShiftPresets.plan(nextId, preset, today, { t(it) }, if (state.shifts.isEmpty()) t("Mein Schichtplan") else t("Schichtplan %1\$s", nextId)), new = true); choosing = false
     }
@@ -235,7 +235,7 @@ private val extraTypes = listOf("U", "K")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ShiftPlanCard(plan: ShiftPlan, today: LocalDate, holidays: Map<LocalDate, String>, state: CalendarState, onEdit: () -> Unit, onAccount: () -> Unit, onEnabled: (Boolean) -> Unit, onDay: (LocalDate) -> Unit, menu: @Composable ((() -> Unit) -> Unit) -> Unit) {
     val t = texts(); val locale = t.locale; val mondayFirst = state.settings.mondayFirst
-    val account = rememberShiftHours(plan, ShiftPayroll.month(today, plan.pay.cut), holidays.keys)
+    val account = rememberShiftHours(rememberLanded(plan), ShiftPayroll.month(today, plan.pay.cut), holidays.keys)
     var monthly by rememberSaveable { mutableStateOf(false) }
     var month by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     val shown = YearMonth.parse(month)
@@ -270,7 +270,7 @@ private val extraTypes = listOf("U", "K")
             }
             val tiles = listOfNotNull(Triple(if (plan.pay.cut == 1) account.month.atDay(1).format(Formats.pattern(locale, "LLLL")) else t("Zeitraum"), t("%1\$s Std.", hours(account.total)), t.plural("%1\$s Schichten", account.shifts)),
                 account.target?.let { Triple(t("Differenz"), t("%1\$s Std.", signed(account.total - it)), t("Soll %1\$s Std.", hours(it))) },
-                account.payout?.takeIf { it.base != null }?.let { Triple(t("Brutto"), money(it.total, t), t("geschätzt")) })
+                account.slip?.let { if (it.exact) Triple(t("Netto"), money(it.net, t), t("von %1\$s", money(it.gross, t))) else Triple(t("Brutto"), money(it.gross, t), t("geschätzt")) })
             LimitText(1.3f) { FlowRow(Modifier.fillMaxWidth().testTag("shift-balance-${plan.id}"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 tiles.forEach { (title, value, note) ->
                     Surface(onClick = onAccount, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.weight(1f).widthIn(min = 92.dp)) {
@@ -311,7 +311,7 @@ private val extraTypes = listOf("U", "K")
     }
 }
 
-@Composable private fun FoldCard(title: String, summary: String, open: Boolean, tag: String, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun FoldCard(title: String, summary: String, open: Boolean, tag: String, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggle).semantics { if (open) collapse { onToggle(); true } else expand { onToggle(); true } }.testTag(tag)
@@ -370,6 +370,7 @@ private val extraTypes = listOf("U", "K")
     }
     var addType by remember { mutableStateOf(false) }
     val kept = rememberKeptPay()
+    val window = rememberSaveable { mutableStateOf<String?>(null) }
     fun isOpen(key: String) = key in open.split(',')
     fun toggle(key: String) { open = (if (isOpen(key)) open.split(',') - key else open.split(',') + key).filter(String::isNotEmpty).joinToString(",") }
     val problem = runCatching { plan.checked() }.exceptionOrNull()?.message?.let { t(it) }
@@ -546,7 +547,7 @@ private val extraTypes = listOf("U", "K")
             }
         }
         item {
-            FoldCard(t("Zuschläge und Lohn"), paySummary(plan.pay), isOpen("pay"), "shift-fold-pay", { toggle("pay") }) { PayFields(plan, kept, { guiding = true }) { plan = plan.copy(pay = it) } }
+            FoldCard(t("Zuschläge und Lohn"), paySummary(plan.pay), isOpen("pay"), "shift-fold-pay", { toggle("pay") }) { PayFields(plan, kept, window, { guiding = true }) { plan = plan.copy(pay = it) } }
         }
         if (plan.overrides.isNotEmpty() || plan.records.isNotEmpty()) item {
             val dates = (plan.overrides.keys + plan.records.keys).sorted()
@@ -567,6 +568,7 @@ private val extraTypes = listOf("U", "K")
     }
 
     if (guiding) { ShiftPayGuide(plan, holidays.keys, kept.value, { guiding = false }) { done, held -> plan = done; kept.value = held; guiding = false }; return }
+    PayWindows(plan, window) { plan = plan.copy(pay = it) }
     if (removing && onRemove != null) AskDialog(t("%1\$s löschen?", t("Schichtplan")), t("Nicht gespeicherte Änderungen gehen verloren."), t("Löschen"), { removing = false }, !state.busy) { onRemove() }
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(verticalAlignment = Alignment.CenterVertically) {

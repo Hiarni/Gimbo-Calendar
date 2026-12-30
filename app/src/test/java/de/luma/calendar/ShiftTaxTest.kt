@@ -153,4 +153,15 @@ class ShiftTaxTest {
         assertThrows(IllegalArgumentException::class.java) { PayItem(1, PayKind.BONUS, "2026-05").checked() }; assertThrows(IllegalArgumentException::class.java) { PayTax(church = 7).checked() }
         assertEquals(PayLand.AT, plan(early, ShiftPay(wage = 100)).landed(PayLand.AT).pay.tax.land); assertEquals(PayLand.DE, plan.landed(PayLand.AT).pay.tax.land)
     }
+
+    @Test fun theExportCarriesCutsAndEntriesOnlyForWholeMonths() {
+        val pay = ShiftPay(wage = 2_000, night = 2_500, tax = austria, average = true, items = listOf(PayItem(1, PayKind.BONUS, "2026-04", 50_000), PayItem(2, PayKind.COUNCIL, "2026-04", 850, PayEvery.MONTH), PayItem(3, PayKind.EXPENSES, "2026-04", 3_000, name = "Taggeld")))
+        val worked = plan(night, pay).withDays(LocalDate.parse("2026-04-07"), LocalDate.parse("2026-04-08"), "U") { it }; val labels = ShiftExportLabels()
+        fun lines(first: String, last: String) = ShiftExports.summary(ShiftExports.build(worked, LocalDate.parse(first), LocalDate.parse(last), emptyMap(), berlin), labels, java.util.Locale.GERMANY).toMap()
+        fun text(value: Long) = ShiftExports.decimal(value, java.util.Locale.GERMANY)
+        val april = hours(worked, "2026-04").slip!!; val one = lines("2026-04-01", "2026-04-30")
+        assertEquals(text(april.gross), one["Brutto gesamt (EUR)"]); assertEquals(text(april.net), one["Netto geschätzt (EUR)"]); assertEquals("-" + text(april.tax), one["Lohnsteuer (EUR)"]); assertEquals("-8,50", one["Betriebsratsumlage (EUR)"]); assertEquals("30,00", one["Taggeld (EUR)"]); assertEquals("500,00", one["Prämie (EUR)"]); assertTrue(labels.average + " (EUR)" in one)
+        assertEquals(text(april.net + hours(worked, "2026-05").slip!!.net), lines("2026-04-01", "2026-05-31")["Netto geschätzt (EUR)"])
+        val partial = lines("2026-04-02", "2026-04-30"); assertFalse("Netto geschätzt (EUR)" in partial); assertFalse("Prämie (EUR)" in partial)
+    }
 }

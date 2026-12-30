@@ -106,7 +106,7 @@ class ShiftEditorUiTest {
         compose.activityRule.scenario.onActivity { @Suppress("DEPRECATION") org.robolectric.shadows.ShadowDialog.getLatestDialog().onBackPressed() }; compose.waitForIdle(); compose.onNodeWithTag("shift-allowance-name").assertTextContains("Lärm")
     }
     @Test fun aSalaryHoldsRateAndRaisesUntilItIsThere() {
-        open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000, raises = listOf(ShiftRaise("2027-07-01", 330_000))))); pay()
+        open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000, raises = listOf(ShiftRaise("2027-07-01", 330_000)), tax = PayTax(land = PayLand.NONE)))); pay()
         reach("shift-pay-salary"); type("shift-pay-salary", ""); compose.onNodeWithTag("shift-pay-rate").assertIsNotEnabled(); assertFalse(shown("shift-raise-2027-07-01"))
         type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertIsEnabled()
         reach("shift-pay-deduct"); type("shift-pay-deduct", "32"); type("shift-pay-deduct", "150"); compose.onNodeWithTag("shift-pay-deduct").assertTextContains("32")
@@ -129,7 +129,7 @@ class ShiftEditorUiTest {
     @Test fun theAccountKeepsItsMonthAndStaysClosedAfterUndo() {
         open(plan(1, "Werk").copy(pay = ShiftPay())); click("shift-hours-1"); click("shift-account-back")
         val title = compose.onNodeWithTag("shift-account-title").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
-        reach("shift-pay-setup", "shift-hours"); click("shift-pay-setup"); await { shown("shift-save") }; compose.onNodeWithContentDescription("Abbrechen").performClick(); await { shown("shift-account-title") }
+        reach("shift-pay-setup", "shift-hours"); click("shift-pay-setup"); await { shown("shift-setup-save") }; compose.onNodeWithContentDescription("Abbrechen").performClick(); await { shown("shift-account-title") }
         compose.onNodeWithTag("shift-account-title").assertTextEquals(title)
         model.removeShiftPlan(1); settled { state.shifts.isEmpty() }; undo(); settled { state.shifts.size == 1 }; await { shown("shift-plan-1") }; assertFalse(shown("shift-account-title"))
     }

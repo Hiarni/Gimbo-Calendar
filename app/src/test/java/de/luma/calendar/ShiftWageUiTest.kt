@@ -1,0 +1,124 @@
+package de.luma.calendar
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
+import de.luma.calendar.data.*
+import de.luma.calendar.model.*
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.*
+import org.robolectric.annotation.*
+import de.luma.calendar.i18n.LocalizedText
+import java.time.*
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = CalendarApplication::class, qualifiers = "de-rAT-w411dp-h891dp")
+@LooperMode(LooperMode.Mode.PAUSED)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ShiftWageUiTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val model get() = ViewModelProvider(compose.activity)[CalendarViewModel::class.java]
+    private val state get() = model.state.value
+    private val db get() = CalendarDatabase.get(compose.activity)
+    private val today = LocalDate.now()
+    private fun await(block: () -> Boolean) { compose.waitUntil(10000) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle(); block() } }
+    private fun settled(block: () -> Boolean) = await { !state.busy && block() }
+    private fun shown(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun click(tag: String) { await { shown(tag) }; compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick) { it() }; compose.waitForIdle() }
+    private fun back() { compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle() }
+    private fun undo() { await { compose.onAllNodesWithText("Rückgängig").fetchSemanticsNodes().isNotEmpty() }; compose.onNodeWithText("Rückgängig").performClick(); compose.waitForIdle(); settled { model.undo.value == null } }
+    @Before fun ready() { await { !state.loading && state.holidaysLoaded && !state.sourcesLoading } }
+    @After fun cleanup() {
+        await { !state.busy }
+        (compose.activity.application as CalendarApplication).scope.cancel()
+        runBlocking { db.notes().all().forEach { db.notes().delete(it.id) }; db.tasks().all().forEach { db.tasks().delete(it.id) }; db.events().all().forEach { db.events().delete(it.id) }; db.categories().all().forEach { db.categories().delete(it.id) }; db.trash().clear() }
+        ShiftStore(compose.activity).write(emptyList()); ShiftStore.templates(compose.activity).write(emptyList()); SettingsStore(compose.activity).write(AppSettings())
+    }
+    private fun event(event: Event): Event { val id = runBlocking { db.events().insert(event) }; settled { state.events.any { it.id == id } }; return state.events.single { it.id == id } }
+    private val early = ShiftType("F", "Früh", "F", 0xFFF2B33D, "06:00", "14:00", pause = 30)
+    private val free = ShiftType("X", "Frei", "–", 0xFF4CAF50, off = true)
+    private fun plan(id: Long, name: String) = ShiftPlan(id, name, listOf(early, free), listOf("F"), today.minusDays(40).toString(), target = 9600, pay = ShiftPay(wage = 2000))
+    private fun plans(vararg plans: ShiftPlan) { plans.forEach { model.saveShiftPlan(it, new = true); settled { state.shifts.any { stored -> stored.name == it.name } } } }
+    private fun more(tag: String, entry: String) { click(tag); click(entry) }
+
+    private fun open(plan: ShiftPlan) { plans(plan); model.settings(state.settings.copy(shiftNav = true)); click("nav-shifts") }
+    private fun reach(tag: String, list: String = "shift-editor") { compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag)) }
+    private fun type(tag: String, text: String) { await { shown(tag) }; compose.onNodeWithTag(tag).performScrollTo().performTextReplacement(text); compose.waitForIdle() }
+    private fun texts(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString(" ") { it.text }
+    private fun cents(text: String) = text.filter { it.isDigit() }.toLong()
+    private val pay get() = state.shifts.single().pay
+    private val month = YearMonth.from(today)
+    private fun slip() = de.luma.calendar.model.ShiftWork.month(state.shifts.single().landed(PayLand.AT), month, emptySet()).slip!!
+    private fun account(value: ShiftPay = ShiftPay(wage = 2000)) { open(plan(1, "Werk").copy(pay = value)); click("shift-hours-1"); await { shown("shift-net") } }
+    private fun fromAccount(tag: String) { reach(tag, "shift-hours"); click(tag) }
+
+    @Test fun theAccountShowsTheNetPayOfTheDevicesCountryAndExplainsIt() {
+        account(); assertEquals(slip().net, cents(texts("shift-net"))); compose.onNodeWithTag("shift-gross").assertTextContains("Österreich", substring = true)
+        fromAccount("shift-cut-TAX"); await { shown("shift-details") }; compose.onNodeWithText("Verkehrsabsetzbetrag").assertExists(); compose.onNodeWithText("Zu versteuern").assertExists()
+        click("shift-details-setup"); await { shown("shift-setup") }; compose.onNodeWithText("Automatisch (Österreich)").assertExists()
+    }
+    @Test fun theDetailsForTheNetPayAreSavedWithoutTouchingTheShifts() {
+        open(plan(1, "Werk").withRecord(today, ShiftRecord("06:00", "15:00", 30))); click("shift-hours-1"); await { shown("shift-net") }; val before = cents(texts("shift-net"))
+        click("shift-setup-open"); await { shown("shift-net-km") }; type("shift-net-km", "25"); compose.onNodeWithTag("shift-net-kids-more").performScrollTo(); click("shift-net-kids-more"); compose.onNodeWithTag("shift-net-kids").assertTextEquals("1"); click("shift-net-shared")
+        click("shift-setup-save"); settled { pay.tax.km == 25 }; assertEquals(PayTax(kids = 1, km = 25, shared = true), pay.tax); assertTrue("net" in pay.settled); assertEquals(1, state.shifts.single().records.size)
+        await { shown("shift-net") }; assertTrue(cents(texts("shift-net")) > before)
+    }
+    @Test fun aHalfFilledSetupIsNotLostWithoutAsking() {
+        account(); click("shift-setup-open"); await { shown("shift-net-km") }; type("shift-net-km", "30"); compose.activityRule.scenario.recreate(); await { !state.loading && shown("shift-net-km") }; compose.onNodeWithTag("shift-net-km").assertTextContains("30")
+        back(); compose.onNodeWithText("Verwerfen").performClick(); await { shown("shift-net") }; assertEquals(0, pay.tax.km)
+    }
+    @Test fun openQuestionsAreAnsweredOnce() {
+        account(); click("shift-pay-questions"); await { shown("shift-ask-bonus-no") }; click("shift-ask-bonus-no"); click("shift-ask-net"); await { !shown("shift-setup-questions") }
+        click("shift-setup-save"); settled { "bonus" in pay.settled }; await { shown("shift-net") }; assertFalse(shown("shift-pay-questions"))
+    }
+    @Test fun theChristmasBonusIsAddedChangedAndEnded() {
+        account(); val before = cents(texts("shift-net")); fromAccount("shift-entry-add"); await { shown("shift-entry") }; compose.onNodeWithText("Leer: ein Monatslohn", substring = true).assertExists()
+        while (texts("shift-entry-month") != month.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", java.util.Locale.forLanguageTag("de-AT")))) click(if (month.monthValue > 11) "shift-entry-later" else "shift-entry-earlier")
+        reach2("shift-entry-net"); val added = cents(texts2("shift-entry-net")); click("shift-entry-save"); settled { pay.items.size == 1 }
+        assertEquals(PayItem(1, PayKind.CHRISTMAS, month.toString(), every = PayEvery.YEAR), pay.items.single()); await { shown("shift-net") }; assertEquals(before + added, cents(texts("shift-net")))
+        fromAccount("shift-entry-1"); type("shift-entry-amount", "1000"); click("shift-entry-save"); settled { pay.items.single().amount == 100_000 }
+        click("shift-span-YEAR"); await { shown("shift-year-total") }; compose.onNodeWithTag("shift-year").performScrollToNode(hasTestTag("shift-year-parts")); compose.onNodeWithText("Weihnachtsgeld").assertExists(); click("shift-span-MONTH")
+        fromAccount("shift-entry-1"); await { shown("shift-entry-delete") }; click("shift-entry-delete"); settled { pay.items.isEmpty() }
+    }
+    @Test fun aMonthlyEntryChangesFromAMonthOnAndKeepsThePast() {
+        account(ShiftPay(wage = 2000, items = listOf(PayItem(4, PayKind.COUNCIL, month.minusMonths(1).toString(), 900, PayEvery.MONTH))))
+        fromAccount("shift-rest-4"); type("shift-entry-amount", "12"); compose.onNodeWithText("Gilt ab diesem Monat. Frühere Monate bleiben, wie sie sind.").assertExists(); click("shift-entry-save"); settled { pay.items.size == 2 }
+        assertEquals(listOf(PayItem(4, PayKind.COUNCIL, month.minusMonths(1).toString(), 900, PayEvery.MONTH, until = month.minusMonths(1).toString()), PayItem(5, PayKind.COUNCIL, month.toString(), 1200, PayEvery.MONTH)), pay.items)
+        fromAccount("shift-rest-5"); await { shown("shift-entry-delete") }; assertFalse(shown("shift-entry-stop"))
+    }
+    @Test fun thePayslipIsComparedAndAConstantDifferenceIsKept() {
+        account(); val slip = slip(); fromAccount("shift-check-open"); await { shown("shift-check") }; fun money(value: Long) = "${value / 100},${(value % 100).toString().padStart(2, '0')}"
+        type("shift-check-gross", money(slip.gross)); type("shift-check-social", money(slip.social)); type("shift-check-tax", money(slip.tax)); type("shift-check-net", money(slip.net)); await { compose.onAllNodesWithText("Alles passt").fetchSemanticsNodes().isNotEmpty() }
+        type("shift-check-net", money(slip.net - 850)); await { shown("shift-check-keep") }; compose.onNodeWithTag("shift-check-keep").performScrollTo(); click("shift-check-keep"); settled { pay.items.size == 1 }
+        assertEquals(PayItem(1, PayKind.OTHER, month.toString(), 850, PayEvery.MONTH, name = "Ausgleich"), pay.items.single()); assertEquals((slip.net - 850).toInt(), pay.slips.getValue(month.toString()).net)
+        await { compose.onAllNodesWithText("Alles passt").fetchSemanticsNodes().isNotEmpty() }; back(); await { shown("shift-net") }; assertEquals(slip.net - 850, cents(texts("shift-net")))
+    }
+    @Test fun whatIfNeverChangesThePlan() {
+        open(plan(1, "Werk").copy(cycle = listOf("F", "X"), pay = ShiftPay(wage = 2000))); val stored = state.shifts.single(); click("shift-hours-1"); await { shown("shift-net") }; fromAccount("shift-whatif-open"); await { shown("shift-whatif-net") }
+        assertTrue(texts("shift-whatif-net").startsWith("+")); click("shift-whatif-PART"); await { shown("shift-whatif-net") && texts("shift-whatif-net").startsWith("−") }; click("shift-whatif-RAISE"); await { shown("shift-whatif-net") && texts("shift-whatif-net").startsWith("+") }
+        back(); await { shown("shift-net") }; assertEquals(stored, state.shifts.single())
+    }
+    @Test fun overtimeOfAMonthMovesToTheHoursAccount() {
+        open(plan(1, "Werk").copy(pay = ShiftPay(wage = 2000, overtime = 5000)).withRecord(today, ShiftRecord("06:00", "17:00", 30))); click("shift-hours-1"); await { shown("shift-net") }; val before = cents(texts("shift-net"))
+        reach("shift-bank", "shift-hours"); click("shift-bank-true"); settled { pay.flipped == listOf(month.toString()) }; reach("shift-total", "shift-hours"); await { shown("shift-net") && cents(texts("shift-net")) < before }
+        reach("shift-bank", "shift-hours"); click("shift-bank-false"); settled { pay.flipped.isEmpty() }
+    }
+    @Test fun aDayOffInLieuIsChosenOnTheDay() {
+        open(plan(1, "Werk")); click("shift-today-1"); await { shown("shift-day-ZA") }; click("shift-day-ZA"); settled { state.shifts.single().overrides[today.toString()] == "ZA" }; assertEquals("Zeitausgleich", state.shifts.single().day(today).type?.name)
+    }
+    @Test fun everyTextOfThePayslipIsTranslated() {
+        val keys = (PayCutKind.entries.map { it.title } + PayKind.entries.map { it.title }).toMutableSet()
+        val inputs = listOf(PayInput(100_000), PayInput(320_000, 320_000, 60_000, 40_000, 30_000, 2_000, 20, true), PayInput(1_500_000, 1_500_000, 60_000, union = 2_000), PayInput(40_000))
+        val taxes = listOf(PayTax(PayLand.AT), PayTax(PayLand.AT, kids = 2, grown = 1, single = true, km = 45, exempt = 10_000), PayTax(PayLand.AT, PayJob.MINOR), PayTax(PayLand.AT, PayJob.APPRENTICE), PayTax(PayLand.DE, church = 9), PayTax(PayLand.DE, PayJob.MINOR), PayTax(PayLand.DE, private = 40_000, exempt = 5_000), PayTax(PayLand.CH, source = 1200, accident = 150, fund = 20_000))
+        inputs.forEach { input -> taxes.forEach { tax -> listOf(2026, 2027).forEach { year -> PayRules.settle(input, tax, year).steps.values.flatten().forEach { step -> keys += step.title; step.note?.let { if (it != "%1\$s") keys += it }; assertFalse(ui(step), "%" in ui(step).replace("\u00A0%", "").replace(" %", "")) } } } }
+        assertEquals(emptyList<String>(), keys.filter { it !in LocalizedText.resources })
+    }
+    private fun ui(step: PayStep) = de.luma.calendar.ui.stepNote(step, de.luma.calendar.i18n.Texts(compose.activity)).orEmpty()
+    private fun reach2(tag: String) { await { shown(tag) }; compose.onNodeWithTag(tag).performScrollTo() }
+    private fun texts2(tag: String) = texts(tag).substringAfter("dazu")
+}

@@ -19,11 +19,12 @@ Hiarni · Contact via [github.com/Hiarni](https://github.com/Hiarni)
 ## Data on your device
 
 - Events, calendars, categories, tasks, notes with their pictures, shift plans, templates and attachment copies are stored in the app on your device.
+- Pay details in the shift plan are optional: wage, allowances and deductions, details for taxes and contributions (such as tax class, children, commute, church tax) and values from your payslip. The app uses them only on your device and never transmits them. They are part of every backup; pay and deductions are also in the shift plan export (CSV, PDF) unless you deselect them there.
 - You choose pictures one by one in the Android picture picker; the app gets no access to your gallery. It stores a smaller copy without the place where it was taken.
 - Deleted events, notes and tasks stay in the trash on your device, 30 days by default. You choose the period yourself, including delete immediately or never.
 - Locked notes are hidden in the app and in widgets but not encrypted. Backups contain them as plain text if you do not set a password.
 - Android app backup is disabled. Uninstalling the app deletes the data.
-- Backups (JSON, ZIP) and exports (ICS, VTODO) are created when you start them or turn on automatic backups. They are saved where you choose; only backups with a password are encrypted.
+- Backups (JSON, ZIP) and exports (ICS, VTODO, CSV, PDF) are created when you start them or turn on automatic backups. They are saved where you choose; only backups with a password are encrypted.
 
 ## Permissions
 
@@ -53,7 +54,7 @@ These services are only contacted when you explicitly use the feature. The excep
 | Calendar subscriptions (link you entered) | Download of the link you entered when subscribing and then about every 6 hours; the operator of that address sees your IP address and technical request data |
 | GitHub (update check) | Only the request for the latest version; when updating, the download of the app file |
 
-Contacts, attachments and full event texts are never sent automatically.
+Contacts, attachments, pay details and full event texts are never sent automatically.
 
 ## Account calendars and other apps
 

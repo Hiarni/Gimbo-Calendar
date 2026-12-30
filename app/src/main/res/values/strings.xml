@@ -397,8 +397,9 @@
     <string name="next_6511d6b6b9">No precipitation data available.</string>
     <string name="next_1957e383c5">Private copies. Originals are kept. Use the ZIP backup to include attachments.</string>
     <string name="next_93652e7d8e">Privacy &amp; data sources</string>
-    <string name="next_0d6609825b">Your events, tasks and attachment copies stay privately on your device. No Gimbo account or server. Uninstalling removes local data; files you deliberately export remain.</string>
-    <string name="next_4f789d8285">JSON, ZIP and ICS are unencrypted. Only ZIP includes attachment files. Choose the destination carefully; Android app backup is disabled.</string>
+    <string name="next_0d6609825b">Your events, tasks, notes, shift plans and attachment copies stay privately on your device. No Gimbo account or server. Uninstalling removes local data; files you deliberately export remain.</string>
+    <string name="gimbo_pay_privacy">Pay, tax and family details and payslip values you enter stay on your device, everything is worked out offline. They are part of every backup; pay and deductions are also in the shift plan export (CSV, PDF) unless you deselect them there.</string>
+    <string name="next_4f789d8285">Backups (JSON, ZIP) are encrypted only with a password, exports such as ICS, CSV and PDF never are. Only ZIP includes attachment files. Choose the destination carefully; Android app backup is disabled.</string>
     <string name="next_49298502a9">Calendar, contacts and approximate location require optional permissions. Your Android account provider syncs account calendars and edits. Attachments are copied only from selected files.</string>
     <string name="next_d00206222c">Remove weather and place-search caches under “Settings &gt; Connections”. Maps, meeting links and sharing open external apps with the selected content; their privacy policies apply.</string>
     <string name="next_0c337cc464">Data sources: OpenHolidays and OpenStreetMap · ODbL 1.0; MET Norway · CC BY 4.0. Gimbo summarises weather values.</string>

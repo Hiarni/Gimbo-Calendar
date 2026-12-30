@@ -397,8 +397,9 @@
     <string name="next_6511d6b6b9">Keine Niederschlagsdaten verfügbar.</string>
     <string name="next_1957e383c5">Private Kopien. Originale bleiben erhalten. Für Anhänge die ZIP-Sicherung verwenden.</string>
     <string name="next_93652e7d8e">Datenschutz &amp; Datenquellen</string>
-    <string name="next_0d6609825b">Deine Termine, Aufgaben und Anhangkopien liegen privat auf dem Gerät. Kein Gimbo Kalender-Konto oder eigener Server. Deinstallation löscht lokale Daten; bewusst exportierte Dateien bleiben bestehen.</string>
-    <string name="next_4f789d8285">JSON, ZIP und ICS sind unverschlüsselt. Nur ZIP enthält Anhangdateien. Wähle den Speicherort bewusst; Android-Appbackup ist deaktiviert.</string>
+    <string name="next_0d6609825b">Deine Termine, Aufgaben, Notizen, Schichtpläne und Anhangkopien liegen privat auf dem Gerät. Kein Gimbo Kalender-Konto oder eigener Server. Deinstallation löscht lokale Daten; bewusst exportierte Dateien bleiben bestehen.</string>
+    <string name="gimbo_pay_privacy">Lohn, Steuer- und Familienangaben und eingetragene Lohnzettel bleiben auf dem Gerät, gerechnet wird ohne Internet. Sie stehen in jeder Sicherung, Lohn und Abzüge auch im Schichtplan-Export (CSV, PDF), wenn du sie dort nicht abwählst.</string>
+    <string name="next_4f789d8285">Sicherungen (JSON, ZIP) sind nur mit Passwort verschlüsselt, Exporte wie ICS, CSV und PDF nie. Nur ZIP enthält Anhangdateien. Wähle den Speicherort bewusst; Android-Appbackup ist deaktiviert.</string>
     <string name="next_49298502a9">Kalender, Kontakte und ungefährer Standort benötigen freiwillige Freigaben. Kontokalender und ihre Änderungen synchronisiert der Android-Anbieter. Anhänge werden nur aus gewählten Dateien kopiert.</string>
     <string name="next_d00206222c">Wetter- und Ortssuchcache kannst du unter „Einstellungen &gt; Verbindungen“ entfernen. Karten, Besprechungslinks und Teilen öffnen externe Apps mit dem gewählten Inhalt; dort gelten deren Datenschutzregeln.</string>
     <string name="next_0c337cc464">Datenquellen: OpenHolidays und OpenStreetMap · ODbL 1.0; MET Norway · CC BY 4.0. Gimbo fasst Wetterwerte zusammen.</string>

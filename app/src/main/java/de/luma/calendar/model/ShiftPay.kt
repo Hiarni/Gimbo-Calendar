@@ -83,6 +83,8 @@ data class ShiftPay(val wage: Int = 0, val night: Int = 0, val sunday: Int = 0, 
         return copy(raises = raises.sortedBy { it.from }, allowances = allowances.map { it.checked() }, tax = tax.checked(), items = items.map { it.checked() }, slips = slips.mapValues { it.value.checked() }.filterValues { !it.empty }, flipped = flipped.distinct().sorted(), settled = settled.distinct())
     }
 
+    val netted: Boolean get() = tax.land != PayLand.NONE || deduct > 0
+
     fun fitting(types: List<String>) = if (allowances.all { it.types.isEmpty() || types.containsAll(it.types) }) this
         else copy(allowances = allowances.mapNotNull { a -> if (a.types.isEmpty()) a else a.copy(types = a.types.filter { it in types }).takeIf { it.types.isNotEmpty() } })
 

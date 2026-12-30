@@ -556,7 +556,7 @@ object ShiftWork {
         val month = ShiftPayroll.month(date, plan.pay.cut); val start = ShiftPayroll.month(LocalDate.parse(plan.from), plan.pay.cut)
         (1L..3L).map(month::minusMonths).filter { it >= start }.mapNotNull { m ->
             val period = ShiftPayroll.range(m, plan.pay.cut).let { (first, last) -> period(plan, first, last, holidays, zone) }
-            ShiftPayroll.payout(plan, period)?.let { p -> PayAverage(p.relief.favored, p.extras.sumOf { it.value } + p.bonuses.sumOf { it.value } + p.allowances.filter { it.allowance.unit != AllowanceUnit.MONTH && it.allowance.tax != AllowanceTax.FREE }.sumOf { it.value }, period.worked) }
+            ShiftPayroll.payout(plan, period)?.let { p -> PayAverage(p.relief.favored - p.allowances.filter { it.allowance.unit == AllowanceUnit.MONTH && it.allowance.tax == AllowanceTax.FAVORED }.sumOf { it.value }, p.extras.sumOf { it.value } + p.bonuses.sumOf { it.value } + p.allowances.filter { it.allowance.unit != AllowanceUnit.MONTH && it.allowance.tax != AllowanceTax.FREE }.sumOf { it.value }, period.worked) }
         }.takeIf { it.isNotEmpty() }?.let { all -> PayAverage(all.sumOf { it.favored }, all.sumOf { it.total }, all.sumOf { it.minutes }) }
     }
 
@@ -620,12 +620,12 @@ object ShiftWork {
         val start = maxOf(ShiftPayroll.month(LocalDate.parse(plan.from), plan.pay.cut), month.minusMonths(BALANCE_MONTHS))
         if (start > month) return 0
         val first = ShiftPayroll.range(start, plan.pay.cut).first
-        return total(plan, first, last, zone) - (target(plan, first, last) ?: 0) - paidOut(plan, start, month, zone)
+        return total(plan, first, last, zone) - (target(plan, first, last) ?: 0) - paidOut(plan, start, month, last, zone)
     }
 
-    private fun paidOut(plan: ShiftPlan, start: YearMonth, month: YearMonth, zone: ZoneId): Int {
+    private fun paidOut(plan: ShiftPlan, start: YearMonth, month: YearMonth, last: LocalDate, zone: ZoneId): Int {
         val until = plan.end?.let { minOf(ShiftPayroll.month(LocalDate.parse(it), plan.pay.cut), month) } ?: month
-        val worked = if (!plan.pay.paid) 0 else plan.records.keys.map(LocalDate::parse).filter { date -> ShiftPayroll.month(date, plan.pay.cut).let { it in start..until && !plan.pay.banks(it) } }
+        val worked = if (!plan.pay.paid) 0 else (plan.records.keys + plan.overrides.keys).map(LocalDate::parse).filter { date -> date <= last && ShiftPayroll.month(date, plan.pay.cut).let { it in start..until && !plan.pay.banks(it) } }
             .sumOf { date -> plan.day(date).let { if (it.additional) length(it, zone) else it.overtime } }
         return worked + plan.pay.items.filter { it.kind == PayKind.OVERTIME }.sumOf { it.minutes * it.times(start, until) }
     }

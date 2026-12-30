@@ -56,9 +56,9 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
     val named = page.substringBefore(':'); val detail = page.substringAfter(':', "")
     when (named) {
         "setup" -> { fun keep(value: ShiftPlan) = onPay { it.copy(pay = value.pay.basedOn(it.pay), target = value.target, weekly = value.weekly) }
-            return PaySetupPage(raw, shown, holidays.keys, busy, { page = detail }, { keep(it); page = "entry" }) { keep(it); page = detail } }
-        "entry" -> return PayEntryPage(raw, shown, raw.pay.items.firstOrNull { it.id.toString() == detail }, bonusLeft(raw.pay) ?: PayKind.BONUS, holidays.keys, busy, { page = "" }) { pay(it); page = "" }
-        "check" -> { val account = rememberShiftHours(plan, shown, holidays.keys); if (account.pending) return Box(Modifier.fillMaxSize()) else if (account.slip == null) LaunchedEffect(Unit) { page = "" } else return PayCheckPage(raw, account, busy, { page = "" }, onDay, { page = "setup:check" }) { value, done -> pay(value); if (done) page = "" } }
+            return PaySetupPage(raw, shown, holidays.keys, busy, { page = detail }, { keep(it); page = "entry:$detail" }) { keep(it); page = detail } }
+        "entry" -> return PayEntryPage(raw, shown, raw.pay.items.firstOrNull { it.id.toString() == detail }, bonusLeft(raw.pay) ?: PayKind.BONUS, holidays.keys, busy, { page = if (detail == "check") detail else "" }) { pay(it); page = if (detail == "check") detail else "" }
+        "check" -> { val account = rememberShiftHours(plan, shown, holidays.keys); if (account.pending) return PayWaitPage(shiftPeriodTitle(raw, shown)) { page = "" } else if (account.slip == null) LaunchedEffect(Unit) { page = "" } else return PayCheckPage(raw, account, busy, { page = "" }, onDay, { page = "setup:check" }) { value, done -> pay(value); if (done) page = "" } }
         "whatif" -> return PayWhatIfPage(plan, shown, holidays.keys, today) { page = "" }
     }
     BackHandler { if (span == AccountSpan.YEAR) span = AccountSpan.MONTH else onBack() }
@@ -135,7 +135,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
         item { AccountCard("shift-total", accent = true) {
             if (slip != null && slip.exact) NetHead(slip)
             else if (account.pending) {
-                Text(t(if (plan.pay.tax.land == PayLand.NONE) "Brutto gesamt" else "Netto, voraussichtlich"), style = MaterialTheme.typography.labelLarge)
+                Text(t(if (plan.pay.netted) "Netto, voraussichtlich" else "Brutto gesamt"), style = MaterialTheme.typography.labelLarge)
                 Text("…", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             }
             else if (payout?.base != null) {

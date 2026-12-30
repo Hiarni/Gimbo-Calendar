@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
 @Composable private fun PayPage(title: String, subtitle: String?, tag: String, onBack: () -> Unit, close: Boolean = false, action: (@Composable () -> Unit)? = null, bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -164,15 +165,19 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
     val split = older && (start != item || at != month)
     fun saved(pay: ShiftPay): ShiftPay {
         val rest = pay.items.filter { it.id != start?.id }; val next = (pay.items.maxOfOrNull { it.id } ?: 0) + 1
-        val value = if (start != null && start.every != PayEvery.ONCE && at == month && !split) item.checked() else item.copy(month = chosen).checked()
-        return pay.copy(items = if (split) rest + start!!.copy(until = month.minusMonths(1).toString()) + value.copy(id = next) else rest + if (start == null) value.copy(id = next) else value)
+        if (older && !split) return pay
+        val value = item.copy(month = chosen, until = item.until?.let { minOf(YearMonth.parse(it).plusMonths(ChronoUnit.MONTHS.between(month, at)), YearMonth.of(2100, 12)).toString() }).checked()
+        if (!split) return pay.copy(items = rest + if (start == null) value.copy(id = next) else value)
+        val again = month.plusMonths(if (start!!.every == PayEvery.YEAR) 12 else 1).toString()
+        val later = start.copy(id = next + 1, month = again).takeIf { item.every == PayEvery.ONCE && again < "2101" && (start.until == null || start.until >= again) }
+        return pay.copy(items = rest + listOfNotNull(start.copy(until = month.minusMonths(1).toString()), value.copy(id = next), later))
     }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val slips = rememberCounted(listOf(landed, item, at, holidays)) {
-        val before = landed.copy(pay = landed.pay.copy(items = landed.pay.items.filter { it.id != start?.id }))
+        val before = landed.copy(pay = landed.pay.copy(items = landed.pay.items.mapNotNull { if (it.id != start?.id) it else if (older) it.copy(until = month.minusMonths(1).toString()) else null }))
         ShiftWork.month(before, at, holidays).slip to ShiftWork.month(before.copy(pay = before.pay.copy(items = before.pay.items + item.checked().copy(id = 100_000, month = chosen, until = null))), at, holidays).slip
     }
-    fun leave() { if (item != (start ?: fresh) || start != null && at != month) discard = true else onBack() }
+    fun leave() { if (item != (start ?: fresh) || at != (if (start == null) usualMonth(item.kind) else month)) discard = true else onBack() }
     PayPage(t(if (start == null) "Eintragen" else "Eintrag bearbeiten"), shiftPeriodTitle(plan, month), "shift-entry", ::leave, close = true, action = { Button({ onSave(::saved) }, Modifier.padding(end = 12.dp).testTag("shift-entry-save"), enabled = valid && !busy) { Text(t("Speichern")) } }) {
         AccountCard("shift-entry-kind") {
             listOf(true to "Dazu", false to "Weg").forEach { (plus, label) ->
@@ -191,14 +196,14 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
             if (!rated) Text(t("Dafür fehlt ein Stundensatz. Trage ihn oder die Soll-Stunden unter „Lohn einrichten“ ein."), Modifier.testTag("shift-entry-unrated"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             OutlinedTextField(item.name, { item = item.copy(name = it.take(PayItem.MAX_NAME)) }, Modifier.fillMaxWidth().testTag("shift-entry-name"), label = { Text(t("Eigener Name (freiwillig)")) }, singleLine = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(PayEvery.ONCE to t("Nur dieser Monat"), PayEvery.YEAR to t("Jedes Jahr im %1\$s", at.atDay(1).format(Formats.pattern(t.locale, "LLLL"))), PayEvery.MONTH to t("Jeden Monat")).forEach { (every, label) -> ChoiceChip(item.every == every, { if (older && every == PayEvery.MONTH) chosen = month.toString(); item = item.copy(every = every) }, { Text(label) }, Modifier.testTag("shift-entry-${every.name}")) }
+                listOf(PayEvery.ONCE to t("Nur dieser Monat"), PayEvery.YEAR to t("Jedes Jahr im %1\$s", at.atDay(1).format(Formats.pattern(t.locale, "LLLL"))), PayEvery.MONTH to t("Jeden Monat")).forEach { (every, label) -> ChoiceChip(item.every == every, { if (older && every != PayEvery.YEAR) chosen = month.toString(); item = item.copy(every = every) }, { Text(label) }, Modifier.testTag("shift-entry-${every.name}")) }
             }
-            if (!split || item.every != PayEvery.MONTH) Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Text(t(if (item.every == PayEvery.ONCE) "Ausgezahlt im" else "Zum ersten Mal im")); Text(shiftPeriodTitle(plan, at), Modifier.testTag("shift-entry-month"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+            if (!older || item.every == PayEvery.YEAR) Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Text(t(if (item.every == PayEvery.ONCE) "Ausgezahlt im" else "Zum ersten Mal im")); Text(shiftPeriodTitle(plan, if (older && !split) YearMonth.parse(start!!.month) else at), Modifier.testTag("shift-entry-month"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
                 IconButton({ chosen = at.minusMonths(1).toString() }, Modifier.testTag("shift-entry-earlier"), enabled = at.year > 1900 && !(older && at <= month)) { Icon(Icons.Left, t("Vorheriger Monat")) }
                 IconButton({ chosen = at.plusMonths(1).toString() }, Modifier.testTag("shift-entry-later"), enabled = at.year < 2100) { Icon(Icons.Right, t("Nächster Monat")) }
             }
-            if (split) Faint(t("Gilt ab diesem Monat. Frühere Monate bleiben, wie sie sind."))
+            if (split) Faint(t(if (item.every == PayEvery.ONCE) "Nur dieser Monat wird anders. Davor und danach bleibt der Eintrag, wie er ist." else "Gilt ab diesem Monat. Frühere Monate bleiben, wie sie sind."))
         }
         val after = slips?.second
         if (after != null && valid) AccountCard("shift-entry-effect") {
@@ -249,7 +254,7 @@ internal object PayCheck {
         if (minutes != 0) hours.period?.days?.filter { it.day.timed || it.day.extra != null }?.firstOrNull { row -> val apart = row.day.paid - (row.day.type?.paid ?: 0); if (minutes < 0) listOf(row.minutes.overtime, row.minutes.worked, apart).any { it == -minutes } else apart == -minutes }?.let { out += PayCause.Shift(it.day.date, minutes) }
         val gross = sheet.gross?.let { it - slip.gross } ?: 0
         if (gross < -1 && out.isEmpty()) {
-            val lines = payout.extras.map { PayCause.Line("", it.kind, it.value) } + payout.bonuses.map { PayCause.Line(it.type.name, null, it.value) } + payout.allowances.map { PayCause.Line(it.allowance.name, null, it.value) } + slip.entries.filter { it.item.kind.plus }.map { PayCause.Line(it.item.name.ifEmpty { it.item.kind.title }, null, it.value) }
+            val lines = payout.extras.map { PayCause.Line("", it.kind, it.value) } + payout.bonuses.map { PayCause.Line(it.type.name, null, it.value) } + payout.allowances.map { PayCause.Line(it.allowance.name, null, it.value) } + slip.entries.filter { it.item.kind.plus && it.item.kind != PayKind.EXPENSES }.map { PayCause.Line(it.item.name.ifEmpty { it.item.kind.title }, null, it.value) }
             lines.filter { it.value > 0 }.firstOrNull { abs(it.value + gross) <= 2 }?.let { out += it }
         }
         val social = sheet.social?.let { it - slip.social } ?: 0; val tax = sheet.tax?.let { it - slip.tax } ?: 0
@@ -261,6 +266,8 @@ internal object PayCheck {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Composable internal fun PayWaitPage(subtitle: String, onBack: () -> Unit) = PayPage(texts()("Mit Lohnzettel prüfen"), subtitle, "shift-check-wait", onBack) { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+
 @Composable internal fun PayCheckPage(plan: ShiftPlan, hours: ShiftHours, busy: Boolean, onBack: () -> Unit, onDay: (LocalDate) -> Unit, onSetup: () -> Unit, onSave: ((ShiftPay) -> ShiftPay, Boolean) -> Unit) {
     val t = texts(); val slip = hours.slip ?: return; val key = hours.month.toString()
     val start = plan.pay.slips[key] ?: PaySheet()

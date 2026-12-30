@@ -22,7 +22,7 @@ data class ShiftExportLabels(
     val kinds: Map<PayKind, String> = PayKind.entries.associateWith { it.title }, val cuts: Map<PayCutKind, String> = PayCutKind.entries.associateWith { it.title }, val average: String = "Durchschnitt für Urlaub und Krankheit",
 )
 
-data class ShiftExport(val plan: ShiftPlan, val period: ShiftPeriod, val balance: Int?, val holidayNames: Map<LocalDate, String> = emptyMap(), val slips: List<PaySlip> = emptyList())
+data class ShiftExport(val plan: ShiftPlan, val period: ShiftPeriod, val balance: Int?, val holidayNames: Map<LocalDate, String> = emptyMap(), val slips: List<PaySlip> = emptyList(), val payout: ShiftPayout? = ShiftPayroll.payout(plan, period))
 
 object ShiftExports {
     const val MAX_DAYS = 366
@@ -30,8 +30,8 @@ object ShiftExports {
 
     fun build(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Map<LocalDate, String>, zone: ZoneId = ZoneId.systemDefault(), whole: ShiftPlan = plan): ShiftExport {
         require(last >= first && ChronoUnit.DAYS.between(first, last) < MAX_DAYS) { "Bitte Eingaben prüfen." }
-        val dates = holidays.keys
-        return ShiftExport(plan, ShiftWork.period(plan, first, last, dates, zone), ShiftWork.balance(whole, last, zone), holidays.filterKeys { it in first..last }, slips(plan, first, last, dates, zone))
+        val dates = holidays.keys; val period = ShiftWork.period(plan, first, last, dates, zone)
+        return ShiftExport(plan, period, ShiftWork.balance(whole, last, zone), holidays.filterKeys { it in first..last }, slips(plan, first, last, dates, zone), ShiftPayroll.payout(plan, period, ShiftWork.average(plan, dates, zone)))
     }
 
     private fun slips(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Set<LocalDate>, zone: ZoneId): List<PaySlip> {
@@ -94,7 +94,7 @@ object ShiftExports {
 
     private fun pay(export: ShiftExport, labels: ShiftExportLabels, locale: Locale): List<Pair<String, String>> = with(export.period) {
         val slips = export.slips
-        val payout = ShiftPayroll.payout(export.plan, this) ?: return emptyList()
+        val payout = export.payout ?: return emptyList()
         val money = payout.base != null
         val unit = if (money) labels.currency else labels.unit
         fun value(number: Long) = if (money) decimal(number, locale) else number(number.toInt(), locale)
@@ -102,13 +102,13 @@ object ShiftExports {
             payout.extras.map { "${labels.extras.getValue(it.kind)} ${percent(it.rate, locale)} ($unit)" to value(it.value) } +
             payout.bonuses.map { "${String.format(locale, labels.bonus, it.type.name)} ($unit)" to value(it.value) } +
             payout.allowances.map { "${it.allowance.name} ($unit)" to value(it.value) } +
-            if (slips.isEmpty()) listOfNotNull("${if (money) labels.gross else labels.extraHours} ($unit)" to value(payout.total), payout.net?.let { "${labels.net} ($unit)" to value(it) }) else settled(slips, payout, labels, unit, locale)
+            if (slips.isEmpty()) listOfNotNull(payout.average.takeIf { it != 0L }?.let { "${labels.average} ($unit)" to value(it) }, "${if (money) labels.gross else labels.extraHours} ($unit)" to value(payout.total), payout.net?.let { "${labels.net} ($unit)" to value(it) }) else settled(slips, payout, labels, unit, locale)
     }
 
     private fun settled(slips: List<PaySlip>, payout: ShiftPayout, labels: ShiftExportLabels, unit: String, locale: Locale): List<Pair<String, String>> {
         fun line(label: String, value: Long) = "$label ($unit)" to if (value < 0) "-" + decimal(-value, locale) else decimal(value, locale)
         val entries = slips.flatMap { it.entries }.groupBy { it.item.name.ifEmpty { labels.kinds.getValue(it.item.kind) } to it.item.kind }.map { (key, all) -> Triple(key.first, key.second, all.sumOf { it.value }) }
-        val average = slips.sumOf { it.pay } - payout.total
+        val average = slips.sumOf { it.pay } - payout.total + payout.average
         val plus = entries.filter { it.second.plus && it.second != PayKind.EXPENSES }.map { line(it.first, it.third) }
         val gross = (if (average != 0L) listOf(line(labels.average, average)) else emptyList()) + plus + line(labels.gross, slips.sumOf { it.gross })
         val rest = entries.filter { !it.second.plus || it.second == PayKind.BENEFIT }.map { line(it.first, -it.third) } + entries.filter { it.second == PayKind.EXPENSES }.map { line(it.first, it.third) }

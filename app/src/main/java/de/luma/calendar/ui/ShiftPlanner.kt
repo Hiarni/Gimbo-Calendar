@@ -270,7 +270,7 @@ private val extraTypes = listOf("U", "K", "ZA")
             }
             val tiles = listOfNotNull(Triple(if (plan.pay.cut == 1) account.month.atDay(1).format(Formats.pattern(locale, "LLLL")) else t("Zeitraum"), t("%1\$s Std.", hours(account.total)), t.plural("%1\$s Schichten", account.shifts)),
                 account.target?.let { Triple(t("Differenz"), t("%1\$s Std.", signed(account.total - it)), t("Soll %1\$s Std.", hours(it))) },
-                if (account.pending) Triple(t(if (landed.pay.tax.land == PayLand.NONE) "Brutto" else "Netto"), "…", t("geschätzt")) else account.slip?.let { if (it.exact) Triple(t("Netto"), money(it.net, t), t("von %1\$s", money(it.gross, t))) else Triple(t("Brutto"), money(it.gross, t), t("geschätzt")) })
+                if (account.pending) Triple(t(if (landed.pay.netted) "Netto" else "Brutto"), "…", t("geschätzt")) else account.slip?.let { if (it.exact) Triple(t("Netto"), money(it.net, t), t("von %1\$s", money(it.gross, t))) else Triple(t("Brutto"), money(it.gross, t), t("geschätzt")) })
             LimitText(1.3f) { FlowRow(Modifier.fillMaxWidth().testTag("shift-balance-${plan.id}"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 tiles.forEach { (title, value, note) ->
                     Surface(onClick = onAccount, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.weight(1f).widthIn(min = 92.dp)) {
@@ -298,8 +298,8 @@ private val extraTypes = listOf("U", "K", "ZA")
 
 @Composable internal fun rememberShiftHours(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>): ShiftHours {
     val quick = remember(plan, month, holidays) { ShiftWork.quick(plan, month, holidays) }
-    val full by produceState<Pair<ShiftHours, ShiftHours>?>(null, quick) { value = if (plan.target > 0 || quick.pending) quick to withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) } else null }
-    return full?.takeIf { it.first === quick }?.second ?: quick
+    val full by produceState<Triple<ShiftHours, ShiftHours, Long>?>(null, quick) { value = if (plan.target > 0 || quick.pending) Triple(quick, withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) }, plan.id) else null }
+    return full?.takeIf { it.first === quick || quick.pending && it.second.month == month && it.third == plan.id }?.second ?: quick
 }
 @Composable private fun SectionCard(title: String, hint: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = modifier) {

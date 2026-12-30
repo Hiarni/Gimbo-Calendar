@@ -87,7 +87,7 @@ object PaySlips {
 
     fun extraDay(plan: ShiftPlan, month: YearMonth, today: LocalDate): LocalDate? {
         val (first, last) = ShiftPayroll.range(month, plan.pay.cut)
-        val open = plan.days(first, last.plusDays(1)).filter { it.type?.off == true && !it.type.credit }.map { it.date }
+        val open = plan.days(first, last.plusDays(1)).filter { it.type?.off == true && !it.type.credit && !it.changed }.map { it.date }
         return open.firstOrNull { it >= today && it.dayOfWeek.value < 6 } ?: open.firstOrNull { it.dayOfWeek.value < 6 } ?: open.firstOrNull()
     }
 }

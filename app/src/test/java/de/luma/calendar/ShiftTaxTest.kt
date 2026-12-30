@@ -216,6 +216,31 @@ class ShiftTaxTest {
         assertEquals(ShiftWork.balance(out, end, berlin), ShiftExports.build(out.copy(pay = out.pay.withoutAmounts()), LocalDate.parse("2026-03-01"), end, emptyMap(), berlin, whole = out).balance)
     }
 
+    @Test fun anExtraShiftWithoutTimesLeavesTheHoursAccountToo() {
+        val base = plan(early, ShiftPay(wage = 2_000, tax = austria)).withDays(LocalDate.parse("2026-03-07"), LocalDate.parse("2026-03-07"), "F") { it }; val end = LocalDate.parse("2026-03-31")
+        fun balance(banked: Boolean, last: LocalDate = end) = ShiftWork.balance(base.copy(pay = base.pay.copy(banked = banked)), last, berlin)!!
+        assertEquals(balance(true) - 480, balance(false)); assertEquals(balance(true, LocalDate.parse("2026-03-06")), balance(false, LocalDate.parse("2026-03-06")))
+    }
+
+    @Test fun aMonthlyHardshipAllowanceIsFreeOnlyOnce() {
+        val pay = ShiftPay(wage = 2_000, average = true, tax = austria, allowances = listOf(ShiftAllowance("Schmutz", 20_000, AllowanceUnit.MONTH, tax = AllowanceTax.FAVORED)))
+        assertEquals(20_000L, hours(plan(early, pay).withDays(LocalDate.parse("2026-06-01"), LocalDate.parse("2026-06-05"), "K") { it }, "2026-06").payout!!.relief.favored)
+    }
+
+    @Test fun theExtraShiftNeedsAReallyFreeDay() {
+        val plan = plan(early, ShiftPay(wage = 2_000)).withDays(LocalDate.parse("2026-06-10"), LocalDate.parse("2026-06-10"), "ZA") { it }
+        assertEquals(LocalDate.parse("2026-06-06"), PaySlips.extraDay(plan, YearMonth.of(2026, 6), LocalDate.parse("2026-06-01")))
+    }
+
+    @Test fun aPartOfAMonthIncludesTheAverageForLeave() {
+        val pay = ShiftPay(wage = 2_000, night = 2_500, average = true); val leave = plan(night, pay).withDays(LocalDate.parse("2026-04-07"), LocalDate.parse("2026-04-08"), "U") { it }
+        fun export(plan: ShiftPlan, first: String = "2026-04-02") = ShiftExports.build(plan, LocalDate.parse(first), LocalDate.parse("2026-04-30"), emptyMap(), berlin)
+        val with = export(leave); val without = export(leave.copy(pay = pay.copy(average = false)))
+        assertTrue(with.payout!!.average > 0); assertEquals(with.payout!!.average, with.payout!!.total - without.payout!!.total)
+        fun lines(export: ShiftExport) = ShiftExports.summary(export, ShiftExportLabels(), java.util.Locale.GERMANY).toMap()
+        assertTrue("Durchschnitt für Urlaub und Krankheit (EUR)" in lines(with)); assertFalse("Durchschnitt für Urlaub und Krankheit (EUR)" in lines(without)); assertTrue("Durchschnitt für Urlaub und Krankheit (EUR)" in lines(export(leave, "2026-04-01")))
+    }
+
     @Test fun switchingTheDefaultKeepsThePast() {
         val first = YearMonth.of(2026, 1); val now = YearMonth.of(2026, 6); val start = ShiftPay(wage = 100, flipped = listOf("2026-03", "2026-08"))
         val next = start.banking(true, first, now)

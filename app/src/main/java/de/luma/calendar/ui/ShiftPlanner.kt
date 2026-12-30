@@ -235,7 +235,7 @@ private val extraTypes = listOf("U", "K", "ZA")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ShiftPlanCard(plan: ShiftPlan, today: LocalDate, holidays: Map<LocalDate, String>, state: CalendarState, onEdit: () -> Unit, onAccount: () -> Unit, onEnabled: (Boolean) -> Unit, onDay: (LocalDate) -> Unit, menu: @Composable ((() -> Unit) -> Unit) -> Unit) {
     val t = texts(); val locale = t.locale; val mondayFirst = state.settings.mondayFirst
-    val account = rememberShiftHours(rememberLanded(plan), ShiftPayroll.month(today, plan.pay.cut), holidays.keys)
+    val landed = rememberLanded(plan); val account = rememberShiftHours(landed, ShiftPayroll.month(today, plan.pay.cut), holidays.keys)
     var monthly by rememberSaveable { mutableStateOf(false) }
     var month by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     val shown = YearMonth.parse(month)
@@ -270,7 +270,7 @@ private val extraTypes = listOf("U", "K", "ZA")
             }
             val tiles = listOfNotNull(Triple(if (plan.pay.cut == 1) account.month.atDay(1).format(Formats.pattern(locale, "LLLL")) else t("Zeitraum"), t("%1\$s Std.", hours(account.total)), t.plural("%1\$s Schichten", account.shifts)),
                 account.target?.let { Triple(t("Differenz"), t("%1\$s Std.", signed(account.total - it)), t("Soll %1\$s Std.", hours(it))) },
-                account.slip?.let { if (it.exact) Triple(t("Netto"), money(it.net, t), t("von %1\$s", money(it.gross, t))) else Triple(t("Brutto"), money(it.gross, t), t("geschätzt")) })
+                if (account.pending) Triple(t(if (landed.pay.tax.land == PayLand.NONE) "Brutto" else "Netto"), "…", t("geschätzt")) else account.slip?.let { if (it.exact) Triple(t("Netto"), money(it.net, t), t("von %1\$s", money(it.gross, t))) else Triple(t("Brutto"), money(it.gross, t), t("geschätzt")) })
             LimitText(1.3f) { FlowRow(Modifier.fillMaxWidth().testTag("shift-balance-${plan.id}"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 tiles.forEach { (title, value, note) ->
                     Surface(onClick = onAccount, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.weight(1f).widthIn(min = 92.dp)) {
@@ -297,8 +297,8 @@ private val extraTypes = listOf("U", "K", "ZA")
 }
 
 @Composable internal fun rememberShiftHours(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>): ShiftHours {
-    val quick = remember(plan, month, holidays) { ShiftWork.month(plan, month, holidays) }
-    val full by produceState<Pair<ShiftHours, ShiftHours>?>(null, quick) { value = if (plan.target > 0) quick to withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) } else null }
+    val quick = remember(plan, month, holidays) { ShiftWork.quick(plan, month, holidays) }
+    val full by produceState<Pair<ShiftHours, ShiftHours>?>(null, quick) { value = if (plan.target > 0 || quick.pending) quick to withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) } else null }
     return full?.takeIf { it.first === quick }?.second ?: quick
 }
 @Composable private fun SectionCard(title: String, hint: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {

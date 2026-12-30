@@ -53,10 +53,10 @@ internal fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberF
         .filter { it.second > 0 }.map { (name, rate) -> "$name ${ShiftExports.percent(rate, t.locale)}" }).joinToString(" · ").ifEmpty { t("Keine") }
 }
 
-@Composable internal fun AmountField(tag: String, label: String, unit: String, start: Int, digits: Int, modifier: Modifier = Modifier.width(150.dp), hint: String? = null, most: Int = Int.MAX_VALUE, enabled: Boolean = true, change: (Int) -> Unit) {
-    val first = plain(start, texts().locale)
+@Composable internal fun AmountField(tag: String, label: String, unit: String, start: Int, digits: Int, modifier: Modifier = Modifier.width(150.dp), hint: String? = null, most: Int = Int.MAX_VALUE, enabled: Boolean = true, zero: Boolean = false, onEmpty: () -> Unit = {}, change: (Int) -> Unit) {
+    val first = if (zero) "0" else plain(start, texts().locale)
     var text by rememberSaveable { mutableStateOf(first) }
-    OutlinedTextField(text, { value -> hundredths(value, digits)?.takeIf { it <= most || it <= (hundredths(text, digits) ?: 0) }?.let { number -> text = value; change(number) } }, modifier.testTag(tag), enabled = enabled, label = { Text(label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+    OutlinedTextField(text, { value -> hundredths(value, digits)?.takeIf { it <= most || it <= (hundredths(text, digits) ?: 0) }?.let { number -> text = value; change(number); if (value.isEmpty()) onEmpty() } }, modifier.testTag(tag), enabled = enabled, label = { Text(label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
         suffix = { Text(unit) }, singleLine = true, supportingText = hint?.let { { Text(it) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
 
@@ -151,7 +151,7 @@ internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if 
     HorizontalDivider()
     Text(t("Abrechnung"), style = MaterialTheme.typography.titleSmall)
     BillingFields(pay, onChange)
-    if (mode != PayMode.HOURS) LeaveFields(pay, onChange)
+    if (mode != PayMode.HOURS) LeaveFields(plan, onChange)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -280,7 +280,7 @@ private val allowanceIdeas = listOf("Schichtzulage" to AllowanceUnit.MONTH, "Wec
                     listOf(AllowanceTax.NORMAL to "Normal", AllowanceTax.FAVORED to "Erschwernis", AllowanceTax.FREE to "Steuerfrei").filter { it.first != AllowanceTax.FAVORED || land == PayLand.AT || value.tax == it.first }
                         .forEach { (tax, label) -> ChoiceChip(value.tax == tax, { value = value.copy(tax = tax) }, { Text(t(label)) }, Modifier.testTag("shift-allowance-tax-${tax.name}")) }
                 }
-                if (land == PayLand.AT) Text(t("Erschwernis: Schmutz-, Erschwernis- und Gefahrenzulagen, steuerfrei zusammen mit Nacht und Sonntag. Normale Schichtzulagen sind steuerpflichtig."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (land == PayLand.AT) Text(t("Erschwernis: Schmutz-, Erschwernis- und Gefahrenzulagen, steuerfrei zusammen mit Nacht und Sonntag. Normale Schichtzulagen sind steuerpflichtig. „Steuerfrei“ rechnet auch ohne Sozialversicherung, das passt für eine reine Schmutzzulage, wenn dein Lohnzettel sie so zeigt."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (value.unit != AllowanceUnit.MONTH && types.size > 1) {
                 Text(t("Gilt für"), style = MaterialTheme.typography.titleSmall)

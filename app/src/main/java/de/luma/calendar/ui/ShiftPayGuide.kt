@@ -74,7 +74,7 @@ private enum class GuideStep(val title: String, val hint: String) {
                     }
                     GuideStep.ALLOWANCES -> if (plan.pay.paid) AllowanceFields(plan, window, false) { plan = plan.copy(pay = it) } else GuideNote(t("Zulagen brauchen einen Stundenlohn oder ein Gehalt. Ohne Betrag kannst du weitergehen."))
                     GuideStep.NET -> if (plan.pay.paid) NetFields(plan, window) { plan = plan.copy(pay = it) } else GuideNote(t("Ein Netto gibt es nur mit Stundenlohn oder Gehalt. Ohne Betrag kannst du weitergehen."))
-                    GuideStep.BILLING -> { BillingFields(plan.pay) { plan = plan.copy(pay = it) }; if (plan.pay.paid) LeaveFields(plan.pay) { plan = plan.copy(pay = it) } }
+                    GuideStep.BILLING -> { BillingFields(plan.pay) { plan = plan.copy(pay = it) }; if (plan.pay.paid) LeaveFields(plan) { plan = plan.copy(pay = it) } }
                     GuideStep.CHECK -> CheckStep(plan, holidays)
                 }
             }
@@ -130,11 +130,11 @@ private enum class GuideStep(val title: String, val hint: String) {
     val payout = account.payout; val slip = account.slip
     AccountCard("shift-guide-result", accent = true) {
         Text(t(if (payout?.base != null) "Brutto gesamt" else "Stunden gesamt"), style = MaterialTheme.typography.labelLarge)
-        Text(if (payout?.base != null) money(payout.total, t) else t("%1\$s Std.", hours(account.total)), Modifier.testTag("shift-guide-gross-result"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        Text(if (payout?.base != null) if (account.pending) "…" else money(slip?.gross ?: payout.total, t) else t("%1\$s Std.", hours(account.total)), Modifier.testTag("shift-guide-gross-result"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         slip?.takeIf { it.exact }?.let { Text(t("Netto etwa %1\$s", money(it.net, t)), Modifier.testTag("shift-guide-net-result"), style = MaterialTheme.typography.bodySmall) }
         if (payout?.base != null) Text(t("%1\$s Std.", hours(account.total)), style = MaterialTheme.typography.bodySmall)
     }
-    if (payout != null) PayCard(payout)
+    if (payout != null) PayCard(payout, slip?.entries?.filter { it.item.kind.plus && it.item.kind != PayKind.EXPENSES }.orEmpty())
     if (slip != null && slip.exact) CutsCard(slip)
     GuideNote(t("Oft weichen ab: Zuschläge vom Vormonat, Urlaubs- und Weihnachtsgeld, Sachbezüge und Stunden, die nicht im Schichtplan stehen."))
 }

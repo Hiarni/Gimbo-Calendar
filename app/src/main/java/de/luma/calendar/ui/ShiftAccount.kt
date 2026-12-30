@@ -51,13 +51,14 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
     var exporting by rememberSaveable { mutableStateOf(false) }
     val shown = chosen.value?.let(YearMonth::parse) ?: ShiftPayroll.month(today, plan.pay.cut)
     fun show(value: YearMonth) { chosen.value = value.toString() }
-    fun pay(value: ShiftPay) = onPay { it.copy(pay = value) }
+    fun open(value: String) { if (value.isNotEmpty() && chosen.value == null) show(shown); page = value }
+    fun pay(change: (ShiftPay) -> ShiftPay) = onPay { it.copy(pay = change(it.pay)) }
     val named = page.substringBefore(':'); val detail = page.substringAfter(':', "")
     when (named) {
-        "setup" -> { fun keep(value: ShiftPlan) = onPay { it.copy(pay = value.pay, target = value.target, weekly = value.weekly) }
-            return PaySetupPage(raw, shown, holidays.keys, busy, { page = "" }, { keep(it); page = "entry" }) { keep(it); page = "" } }
+        "setup" -> { fun keep(value: ShiftPlan) = onPay { it.copy(pay = value.pay.basedOn(it.pay), target = value.target, weekly = value.weekly) }
+            return PaySetupPage(raw, shown, holidays.keys, busy, { page = detail }, { keep(it); page = "entry" }) { keep(it); page = detail } }
         "entry" -> return PayEntryPage(raw, shown, raw.pay.items.firstOrNull { it.id.toString() == detail }, bonusLeft(raw.pay) ?: PayKind.BONUS, holidays.keys, busy, { page = "" }) { pay(it); page = "" }
-        "check" -> { val account = rememberShiftHours(plan, shown, holidays.keys); if (account.slip == null) LaunchedEffect(Unit) { page = "" } else return PayCheckPage(raw, account, busy, { page = "" }, onDay, { page = "setup" }) { value, done -> pay(value); if (done) page = "" } }
+        "check" -> { val account = rememberShiftHours(plan, shown, holidays.keys); if (account.pending) return Box(Modifier.fillMaxSize()) else if (account.slip == null) LaunchedEffect(Unit) { page = "" } else return PayCheckPage(raw, account, busy, { page = "" }, onDay, { page = "setup:check" }) { value, done -> pay(value); if (done) page = "" } }
         "whatif" -> return PayWhatIfPage(plan, shown, holidays.keys, today) { page = "" }
     }
     BackHandler { if (span == AccountSpan.YEAR) span = AccountSpan.MONTH else onBack() }
@@ -68,7 +69,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
                 Text(t("Stunden & Lohn"), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(plan.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton({ page = "setup" }, Modifier.testTag("shift-setup-open")) { Icon(Icons.Tune, t("Lohn einrichten")) }
+            IconButton({ open("setup") }, Modifier.testTag("shift-setup-open")) { Icon(Icons.Tune, t("Lohn einrichten")) }
             IconButton({ exporting = true }, Modifier.testTag("shift-export")) { Icon(Icons.Share, t("Exportieren")) }
         }
         val narrow = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth()
@@ -79,7 +80,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
             Text(if (span == AccountSpan.MONTH) shiftPeriodTitle(plan, shown) else if (shown.year > today.year) t("%1\$s · Vorschau", shown.year.toString()) else shown.year.toString(), Modifier.weight(1f).testTag("shift-account-title"), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
             IconButton({ show(shown.plusMonths(step)) }, Modifier.testTag("shift-account-next"), enabled = shown.year < 2100) { Icon(Icons.Right, t("Nächster Zeitraum")) }
         }
-        if (span == AccountSpan.MONTH) MonthAccount(plan, shown, holidays, narrow.weight(1f), { page = it }, { month -> pay(raw.pay.copy(flipped = month.toString().let { if (it in raw.pay.flipped) raw.pay.flipped - it else raw.pay.flipped + it })) }, onDay)
+        if (span == AccountSpan.MONTH) MonthAccount(plan, shown, holidays, narrow.weight(1f), busy, ::open, { month, bank -> pay { it.banking(month, bank) } }, onDay)
         else YearAccount(plan, shown, holidays, narrow.weight(1f)) { show(it); span = AccountSpan.MONTH }
     }
     if (exporting) ShiftExportDialog(plan, holidays, shown, known) { exporting = false }
@@ -105,7 +106,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
 
 @Composable private fun Quiet(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-@Composable internal fun PayCard(payout: ShiftPayout) {
+@Composable internal fun PayCard(payout: ShiftPayout, entries: List<PayEntry> = emptyList()) {
     val t = texts(); val paid = payout.base != null
     @Composable fun value(number: Long) = if (paid) money(number, t) else t("%1\$s Std.", hours(number.toInt()))
     AccountCard("shift-pay-card") {
@@ -117,13 +118,14 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
         payout.bonuses.forEach { AccountRow(t("Schichtzulage %1\$s", it.type.name), value(it.value), "${it.count} × ${money(it.type.bonus.toLong(), t)}") }
         payout.allowances.forEach { sum -> AccountRow(sum.allowance.name, value(sum.value), allowanceNote(sum)) }
         if (payout.average > 0) AccountRow(t("Durchschnitt für Urlaub und Krankheit"), value(payout.average))
+        entries.forEach { AccountRow(it.item.label(t), value(it.value)) }
         if (payout.unrated) Text(t("Für die Zuschläge fehlt ein Stundensatz. Trage ihn oder die Soll-Stunden im Schichtplan ein."), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         if (!paid) { HorizontalDivider(); AccountRow(t("Zuschläge gesamt"), value(payout.total)) }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun MonthAccount(plan: ShiftPlan, month: YearMonth, holidays: Map<LocalDate, String>, modifier: Modifier, onPage: (String) -> Unit, onBank: (YearMonth) -> Unit, onDay: (LocalDate) -> Unit) {
+@Composable private fun MonthAccount(plan: ShiftPlan, month: YearMonth, holidays: Map<LocalDate, String>, modifier: Modifier, busy: Boolean, onPage: (String) -> Unit, onBank: (YearMonth, Boolean) -> Unit, onDay: (LocalDate) -> Unit) {
     val t = texts(); val locale = t.locale
     val account = rememberShiftHours(plan, month, holidays.keys)
     val payout = account.payout; val slip = account.slip; val ready = slip != null && (slip.exact || slip.entries.isNotEmpty())
@@ -132,10 +134,14 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
     LazyColumn(modifier.testTag("shift-hours"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AccountCard("shift-total", accent = true) {
             if (slip != null && slip.exact) NetHead(slip)
+            else if (account.pending) {
+                Text(t(if (plan.pay.tax.land == PayLand.NONE) "Brutto gesamt" else "Netto, voraussichtlich"), style = MaterialTheme.typography.labelLarge)
+                Text("…", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            }
             else if (payout?.base != null) {
                 Text(t("Brutto gesamt"), style = MaterialTheme.typography.labelLarge)
                 Text(money(slip?.gross ?: payout.total, t), Modifier.testTag("shift-gross"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                Text(t("Netto: Trage unter „Lohn einrichten“ dein Land oder einen eigenen Satz ein."), style = MaterialTheme.typography.bodySmall)
+                Text(t(if (slip == null) "In diesem Zeitraum läuft der Schichtplan nicht." else "Netto: Trage unter „Lohn einrichten“ dein Land oder einen eigenen Satz ein."), style = MaterialTheme.typography.bodySmall)
             } else {
                 Text(t("Stunden gesamt"), style = MaterialTheme.typography.labelLarge)
                 Text(t("%1\$s Std.", hours(account.total)), Modifier.testTag("shift-gross"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
@@ -155,11 +161,12 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
                 }
                 LinearProgressIndicator({ if (target == 0) 1f else (account.total.toFloat() / target).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(8.dp), drawStopIndicator = {})
                 AccountRow(t("Saldo seit Planbeginn"), account.balance?.let { t("%1\$s Std.", signed(it)) } ?: "…")
+                if (plan.pay.paid && !plan.pay.banks(month) && (account.period?.days?.sumOf { it.minutes.overtime } ?: 0) > 0) Quiet(t("Ausbezahlte Überstunden zählen nicht zum Saldo."))
             }
             if (account.credited > 0) AccountRow(t("davon angerechnet (Urlaub, Krank)"), t("%1\$s Std.", hours(account.credited)))
         } }
-        if (payout != null) item { if (ready) SlipCard(payout, slip!!, { open = it }) { onPage("entry:" + it.id) } else PayCard(payout) }
-        if (slip != null) {
+        if (payout != null && !account.pending) item { if (ready) SlipCard(payout, slip!!, { open = it }) { onPage("entry:" + it.id) } else PayCard(payout) }
+        if (slip != null || account.pending) {
             item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val wide = Modifier.weight(1f).widthIn(min = 160.dp * LocalDensity.current.fontScale)
                 FilledTonalButton({ onPage("entry") }, wide.testTag("shift-entry-add")) { Icon(Icons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Eintragen")) }
@@ -170,7 +177,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
             if (extra > 0) item { AccountCard("shift-bank") {
                 val bank = plan.pay.banks(month)
                 AccountRow(t("Überstunden in diesem Monat"), t("%1\$s Std.", hours(extra)), t(if (bank) "bleiben auf dem Stundenkonto" else "werden ausgezahlt"))
-                SwitchRow(listOf(false, true), bank, { t(if (it) "Zeitausgleich" else "Auszahlen") }, Modifier.fillMaxWidth(), { "shift-bank-$it" }) { if (it != bank) onBank(month) }
+                SwitchRow(listOf(false, true), bank, { t(if (it) "Zeitausgleich" else "Auszahlen") }, Modifier.fillMaxWidth(), { "shift-bank-$it" }) { if (it != bank && !busy) onBank(month, it) }
             } }
         }
         item { AccountCard("shift-kinds") {

@@ -33,7 +33,7 @@ internal fun signedMoney(value: Long, t: Texts) = if (value < 0) "−" + money(-
 internal fun PayItem.label(t: Texts) = name.ifEmpty { t(kind.title) }
 
 @Composable internal fun landLine(slip: PaySlip): String { val t = texts()
-    return if (slip.land == PayLand.NONE) t("eigener Satz") else t(slip.land.title) + ", " + if (slip.known) t("Werte %1\$s", slip.year.toString()) else t("mit den Werten %1\$s, %2\$s ist noch nicht hinterlegt", slip.year.toString(), slip.month.year.toString()) }
+    return if (slip.land == PayLand.NONE) t("eigener Satz") else t(slip.land.title) + ", " + if (slip.known) t("Werte %1\$s", slip.year.toString()) else t(if (slip.month.year < slip.year) "mit den Werten %1\$s, für %2\$s sind keine hinterlegt" else "mit den Werten %1\$s, %2\$s ist noch nicht hinterlegt", slip.year.toString(), slip.month.year.toString()) }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun NetHead(slip: PaySlip) {

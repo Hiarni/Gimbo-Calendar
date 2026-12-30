@@ -17,7 +17,7 @@ data class PayItem(val id: Int, val kind: PayKind, val month: String, val amount
         fun valid(text: String) = runCatching { YearMonth.parse(text).year in 1900..2100 }.getOrDefault(false)
         require(id > 0 && valid(month) && (until == null || valid(until)) && amount in 0..ShiftPay.MAX_WAGE && minutes in 0..MAX_MINUTES && name.length <= MAX_NAME) { "Bitte Eingaben prüfen." }
         require(if (kind == PayKind.OVERTIME) minutes > 0 else amount > 0 || kind.automatic) { "Bitte einen Betrag eintragen." }
-        return copy(name = name.trim(), amount = if (kind == PayKind.OVERTIME) 0 else amount, minutes = if (kind == PayKind.OVERTIME) minutes else 0)
+        return copy(name = name.trim(), amount = if (kind == PayKind.OVERTIME) 0 else amount, minutes = if (kind == PayKind.OVERTIME) minutes else 0, until = until?.takeIf { every != PayEvery.ONCE && it >= month })
     }
     fun at(at: YearMonth): Boolean = YearMonth.parse(month).let { start -> at >= start && (until == null || at <= YearMonth.parse(until)) && when (every) { PayEvery.ONCE -> at == start; PayEvery.YEAR -> at.month == start.month; PayEvery.MONTH -> true } }
     fun times(first: YearMonth, last: YearMonth): Int = if (last < first) 0 else generateSequence(first) { it.plusMonths(1) }.takeWhile { it <= last }.count(::at)
@@ -33,8 +33,8 @@ data class PayAverage(val favored: Long, val total: Long, val minutes: Int)
 
 data class PayEntry(val item: PayItem, val value: Long)
 
-data class PayEarlier(val months: Int = 0, val current: Long = 0, val special: Long = 0) {
-    fun with(slip: PaySlip) = PayEarlier(months + 1, current + slip.current, special + slip.special)
+data class PayEarlier(val months: Int = 0, val current: Long = 0, val special: Long = 0, val used: PayUsed = PayUsed()) {
+    fun with(slip: PaySlip) = PayEarlier(months + 1, current + slip.current, special + slip.special, used + slip.result.used)
 }
 
 data class PaySlip(val month: YearMonth, val land: PayLand, val year: Int, val known: Boolean, val pay: Long, val entries: List<PayEntry>, val current: Long, val special: Long, val result: PayResult, val specialNet: Long = special) {
@@ -45,7 +45,7 @@ data class PaySlip(val month: YearMonth, val land: PayLand, val year: Int, val k
     val tax: Long get() = cuts.filter { !it.kind.social }.sumOf { it.value }
     val expenses: Long get() = sum { it == PayKind.EXPENSES }
     val benefit: Long get() = sum { it == PayKind.BENEFIT }
-    fun netOf(kind: PayKind): Long = if (special == 0L) 0L else ShiftPay.rounded(specialNet * sum { it == kind }, special)
+    fun netOf(kind: PayKind): Long = if (special == 0L) 0L else Math.round(specialNet.toDouble() * sum { it == kind } / special)
     val withheld: Long get() = sum { !it.plus }
     val net: Long get() = gross - benefit - social - tax - withheld + expenses
     val exact: Boolean get() = land != PayLand.NONE || cuts.isNotEmpty()
@@ -71,7 +71,7 @@ object PaySlips {
         if (payout?.base == null) return null
         fun part(value: Long) = if (scale == 100) value else ShiftPay.rounded(value * scale, 100)
         val tax = plan.pay.tax; val land = tax.land ?: PayLand.NONE
-        val entries = entries(plan, month).map { if (scale == 100 || it.item.amount > 0) it else it.copy(value = part(it.value)) }
+        val entries = entries(plan, month).map { if (scale == 100 || it.item.amount > 0 || !it.item.kind.automatic) it else it.copy(value = part(it.value)) }
         fun sum(match: (PayKind) -> Boolean) = entries.filter { match(it.item.kind) }.sumOf { it.value }
         val pay = part(payout.total)
         val free = part(payout.allowances.filter { it.allowance.tax == AllowanceTax.FREE }.sumOf { it.value })
@@ -79,7 +79,7 @@ object PaySlips {
         val special = sum { it.special }
         val relief = payout.relief
         fun settled(special: Long) = if (land == PayLand.NONE) PayResult(if (plan.pay.deduct == 0) emptyList() else listOf(PayCut(PayCutKind.OWN, ShiftPay.rounded((current + special + free) * plan.pay.deduct, 10_000), plan.pay.deduct)))
-            else PayRules.settle(PayInput(current, special, part(relief.favored), part(relief.spared), part(relief.overtime), sum { it == PayKind.UNION }, relief.days, relief.nightly, earlier.months, earlier.current, earlier.special), tax, month.year)
+            else PayRules.settle(PayInput(current, special, part(relief.favored), part(relief.spared), part(relief.overtime), sum { it == PayKind.UNION }, relief.days, relief.nightly, earlier.months, earlier.current, earlier.special, earlier.used), tax, month.year)
         val result = settled(special)
         val apart = if (special == 0L) 0L else special - (result.cuts.sumOf { it.value } - settled(0).cuts.sumOf { it.value })
         return PaySlip(month, land, PayRules.valued(month.year), month.year in PayRules.years, pay, entries, current, special, result.copy(free = result.free + free), apart)

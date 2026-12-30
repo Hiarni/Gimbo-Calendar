@@ -1714,8 +1714,6 @@
     <string name="gimbo_70daabb5c80b">Familienbonus Plus</string>
     <string name="gimbo_03c10f792eff">Kinder ab 18</string>
     <string name="gimbo_f023093b0243">mit Familienbeihilfe</string>
-    <string name="gimbo_518aa8ed47da">Familienbonus geteilt</string>
-    <string name="gimbo_b05536d2e7ef">Der andere Elternteil bekommt die Hälfte.</string>
     <string name="gimbo_88994986dafa">Alleinverdiener oder alleinerziehend</string>
     <string name="gimbo_59c27aca4a0f">Absetzbetrag, wenn er beim Betrieb gemeldet ist</string>
     <string name="gimbo_b6a91eae02f9">Arbeitsweg, einfach</string>
@@ -1752,11 +1750,9 @@
     <string name="gimbo_1fd020e9319d">Für dieses Land kennt die App die Regeln nicht. Mit einem eigenen Prozentsatz schätzt sie dein Netto.</string>
     <string name="gimbo_c484fb879ea9">Urlaub und Krankheit mit Durchschnitt</string>
     <string name="gimbo_8bcff2e2fed4">Zahlt für diese Tage auch die üblichen Zuschläge, gerechnet aus den drei Monaten davor.</string>
-    <string name="gimbo_d5b2eeb613d8">Zeitausgleich lässt die Überstunden auf dem Stundenkonto. Für einen freien Tag dafür wählst du am Tag „Zeitausgleich“. Jeder Monat lässt sich einzeln umstellen.</string>
     <string name="gimbo_11c30eeb82e3">Quellensteuer und Pensionskasse als eigene Werte</string>
     <string name="gimbo_705df8db849d">Netto mit eigenem Prozentsatz</string>
     <string name="gimbo_ffe714a7685f">Für dein Netto</string>
-    <string name="gimbo_af8a5b1998e8">Erschwernis: Schmutz-, Erschwernis- und Gefahrenzulagen, steuerfrei zusammen mit Nacht und Sonntag. Normale Schichtzulagen sind steuerpflichtig.</string>
     <string name="gimbo_231e1cbc136d">Erschwernis</string>
     <string name="gimbo_323edae914ca">Steuerfrei</string>
     <string name="gimbo_a2f2149d3707">Ein Netto gibt es nur mit Stundenlohn oder Gehalt. Ohne Betrag kannst du weitergehen.</string>
@@ -1796,7 +1792,6 @@
     <string name="gimbo_99a27f3bbc98">%1$s Std. am %2$s fehlen im Schichtplan.</string>
     <string name="gimbo_a4f166b62643">Schicht ansehen</string>
     <string name="gimbo_ed0c03ecd701">%1$s (%2$s) fehlt auf dem Lohnzettel. Manche Betriebe zahlen Zuschläge erst im nächsten Monat.</string>
-    <string name="gimbo_c0c7202292f5">Das Brutto passt, die Abzüge nicht. Prüfe Kinder, Arbeitsweg, Freibetrag oder Steuerklasse.</string>
     <string name="gimbo_1546599d7f05">Angaben ändern</string>
     <string name="gimbo_1e7b9d5b051c">Ausgleich</string>
     <string name="gimbo_99f3f055837b">Ab jetzt jeden Monat mitrechnen</string>
@@ -1841,7 +1836,6 @@
     <string name="gimbo_697c62500c79">Bitte einen Betrag eintragen.</string>
     <string name="gimbo_a89628c4d7b6">daraus entstehen Differenz, Stundensatz und Urlaubsgeld</string>
     <string name="gimbo_de2eabb7b2f8">Angaben für dein Netto</string>
-    <string name="gimbo_4a70ec3c652b">Kinder, Arbeitsweg oder Steuerklasse ändern die Steuer</string>
     <string name="gimbo_b03bc27f4f6b">Urlaubs- und Weihnachtsgeld</string>
     <string name="gimbo_d9ebb08cc702">fehlt im Jahresnetto</string>
     <string name="gimbo_86679f71ecf3">Urlaub und Krankheit</string>
@@ -1940,4 +1934,19 @@
     <string name="gimbo_fa1acec6a525">Bleibt vor Steuern</string>
     <string name="gimbo_cb2a846cea39">Netto, %1$s</string>
     <string name="gimbo_41e5c1fa1571">Brutto, %1$s</string>
+    <string name="gimbo_1ed69bcdd52a">mit den Werten %1$s, für %2$s sind keine hinterlegt</string>
+    <string name="gimbo_6c9060fffe29">In diesem Zeitraum läuft der Schichtplan nicht.</string>
+    <string name="gimbo_37cd6b66dd01">Ausbezahlte Überstunden zählen nicht zum Saldo.</string>
+    <string name="gimbo_c606accd48a0">damit Steuern und Abgaben zu dir passen</string>
+    <string name="gimbo_6f44a71090cd">Das Brutto passt, die Abzüge nicht. Prüfe deine Angaben für das Netto.</string>
+    <string name="gimbo_b3077263b3a1">Dafür fehlt ein Stundensatz. Trage ihn oder die Soll-Stunden unter „Lohn einrichten“ ein.</string>
+    <string name="gimbo_c01873d8458a">In allen Monaten löschen?</string>
+    <string name="gimbo_7956c0817183">Auch frühere Monate rechnen dann ohne diesen Eintrag. Mit „Ab diesem Monat beenden“ bleiben sie, wie sie sind.</string>
+    <string name="gimbo_ab6fba5091b6">Im Schichtplan gibt es keine Schicht mit Uhrzeit.</string>
+    <string name="gimbo_834b34afd4e8">neues Brutto %1$s</string>
+    <string name="gimbo_6fd105dca8c5">Zeitausgleich lässt die Überstunden auf dem Stundenkonto. Für einen freien Tag dafür wählst du am Tag „Zeitausgleich“. Jeder Monat lässt sich einzeln umstellen, vergangene Monate bleiben, wie sie sind.</string>
+    <string name="gimbo_1b2f9ce56296">Mindestbeitrag, gerechnet von %1$s. Mit einem versicherten Hauptjob gelten nur 3,6 Prozent.</string>
+    <string name="gimbo_b390fe5e54ef">Dein Anteil am Familienbonus</string>
+    <string name="gimbo_b503c82d14ad">Ab 2027 gibt es den ganzen Bonus nur noch mit einem Kind unter 4 Jahren, mit erhöhter Familienbeihilfe oder ohne zweiten Anspruchsberechtigten. Für 2026 zählen 75 Prozent als ganzer Bonus.</string>
+    <string name="gimbo_5656306d9f1f">Erschwernis: Schmutz-, Erschwernis- und Gefahrenzulagen, steuerfrei zusammen mit Nacht und Sonntag. Normale Schichtzulagen sind steuerpflichtig. „Steuerfrei“ rechnet auch ohne Sozialversicherung, das passt für eine reine Schmutzzulage, wenn dein Lohnzettel sie so zeigt.</string>
 </resources>

@@ -28,12 +28,12 @@ data class ShiftAllowanceSum(val allowance: ShiftAllowance, val count: Int, val 
 data class ShiftPart(val rate: Int, val minutes: Int)
 
 data class ShiftPayout(val base: Long?, val extras: List<ShiftExtra>, val bonuses: List<ShiftBonus> = emptyList(), val parts: List<ShiftPart> = emptyList(), val monthly: Boolean = false, val deduct: Int = 0,
-    val allowances: List<ShiftAllowanceSum> = emptyList(), val average: Long = 0, val relief: PayRelief = PayRelief(), val saved: Int = 0) {
+    val allowances: List<ShiftAllowanceSum> = emptyList(), val average: Long = 0, val relief: PayRelief = PayRelief()) {
     val total: Long get() = (base ?: 0) + extras.sumOf { it.value } + bonuses.sumOf { it.value } + allowances.sumOf { it.value } + average
     val net: Long? get() = if (base == null || deduct == 0) null else total - ShiftPay.rounded(total * deduct, 10_000)
     operator fun plus(other: ShiftPayout) = copy(base = base?.plus(other.base ?: 0) ?: other.base, extras = (extras + other.extras).groupBy { it.kind }.toSortedMap().values.map { all -> all.first().copy(minutes = all.sumOf { it.minutes }, value = all.sumOf { it.value }) },
         bonuses = (bonuses + other.bonuses).groupBy { it.type }.map { (type, all) -> ShiftBonus(type, all.sumOf { it.count }) }, parts = (parts + other.parts).groupBy { it.rate }.map { (rate, all) -> ShiftPart(rate, all.sumOf { it.minutes }) },
-        allowances = allowances.mapIndexed { i, sum -> sum.copy(count = sum.count + other.allowances[i].count, value = sum.value + other.allowances[i].value) }, average = average + other.average, relief = relief + other.relief, saved = saved + other.saved)
+        allowances = allowances.mapIndexed { i, sum -> sum.copy(count = sum.count + other.allowances[i].count, value = sum.value + other.allowances[i].value) }, average = average + other.average, relief = relief + other.relief)
     val unrated: Boolean get() = monthly && (extras.any { it.minutes > 0 } || allowances.any { it.allowance.unit == AllowanceUnit.PERCENT && it.count > 0 }) && parts.any { it.rate == 0 }
 }
 
@@ -56,6 +56,12 @@ data class ShiftPay(val wage: Int = 0, val night: Int = 0, val sunday: Int = 0, 
     val modern: Boolean get() = tax != PayTax() || items.isNotEmpty() || slips.isNotEmpty() || average || banked || flipped.isNotEmpty() || settled.isNotEmpty() || allowances.any { it.tax != AllowanceTax.NORMAL } ||
         maxOf(wage, salary, raises.maxOfOrNull { it.amount } ?: 0, allowances.filter { it.unit != AllowanceUnit.PERCENT }.maxOfOrNull { it.amount } ?: 0) > OLD_WAGE
     fun banks(month: YearMonth) = banked != (month.toString() in flipped)
+    fun banking(month: YearMonth, value: Boolean) = copy(flipped = if (value == banked) flipped - month.toString() else (flipped + month.toString()).distinct())
+    fun banking(value: Boolean, first: YearMonth, now: YearMonth): ShiftPay = if (value == banked) this else {
+        val past = generateSequence(maxOf(first, now.minusMonths(MAX_ITEMS / 2L))) { it.plusMonths(1) }.takeWhile { it < now }.toList()
+        copy(banked = value, flipped = (past + flipped.map(YearMonth::parse).filter { it > now }).distinct().filter { banks(it) != value }.map { it.toString() })
+    }
+    fun basedOn(saved: ShiftPay) = copy(items = saved.items, slips = saved.slips, flipped = if (banked == saved.banked) saved.flipped else flipped)
     fun recurring() = copy(items = items.filter { it.every != PayEvery.ONCE }, slips = emptyMap(), flipped = emptyList())
     fun landed(device: PayLand): ShiftPay = if (tax.land != null || !paid) this else copy(tax = tax.copy(land = device))
 
@@ -73,7 +79,7 @@ data class ShiftPay(val wage: Int = 0, val night: Int = 0, val sunday: Int = 0, 
         require(listOf(nightFrom, nightTo, deepFrom, deepTo).all { it.length == 5 && runCatching { LocalTime.parse(it) }.isSuccess } && nightFrom != nightTo && deepFrom != deepTo) { "Bitte Eingaben prüfen." }
         require(raises.size <= MAX_RAISES && raises.map { it.from }.distinct().size == raises.size && raises.all { it.amount in 1..MAX_WAGE && runCatching { LocalDate.parse(it.from).year in 1900..2100 }.getOrDefault(false) }) { "Bitte Eingaben prüfen." }
         require(allowances.size <= MAX_ALLOWANCES) { "Bitte Eingaben prüfen." }
-        require(items.size <= MAX_ITEMS && items.map { it.id }.distinct().size == items.size && slips.size <= MAX_ITEMS && flipped.size <= MAX_ITEMS && settled.size <= 20 && (slips.keys + flipped).all { runCatching { YearMonth.parse(it).year in 1900..2100 }.getOrDefault(false) }) { "Bitte Eingaben prüfen." }
+        require(items.size <= MAX_ITEMS && items.map { it.id }.distinct().size == items.size && slips.size <= MAX_ITEMS && flipped.size <= MAX_ITEMS && settled.distinct().size <= 20 && (slips.keys + flipped).all { runCatching { YearMonth.parse(it).year in 1900..2100 }.getOrDefault(false) }) { "Bitte Eingaben prüfen." }
         return copy(raises = raises.sortedBy { it.from }, allowances = allowances.map { it.checked() }, tax = tax.checked(), items = items.map { it.checked() }, slips = slips.mapValues { it.value.checked() }.filterValues { !it.empty }, flipped = flipped.distinct().sorted(), settled = settled.distinct())
     }
 
@@ -84,11 +90,13 @@ data class ShiftPay(val wage: Int = 0, val night: Int = 0, val sunday: Int = 0, 
 
     fun hourly(date: LocalDate, target: Int, weekly: Boolean): Int = when {
         salary == 0 -> if (wage == 0) 0 else amountAt(date)
-        wage > 0 -> rounded(wage.toLong() * amountAt(date), salary.toLong()).coerceAtMost(MAX_WAGE.toLong()).toInt()
+        wage > 0 -> rounded(wage.toLong() * amountAt(date), salary.toLong()).capped()
         target <= 0 -> 0
-        weekly -> rounded(amountAt(date) * 60L * 12, target * 52L).toInt()
-        else -> rounded(amountAt(date) * 60L, target.toLong()).toInt()
+        weekly -> rounded(amountAt(date) * 60L * 12, target * 52L).capped()
+        else -> rounded(amountAt(date) * 60L, target.toLong()).capped()
     }
+
+    private fun Long.capped() = coerceAtMost(MAX_WAGE.toLong()).toInt()
 
     fun settle(slices: List<ShiftSlice>, fixed: Long, bonuses: List<ShiftBonus> = emptyList(), sums: List<ShiftAllowanceSum> = emptyList(), bank: Boolean = false): ShiftPayout? {
         if (!active) return null
@@ -104,7 +112,7 @@ data class ShiftPay(val wage: Int = 0, val night: Int = 0, val sunday: Int = 0, 
             ShiftExtra(kind, rate, minutes, if (paid) rounded(slices.sumOf { count(it.minutes).toLong() * it.rate } * rate, 60L * 10_000) else rounded(minutes.toLong() * rate, 10_000))
         }
         val base = if (salary > 0) fixed else if (wage > 0) rounded(slices.sumOf { it.total.toLong() * it.rate }, 60) else null
-        return ShiftPayout(base, extras, if (paid) bonuses else emptyList(), slices.groupBy { it.rate }.map { (rate, all) -> ShiftPart(rate, all.sumOf { it.total }) }.filter { it.minutes > 0 }, salary > 0, deduct, if (paid) sums else emptyList())
+        return ShiftPayout(base, extras, if (paid) bonuses else emptyList(), slices.groupBy { it.rate }.map { (rate, all) -> ShiftPart(rate, all.sumOf { it.total }) }.filter { it.minutes > 0 }, salary > 0, if ((tax.land ?: PayLand.NONE) == PayLand.NONE) deduct else 0, if (paid) sums else emptyList())
     }
 
     companion object {
@@ -156,7 +164,7 @@ object ShiftPayroll {
         fun shield(cap: Int) = ShiftPay.rounded(days.indices.sumOf { i -> days[i].shield * minOf(slices[i].rate, cap) }, 60L * 10_000)
         val favored = if (pay.tax.land == PayLand.DE) shield(5_000) else shield(Int.MAX_VALUE) + sums.filter { it.allowance.tax == AllowanceTax.FAVORED }.sumOf { it.value } + if (pay.tax.land == PayLand.AT) usual(usual?.favored ?: 0, sick) else 0
         val worked = days.filter { it.minutes.worked > 0 }
-        return payout.copy(average = usual(usual?.total ?: 0, credited.sumOf { it.credited }), saved = if (bank) days.sumOf { it.minutes.overtime } else 0,
-            relief = PayRelief(favored, if (pay.tax.land == PayLand.DE) shield(2_500) else favored, ShiftPay.rounded(overtime * minOf(pay.overtime, 5_000), 60L * 10_000), worked.size, worked.sumOf { it.dark } * 2 > worked.sumOf { it.minutes.worked }))
+        return payout.copy(average = usual(usual?.total ?: 0, credited.sumOf { it.credited }),
+            relief = PayRelief(favored, if (pay.tax.land == PayLand.DE) shield(2_500) else favored, ShiftPay.rounded(overtime * minOf(pay.overtime, 5_000), 60L * 10_000), days.count { it.minutes.worked > 0 || it.credited > 0 }, worked.sumOf { it.dark } * 2 > worked.sumOf { it.minutes.worked }))
     }
 }

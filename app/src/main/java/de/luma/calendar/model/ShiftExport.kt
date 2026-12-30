@@ -28,17 +28,17 @@ object ShiftExports {
     const val MAX_DAYS = 366
     val NUMERIC = setOf(5, 6, 7, 8, 10)
 
-    fun build(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Map<LocalDate, String>, zone: ZoneId = ZoneId.systemDefault()): ShiftExport {
+    fun build(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Map<LocalDate, String>, zone: ZoneId = ZoneId.systemDefault(), whole: ShiftPlan = plan): ShiftExport {
         require(last >= first && ChronoUnit.DAYS.between(first, last) < MAX_DAYS) { "Bitte Eingaben prüfen." }
         val dates = holidays.keys
-        return ShiftExport(plan, ShiftWork.period(plan, first, last, dates, zone), ShiftWork.balance(plan, last, zone), holidays.filterKeys { it in first..last }, slips(plan, first, last, dates, zone))
+        return ShiftExport(plan, ShiftWork.period(plan, first, last, dates, zone), ShiftWork.balance(whole, last, zone), holidays.filterKeys { it in first..last }, slips(plan, first, last, dates, zone))
     }
 
     private fun slips(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Set<LocalDate>, zone: ZoneId): List<PaySlip> {
         if (!plan.pay.paid) return emptyList()
         val from = ShiftPayroll.month(first, plan.pay.cut); val to = ShiftPayroll.month(last, plan.pay.cut)
         if (ShiftPayroll.range(from, plan.pay.cut).first != first || ShiftPayroll.range(to, plan.pay.cut).second != last) return emptyList()
-        return generateSequence(from) { it.plusMonths(1) }.takeWhile { it <= to }.mapNotNull { ShiftWork.month(plan, it, holidays, zone).slip }.toList()
+        return (from.year..to.year).flatMap { ShiftWork.year(plan, it, holidays, zone) }.filter { it.month in from..to }.mapNotNull { it.slip }
     }
 
     fun dateFormat(locale: Locale): DateTimeFormatter = if (locale.language == "de") DateTimeFormatter.ofPattern("dd.MM.yyyy", locale) else DateTimeFormatter.ISO_LOCAL_DATE

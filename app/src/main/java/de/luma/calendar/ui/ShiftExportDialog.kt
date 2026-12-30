@@ -54,8 +54,8 @@ fun shiftExportLabels(t: Texts) = ShiftExportLabels(
 )
 
 object ShiftExportFiles {
-    fun bytes(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Map<LocalDate, String>, labels: ShiftExportLabels, locale: Locale, pdf: Boolean, is24Hour: Boolean = true): ByteArray {
-        val export = ShiftExports.build(plan, first, last, holidays)
+    fun bytes(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Map<LocalDate, String>, labels: ShiftExportLabels, locale: Locale, pdf: Boolean, is24Hour: Boolean = true, paid: Boolean = true): ByteArray {
+        val export = ShiftExports.build(if (paid) plan else plan.copy(pay = plan.pay.withoutAmounts()), first, last, holidays, whole = plan)
         return if (pdf) ByteArrayOutputStream().also { ShiftExportPdf.write(export, labels, locale, it, is24Hour = is24Hour) }.toByteArray() else ShiftExports.csv(export, labels, locale).toByteArray(Charsets.UTF_8)
     }
 
@@ -94,7 +94,7 @@ object ShiftExportFiles {
             try {
                 withContext(if (finish) NonCancellable else kotlin.coroutines.EmptyCoroutineContext) {
                     val days = known()
-                    block(withContext(Dispatchers.Default) { ShiftExportFiles.bytes(if (withPay) plan else plan.copy(pay = plan.pay.withoutAmounts()), target.first, target.second, days, labels, locale, target.third, is24Hour) })
+                    block(withContext(Dispatchers.Default) { ShiftExportFiles.bytes(plan, target.first, target.second, days, labels, locale, target.third, is24Hour, withPay) })
                 }
             } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
                 android.util.Log.e("GimboCalendar", "Cannot export shift hours", error); failed = true; status = t("Export fehlgeschlagen.")

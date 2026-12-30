@@ -64,8 +64,8 @@ class ShiftWageUiTest {
     }
     @Test fun theDetailsForTheNetPayAreSavedWithoutTouchingTheShifts() {
         open(plan(1, "Werk").withRecord(today, ShiftRecord("06:00", "15:00", 30))); click("shift-hours-1"); await { shown("shift-net") }; val before = cents(texts("shift-net"))
-        click("shift-setup-open"); await { shown("shift-net-km") }; type("shift-net-km", "25"); compose.onNodeWithTag("shift-net-kids-more").performScrollTo(); click("shift-net-kids-more"); compose.onNodeWithTag("shift-net-kids").assertTextEquals("1"); click("shift-net-shared")
-        click("shift-setup-save"); settled { pay.tax.km == 25 }; assertEquals(PayTax(kids = 1, km = 25, shared = true), pay.tax); assertTrue("net" in pay.settled); assertEquals(1, state.shifts.single().records.size)
+        click("shift-setup-open"); await { shown("shift-net-km") }; type("shift-net-km", "25"); compose.onNodeWithTag("shift-net-kids-more").performScrollTo(); click("shift-net-kids-more"); compose.onNodeWithTag("shift-net-kids").assertTextEquals("1"); click("shift-net-bonus-50")
+        click("shift-setup-save"); settled { pay.tax.km == 25 }; assertEquals(PayTax(kids = 1, km = 25, bonus = 50), pay.tax); assertTrue("net" in pay.settled); assertEquals(1, state.shifts.single().records.size)
         await { shown("shift-net") }; assertTrue(cents(texts("shift-net")) > before)
     }
     @Test fun aHalfFilledSetupIsNotLostWithoutAsking() {
@@ -97,6 +97,57 @@ class ShiftWageUiTest {
         type("shift-check-net", money(slip.net - 850)); await { shown("shift-check-keep") }; compose.onNodeWithTag("shift-check-keep").performScrollTo(); click("shift-check-keep"); settled { pay.items.size == 1 }
         assertEquals(PayItem(1, PayKind.OTHER, month.toString(), 850, PayEvery.MONTH, name = "Ausgleich"), pay.items.single()); assertEquals((slip.net - 850).toInt(), pay.slips.getValue(month.toString()).net)
         await { compose.onAllNodesWithText("Alles passt").fetchSemanticsNodes().isNotEmpty() }; back(); await { shown("shift-net") }; assertEquals(slip.net - 850, cents(texts("shift-net")))
+    }
+    private fun amount(value: Long) = "${value / 100},${(value % 100).toString().padStart(2, '0')}"
+    @Test fun theDetailsAreChangedFromTheCheckWithoutLosingTheTypedValues() {
+        account(ShiftPay(wage = 2000, flipped = listOf("2020-01"))); val slip = slip(); fromAccount("shift-check-open"); type("shift-check-gross", amount(slip.gross)); type("shift-check-tax", amount(slip.tax + 5_000))
+        await { shown("shift-check-setup") }; compose.onNodeWithTag("shift-check-setup").performScrollTo(); click("shift-check-setup"); await { shown("shift-net-km") }; settled { pay.slips.size == 1 }
+        type("shift-net-km", "20"); click("shift-setup-save"); settled { pay.tax.km == 20 }; await { shown("shift-check-gross") }; compose.onNodeWithTag("shift-check-gross").assertTextContains(amount(slip.gross).removeSuffix(",00"))
+        assertEquals(PaySheet(gross = slip.gross.toInt(), tax = (slip.tax + 5_000).toInt()), pay.slips.getValue(month.toString())); assertEquals(listOf("2020-01"), pay.flipped)
+        back(); await { shown("shift-net") }
+    }
+    @Test fun leavingTheSetupUnchangedAfterACheckDoesNotAsk() {
+        account(); val slip = slip(); fromAccount("shift-check-open"); type("shift-check-gross", amount(slip.gross)); type("shift-check-tax", amount(slip.tax + 5_000)); await { shown("shift-check-setup") }
+        compose.onNodeWithTag("shift-check-setup").performScrollTo(); click("shift-check-setup"); settled { pay.slips.size == 1 && shown("shift-setup") }; back(); await { shown("shift-check") }
+    }
+    @Test fun aZeroOnThePayslipIsADifference() {
+        account(); val slip = slip(); assertTrue(slip.social > 0); fromAccount("shift-check-open"); type("shift-check-social", "0"); await { shown("shift-difference") }; assertTrue(compose.onAllNodesWithText("Alles passt").fetchSemanticsNodes().isEmpty())
+        click("shift-check-save"); settled { pay.slips.getValue(month.toString()).social == 0 }; fromAccount("shift-check-open"); await { shown("shift-check-social") }; compose.onNodeWithTag("shift-check-social").assertTextContains("0"); type("shift-check-social", ""); await { !shown("shift-difference") }
+    }
+    @Test fun onlyFilledInValuesLeadToACause() {
+        val worked = plan(1, "Werk").copy(cycle = listOf("X"), pay = ShiftPay(wage = 2000, tax = PayTax(PayLand.AT))).let { it.copy(overrides = mapOf(today.toString() to "F"), records = mapOf(today.toString() to ShiftRecord("06:00", "14:00", 30))) }
+        val hours = de.luma.calendar.model.ShiftWork.month(worked, month, emptySet()); val slip = hours.slip!!
+        fun causes(sheet: PaySheet) = de.luma.calendar.ui.PayCheck.causes(hours, slip, sheet)
+        assertEquals(emptyList<Any>(), causes(PaySheet(net = (slip.net - 5_000).toInt()))); assertEquals(emptyList<Any>(), causes(PaySheet(tax = 9_000)))
+        assertEquals(listOf(de.luma.calendar.ui.PayCause.Shift(today, -450)), causes(PaySheet(minutes = hours.total - 450))); assertEquals(emptyList<Any>(), causes(PaySheet(minutes = hours.total + 450)))
+    }
+    @Test fun choosingTheSameOvertimeRuleAgainKeepsSwitchedMonths() {
+        account(ShiftPay(wage = 2000, flipped = listOf(month.minusMonths(1).toString()))); click("shift-setup-open"); await { shown("shift-setup-leave") }; compose.onNodeWithTag("shift-setup-leave").performScrollTo()
+        if (!shown("shift-pay-paid")) compose.onNode(hasClickAction() and hasAnyDescendant(hasText("Überstunden, Urlaub, Krankheit")) or hasText("Überstunden, Urlaub, Krankheit") and hasClickAction()).performClick(); await { shown("shift-pay-paid") }
+        click("shift-pay-paid"); click("shift-setup-save"); settled { "net" in pay.settled }; assertEquals(listOf(month.minusMonths(1).toString()), pay.flipped)
+    }
+    @Test fun aSplitSeriesNeitherDoublesNorSkipsMonths() {
+        val first = month.minusMonths(1).toString(); account(ShiftPay(wage = 2000, items = listOf(PayItem(4, PayKind.COUNCIL, first, 900, PayEvery.MONTH))))
+        fromAccount("shift-rest-4"); click("shift-entry-ONCE"); compose.onNodeWithTag("shift-entry-earlier").assertIsNotEnabled(); click("shift-entry-later"); click("shift-entry-later"); compose.onNodeWithTag("shift-entry-earlier").assertIsEnabled(); click("shift-entry-MONTH"); type("shift-entry-amount", "10")
+        click("shift-entry-save"); settled { pay.items.size == 2 }; (-1L..3L).forEach { step -> assertEquals(1, pay.items.count { it.at(month.plusMonths(step)) }) }
+    }
+    @Test fun deletingASeriesWithAPastAsksFirst() {
+        account(ShiftPay(wage = 2000, items = listOf(PayItem(4, PayKind.COUNCIL, month.minusMonths(1).toString(), 900, PayEvery.MONTH))))
+        fromAccount("shift-rest-4"); await { shown("shift-entry-delete") }; click("shift-entry-delete"); await { shown("ask-text") }; assertEquals(1, pay.items.size); click("delete-confirm"); settled { pay.items.isEmpty() }
+    }
+    @Test fun overtimeWithoutARateIsExplained() {
+        open(plan(1, "Werk").copy(target = 0, pay = ShiftPay(salary = 300_000))); click("shift-hours-1"); await { shown("shift-net") }; fromAccount("shift-entry-add"); click("shift-entry-OVERTIME"); await { shown("shift-entry-unrated") }; type("shift-entry-hours", "2"); compose.onNodeWithTag("shift-entry-save").assertIsNotEnabled()
+    }
+    @Test fun aLargeSalaryIsAccepted() {
+        account(); click("shift-setup-open"); await { shown("shift-pay-wage") }; compose.onNodeWithText("Monatsgehalt").performClick(); type("shift-pay-salary", "3000000"); click("shift-setup-save"); settled { pay.salary == 300_000_000 }
+    }
+    @Test fun anOpenWindowSurvivesTurningTheDevice() {
+        account(); click("shift-setup-open"); await { shown("shift-net-land") }; compose.onNodeWithTag("shift-net-land").performScrollTo(); click("shift-net-land"); await { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
+        org.robolectric.RuntimeEnvironment.setQualifiers("+land"); compose.activityRule.scenario.recreate(); await { !state.loading && compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
+    }
+    @Test fun withoutTaxRulesPartTimeShowsTheGross() {
+        account(ShiftPay(wage = 2000, tax = PayTax(PayLand.AT))); model.setShiftPay(state.shifts.single().id) { it.copy(pay = it.pay.copy(tax = PayTax(PayLand.NONE))) }; settled { pay.tax.land == PayLand.NONE }; await { shown("shift-gross") && !shown("shift-net") }
+        fromAccount("shift-whatif-open"); click("shift-whatif-PART"); await { compose.onAllNodesWithText("neues Brutto", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
     @Test fun whatIfNeverChangesThePlan() {
         open(plan(1, "Werk").copy(cycle = listOf("F", "X"), pay = ShiftPay(wage = 2000))); val stored = state.shifts.single(); click("shift-hours-1"); await { shown("shift-net") }; fromAccount("shift-whatif-open"); await { shown("shift-whatif-net") }

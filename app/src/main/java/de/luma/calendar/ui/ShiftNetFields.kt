@@ -71,7 +71,9 @@ import de.luma.calendar.model.*
                 CountRow(t("Kinder unter 18"), t("Familienbonus Plus"), tax.kids, PayTax.MAX_KIDS, "shift-net-kids") { change(tax.copy(kids = it)) }
                 CountRow(t("Kinder ab 18"), t("mit Familienbeihilfe"), tax.grown, PayTax.MAX_KIDS, "shift-net-grown") { change(tax.copy(grown = it)) }
                 if (tax.children > 0) {
-                    PaySwitch(t("Familienbonus geteilt"), t("Der andere Elternteil bekommt die Hälfte."), tax.shared, "shift-net-shared") { change(tax.copy(shared = it)) }
+                    Text(t("Dein Anteil am Familienbonus"), style = MaterialTheme.typography.bodyMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PayTax.SHARES.forEach { part -> ChoiceChip(tax.bonus == part, { change(tax.copy(bonus = part)) }, { Text(ShiftExports.percent(part * 100, t.locale)) }, Modifier.testTag("shift-net-bonus-$part")) } }
+                    Text(t("Ab 2027 gibt es den ganzen Bonus nur noch mit einem Kind unter 4 Jahren, mit erhöhter Familienbeihilfe oder ohne zweiten Anspruchsberechtigten. Für 2026 zählen 75 Prozent als ganzer Bonus."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     PaySwitch(t("Alleinverdiener oder alleinerziehend"), t("Absetzbetrag, wenn er beim Betrieb gemeldet ist"), tax.single, "shift-net-single") { change(tax.copy(single = it)) }
                 }
                 NumberField("shift-net-km", t("Arbeitsweg, einfach"), "km", tax.km, PayTax.MAX_KM, t("Pendlerpauschale und Pendlereuro")) { change(tax.copy(km = it)) }
@@ -133,13 +135,14 @@ import de.luma.calendar.model.*
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun LeaveFields(pay: ShiftPay, onChange: (ShiftPay) -> Unit) {
-    val t = texts()
-    PaySwitch(t("Urlaub und Krankheit mit Durchschnitt"), t("Zahlt für diese Tage auch die üblichen Zuschläge, gerechnet aus den drei Monaten davor."), pay.average, "shift-pay-average") { onChange(pay.copy(average = it, settled = pay.settled + "average")) }
+@Composable internal fun LeaveFields(plan: ShiftPlan, onChange: (ShiftPay) -> Unit) {
+    val t = texts(); val pay = plan.pay; val now = ShiftPayroll.month(rememberToday(), pay.cut)
+    fun bank(value: Boolean) { if (value != pay.banked) onChange(pay.banking(value, ShiftPayroll.month(java.time.LocalDate.parse(plan.from), pay.cut), now)) }
+    PaySwitch(t("Urlaub und Krankheit mit Durchschnitt"), t("Zahlt für diese Tage auch die üblichen Zuschläge, gerechnet aus den drei Monaten davor."), pay.average, "shift-pay-average") { onChange(pay.copy(average = it, settled = (pay.settled + "average").distinct())) }
     Text(t("Überstunden"), style = MaterialTheme.typography.bodyMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChoiceChip(!pay.banked, { onChange(pay.copy(banked = false, flipped = emptyList())) }, { Text(t("Auszahlen")) }, Modifier.testTag("shift-pay-paid"))
-        ChoiceChip(pay.banked, { onChange(pay.copy(banked = true, flipped = emptyList())) }, { Text(t("Zeitausgleich")) }, Modifier.testTag("shift-pay-banked"))
+        ChoiceChip(!pay.banked, { bank(false) }, { Text(t("Auszahlen")) }, Modifier.testTag("shift-pay-paid"))
+        ChoiceChip(pay.banked, { bank(true) }, { Text(t("Zeitausgleich")) }, Modifier.testTag("shift-pay-banked"))
     }
-    Text(t("Zeitausgleich lässt die Überstunden auf dem Stundenkonto. Für einen freien Tag dafür wählst du am Tag „Zeitausgleich“. Jeder Monat lässt sich einzeln umstellen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(t("Zeitausgleich lässt die Überstunden auf dem Stundenkonto. Für einen freien Tag dafür wählst du am Tag „Zeitausgleich“. Jeder Monat lässt sich einzeln umstellen, vergangene Monate bleiben, wie sie sind."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

@@ -1714,8 +1714,6 @@
     <string name="gimbo_70daabb5c80b">Family bonus (Familienbonus Plus)</string>
     <string name="gimbo_03c10f792eff">Children 18 or older</string>
     <string name="gimbo_f023093b0243">with family allowance</string>
-    <string name="gimbo_518aa8ed47da">Family bonus shared</string>
-    <string name="gimbo_b05536d2e7ef">The other parent gets half.</string>
     <string name="gimbo_88994986dafa">Sole earner or single parent</string>
     <string name="gimbo_59c27aca4a0f">Tax credit, if reported to your employer</string>
     <string name="gimbo_b6a91eae02f9">Commute, one way</string>
@@ -1752,11 +1750,9 @@
     <string name="gimbo_1fd020e9319d">The app does not know the rules for this country. It estimates your net pay with your own percentage.</string>
     <string name="gimbo_c484fb879ea9">Average pay for holiday and sick leave</string>
     <string name="gimbo_8bcff2e2fed4">Also pays your usual supplements for these days, based on the three months before.</string>
-    <string name="gimbo_d5b2eeb613d8">Time off in lieu keeps overtime on your hours account. To take a day off for it, choose “Time off in lieu” on that day. You can change each month separately.</string>
     <string name="gimbo_11c30eeb82e3">Withholding tax and pension fund as your own values</string>
     <string name="gimbo_705df8db849d">Net pay with your own percentage</string>
     <string name="gimbo_ffe714a7685f">For your net pay</string>
-    <string name="gimbo_af8a5b1998e8">Hardship: allowances for dirt, hardship and danger, tax-free together with night and Sunday. Ordinary shift allowances are taxable.</string>
     <string name="gimbo_231e1cbc136d">Hardship</string>
     <string name="gimbo_323edae914ca">Tax-free</string>
     <string name="gimbo_a2f2149d3707">Net pay needs an hourly wage or salary. Without an amount you can continue.</string>
@@ -1796,7 +1792,6 @@
     <string name="gimbo_99a27f3bbc98">%1$s h on %2$s are missing from your shift plan.</string>
     <string name="gimbo_a4f166b62643">View shift</string>
     <string name="gimbo_ed0c03ecd701">%1$s (%2$s) is missing from the payslip. Some employers pay supplements a month later.</string>
-    <string name="gimbo_c0c7202292f5">Gross pay matches, the deductions do not. Check children, commute, tax allowance or tax class.</string>
     <string name="gimbo_1546599d7f05">Change details</string>
     <string name="gimbo_1e7b9d5b051c">Adjustment</string>
     <string name="gimbo_99f3f055837b">Include every month from now on</string>
@@ -1841,7 +1836,6 @@
     <string name="gimbo_697c62500c79">Please enter an amount.</string>
     <string name="gimbo_a89628c4d7b6">used for difference, hourly rate and holiday bonus</string>
     <string name="gimbo_de2eabb7b2f8">Details for your net pay</string>
-    <string name="gimbo_4a70ec3c652b">children, commute or tax class change the tax</string>
     <string name="gimbo_b03bc27f4f6b">Holiday and Christmas bonus</string>
     <string name="gimbo_d9ebb08cc702">missing from the yearly net</string>
     <string name="gimbo_86679f71ecf3">Holiday and sick leave</string>
@@ -1940,4 +1934,19 @@
     <string name="gimbo_fa1acec6a525">Left before tax</string>
     <string name="gimbo_cb2a846cea39">Net, %1$s</string>
     <string name="gimbo_41e5c1fa1571">Gross, %1$s</string>
+    <string name="gimbo_1ed69bcdd52a">with the values of %1$s, none are stored for %2$s</string>
+    <string name="gimbo_6c9060fffe29">The shift plan does not run in this period.</string>
+    <string name="gimbo_37cd6b66dd01">Overtime that is paid out does not count towards the balance.</string>
+    <string name="gimbo_c606accd48a0">so that taxes and contributions fit you</string>
+    <string name="gimbo_6f44a71090cd">The gross matches, the deductions do not. Check your details for the net pay.</string>
+    <string name="gimbo_b3077263b3a1">This needs an hourly rate. Enter it or the target hours under “Set up pay”.</string>
+    <string name="gimbo_c01873d8458a">Delete in every month?</string>
+    <string name="gimbo_7956c0817183">Earlier months are then calculated without this entry too. “End from this month on” leaves them as they are.</string>
+    <string name="gimbo_ab6fba5091b6">The shift plan has no shift with set times.</string>
+    <string name="gimbo_834b34afd4e8">new gross %1$s</string>
+    <string name="gimbo_6fd105dca8c5">Time off in lieu keeps the overtime on the hours account. For a day off, choose “Time off in lieu” on that day. Every month can be switched on its own, past months stay as they are.</string>
+    <string name="gimbo_1b2f9ce56296">Minimum contribution, based on %1$s. With an insured main job only 3.6 percent apply.</string>
+    <string name="gimbo_b390fe5e54ef">Your share of the family bonus</string>
+    <string name="gimbo_b503c82d14ad">From 2027 the full bonus is only available with a child under 4, with increased family allowance or without a second eligible person. For 2026, 75 percent counts as the full bonus.</string>
+    <string name="gimbo_5656306d9f1f">Hardship: allowances for dirt, hardship and danger, tax-free together with night and Sunday. Normal shift allowances are taxable. “Tax-free” also leaves out social insurance, which fits a pure dirt allowance if your payslip shows it that way.</string>
 </resources>

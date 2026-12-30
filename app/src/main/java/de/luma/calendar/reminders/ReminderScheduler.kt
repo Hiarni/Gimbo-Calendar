@@ -61,10 +61,10 @@ object ReminderScheduler {
     private fun validSnooze(record: Snooze, events: List<Event>, exceptions: List<EventException>): Occurrence? {
         val event = events.firstOrNull { it.id == record.id } ?: return null
         val date = Instant.ofEpochMilli(record.start).atZone(ZoneId.systemDefault()).toLocalDate()
-        return EventEngine.occurrences(listOf(event), date.minusDays(1), date.plusDays(2), exceptions = exceptions).firstOrNull {
+        return EventEngine.occurrences(listOf(event), date.minusDays(1), date.plusDays(2), exceptions = exceptions).filter {
             record.minutes in it.event.reminderOffsets && if (record.day.isNotEmpty()) it.event.allDay && it.start.toLocalDate().toString() == record.day
-            else it.key == record.key && it.start.toInstant().toEpochMilli() == record.start && it.event.reminderAt(it, record.minutes).toEpochMilli() == record.original
-        }
+            else it.start.toInstant().toEpochMilli() == record.start && it.event.reminderAt(it, record.minutes).toEpochMilli() == record.original
+        }.let { found -> found.firstOrNull { it.key == record.key } ?: found.firstOrNull() }
     }
     suspend fun moveSnoozes(context: Context, from: Long, to: Long, originalStart: String) = mutex.withLock {
         val current = snoozes(context); val moved = current.filter { it.id == from && it.key.substringAfter('/') >= originalStart }

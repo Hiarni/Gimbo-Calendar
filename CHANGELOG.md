@@ -12,6 +12,27 @@
 
 </div>
 
+## 2.56.0
+
+- Netto statt nur Brutto: Lohnsteuer und Sozialversicherung für Österreich und Deutschland nach den Werten 2026 und 2027, für die Schweiz Sozialabgaben und eigene Sätze. Das Land erkennt die App selbst, jeder Abzug lässt sich aufklappen
+- Urlaubs- und Weihnachtsgeld, Prämien, Spesen, Sachbezug, Gewerkschaft und andere Abzüge eintragen, einmalig, monatlich oder jährlich
+- Überstunden auszahlen oder als Zeitausgleich ansparen, je Monat umstellbar
+- „Mit Lohnzettel prüfen“ zeigt Abweichungen und mögliche Gründe
+- „Was wäre, wenn“ rechnet Zusatzschicht, mehr Lohn und Teilzeit durch, dazu eine Jahresübersicht
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Ausbezahlte Überstunden zählen nicht mehr zusätzlich zum Saldo des Stundenkontos |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Gehälter über einer Million lassen sich eintragen, etwa in Won oder Rupiah |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Offene Lohnfenster bleiben beim Drehen des Handys sichtbar |
+
+</details>
+
 ## 2.55.0
 
 - Währung für Lohn und Gehalt wählbar, direkt beim Lohn oder unter Einstellungen → Schichtplan. „Automatisch“ richtet sich weiter nach der Region des Handys, Beträge werden nicht umgerechnet

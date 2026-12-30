@@ -12,6 +12,27 @@
 
 </div>
 
+## 2.56.0
+
+- Net pay, not just gross: income tax and social insurance for Austria and Germany with the 2026 and 2027 values, for Switzerland social contributions and your own rates. The app detects the country itself, and every deduction can be opened up
+- Enter holiday and Christmas bonuses, other bonuses, expenses, benefits in kind, union dues and other deductions, once, monthly or yearly
+- Have overtime paid out or save it as time off in lieu, switchable for each month
+- "Check with payslip" shows differences and possible reasons
+- "What if" works out an extra shift, a pay rise and part-time work, plus a yearly overview
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Overtime that is paid out no longer counts towards the hours balance as well |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Salaries above one million can be entered, for example in won or rupiah |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Open pay dialogs stay visible when you turn the phone |
+
+</details>
+
 ## 2.55.0
 
 - Choose the currency for wages and salary, right next to your pay or under Settings → Shift plan. "Automatic" still follows your phone's region, amounts are not converted

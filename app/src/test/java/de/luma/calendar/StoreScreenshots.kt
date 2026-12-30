@@ -305,6 +305,14 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.onNodeWithTag("settings-group-shifts").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         compose.waitForIdle(); compose.onNodeWithText(s("Schichtpläne verwalten", "Manage shift plans")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         capture("08-shifts")
+        val planId = model.state.value.shifts.single().id
+        model.settings(model.state.value.settings.copy(currency = "EUR")); await { !model.state.value.busy && model.state.value.settings.currency == "EUR" }
+        model.setShiftPay(planId) { it.copy(from = today.withDayOfMonth(1).toString(), target = 176 * 60, pay = ShiftPay(settled = listOf("net", "bonus", "average"), wage = 2_150, night = 2_500, sunday = 5_000, tax = PayTax(PayLand.DE, extra = 290), items = listOf(PayItem(1, PayKind.BONUS, java.time.YearMonth.from(today).toString(), 25_000)))) }
+        await { !model.state.value.busy && model.state.value.shifts.single().pay.active }
+        compose.onNodeWithTag("shift-hours-$planId").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        await { compose.onAllNodesWithTag("shift-net").fetchSemanticsNodes().isNotEmpty() }
+        capture("09-pay")
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
         compose.onNodeWithTag("nav-calendar").performClick()
         if (english) return
         val preview = File("build/preview")

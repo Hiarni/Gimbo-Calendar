@@ -32,7 +32,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 ## Highlights
 
 - **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto, Export als CSV oder PDF, Plan der Partnerin oder des Partners daneben
-- **Brutto und Netto:** aus den Schichten wird der Lohn samt Steuern und Abgaben für Österreich und Deutschland, mit Weihnachtsgeld, Zulagen und Überstunden, jeder Abzug erklärt und mit dem Lohnzettel vergleichbar
+- **Brutto und Netto:** aus den Schichten wird der Lohn samt Steuern und Abgaben für Österreich und Deutschland, mit Weihnachtsgeld, Zulagen und Überstunden; das Land erkennt die App selbst, jeder Abzug ist erklärt und mit dem Lohnzettel vergleichbar
 - **Gemeinsame Kalender:** Google-, Microsoft- und CalDAV-Kalender vom Gerät einbinden und zusammen planen, mit Anleitung auch für iPhones, Kalender von Schule, Verein oder Müllabfuhr per Link abonnieren
 - **Mein Tag:** Schicht, Termine und fällige Aufgaben auf einen Blick, Aufgaben in die nächste freie Zeit einplanen
 - **Neun Widgets nach Wunsch:** vom Monat bis zur einzelnen Notiz, bis zu vier Bereiche mit dem Finger anordnen, Listen durchwischen, eigene Farben und Schriftfarben, Aufgaben, Unteraufgaben und Checklisten direkt abhaken, Knöpfe der Kopfzeile frei wählbar
@@ -53,11 +53,11 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | Bereich | Was es tut |
 | :--- | :--- |
 | **Ansichten** | Heute, Jahr, Monat, Woche, Tag, Agenda und Suche, Blättern per Wischen, Zoom mit zwei Fingern; Jahresübersicht mit Terminfarben und Schichtstrichen |
-| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“, „Yoga jeden Montag 18 Uhr“, „Urlaub 18.10.-20.10.“, „Messe 9-17 Uhr“), Vorlagen, Serien (alle paar Tage, mehrere Wochentage, „2. Sonntag im Monat“), Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
+| **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“, „Yoga jeden Montag 18 Uhr“, „Urlaub 18.10.-20.10.“, „Messe 9-17 Uhr“), Vorlagen, Serien (alle paar Tage, mehrere Wochentage, „2. Sonntag im Monat“), Kategorien zum Sortieren und Zusammenführen, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
 | **Notizen & Aufgaben** | Farbige Karten mit Text, Checkliste und bis zu zehn Bildern, Erinnerung, Etiketten, Archiv, Sperre, in Aufgabe oder Termin umwandelbar; Aufgaben mit Unteraufgaben, Fälligkeit, Serie, Stern und Notiz, Suche, Wischen zum Erledigen; zwei eigene Seiten, beides mit dem Finger verschieben |
 | **Widgets** | Monat, Woche, Agenda, Planer, Aufgaben, Notizen, einzelne Notiz, Nächster Termin und Countdown; Unteraufgaben aufklappen, Aufgaben über das Punktmenü bearbeiten, Notizen in bis zu drei Spalten; vier Bereiche samt Seitenspalte in voller Höhe, freie Farben samt Deckkraft, Schriftgröße und Schriftfarbe je Bereich |
-| **Schichten** | Stundenkonto mit Soll und Saldo; Stundenlohn oder Monatsgehalt in wählbarer Währung, mit Pausen, Lohnänderungen, Zulagen und Zuschlägen für Nacht, Samstag, Sonntag, Feiertag und Überstunden, mit Hilfe beim Ausfüllen; tatsächliche Zeiten und Notizen je Tag, Zusatzschichten als Mehrarbeit oder Ersatzruhe; Überstunden auszahlen oder als Zeitausgleich ansparen; eigene Vorlagen, Knopf in der unteren Leiste zuschaltbar; Export als CSV oder PDF |
-| **Lohn & Netto** | Lohnsteuer und Sozialversicherung für Österreich und Deutschland nach den Werten 2026 und 2027, Schweiz mit Sozialabgaben und eigenen Sätzen, andere Länder mit eigenem Prozentsatz; Urlaubs- und Weihnachtsgeld, Prämien, Spesen, Sachbezug und Abzüge; Jahresübersicht, Vergleich mit dem Lohnzettel und „Was wäre, wenn“ für Zusatzschicht, mehr Lohn und Teilzeit |
+| **Schichten** | Fertige Schichtsysteme und eigene Vorlagen; Stundenkonto mit Soll und Saldo, Pausen, tatsächliche Zeiten und Notizen je Tag, Zusatzschichten als Mehrarbeit oder Ersatzruhe; Knopf in der unteren Leiste zuschaltbar; Export als CSV oder PDF, auf Wunsch mit Lohn |
+| **Lohn & Netto** | Stundenlohn oder Monatsgehalt in wählbarer Währung, Lohnänderungen, Zulagen und Zuschläge für Nacht, Samstag, Sonntag, Feiertag und Überstunden, mit Hilfe beim Ausfüllen; Lohnsteuer und Sozialversicherung für Österreich und Deutschland nach den Werten 2026 und 2027, etwa mit Steuerklasse, Kindern oder Pendlerpauschale, Schweiz mit Sozialabgaben und eigenen Sätzen, andere Länder mit eigenem Prozentsatz; Urlaubs- und Weihnachtsgeld, Prämien, Spesen, Sachbezug und Abzüge; Überstunden auszahlen oder als Zeitausgleich ansparen; Jahresübersicht, Vergleich mit dem Lohnzettel und „Was wäre, wenn“ für Zusatzschicht, mehr Lohn und Teilzeit |
 | **Extras** | Feiertage für 205 Länder und Gebiete, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
 | **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Papierkorb mit einstellbarer Frist (ab Werk 30 Tage), Austausch per ICS und VTODO, Abos per Link |
 | **Bedienung** | Mehrere Einträge durch langes Tippen markieren und zusammen löschen, verschieben oder ändern, mit „Rückgängig“; Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat (auch mit Notch), Einstellungen nach Themen mit Suche; Deutsch und Englisch |
@@ -65,9 +65,9 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 ## Was geht, was nicht
 
 - **Android 10 oder neuer**, Handy und Tablet.
-- Bis zu 100 Kalender und 2.000 Notizen, Sicherungen bis 64 MB; Bilder und Anhänge sichert nur die ZIP-Datei.
-- Die Sperre schützt Notizen vor Blicken in der App und im Widget, sie verschlüsselt sie nicht. Sicherungen enthalten auch gesperrte Notizen.
-- Lohn und Netto sind eine Orientierung aus deinen Schichten und Angaben, keine Lohnabrechnung. Steuern und Abgaben rechnet die App nur für Österreich, Deutschland und (ohne Quellensteuer-Tabellen) die Schweiz.
+- Bis zu 100 Kalender und 2.000 Notizen, Sicherungen bis 64 MB; Bilder und Anhänge (zusammen bis 100 MB) sichert nur die ZIP-Datei.
+- Die Sperre schützt Notizen vor Blicken in der App und im Widget, sie verschlüsselt sie nicht. Sicherungen enthalten auch gesperrte Notizen und Lohnangaben und sind nur mit Passwort verschlüsselt.
+- Lohn und Netto sind eine Orientierung aus deinen Schichten und Angaben, keine Lohnabrechnung. Steuern und Abgaben rechnet die App nur für Österreich, Deutschland und (ohne Quellensteuer-Tabellen) die Schweiz. Für die deutsche Lohnsteuer 2027 gelten in der App vorerst die Regeln von 2026.
 - Kontokalender gleicht Android selbst ab; die App hat keinen eigenen Cloud-Dienst.
 - Hersteller mit strengem Energiesparen (etwa Samsung) können Erinnerungen bremsen, bis „Akku nicht einschränken“ erlaubt ist.
 
@@ -76,7 +76,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 - Erinnerungen kommen auch im Tiefschlaf, nach Neustart, Zeitumstellung und Zeitzonenwechsel.
 - Braucht etwas Aufmerksamkeit (Update, fehlgeschlagene Sicherung, gestörtes Abo, abgeschaltete genaue Alarme), zeigt ein Punkt am Zahnrad und an der Einstellung, wo, auf Wunsch auch als leise Benachrichtigung.
 - Unlesbare oder fremde Daten werden beim Import abgelehnt oder als Kopie aufbewahrt, nie still verworfen.
-- Updates sind mit dem Gimbo-Schlüssel signiert: Die App installiert nur Versionen mit gültiger Gimbo-Signatur, Android prüft zusätzlich vor der Installation. Über 900 automatische Tests laufen bei jeder Änderung.
+- Updates sind mit dem Gimbo-Schlüssel signiert: Die App installiert nur Versionen mit gültiger Gimbo-Signatur, Android prüft zusätzlich vor der Installation. Über 1.000 automatische Tests laufen bei jeder Änderung.
 - Kein Konto, keine Werbung, keine Telemetrie. Die App spricht nur mit GitHub (Updates) und, wenn eingeschaltet, mit Nager.Date (Feiertage), OpenHolidays (Schulferien), OpenStreetMap Nominatim (Ortssuche), MET Norway (Wetter) und den Adressen abonnierter Kalender.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Kalender"></p>

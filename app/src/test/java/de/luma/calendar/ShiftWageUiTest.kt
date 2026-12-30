@@ -178,6 +178,15 @@ class ShiftWageUiTest {
     @Test fun anExceptionCanReplaceTheSeries() {
         series(council(4, -1, skip = listOf(0)), once(5, 0)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); click("shift-entry-save"); settled { pay.items.single { it.id == 5 }.every == PayEvery.MONTH }; assertEquals(listOf(900, 300, 300, 300).map(::listOf), amounts(-1L..2L))
     }
+    @Test fun aReplacedSeriesKeepsItsLaterExceptions() {
+        series(council(4, -1, skip = listOf(0, 2)), once(5, 0), once(6, 2, 400)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); click("shift-entry-save"); settled { pay.items.single { it.id == 5 }.every == PayEvery.MONTH }
+        assertEquals(listOf(900, 300, 300, 400, 300).map(::listOf), amounts(-1L..3L)); assertTrue(pay.items.single { it.id == 6 }.exception(pay.items.single { it.id == 5 }))
+    }
+    @Test fun aMovedYearlyPaymentTakesItsExceptionsAlong() {
+        val next = council(4, -12, skip = listOf(12)).copy(every = PayEvery.YEAR)
+        series(next, once(5, 12)); fromAccount("shift-rest-4"); await { shown("shift-entry-later") }; click("shift-entry-later"); click("shift-entry-save"); settled { pay.items.size == 3 }
+        assertEquals(listOf(listOf(900), emptyList(), listOf(900), emptyList(), listOf(300), emptyList()), listOf(-12L, 0L, 1L, 12L, 13L, 14L).map { amounts(it..it).single() })
+    }
     @Test fun movingTheStartKeepsTheEnd() {
         series(council(4, 0, until = 2), council(5, 3, 1000)); fromAccount("shift-rest-4"); await { shown("shift-entry-later") }; compose.onNodeWithText("Endet mit", substring = true).assertExists(); repeat(2) { click("shift-entry-later") }; compose.onNodeWithTag("shift-entry-later").assertIsNotEnabled()
         click("shift-entry-earlier"); click("shift-entry-save"); settled { pay.items.any { it.month == month.plusMonths(1).toString() } }; assertEquals(listOf(emptyList(), listOf(900), listOf(900), listOf(1000), listOf(1000)), amounts(0L..4L))

@@ -304,6 +304,18 @@ class ShiftTaxTest {
         assertNull(net(part)); assertNotNull(net(part.copy(pay = part.pay.copy(tax = PayTax()))))
     }
 
+    @Test fun aTemplateHasNoGapsFromExceptions() {
+        val pay = ShiftPay(wage = 2_000, items = listOf(PayItem(1, PayKind.UNION, "2026-01", 2_000, PayEvery.MONTH, skip = listOf("2026-03")), PayItem(2, PayKind.UNION, "2026-03", 3_000, of = 1)))
+        assertEquals(listOf(2_000), plan(early, pay).asTemplate(1, "Vorlage").pay.items.filter { it.at(YearMonth.parse("2026-03")) }.map { it.amount })
+    }
+
+    @Test fun aSwappedShiftIsPaidOnceWhenTheDayOffIsEnteredAsOff() {
+        val base = plan(early, ShiftPay(wage = 2_000)); val saturday = LocalDate.parse("2026-03-07"); val off = LocalDate.parse("2026-04-08"); val end = LocalDate.parse("2026-04-30")
+        val swapped = base.withDays(saturday, saturday, "F") { it }.withRecord(saturday, ShiftRecord(offset = true)).withDays(off, off, "X") { it }
+        fun total(plan: ShiftPlan) = listOf("2026-03", "2026-04").sumOf { hours(plan, it).payout!!.total }
+        assertEquals(total(base), total(swapped)); assertEquals(ShiftWork.balance(base, end, berlin), ShiftWork.balance(swapped, end, berlin))
+    }
+
     @Test fun everythingSurvivesTheBackup() {
         val pay = ShiftPay(salary = 300_000, tax = PayTax(PayLand.DE, PayJob.APPRENTICE, 1, 2, 50, true, 30, false, true, true, 10_000, 3, 9, 250, true, true, 3, true, 5_000, 120, 130, 140), average = true, banked = true, flipped = listOf("2026-05"), settled = listOf("bonus"),
             items = listOf(PayItem(1, PayKind.OTHER, "2026-05", 500, PayEvery.MONTH, name = "Parkplatz", until = "2026-09"), PayItem(2, PayKind.OVERTIME, "2026-05", minutes = 90)), slips = mapOf("2026-05" to PaySheet(10_000, 300_000, null, 0, 200_000)), allowances = listOf(ShiftAllowance("Schmutz", 100, AllowanceUnit.HOUR, tax = AllowanceTax.FAVORED)))

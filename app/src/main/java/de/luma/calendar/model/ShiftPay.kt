@@ -62,7 +62,7 @@ data class ShiftPay(val wage: Int = 0, val night: Int = 0, val sunday: Int = 0, 
         copy(banked = value, flipped = (past + flipped.map(YearMonth::parse).filter { it > now }).distinct().filter { banks(it) != value }.map { it.toString() })
     }
     fun basedOn(saved: ShiftPay) = copy(items = saved.items, slips = saved.slips, flipped = if (banked == saved.banked) saved.flipped else flipped)
-    fun recurring() = copy(items = items.filter { it.every != PayEvery.ONCE }, slips = emptyMap(), flipped = emptyList())
+    fun recurring() = copy(items = items.filter { it.every != PayEvery.ONCE }.map { it.copy(skip = emptyList()) }, slips = emptyMap(), flipped = emptyList())
     fun landed(device: PayLand): ShiftPay = if (tax.land != null || !paid) this else copy(tax = tax.copy(land = device))
 
     fun sampled(sample: List<Int>, used: List<Int>): Pair<ShiftPay, List<Int>> {

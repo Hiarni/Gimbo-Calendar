@@ -11,7 +11,7 @@ import java.io.OutputStream
 import java.time.LocalDate
 import java.util.Locale
 
-data class PdfPageLayout(val rows: IntRange, val summary: Boolean)
+data class PdfPageLayout(val rows: IntRange, val summary: Boolean, val lines: IntRange = IntRange.EMPTY)
 
 object ShiftExportPdf {
     const val WIDTH = 595
@@ -38,10 +38,14 @@ object ShiftExportPdf {
             val used = top + take * ROW
             val last = next + take >= rows
             val fits = last && BOTTOM - used >= summaryHeight(summaryLines)
-            pages += PdfPageLayout(next until next + take, fits)
+            pages += PdfPageLayout(next until next + take, fits, if (fits) 0 until summaryLines else IntRange.EMPTY)
             next += take
             if (fits) return pages
-            if (last) { pages += PdfPageLayout(IntRange.EMPTY, true); return pages }
+            if (last) {
+                val most = ((BOTTOM - OTHER_TOP - summaryHeight(0)) / LINE).toInt()
+                (0..(summaryLines - 1).coerceAtLeast(0) step most).forEach { pages += PdfPageLayout(IntRange.EMPTY, true, it until minOf(it + most, summaryLines)) }
+                return pages
+            }
         }
     }
 
@@ -124,10 +128,12 @@ object ShiftExportPdf {
                     y += ROW
                 }
                 if (layout.summary) {
-                    fill.color = band; canvas.drawRect(MARGIN, y, WIDTH - MARGIN, y + ROW, fill)
-                    canvas.cells(ShiftExports.sumRow(export, labels, locale), y + 9.5f, bold, widths)
-                    y += ROW + 14f
-                    summary.forEach { (label, value) ->
+                    if (layout.lines.first == 0) {
+                        fill.color = band; canvas.drawRect(MARGIN, y, WIDTH - MARGIN, y + ROW, fill)
+                        canvas.cells(ShiftExports.sumRow(export, labels, locale), y + 9.5f, bold, widths)
+                        y += ROW + 14f
+                    }
+                    summary.slice(layout.lines).forEach { (label, value) ->
                         canvas.drawText(fit(label, body, SUMMARY - bold.measureText(value) - 8f), MARGIN, y + 10f, body)
                         canvas.drawText(value, MARGIN + SUMMARY - bold.measureText(value), y + 10f, bold)
                         y += LINE

@@ -170,10 +170,18 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
         if (older && !split) return pay
         if (apart) return pay.copy(items = rest + start!!.without(month) + item.copy(id = next, month = month.toString(), of = start.id).checked())
         val until = if (item.every == PayEvery.YEAR) item.until?.let { minOf(YearMonth.parse(it).plusMonths(ChronoUnit.MONTHS.between(month, at)), YearMonth.of(2100, 12)).toString() } else item.until
-        val value = item.copy(month = chosen, until = until).checked()
-        if (split) return pay.copy(items = rest.map { if (it.exception(start!!) && it.month >= month.toString()) it.copy(of = next) else it } + ended(start!!) + value.copy(id = next))
+        val moved = if (start?.every == PayEvery.YEAR && item.every == PayEvery.YEAR) ChronoUnit.MONTHS.between(month, at) else 0L
+        fun shifted(value: String) = minOf(YearMonth.parse(value).plusMonths(moved), YearMonth.of(2100, 12)).toString()
+        val replaced = if (start?.every == PayEvery.ONCE && item.every != PayEvery.ONCE) rest.filter(start::exception) else emptyList()
+        val value = item.copy(month = chosen, until = until, skip = item.skip.map(::shifted) + replaced.flatMap { it.skip }.filter { it > start!!.month }).checked()
+        if (split) return pay.copy(items = rest.map { if (it.exception(start!!) && it.month >= month.toString()) it.copy(month = shifted(it.month), of = next) else it } + ended(start!!) + value.copy(id = next))
         if (start == null) return pay.copy(items = rest + value.copy(id = next))
-        val others = if (start.every == PayEvery.ONCE && value.every != PayEvery.ONCE) rest.mapNotNull { if (!start.exception(it)) it else if (it.month < start.month) it.copy(until = YearMonth.parse(start.month).minusMonths(1).toString()) else null } else rest
+        val others = rest.mapNotNull {
+            if (it in replaced) (if (it.month < start.month) it.copy(until = YearMonth.parse(start.month).minusMonths(1).toString()) else null)
+            else if (replaced.any(it::exception) && it.month > start.month) it.copy(of = value.id)
+            else if (it.exception(start)) it.copy(month = shifted(it.month))
+            else it
+        }
         return pay.copy(items = others + value)
     }
     var deleting by rememberSaveable { mutableStateOf(false) }

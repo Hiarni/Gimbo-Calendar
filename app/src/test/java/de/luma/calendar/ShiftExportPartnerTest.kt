@@ -97,6 +97,22 @@ class ShiftExportPartnerTest {
         assertThrows(IllegalArgumentException::class.java) { ShiftExports.build(p, d("2026-02-01"), d("2026-01-31"), emptyMap()) }
     }
 
+    @Test fun aLongSummaryContinuesOnFurtherPages() {
+        for (lines in listOf(0, 1, 46, 47, 48, 95, 200)) {
+            val summary = ShiftExportPdf.layout(31, lines).filter { it.summary }
+            assertEquals((0 until lines).toList(), summary.flatMap { it.lines.toList() })
+            assertTrue(summary.all { 62f + ShiftExportPdf.summaryHeight(it.lines.count()) <= 800f || it.rows.count() > 0 })
+        }
+        val pay = ShiftPay(wage = 2_000, tax = PayTax(PayLand.AT), items = (1..60).map { PayItem(it, PayKind.EXPENSES, "2026-01", 100, name = "Fahrt $it") })
+        val plan = plan(1, listOf(early, free), "FFFFFXX", "2026-01-05").copy(pay = pay).checked()
+        val export = ShiftExports.build(plan, d("2026-01-01"), d("2026-01-31"), emptyMap(), berlin); val drawn = ArrayList<Pair<String, Float>>()
+        val canvas = object : Canvas(Bitmap.createBitmap(ShiftExportPdf.WIDTH, ShiftExportPdf.HEIGHT, Bitmap.Config.ARGB_8888)) { override fun drawText(text: String, x: Float, y: Float, paint: android.graphics.Paint) { drawn += text to y } }
+        ShiftExportPdf.draw(export, ShiftExportLabels(), de, d("2026-02-01")) { _, paint -> paint(canvas) }
+        val summary = ShiftExports.summary(export, ShiftExportLabels(), de, signed = true)
+        assertTrue(summary.size > 60); summary.forEach { (label, _) -> assertTrue(label, drawn.any { it.first == label && it.second <= 800f }) }
+        assertEquals(1, drawn.count { it.first == ShiftExportLabels().sum })
+    }
+
     @Test fun pdfIsWrittenOnSeveralA4Pages() {
         val single = ShiftExportPdf.layout(31, 5)
         assertEquals(1, single.size); assertEquals(0..30, single.single().rows); assertTrue(single.single().summary)

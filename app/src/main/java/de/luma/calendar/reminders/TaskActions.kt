@@ -42,16 +42,15 @@ object TaskActions {
     suspend fun handle(context: Context, intent: Intent, now: Instant = Instant.now()): Boolean {
         val id = intent.getLongExtra("id", -1)
         if (id <= 0) return false
-        try {
-            val due = intent.getStringExtra("due")
-            return when (intent.action) {
-                DONE -> CalendarWidgets.completeTask(context, id, due).also { if (it) TaskSnoozes.remove(context, id) }
-                LATER -> ExtraReminderScheduler.snoozeTask(context, id, due, Instant.ofEpochMilli(intent.getLongExtra("start", 0)), now.plusSeconds(LATER_MINUTES * 60), intent.getStringExtra("time")).also {
-                    logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }
-                }
-                else -> false
+        NotificationManagerCompat.from(context).cancel(ExtraReminderScheduler.identity("task", id), 1)
+        val due = intent.getStringExtra("due")
+        return when (intent.action) {
+            DONE -> CalendarWidgets.completeTask(context, id, due).also { if (it) TaskSnoozes.remove(context, id) }
+            LATER -> ExtraReminderScheduler.snoozeTask(context, id, due, Instant.ofEpochMilli(intent.getLongExtra("start", 0)), now.plusSeconds(LATER_MINUTES * 60), intent.getStringExtra("time")).also {
+                logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }
             }
-        } finally { NotificationManagerCompat.from(context).cancel(ExtraReminderScheduler.identity("task", id), 1) }
+            else -> false
+        }
     }
 }
 

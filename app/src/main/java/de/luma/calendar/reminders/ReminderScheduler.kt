@@ -34,6 +34,7 @@ object ReminderScheduler {
         (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) && NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     fun forgetArmed(context: Context) { preferences(context).edit().remove("scheduled-at").commit() }
+    @Volatile internal var settled = false
     private fun armedAlready(context: Context, identity: String): Boolean = identity.split('/').takeIf { it.size == 2 }?.let { (id, minutes) ->
         PendingIntent.getBroadcast(context, 0, Intent(context, ReminderReceiver::class.java).setData(Uri.parse("luma://reminder/$id/$minutes")), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) != null } == true
     private fun pending(context: Context, id: Long, minutes: Int? = null, start: Instant = Instant.EPOCH, key: String? = null, snoozedAt: Long? = null): PendingIntent = PendingIntent.getBroadcast(context, 0,
@@ -120,8 +121,8 @@ object ReminderScheduler {
         val retained = snoozes(context).mapNotNull { r ->
             alarm.cancel(pending(context, r.id, r.minutes, snoozedAt = r.fireAt))
             val o = validSnooze(r, events, exceptions)?.takeIf { it.end.toInstant().isAfter(now) }
-            if (o == null) { if (r.fireAt > now.toEpochMilli()) waiting += r; return@mapNotNull null }
-            if (r.fireAt <= now.toEpochMilli() && !(catching && r.fireAt > now.toEpochMilli() - ReminderLedger.GRACE_MILLIS)) null
+            if (o == null) { if (r.fireAt > now.toEpochMilli() - ReminderLedger.SNOOZE_KEEP_MILLIS) waiting += r; return@mapNotNull null }
+            if (r.fireAt <= now.toEpochMilli() && !(catching && r.fireAt > now.toEpochMilli() - ReminderLedger.GRACE_MILLIS)) { if (r.fireAt > now.toEpochMilli() - ReminderLedger.SNOOZE_KEEP_MILLIS) waiting += r; null }
             else r.copy(start = o.start.toInstant().toEpochMilli(), key = o.key, original = o.event.reminderAt(o, r.minutes).toEpochMilli())
         }
         writeSnoozes(context, retained + waiting)
@@ -135,8 +136,9 @@ object ReminderScheduler {
         (previous - identities).forEach { key -> val parts = key.split('/'); if (parts.size == 2) alarm.cancel(pending(context, parts[0].toLong(), parts[1].toInt())) }
         fun stamp(item: Alarm) = item.identity?.let { "$it@${item.at.toEpochMilli()}@$exact@${item.detail}" }
         val stamps = chosen.mapNotNull(::stamp).toSet()
-        chosen.forEach { item -> if (stamp(item)?.takeIf { it in kept && item.at > now.plusSeconds(60) && armedAlready(context, item.identity!!) } == null) item.set() }
+        chosen.forEach { item -> if (stamp(item)?.takeIf { it in kept && settled && item.at > now.plusSeconds(60) && armedAlready(context, item.identity!!) } == null) item.set() }
         if (stamps != kept) { if (!preferences(context).edit().putStringSet("scheduled-at", stamps).commit()) android.util.Log.w("GimboCalendar", "Cannot store reminder state") }
+        settled = true
         Notices.reminders(context, identities.isNotEmpty() || retained.isNotEmpty())
     }
     val SNOOZE_DELAYS = listOf(10, 60)
@@ -175,14 +177,13 @@ object ReminderScheduler {
         if (minutes !in event.reminderOffsets) return@withLock
         val expected = event.reminderAt(occurrence, minutes)
         val now = Instant.now()
-        if (occurrence.end.toInstant() < now) return@withLock
+        if (occurrence.end.toInstant() < now || !notificationsAllowed(context)) return@withLock
         if (snoozedAt != null) {
             val record = snoozes(context).firstOrNull { it.id == id && it.minutes == minutes && it.fireAt == snoozedAt && it.key == occurrence.key } ?: return@withLock
             if (record.fireAt > now.plusSeconds(60).toEpochMilli() || record.original != expected.toEpochMilli()) return@withLock
             writeSnoozes(context, snoozes(context).filterNot { it.identity == record.identity })
         } else if (expected > now.plusSeconds(60)) return@withLock
         else { val key = deliveryKey(occurrence, minutes, expected); if (ReminderLedger.has(ReminderLedger.delivered(context), key)) return@withLock; ReminderLedger.mark(context, listOf(key), now = now) }
-        if (!notificationsAllowed(context)) return@withLock
         val due = occurrences.filter { it.end.toInstant() >= now && it.event.reminderOffsets.any { offset -> it.event.reminderAt(it, offset) == expected } }
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setData(Uri.parse("luma://event/$id/${Uri.encode(occurrence.key)}"))
             .putExtra("date", date.toString()).putExtra("eventId", id).putExtra("occurrenceKey", occurrence.key), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

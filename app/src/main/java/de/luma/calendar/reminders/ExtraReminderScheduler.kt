@@ -35,6 +35,7 @@ object ExtraReminderScheduler {
     }
     internal fun noteTime(note: CalendarNote, zone: ZoneId = ZoneId.systemDefault()): Instant? = if (note.archived) null else note.reminder?.let { LocalDateTime.parse(it).atZone(zone).toInstant() }
     private fun noteKey(note: CalendarNote, time: Instant) = ReminderLedger.key("note", note.id, time, "day:${note.reminder}")
+    private fun taskEnd(time: Instant) = maxOf(time.atZone(ZoneId.systemDefault()).toLocalDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant(), time.plusMillis(ReminderLedger.GRACE_MILLIS))
     private fun noteEnd(time: Instant) = time.plusSeconds(86_400)
     internal fun taskKey(task: de.luma.calendar.model.CalendarTask, time: Instant) = ReminderLedger.key("task", task.id, time, "day:${task.due}T${task.reminderTime}")
     suspend fun rebuild(context: Context) = mutex.withLock {
@@ -46,9 +47,9 @@ object ExtraReminderScheduler {
         fun schedule(value: Alarm) = ReminderScheduler.schedule(context, value.trigger, pending(context, value.kind, value.id, value.start, value.key))
         val now = Instant.now(); val since = now.minusMillis(ReminderLedger.GRACE_MILLIS)
         val byId = tasks.associateBy { it.id }
-        val pendingSnoozes = TaskSnoozes.all(context).filter { it.fireAt > since.toEpochMilli() }
+        val stored = TaskSnoozes.all(context); val pendingSnoozes = stored.filter { it.fireAt > since.toEpochMilli() }
         val snoozed = pendingSnoozes.filter { TaskSnoozes.valid(it, byId[it.id]) }.associateBy { it.id }
-        TaskSnoozes.retain(context, pendingSnoozes.map { it.id }.toSet())
+        TaskSnoozes.retain(context, stored.filter { it.fireAt > now.toEpochMilli() - ReminderLedger.SNOOZE_KEEP_MILLIS }.map { it.id }.toSet())
         val ready = ReminderLedger.ready(context, "extras"); val delivered = ReminderLedger.delivered(context); val armed = ReminderLedger.armed(context); val catching = ready && ReminderScheduler.notificationsAllowed(context); val seen = mutableListOf<String>(); val upcoming = mutableListOf<String>()
         fun due(key: String, trigger: Instant, end: Instant): Instant? { if (!ready && trigger <= now) seen += key; if (trigger > now) upcoming += key; return ReminderLedger.due(trigger, end, now, !catching || ReminderLedger.has(delivered, key) || !ReminderLedger.has(armed, key)) }
         val planned = travel.mapNotNull { p -> events.firstOrNull { it.id == p.eventId }?.let { event ->
@@ -63,7 +64,7 @@ object ExtraReminderScheduler {
             val start = taskTime(task) ?: Instant.ofEpochMilli(entry.original)
             if (fire > now) Alarm("task", task.id, start, fire, SNOOZED)
             else if (catching && ReminderLedger.key("task-snooze", task.id, fire) !in delivered) Alarm("task", task.id, start, now, SNOOZED) else null
-        } } ?: taskTime(task)?.let { time -> due(taskKey(task, time), time, time.atZone(ZoneId.systemDefault()).toLocalDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant())?.let { Alarm("task", task.id, time, it) } } } +
+        } } ?: taskTime(task)?.let { time -> due(taskKey(task, time), time, taskEnd(time))?.let { Alarm("task", task.id, time, it) } } } +
             notes.mapNotNull { note -> noteTime(note)?.let { time -> due(noteKey(note, time), time, noteEnd(time))?.let { Alarm("note", note.id, time, it) } } }
         if (!ready) ReminderLedger.mark(context, seen, "extras", now)
         ReminderLedger.arm(context, upcoming, now)
@@ -84,7 +85,7 @@ object ExtraReminderScheduler {
         if (AlarmBudget.starved(context, "events")) ReminderScheduler.rebuild(context)
     }
     suspend fun notify(base: Context, kind: String, id: Long, start: Instant, key: String?): Unit = mutex.withLock {
-        if (kind !in KINDS || id <= 0) return
+        if (kind !in KINDS || id <= 0 || !ReminderScheduler.notificationsAllowed(base)) return
         val context = AppLocale.wrap(base)
         val db = CalendarDatabase.get(context); val now = Instant.now(); var date: LocalDate; val title: String; val body: String; val open: Intent; var actions = emptyList<Pair<String, PendingIntent>>(); var details = ""; var marks: android.os.Bundle? = null
         if (kind == "task") {
@@ -96,7 +97,7 @@ object ExtraReminderScheduler {
                 val delivery = ReminderLedger.key("task-snooze", id, Instant.ofEpochMilli(entry.fireAt)); if (delivery in ReminderLedger.delivered(context)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
                 TaskSnoozes.remove(context, id)
             } else {
-                if (expected > now.plusSeconds(60) || now >= LocalDate.parse(task.due).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant()) return
+                if (expected > now.plusSeconds(60) || now >= taskEnd(expected)) return
                 val delivery = taskKey(task, expected); if (ReminderLedger.has(ReminderLedger.delivered(context), delivery)) return; ReminderLedger.mark(context, listOf(delivery), now = now)
             }
             actions = listOf(context.text("Erledigt") to TaskActions.intent(context, TaskActions.DONE, task, expected), context.text("Später") to TaskActions.intent(context, TaskActions.LATER, task, expected))
@@ -121,7 +122,6 @@ object ExtraReminderScheduler {
             title = context.text("Zeit aufzubrechen · %1\$s", o.event.title); body = context.text("Fahrzeit %1\$s Min. + Puffer %2\$s Min.", plan.minutes, plan.buffer); marks = ReminderScheduler.marks(o)
             open = Intent(context, MainActivity::class.java).putExtra("date", date.toString()).putExtra("eventId", id).putExtra("occurrenceKey", o.key)
         }
-        if (!ReminderScheduler.notificationsAllowed(context)) return
         val channel = when (kind) { "task" -> TASKS; "note" -> NOTES; else -> DEPARTURES }
         val target = PendingIntent.getActivity(context, 0, open.setData(Uri.parse(identity(kind, id) + "/open/${start.toEpochMilli()}")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = Notices.builder(context, channel, NotificationCompat.CATEGORY_REMINDER).setContentTitle(title).setContentText(body).setContentIntent(target)

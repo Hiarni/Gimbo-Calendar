@@ -10,7 +10,8 @@ internal object ReminderLedger {
     const val CATCH_UP_SECONDS = 60L
     private const val KEEP_MILLIS = 2 * GRACE_MILLIS
     private const val AHEAD_MILLIS = 15 * 60_000L
-    const val FOLLOWING_SECONDS = 86_400L
+    const val FOLLOWING_SECONDS = 4 * 86_400L
+    const val SNOOZE_KEEP_MILLIS = 3 * 86_400_000L
     private const val DAY_KEEP_MILLIS = 26 * 3_600_000L + GRACE_MILLIS
     private fun preferences(context: Context) = context.getSharedPreferences("reminder-delivery", Context.MODE_PRIVATE)
     fun key(kind: String, id: Long, trigger: Instant, detail: String = ""): String = "${trigger.toEpochMilli().toString().padStart(15, '0')}|$kind|$id|$detail"

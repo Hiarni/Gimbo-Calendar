@@ -1835,6 +1835,7 @@ object LocalizedText {
         "Ausgezahlt im" to R.string.gimbo_fb6283d01eff,
         "Zum ersten Mal im" to R.string.gimbo_7528f8929cfc,
         "Vorheriger Monat" to R.string.gimbo_9c52ab5061fe,
+        "Bleibt vor Steuern" to R.string.gimbo_fa1acec6a525,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

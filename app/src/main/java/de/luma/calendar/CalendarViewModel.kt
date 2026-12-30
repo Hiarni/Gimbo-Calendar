@@ -77,7 +77,7 @@ internal fun shiftPlansRestored(current: List<ShiftPlan>, plan: ShiftPlan, index
     val free = if (current.none { it.id == plan.id }) plan else plan.copy(id = current.maxOf { it.id } + 1)
     return current.toMutableList().apply { add(index.coerceAtMost(size), if (plan.partner && current.any { it.partner && it.enabled }) free.copy(enabled = false) else free) }
 }
-class ShiftDraft(val initial: ShiftPlan, val new: Boolean = false, val section: String? = null) { val plan = androidx.compose.runtime.mutableStateOf(initial) }
+class ShiftDraft(val initial: ShiftPlan, val new: Boolean = false) { val plan = androidx.compose.runtime.mutableStateOf(initial) }
 class CalendarViewModel(application: Application) : AndroidViewModel(application) {
     private val database = CalendarDatabase.get(application)
     private val calendarRepository = CalendarRepository(database)

@@ -40,7 +40,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
     return first.format(Formats.pattern(locale, "MMMd")) + " – " + last.format(Formats.mediumDate(locale))
 }
 
-@Composable internal fun ShiftAccountPage(raw: ShiftPlan, chosen: MutableState<String?>, holidays: Map<LocalDate, String>, known: suspend () -> Map<LocalDate, String>, onEdit: () -> Unit, onDay: (LocalDate) -> Unit, onPay: ((ShiftPlan) -> ShiftPlan) -> Unit, busy: Boolean, onBack: () -> Unit) {
+@Composable internal fun ShiftAccountPage(raw: ShiftPlan, chosen: MutableState<String?>, holidays: Map<LocalDate, String>, known: suspend () -> Map<LocalDate, String>, onDay: (LocalDate) -> Unit, onPay: ((ShiftPlan) -> ShiftPlan) -> Unit, busy: Boolean, onBack: () -> Unit) {
     val t = texts(); val today = rememberToday()
     val plan = rememberLanded(raw)
     var page by rememberSaveable { mutableStateOf("") }
@@ -54,7 +54,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
         "setup" -> { fun keep(value: ShiftPlan) = onPay { it.copy(pay = value.pay, target = value.target, weekly = value.weekly) }
             return PaySetupPage(raw, shown, holidays.keys, busy, { page = "" }, { keep(it); page = "entry" }) { keep(it); page = "" } }
         "entry" -> return PayEntryPage(raw, shown, raw.pay.items.firstOrNull { it.id.toString() == detail }, bonusLeft(raw.pay) ?: PayKind.BONUS, holidays.keys, busy, { page = "" }) { pay(it); page = "" }
-        "check" -> { val account = rememberShiftHours(plan, shown, holidays.keys); if (account.slip == null) page = "" else return PayCheckPage(raw, account, busy, { page = "" }, onDay, { page = "setup" }) { value, done -> pay(value); if (done) page = "" } }
+        "check" -> { val account = rememberShiftHours(plan, shown, holidays.keys); if (account.slip == null) LaunchedEffect(Unit) { page = "" } else return PayCheckPage(raw, account, busy, { page = "" }, onDay, { page = "setup" }) { value, done -> pay(value); if (done) page = "" } }
         "whatif" -> return PayWhatIfPage(plan, shown, holidays.keys, today) { page = "" }
     }
     BackHandler { if (span == AccountSpan.YEAR) span = AccountSpan.MONTH else onBack() }

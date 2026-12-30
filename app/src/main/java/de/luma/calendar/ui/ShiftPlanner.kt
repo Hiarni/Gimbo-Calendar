@@ -154,9 +154,9 @@ private val extraTypes = listOf("U", "K", "ZA")
             shareFile(context, name, "text/calendar", de.luma.calendar.data.ShiftStore.ics(plan, first, first.plusMonths(months)).toByteArray(Charsets.UTF_8), plan.name, t("Schichtplan teilen"))
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { shareFailed = true }
     }
-    fun edit(plan: ShiftPlan, new: Boolean = false, section: String? = null) { model.clearFormError(); model.shiftDraft.value = ShiftDraft(plan, new, section) }
+    fun edit(plan: ShiftPlan, new: Boolean = false) { model.clearFormError(); model.shiftDraft.value = ShiftDraft(plan, new) }
     val account = state.shifts.firstOrNull { it.id == accountOf }
-    if (account != null) ShiftAccountPage(account, accountMonth, holidays, { model.state.first { it.holidaysLoaded }.let { ShiftWork.holidays(it.holidays.visible(it.settings), locale) } }, { edit(account, section = "pay") }, { dayOf = account.id to it.toString() }, { model.setShiftPay(account.id, it) }, state.busy) { accountOf = null }
+    if (account != null) ShiftAccountPage(account, accountMonth, holidays, { model.state.first { it.holidaysLoaded }.let { ShiftWork.holidays(it.holidays.visible(it.settings), locale) } }, { dayOf = account.id to it.toString() }, { model.setShiftPay(account.id, it) }, state.busy) { accountOf = null }
     else if (choosing) ShiftSystemPage(state.shiftTemplates, today, state.busy, model::renameShiftTemplate, model::removeShiftTemplate, { choosing = false }, { edit(it.started(nextId, it.name, today), new = true); choosing = false }) { preset ->
         edit(ShiftPresets.plan(nextId, preset, today, { t(it) }, if (state.shifts.isEmpty()) t("Mein Schichtplan") else t("Schichtplan %1\$s", nextId)), new = true); choosing = false
     }
@@ -358,16 +358,10 @@ private val extraTypes = listOf("U", "K", "ZA")
     var month by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var discard by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
-    var open by rememberSaveable { mutableStateOf(draft.section ?: if (initial.cycle.size <= 2) "rhythm" else "") }
+    var open by rememberSaveable { mutableStateOf(if (initial.cycle.size <= 2) "rhythm" else "") }
     var sorting by rememberSaveable { mutableStateOf(false) }
     var guiding by rememberSaveable { mutableStateOf(false) }
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
-    var landed by rememberSaveable { mutableStateOf(draft.section != "pay") }
-    LaunchedEffect(Unit) {
-        if (landed) return@LaunchedEffect
-        val count = snapshotFlow { scroll.layoutInfo.totalItemsCount }.first { it > 0 }
-        scroll.scrollToItem(count - 1 - listOf(onRemove != null, plan.overrides.isNotEmpty() || plan.records.isNotEmpty()).count { it }); landed = true
-    }
     var addType by remember { mutableStateOf(false) }
     val kept = rememberKeptPay()
     val window = rememberSaveable { mutableStateOf<String?>(null) }

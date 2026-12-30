@@ -73,7 +73,7 @@ internal fun PayItem.label(t: Texts) = name.ifEmpty { t(kind.title) }
         PayLine(t(cut.kind.title), less(cut.value, t), note, tag = "shift-cut-${cut.kind.name}", room = onOpen != null, onClick = if (onOpen != null && cut.kind in slip.result.steps) ({ onOpen(cut.kind.name) }) else null)
     }
     HorizontalDivider()
-    PayLine(t("Netto"), signedMoney(slip.net, t), strong = true, tag = "shift-slip-net", room = onOpen != null)
+    PayLine(t(if (slip.exact) "Netto" else "Bleibt vor Steuern"), signedMoney(slip.net, t), strong = true, tag = "shift-slip-net", room = onOpen != null)
 }
 
 @Composable internal fun SlipCard(payout: ShiftPayout, slip: PaySlip, onOpen: (String) -> Unit, onItem: (PayItem) -> Unit) {

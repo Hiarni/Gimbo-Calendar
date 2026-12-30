@@ -49,7 +49,7 @@ class BackupVersionTest {
         assertEquals("MO,WE,FR", CalendarFiles.readCalendarBackup(text).events.single().repeatOn)
         assertEquals("MO,WE,FR", CalendarFiles.readCalendarBackup(JSONObject(text).put("version", 7).toString()).events.single().repeatOn)
         fun message(version: Int) = assertThrows(IllegalArgumentException::class.java) { CalendarFiles.readCalendarBackup(JSONObject(text).put("version", version).toString()) }.message
-        assertEquals("Diese Sicherung stammt aus einer neueren App-Version.", message(10))
+        assertEquals("Diese Sicherung stammt aus einer neueren App-Version.", message(11))
         assertEquals("Keine unterstützte Gimbo-Kalender-Sicherung.", message(0))
     }
 }

@@ -219,10 +219,10 @@ private fun hintOf(kind: PayKind): String? = when (kind) {
     else -> null
 }
 
-@Composable private fun HoursField(tag: String, label: String, start: Int?, modifier: Modifier = Modifier.width(150.dp), change: (Int?) -> Unit) {
+@Composable private fun HoursField(tag: String, label: String, start: Int?, change: (Int?) -> Unit) {
     val first = start?.takeIf { it > 0 }?.let { ShiftExports.short(it, texts().locale) }.orEmpty()
     var text by rememberSaveable { mutableStateOf(first) }
-    OutlinedTextField(text, { value -> hundredths(value, 3)?.let { number -> text = value; change(if (value.isEmpty()) null else ShiftPay.rounded(number * 60L, 100).toInt()) } }, modifier.testTag(tag), label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, suffix = { Text(texts()("Std.")) },
+    OutlinedTextField(text, { value -> hundredths(value, 3)?.let { number -> text = value; change(if (value.isEmpty()) null else ShiftPay.rounded(number * 60L, 100).toInt()) } }, Modifier.width(150.dp).testTag(tag), label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, suffix = { Text(texts()("Std.")) },
         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
 

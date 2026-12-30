@@ -48,7 +48,7 @@ data class PaySlip(val month: YearMonth, val land: PayLand, val year: Int, val k
     fun netOf(kind: PayKind): Long = if (special == 0L) 0L else ShiftPay.rounded(specialNet * sum { it == kind }, special)
     val withheld: Long get() = sum { !it.plus }
     val net: Long get() = gross - benefit - social - tax - withheld + expenses
-    val exact: Boolean get() = cuts.isNotEmpty()
+    val exact: Boolean get() = land != PayLand.NONE || cuts.isNotEmpty()
 }
 
 object PaySlips {

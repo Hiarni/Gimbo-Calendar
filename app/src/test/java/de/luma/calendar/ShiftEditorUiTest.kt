@@ -58,6 +58,22 @@ class ShiftEditorUiTest {
         click("shift-day-X"); compose.onNodeWithText("Verwerfen").performClick(); settled { state.shifts.single().overrides == mapOf(today.toString() to "X") }
         assertTrue(state.shifts.single().records.isEmpty())
     }
+    @Test fun aNoteStaysReachableWithoutAShiftAndBeforeARange() {
+        open(plan(1, "Werk")); click("shift-today-1"); type("shift-actual-note", "Inventur"); click("shift-record-save"); settled { state.shifts.single().records.isNotEmpty() }
+        click("shift-today-1"); click("shift-day-none"); settled { state.shifts.single().overrides.isNotEmpty() }
+        click("shift-today-1"); compose.onNodeWithTag("shift-actual-note").assertTextContains("Inventur"); assertFalse(shown("shift-actual"))
+        type("shift-actual-note", "Neu"); click("shift-day-range"); await { compose.onAllNodesWithText("Übernehmen").fetchSemanticsNodes().isNotEmpty() }; compose.onNodeWithText("Übernehmen").performClick(); compose.waitForIdle()
+        compose.onNodeWithText("Schließen").performClick(); compose.onNodeWithText("Änderungen verwerfen?").assertExists()
+    }
+    @Test fun aRestoredRateIsVisible() {
+        open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000))); pay(); reach("shift-pay-salary"); type("shift-pay-salary", "")
+        reach("shift-pay-mode-HOUR"); click("shift-pay-mode-HOUR"); click("shift-pay-mode-MONTH"); type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertTextContains("18,75")
+    }
+    @Test fun anAllowanceKeepsItsInputAndShrinksToAPercentage() {
+        open(plan(1, "Werk")); pay(); reach("shift-allowance-add"); click("shift-allowance-add"); type("shift-allowance-name", "Lärm"); type("shift-allowance-amount", "1500,50"); click("shift-allowance-PERCENT")
+        type("shift-allowance-amount", "1500,5"); compose.onNodeWithTag("shift-allowance-amount").assertTextContains("1500,5"); type("shift-allowance-amount", "1600"); compose.onNodeWithTag("shift-allowance-amount").assertTextContains("1500,5")
+        compose.activityRule.scenario.onActivity { @Suppress("DEPRECATION") org.robolectric.shadows.ShadowDialog.getLatestDialog().onBackPressed() }; compose.waitForIdle(); compose.onNodeWithTag("shift-allowance-name").assertTextContains("Lärm")
+    }
     @Test fun aSalaryHoldsRateAndRaisesUntilItIsThere() {
         open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000, raises = listOf(ShiftRaise("2027-07-01", 330_000))))); pay()
         reach("shift-pay-salary"); type("shift-pay-salary", ""); compose.onNodeWithTag("shift-pay-rate").assertIsNotEnabled(); assertFalse(shown("shift-raise-2027-07-01"))

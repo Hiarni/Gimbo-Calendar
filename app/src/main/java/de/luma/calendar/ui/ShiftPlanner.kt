@@ -143,7 +143,7 @@ private val extraTypes = listOf("U", "K")
     val holidays = remember(state.holidays, state.settings, locale) { ShiftWork.holidays(state.holidays.visible(state.settings), locale) }
     draft?.let { current ->
         val stored = !current.new && state.shifts.any { it.id == current.initial.id }
-        ShiftPlanEditor(current, state, holidays, { model.clearFormError(); model.saveShiftPlan(it, current.initial, current.new) }, if (stored) ({ model.removeShiftPlan(current.initial.id); model.shiftDraft.value = null }) else null) { model.shiftDraft.value = null }
+        key(current.initial.id) { ShiftPlanEditor(current, state, holidays, { model.clearFormError(); model.saveShiftPlan(it, current.initial, current.new) }, if (stored) ({ model.removeShiftPlan(current.initial.id); model.shiftDraft.value = null }) else null) { model.shiftDraft.value = null } }
         return
     }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "shared").listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.delete() } } }
@@ -615,14 +615,15 @@ private val extraTypes = listOf("U", "K")
     val last = until?.let(LocalDate::parse)
     val holiday = holidays[date]
     var record by rememberSaveable { mutableStateOf(day.record) }
-    val edited = onRecord != null && last == null && (record?.takeUnless { it.empty } != day.record)
+    val dirty = onRecord != null && record?.takeUnless { it.empty } != day.record
+    val edited = dirty && last == null
     val recordProblem = if (edited) runCatching { record?.checked() }.exceptionOrNull()?.message?.let { t(it) } else null
     val choices = plan.types + extraTypes.filter { id -> plan.types.none { it.id == id } }.map { id -> ShiftPresets.types.getValue(id).let { it.copy(name = t(it.name)) } }
     val outside = date < LocalDate.parse(plan.from) || plan.end?.let { date > LocalDate.parse(it) } == true
     var leaving by rememberSaveable { mutableStateOf<String?>(null) }
     fun apply(id: String?) { if (last != null && onRange != null) onRange(last, id) else onSet(id) }
-    fun choose(id: String?) { if (edited) leaving = id ?: LEAVE_PLANNED else apply(id) }
-    fun leave() { if (edited) leaving = LEAVE_CLOSED else onDismiss() }
+    fun choose(id: String?) { if (dirty) leaving = id ?: LEAVE_PLANNED else apply(id) }
+    fun leave() { if (dirty) leaving = LEAVE_CLOSED else onDismiss() }
     AlertDialog(modifier = Modifier.fieldDialog(), properties = fieldDialogUnless(false), onDismissRequest = ::leave, title = { Text(date.pretty(locale)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             holiday?.let { Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.testTag("shift-day-holiday")) {
@@ -653,7 +654,7 @@ private val extraTypes = listOf("U", "K")
                 if (day.changed || last != null) TextButton({ choose(null) }, Modifier.testTag("shift-day-reset")) { Text(t("Wie geplant")) }
                 onPlanner?.let { TextButton(it) { Text(t("Schichtplan öffnen")) } }
             }
-            if (onRecord != null && last == null && day.type != null) ShiftRecordFields(day, record) { record = it }
+            if (onRecord != null && last == null && !outside) ShiftRecordFields(day, record) { record = it }
             recordProblem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }, confirmButton = { if (edited) TextButton({ onRecord!!(record?.checked()?.takeUnless { it.empty }) }, Modifier.testTag("shift-record-save"), enabled = recordProblem == null) { Text(t("Speichern")) } }, dismissButton = { TextButton(::leave) { Text(t("Schließen")) } })
@@ -665,11 +666,11 @@ private val extraTypes = listOf("U", "K")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ShiftRecordFields(day: ShiftDay, record: ShiftRecord?, onChange: (ShiftRecord?) -> Unit) {
-    val t = texts(); val type = day.type ?: return
+    val t = texts(); val type = day.type
     val value = record ?: ShiftRecord()
     var timing by rememberSaveable { mutableStateOf<String?>(null) }
     HorizontalDivider()
-    if (!type.off) {
+    if (type?.off == false) {
         val active = value.start != null
         Row(Modifier.fillMaxWidth().toggleable(active, role = Role.Switch) { on -> onChange(if (on) value.copy(start = type.start ?: "08:00", end = type.end ?: "16:00", pause = value.pause ?: type.pause) else value.copy(start = null, end = null, pause = null)) }.testTag("shift-actual"), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {

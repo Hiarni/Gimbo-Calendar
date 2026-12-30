@@ -248,6 +248,12 @@ object ShiftEngine {
         return if (day - shown.toEpochDay() in -1..1) LocalDate.ofEpochDay(day) else shown
     }
 
+    fun lag(event: Event): Long = LocalDate.parse(event.start.take(10)).toEpochDay() - dateOf(event).toEpochDay()
+
+    fun moved(events: List<Event>, from: LocalDate, until: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Occurrence> = events.filter { event ->
+        isShift(event) && lag(event) != 0L && dateOf(event).let { it >= from && it < until }
+    }.flatMap { event -> dateOf(event).let { EventEngine.occurrences(listOf(event), it.minusDays(1), it.plusDays(3), zone) } }
+
     fun own(plans: List<ShiftPlan>): List<ShiftPlan> = plans.filter { it.enabled && !it.partner }
 
     fun calendars(plans: List<ShiftPlan>): List<UserCalendar> = own(plans).let { visible -> visible.flatMap { plan ->

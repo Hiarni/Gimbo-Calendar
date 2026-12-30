@@ -41,6 +41,13 @@ class ShiftRulesTest {
         val event = ShiftEngine.events(listOf(plan), saturday, saturday.plusDays(1), berlin).single()
         assertEquals("2026-03-06T23:30", event.start); assertEquals(saturday, ShiftEngine.dateOf(event))
     }
+    @Test fun aMovedShiftIsShownOnItsPlannedDay() {
+        val sunday = saturday.plusDays(1); val nights = ShiftPlan(1, "Plan", listOf(night, free), listOf("N"), saturday.toString(), end = sunday.toString()).checked().withRecord(sunday, ShiftRecord("00:30", "06:00"))
+        val event = ShiftEngine.events(listOf(nights), saturday, sunday.plusDays(1), berlin).last(); assertEquals("2026-03-09T00:30", event.start)
+        val occurrence = ShiftEngine.moved(listOf(event), saturday, sunday.plusDays(1), berlin).single()
+        assertTrue(onDay(occurrence, sunday, berlin)); assertFalse(onDay(occurrence, sunday.plusDays(1), berlin))
+        assertTrue(ShiftEngine.moved(listOf(event), sunday.plusDays(1), sunday.plusDays(8), berlin).isEmpty())
+    }
     @Test fun otherTimesStayOnTheirDay() {
         fun start(type: ShiftType, from: String, to: String) = day(single(type, saturday).withRecord(saturday, ShiftRecord(from, to)), saturday).start!!.toLocalDate()
         assertEquals(saturday, start(night, "20:00", "04:00")); assertEquals(saturday, start(early, "22:00", "06:00")); assertEquals(saturday, start(early, "15:00", "23:00"))
@@ -101,8 +108,13 @@ class ShiftRulesTest {
     @Test fun farAwayDatesOfACategoryAreFound() {
         val today = LocalDate.parse("2026-12-30")
         fun event(id: Long, date: String, repeat: Repeat = Repeat.NONE) = Event(id = id, title = "T", start = "${date}T09:00", end = "${date}T10:00", repeat = repeat)
-        val found = beyond(listOf(event(1, "2022-05-01"), event(2, "2030-05-01"), event(3, "2026-12-01"), event(4, "2020-01-01", Repeat.YEARLY)), today)
-        assertEquals(listOf(1L, 2L), found.map { it.event.id })
+        fun found(events: List<Event>, exceptions: List<EventException> = emptyList(), near: Set<Long> = emptySet(), matches: (Event) -> Boolean = { true }) =
+            beyond(events, exceptions, EventEngine.occurrences(events.filter { it.id in near }, today.minusYears(1), today.plusYears(1)), today, matches).map { it.event.id to it.start.toLocalDate().toString() }
+        assertEquals(listOf(1L to "2022-05-01", 2L to "2030-05-01"), found(listOf(event(1, "2022-05-01"), event(2, "2030-05-01"), event(3, "2026-12-01"), event(4, "2020-01-01", Repeat.YEARLY)), near = setOf(3, 4)))
+        assertEquals(listOf(1L to "2027-12-30", 2L to "2025-12-29"), found(listOf(event(1, "2027-12-30"), event(2, "2025-12-29").copy(start = "2025-12-29T00:00", end = "2025-12-30T00:00", allDay = true))))
+        assertEquals(listOf(1L to "2023-06-26", 2L to "2029-01-01"), found(listOf(event(1, "2023-01-02", Repeat.WEEKLY).copy(until = "2023-06-30"), event(2, "2029-01-01", Repeat.WEEKLY))))
+        val series = event(5, "2024-01-01", Repeat.WEEKLY)
+        assertEquals(listOf(5L to "2024-06-04"), found(listOf(series), listOf(EventException(5, "2024-06-03T09:00", series.copy(start = "2024-06-04T09:00", end = "2024-06-04T10:00", repeat = Repeat.NONE, categoryId = 7)))) { it.categoryId == 7L })
     }
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun longAllowanceNamesStayOffTheAmount() {
         val name = "Zulage für besonders lange Wechselschichten"; val drawn = ArrayList<Triple<String, Float, Float>>()

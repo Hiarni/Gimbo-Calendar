@@ -207,9 +207,9 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         val matchingParents = state.exceptions.filter { it.replacement?.let(::matches) == true }.map { it.eventId }.toSet()
         calendarEvents.filter { matches(it) || it.id in matchingParents }
     }
-    fun displayed(from: LocalDate, to: LocalDate) = EventEngine.occurrences(filtered, from, to, exceptions = state.exceptions, filterEvent = ::matches)
-    fun listed(from: LocalDate, to: LocalDate) = EventEngine.occurrences(filtered, from, to, exceptions = state.exceptions,
-        filterEvent = { matches(it) && (state.settings.shiftsInLists || activeCalendar == ShiftEngine.CALENDAR_BASE || !ShiftEngine.isShift(it)) })
+    fun displayed(from: LocalDate, to: LocalDate) = (EventEngine.occurrences(filtered, from, to, exceptions = state.exceptions, filterEvent = ::matches) + ShiftEngine.moved(filtered.filter(::matches), from, to)).distinctBy { it.key }
+    fun listable(event: Event) = matches(event) && (state.settings.shiftsInLists || activeCalendar == ShiftEngine.CALENDAR_BASE || !ShiftEngine.isShift(event))
+    fun listed(from: LocalDate, to: LocalDate) = EventEngine.occurrences(filtered, from, to, exceptions = state.exceptions, filterEvent = ::listable)
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         snackbarHost = { SnackbarHost(snackbar, if (selecting.value || !wide && page in listOf("tasks", "notes")) Modifier.padding(bottom = 76.dp) else Modifier) },
@@ -350,7 +350,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
                     val from = if (page == "search") today else date
                     fun compute(): List<Occurrence> {
-                        return if (page == "search") searchOrder(listed(from, from.plusYears(1)) + listed(from.minusYears(1), from) + if (filterBefore == null) emptyList() else beyond(filtered.filter(::matches), from), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(from, from.plusYears(1))
+                        return if (page == "search") searchOrder((listed(from, from.plusYears(1)) + listed(from.minusYears(1), from)).let { near -> if (filterBefore == null) near else near + beyond(filtered, state.exceptions, near, from, ::listable) }, Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(from, from.plusYears(1))
                     }
                     val computed = if (listLoad(filtered) <= 2000) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, from, page, locale, searchScope, state.settings.shiftsInLists) { compute() }
                         else listOf<Any?>(from, page, query, searchScope, activeCalendar, activeCategory, state.settings.shiftsInLists, locale).let { range -> produceState<Pair<Any, List<Occurrence>>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, from, page, locale, searchScope, state.settings.shiftsInLists) { value = range to withContext(Dispatchers.Default) { compute() } }.value?.takeIf { it.first == range }?.second }
@@ -542,11 +542,20 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
 private val processToken = java.util.UUID.randomUUID().toString()
 private data class CalendarFilter(val calendar: Long?, val category: Long?, val text: String, val scope: Int) : java.io.Serializable
 
-internal fun beyond(events: List<Event>, today: LocalDate): List<Occurrence> {
-    val first = today.minusYears(1).toString(); val last = today.plusYears(1).toString()
-    return events.filter { it.repeat == Repeat.NONE && (it.end.take(10) < first || it.start.take(10) > last) }.flatMap { event ->
-        val day = LocalDate.parse(event.start.take(10))
-        EventEngine.occurrences(listOf(event), day.minusDays(1), day.plusDays(2))
+internal fun beyond(events: List<Event>, exceptions: List<EventException>, near: List<Occurrence>, today: LocalDate, matches: (Event) -> Boolean): List<Occurrence> {
+    val first = today.minusYears(1); val last = today.plusYears(1)
+    val shown = near.map { it.event.id }.toSet(); val changes = exceptions.groupBy { it.eventId }
+    return events.flatMap { event ->
+        val own = changes[event.id].orEmpty()
+        val moved = own.filter { it.replacement?.let(matches) == true }.flatMap { change ->
+            val day = LocalDate.parse(change.replacement!!.start.take(10))
+            EventEngine.occurrences(listOf(event), day.minusDays(1), day.plusDays(2), exceptions = own) { it === change.replacement }
+        }
+        if (event.id in shown || !matches(event)) return@flatMap moved
+        val start = LocalDate.parse(event.start.take(10))
+        val end = listOfNotNull(first, event.until?.let(LocalDate::parse), start.takeIf { event.repeat == Repeat.NONE }).min().plusDays(2)
+        val past = EventEngine.occurrences(listOf(event), maxOf(start.minusDays(1), end.minusDays(3650)).coerceAtMost(end.minusDays(1)), end, exceptions = own, filterEvent = matches).lastOrNull()
+        moved + listOfNotNull(past ?: maxOf(start, last).minusDays(1).let { EventEngine.occurrences(listOf(event), it, it.plusDays(3650), exceptions = own, maxOccurrences = 1, filterEvent = matches).firstOrNull() })
     }
 }
 internal fun searchOrder(occurrences: List<Occurrence>, now: Instant, cap: Int = 10000): List<Occurrence> {
@@ -597,7 +606,7 @@ fun newEvent(date: LocalDate, hour: Int = 9, calendarId: Long = 1, zone: ZoneId 
     Event(calendarId = calendarId, title = "", start = start.toString(), end = start.plusHours(1).atZone(zone).toLocalDateTime().toString(), zone = zone.id)
 }
 fun move(date: LocalDate, view: CalendarView, step: Long, weekDays: Int = 7, today: LocalDate = LocalDate.now()): LocalDate = when (view) { CalendarView.MONTH -> date.plusMonths(step).let { if (YearMonth.from(it) == YearMonth.from(today)) today else it.withDayOfMonth(1) }; CalendarView.YEAR -> date.plusYears(step); CalendarView.WEEK -> if (weekDays == 3) date.plusDays(3 * step) else date.plusWeeks(step); CalendarView.DAY -> date.plusDays(step); CalendarView.AGENDA -> date.plusMonths(step).withDayOfMonth(1) }
-fun onDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = if (de.luma.calendar.model.ShiftEngine.isShift(o.event)) o.start.withZoneSameInstant(zone).toLocalDate() == date else overlapsDay(o, date, zone)
+fun onDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = if (de.luma.calendar.model.ShiftEngine.isShift(o.event)) o.start.withZoneSameInstant(zone).toLocalDate().minusDays(de.luma.calendar.model.ShiftEngine.lag(o.event)) == date else overlapsDay(o, date, zone)
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()
 
 private fun Modifier.fadeEnd() = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
@@ -745,7 +754,8 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
         val found = HashMap<LocalDate, MutableList<Occurrence>>()
         events.forEach { o ->
             val (from, to) = spans.getValue(o.key)
-            var day = maxOf(from, start); val end = minOf(maxOf(to, o.end.withZoneSameInstant(zone).toLocalDate()), last)
+            val room = if (ShiftEngine.isShift(o.event)) 1L else 0L
+            var day = maxOf(from.minusDays(room), start); val end = minOf(maxOf(to.plusDays(room), o.end.withZoneSameInstant(zone).toLocalDate()), last)
             while (day <= end) { if (onDay(o, day, zone)) found.getOrPut(day) { mutableListOf() } += o; day = day.plusDays(1) }
         }
         (0L..41L).associate { offset -> val day = start.plusDays(offset); day to found[day].orEmpty().sortedByDescending { spans.getValue(it.key).let { (a, b) -> b > a } } }

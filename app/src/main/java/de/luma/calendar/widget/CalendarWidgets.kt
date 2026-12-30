@@ -528,7 +528,7 @@ object CalendarWidgets {
             val start = weekStart(if (showWeek) week else first)
             val rows = if (showWeek) 1 else ((first.lengthOfMonth() + ChronoUnit.DAYS.between(start, first) + 6) / 7).toInt()
             val names = if (options.weekdays) maxOf(16, (16 * scale).toInt()) else 0
-            val occurrences = EventEngine.occurrences(events, start, start.plusDays(rows * 7L), exceptions = exceptions, filterEvent = options::includesEvent)
+            val occurrences = (EventEngine.occurrences(events, start, start.plusDays(rows * 7L), exceptions = exceptions, filterEvent = options::includesEvent) + ShiftEngine.moved(events.filter(options::includesEvent), start, start.plusDays(rows * 7L), zone)).distinctBy { it.key }
                 .sortedWith(compareBy({ !ShiftEngine.isShift(it.event) }, { !it.event.allDay }, { it.start }))
             fun onDay(date: LocalDate): List<Occurrence> {
                 val from = date.atStartOfDay(zone).toInstant(); val until = date.plusDays(1).atStartOfDay(zone).toInstant()
@@ -628,7 +628,7 @@ object CalendarWidgets {
                                 val chip = RemoteViews(context.packageName, R.layout.widget_chip)
                                 val color = paint(o.event)
                                 val local = o.start.withZoneSameInstant(zone)
-                                chip.setTextViewText(R.id.widget_chip_text, (if (options.chipTimes && !o.event.allDay && local.toLocalDate() == date) local.format(time) + " " else "") + o.title.take(40))
+                                chip.setTextViewText(R.id.widget_chip_text, (if (options.chipTimes && !o.event.allDay && (ShiftEngine.isShift(o.event) || local.toLocalDate() == date)) local.format(time) + " " else "") + o.title.take(40))
                                 chip.setTextViewTextSize(R.id.widget_chip_text, TypedValue.COMPLEX_UNIT_SP, chipSize)
                                 chip.setInt(R.id.widget_chip_text, "setHeight", px(chipHeight.toFloat()))
                                 if (options.chips == WidgetChips.FILLED) {

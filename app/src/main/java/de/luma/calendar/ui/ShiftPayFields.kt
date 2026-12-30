@@ -54,7 +54,7 @@ internal fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberF
 @Composable internal fun AmountField(tag: String, label: String, unit: String, start: Int, digits: Int, modifier: Modifier = Modifier.width(150.dp), hint: String? = null, most: Int = Int.MAX_VALUE, enabled: Boolean = true, change: (Int) -> Unit) {
     val first = plain(start, texts().locale)
     var text by rememberSaveable { mutableStateOf(first) }
-    OutlinedTextField(text, { value -> hundredths(value, digits)?.takeIf { it <= most }?.let { number -> text = value; change(number) } }, modifier.testTag(tag), enabled = enabled, label = { Text(label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+    OutlinedTextField(text, { value -> hundredths(value, digits)?.takeIf { it <= most || it <= (hundredths(text, digits) ?: 0) }?.let { number -> text = value; change(number) } }, modifier.testTag(tag), enabled = enabled, label = { Text(label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
         suffix = { Text(unit) }, singleLine = true, supportingText = hint?.let { { Text(it) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
 
@@ -108,7 +108,7 @@ internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if 
             if (mode == PayMode.MONTH) {
                 AmountField("shift-pay-salary", t("Monatsgehalt"), sign, pay.salary, 6) { if (it == 0 && pay.salary > 0) kept = kept + (mode to pay.copy(salary = 0)); onChange(pay.withSalary(it, kept[mode])) }
                 val derived = pay.copy(wage = 0).hourly(LocalDate.now(), plan.target, plan.weekly)
-                AmountField("shift-pay-rate", t("Stundensatz"), sign, pay.wage, 6, Modifier.width(150.dp), enabled = pay.salary > 0, hint = if (pay.wage > 0 || pay.salary == 0) null else if (derived > 0) t("Berechnet: %1\$s", money(derived.toLong(), t)) else t("Fehlt für Zuschläge")) { onChange(pay.copy(wage = it)) }
+                key(pay.salary > 0) { AmountField("shift-pay-rate", t("Stundensatz"), sign, pay.wage, 6, Modifier.width(150.dp), enabled = pay.salary > 0, hint = if (pay.wage > 0 || pay.salary == 0) null else if (derived > 0) t("Berechnet: %1\$s", money(derived.toLong(), t)) else t("Fehlt für Zuschläge")) { onChange(pay.copy(wage = it)) } }
             }
         }
         if (mode == PayMode.MONTH) Text(t("Der Stundensatz gilt für Zuschläge und steigt bei einer Lohnänderung mit. Bleibt er leer, wird er aus Gehalt und Soll-Stunden berechnet. Überstunden kommen mit Stundensatz und Zuschlag zum Gehalt dazu."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

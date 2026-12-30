@@ -32,7 +32,7 @@ private enum class GuideStep(val title: String, val hint: String) {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun ShiftPayGuide(start: ShiftPlan, holidays: Set<LocalDate>, held: Map<PayMode, ShiftPay>, onCancel: () -> Unit, onDone: (ShiftPlan) -> Unit) {
+@Composable internal fun ShiftPayGuide(start: ShiftPlan, holidays: Set<LocalDate>, held: Map<PayMode, ShiftPay>, onCancel: () -> Unit, onDone: (ShiftPlan, Map<PayMode, ShiftPay>) -> Unit) {
     val t = texts()
     var plan by rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver({ it.copy(overrides = emptyMap(), records = emptyMap()) }, { it.copy(overrides = start.overrides, records = start.records) })) { mutableStateOf(start) }
     var index by rememberSaveable { mutableIntStateOf(0) }
@@ -80,7 +80,7 @@ private enum class GuideStep(val title: String, val hint: String) {
         }
         Row(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (index > 0) OutlinedButton({ index-- }, Modifier.weight(1f).testTag("shift-guide-back")) { Text(t("Zurück")) }
-            if (step == GuideStep.CHECK) Button({ onDone(plan) }, Modifier.weight(1f).testTag("shift-guide-done")) { Text(t("Übernehmen")) }
+            if (step == GuideStep.CHECK) Button({ onDone(plan, kept.value) }, Modifier.weight(1f).testTag("shift-guide-done")) { Text(t("Übernehmen")) }
             else Button({ index++ }, Modifier.weight(1f).testTag("shift-guide-next")) { Text(t("Weiter")) }
         }
     }

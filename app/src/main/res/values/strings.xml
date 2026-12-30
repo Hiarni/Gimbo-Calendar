@@ -1689,8 +1689,13 @@
     <string name="gimbo_5a79d1403207">Germany: premiums stay tax-free up to these rates, which is not an entitlement. Austria: at least 50 percent for overtime. Your contract decides everything else.</string>
     <string name="gimbo_4876b74c4be6">Percent of pay</string>
     <string name="gimbo_bffc5d19ccbf">The hourly rate is used for supplements and rises with a pay change. If you leave it empty, it is calculated from salary and target hours. Overtime is added to the salary at the hourly rate plus supplement.</string>
-    <string name="gimbo_d0a7dbd00e37">Night is added to Saturday, Sunday or holiday. If a holiday falls on a weekend, only the higher rate counts. Deep night replaces the night supplement during its hours. Overtime only counts on days with a recorded time that is longer than the shift.</string>
     <string name="gimbo_2d6db0b0eca1">This day is outside the shift plan.</string>
     <string name="gimbo_92f736a23016">Used in allowances</string>
     <string name="gimbo_914e831b5d59">The chosen break time does not fit into the shift. The break counts in the middle.</string>
+    <string name="gimbo_80f526e58e48">Extra work</string>
+    <string name="gimbo_b02153fbe043">Time off in lieu</string>
+    <string name="gimbo_8b542a854adc">Extra shift on a day off</string>
+    <string name="gimbo_3e977913824d">The whole shift counts as overtime.</string>
+    <string name="gimbo_d628d0104b1a">No overtime: the hours stay as a plus in the hours account until you take time off. Also right for a swapped shift.</string>
+    <string name="gimbo_85ab3594eb65">Night is added to Saturday, Sunday or holiday. If a holiday falls on a weekend, only the higher rate counts. Deep night replaces the night supplement during its hours. Overtime is the time beyond the shift and every extra shift on a day off, except with time off in lieu.</string>
 </resources>

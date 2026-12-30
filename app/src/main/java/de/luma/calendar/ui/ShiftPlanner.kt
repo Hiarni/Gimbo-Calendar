@@ -566,7 +566,7 @@ private val extraTypes = listOf("U", "K")
         }
     }
 
-    if (guiding) { ShiftPayGuide(plan, holidays.keys, kept.value, { guiding = false }) { plan = it; guiding = false }; return }
+    if (guiding) { ShiftPayGuide(plan, holidays.keys, kept.value, { guiding = false }) { done, held -> plan = done; kept.value = held; guiding = false }; return }
     if (removing && onRemove != null) AskDialog(t("%1\$s löschen?", t("Schichtplan")), t("Nicht gespeicherte Änderungen gehen verloren."), t("Löschen"), { removing = false }, !state.busy) { onRemove() }
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -670,6 +670,14 @@ private val extraTypes = listOf("U", "K")
     val value = record ?: ShiftRecord()
     var timing by rememberSaveable { mutableStateOf<String?>(null) }
     HorizontalDivider()
+    if (day.extra != null) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(t("Zusätzliche Schicht an einem freien Tag"), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceChip(!value.offset, { onChange(value.copy(offset = false)) }, { Text(t("Mehrarbeit")) }, Modifier.testTag("shift-extra-work"))
+            ChoiceChip(value.offset, { onChange(value.copy(offset = true)) }, { Text(t("Ersatzruhe")) }, Modifier.testTag("shift-extra-rest"))
+        }
+        Text(t(if (value.offset) "Keine Überstunden: Die Stunden bleiben als Plus im Stundenkonto, bis du dafür frei nimmst. Passt auch für einen getauschten Dienst." else "Die ganze Schicht zählt als Überstunden."), Modifier.testTag("shift-extra-hint"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     if (type?.off == false) {
         val active = value.start != null
         Row(Modifier.fillMaxWidth().toggleable(active, role = Role.Switch) { on -> onChange(if (on) value.copy(start = type.start ?: "08:00", end = type.end ?: "16:00", pause = value.pause ?: type.pause) else value.copy(start = null, end = null, pause = null)) }.testTag("shift-actual"), verticalAlignment = Alignment.CenterVertically) {

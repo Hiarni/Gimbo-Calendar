@@ -65,7 +65,7 @@ class WidgetZonesTest {
         val plan = ShiftPlan(1, "Werk", listOf(ShiftType("N", "Nacht", "N", 0xFF6A6FD8, "22:00", "06:00")), listOf("N"), sunday.toString(), end = sunday.toString()).checked().withRecord(sunday, ShiftRecord("00:30", "06:00"))
         val events = ShiftEngine.events(listOf(plan), sunday, sunday.plusDays(1)); assertEquals(sunday.plusDays(1).toString(), events.single().start.take(10))
         fun texts(view: View): List<String> = if (view is ViewGroup) (0 until view.childCount).flatMap { texts(view.getChildAt(it)) } else listOfNotNull((view as? TextView)?.text?.toString())
-        val shown = texts(frame(WidgetSettings(top = listOf(WEEK), left = emptyList()), 640 to 420, events).apply(context, FrameLayout(context)))
+        val shown = texts(frame(WidgetSettings(top = listOf(WEEK), left = emptyList()), 640 to 420, events).apply(context, FrameLayout(context)).findViewById(R.id.widget_days))
         assertEquals(shown.toString(), 1, shown.count { it.contains("Nacht") })
     }
     @Test fun everyArrangementKeepsItsPartsAtEverySize() {

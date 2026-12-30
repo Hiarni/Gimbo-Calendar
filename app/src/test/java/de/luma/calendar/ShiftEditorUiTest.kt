@@ -75,6 +75,17 @@ class ShiftEditorUiTest {
         open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000))); pay(); reach("shift-pay-salary"); type("shift-pay-salary", ""); reach("shift-pay-guide"); click("shift-pay-guide"); click("shift-pay-mode-MONTH")
         type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertTextContains("18,75")
     }
+    @Test fun theEditorKnowsTheRateEmptiedInTheGuide() {
+        open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000))); pay(); click("shift-pay-guide"); type("shift-pay-salary", "")
+        repeat(20) { if (shown("shift-guide-next")) click("shift-guide-next") }; click("shift-guide-done"); await { shown("shift-editor") }
+        reach("shift-pay-mode-MONTH"); click("shift-pay-mode-MONTH"); reach("shift-pay-salary"); type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertTextContains("18,75")
+    }
+    @Test fun anExtraShiftCanBecomeTimeOff() {
+        open(plan(1, "Werk").copy(cycle = listOf("X"))); click("shift-today-1"); assertFalse(shown("shift-extra-work")); click("shift-day-F"); settled { state.shifts.single().overrides.isNotEmpty() }
+        click("shift-today-1"); compose.onNodeWithTag("shift-extra-hint").assertTextContains("Die ganze Schicht zählt als Überstunden."); click("shift-extra-rest"); click("shift-record-save")
+        settled { state.shifts.single().records[today.toString()]?.offset == true }
+        click("shift-today-1"); click("shift-extra-work"); click("shift-record-save"); settled { state.shifts.single().records.isEmpty() }
+    }
     @Test fun aRestoredRateIsVisible() {
         open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000))); pay(); reach("shift-pay-salary"); type("shift-pay-salary", "")
         reach("shift-pay-mode-HOUR"); click("shift-pay-mode-HOUR"); click("shift-pay-mode-MONTH"); type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertTextContains("18,75")

@@ -117,7 +117,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
     val t = texts(); val locale = t.locale
     val account = rememberShiftHours(plan, month, holidays.keys)
     val payout = account.payout
-    val changes = remember(account.period) { account.period?.days?.filter { it.day.timed || it.day.record?.note?.isNotEmpty() == true || it.credited > 0 }.orEmpty() }
+    val changes = remember(account.period) { account.period?.days?.filter { it.day.timed || it.day.extra != null || it.day.record?.note?.isNotEmpty() == true || it.credited > 0 }.orEmpty() }
     LazyColumn(modifier.testTag("shift-hours"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AccountCard("shift-total", accent = true) {
             if (payout?.base != null) {
@@ -158,7 +158,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
                 val day = row.day
                 val difference = if (day.timed && day.type != null && day.type.minutes > 0) day.paid - day.type.paid else null
                 AccountRow(day.date.format(Formats.shortDay(locale)) + " · " + day.type?.name.orEmpty(), difference?.let { t("%1\$s Std.", signed(it)) } ?: t("%1\$s Std.", hours(row.total)),
-                    listOfNotNull(if (day.length > 0) Formats.timeText(t.context, locale, day.start!!) + "–" + Formats.timeText(t.context, locale, day.end!!) else null, day.record?.note?.ifEmpty { null }).joinToString(" · ").ifEmpty { null },
+                    listOfNotNull(if (day.length > 0) Formats.timeText(t.context, locale, day.start!!) + "–" + Formats.timeText(t.context, locale, day.end!!) else null, day.extra?.let { t(it) }, day.record?.note?.ifEmpty { null }).joinToString(" · ").ifEmpty { null },
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { onDay(day.date) }.heightIn(min = 48.dp))
             }
         } }

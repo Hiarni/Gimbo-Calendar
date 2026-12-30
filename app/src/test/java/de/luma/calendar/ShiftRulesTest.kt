@@ -51,9 +51,23 @@ class ShiftRulesTest {
     @Test fun completelyMovedTimesTakeTheNearestNight() {
         fun start(from: String, to: String, begin: String, end: String) = day(single(ShiftType("T", "Dienst", "T", 0xFF4C8BF5, from, to), saturday).withRecord(saturday, ShiftRecord(begin, end)), saturday).start!!.toLocalDate()
         assertEquals(saturday.plusDays(1), start("16:00", "00:00", "00:30", "04:00")); assertEquals(saturday.plusDays(1), start("14:00", "22:00", "00:30", "04:00"))
-        assertEquals(saturday.minusDays(1), start("00:00", "06:00", "20:00", "23:30"))
+        assertEquals(saturday.minusDays(1), start("00:00", "06:00", "20:00", "23:30")); assertEquals(saturday.minusDays(1), start("03:00", "11:00", "22:00", "01:00"))
         assertEquals(saturday, start("06:00", "14:00", "00:30", "04:00")); assertEquals(saturday, start("06:00", "14:00", "18:00", "23:00")); assertEquals(saturday, start("06:00", "14:00", "22:00", "23:30"))
         assertEquals(saturday, start("22:00", "06:00", "06:00", "14:00")); assertEquals(saturday, start("22:00", "06:00", "14:00", "20:00"))
+    }
+    @Test fun anExtraShiftIsOvertimeUnlessItIsTakenAsTimeOff() {
+        val free = saturday; val pay = ShiftPay(wage = 2000, salary = 300_000, overtime = 5000)
+        val plan = week(pay).withDays(free, free, "F"); val extra = day(plan, free)
+        assertEquals("Mehrarbeit", extra.day.extra); assertEquals(480, extra.minutes.overtime)
+        val payout = ShiftPayroll.payout(plan, ShiftWork.period(plan, free, free, emptySet(), berlin))!!
+        assertEquals(24_000L, payout.extras.single { it.kind == ShiftExtraKind.OVERTIME }.value)
+        val rest = plan.withRecord(free, ShiftRecord(offset = true)); assertEquals("Ersatzruhe", day(rest, free).day.extra); assertEquals(0, day(rest, free).minutes.overtime)
+        assertEquals(ShiftWork.total(plan, free, free, berlin), ShiftWork.total(rest, free, free, berlin)); assertEquals(480, ShiftWork.total(rest, free, free, berlin))
+        assertEquals(600, day(plan.withRecord(free, ShiftRecord("06:00", "16:00")), free).minutes.overtime); assertEquals(120, day(plan.withRecord(free, ShiftRecord("06:00", "16:00", offset = true)), free).minutes.overtime)
+        assertEquals(rest, ShiftCodec.read(ShiftCodec.json(listOf(rest)).getJSONObject(0)))
+        assertTrue(rest.withDays(free, free, null).records.isEmpty()); assertNull(day(week(pay), free).day.extra)
+        val monday = LocalDate.parse("2026-03-02"); assertNull(week(pay).withDays(monday, monday, "X").day(monday).extra); assertEquals(0, day(week(pay), monday).minutes.overtime)
+        val export = ShiftExports.build(rest, free, free, emptyMap(), berlin); assertTrue(ShiftExports.rows(export, ShiftExportLabels(), java.util.Locale.GERMAN).single().last().contains("Ersatzruhe"))
     }
     @Test fun otherTimesStayOnTheirDay() {
         fun start(type: ShiftType, from: String, to: String) = day(single(type, saturday).withRecord(saturday, ShiftRecord(from, to)), saturday).start!!.toLocalDate()

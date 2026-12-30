@@ -34,8 +34,8 @@ private fun shiftMinute(time: String): Long = LocalTime.parse(time).toSecondOfDa
 
 internal fun shiftLength(start: String, end: String): Int = Duration.between(LocalTime.parse(start), LocalTime.parse(end)).toMinutes().toInt().let { if (it <= 0) it + 1440 else it }
 
-data class ShiftRecord(val start: String? = null, val end: String? = null, val pause: Int? = null, val note: String = "") : java.io.Serializable {
-    val empty: Boolean get() = start == null && pause == null && note.isBlank()
+data class ShiftRecord(val start: String? = null, val end: String? = null, val pause: Int? = null, val note: String = "", val offset: Boolean = false) : java.io.Serializable {
+    val empty: Boolean get() = start == null && pause == null && note.isBlank() && !offset
     fun checked(): ShiftRecord {
         require((start == null) == (end == null) && listOfNotNull(start, end).all { it.length == 5 && runCatching { LocalTime.parse(it) }.isSuccess }) { "Bitte Beginn und Ende der Schicht prüfen." }
         require((pause ?: 0) in 0..720 && (pause ?: 0).let { it == 0 || start == null || end == null || it < shiftLength(start, end) }) { "Die Pause muss kürzer sein als die Schicht." }
@@ -69,7 +69,7 @@ data class ShiftBreak(val name: String, val first: String, val every: Int, val u
         if (byWeekday) pattern[date.dayOfWeek.value - 1] else pattern[Math.floorMod(ChronoUnit.DAYS.between(start, date), pattern.size.toLong()).toInt()]
 }
 
-data class ShiftDay(val date: LocalDate, val type: ShiftType?, val position: Int?, val phase: ShiftBreak?, val changed: Boolean, val record: ShiftRecord? = null) {
+data class ShiftDay(val date: LocalDate, val type: ShiftType?, val position: Int?, val phase: ShiftBreak?, val changed: Boolean, val record: ShiftRecord? = null, val free: Boolean = false) {
     private val worked: ShiftType? get() = type?.takeIf { !it.off }
     val start: String? get() = worked?.let { record?.start ?: it.start }
     val end: String? get() = worked?.let { record?.end ?: it.end }
@@ -80,13 +80,14 @@ data class ShiftDay(val date: LocalDate, val type: ShiftType?, val position: Int
         fun shared(days: Long) = (actual + days * 1440).let { minOf(it + length, begin + planned.minutes) - maxOf(it, begin) }
         val best = longArrayOf(0, 1, -1).maxBy { shared(it).coerceAtLeast(0) }
         if (shared(best) > 0) return best
-        val near = if (actual < 360) 1L else if (actual + length <= 1440) -1L else 0L
+        val near = if (actual < 360) 1L else if (actual + length <= 1440 || begin < 360) -1L else 0L
         return if (shared(near) >= -240 && shared(near) > shared(0)) near else 0
     }
     val length: Int get() { val from = start; val to = end; return if (from == null || to == null) 0 else shiftLength(from, to) }
     val rest: Int get() = (record?.pause ?: type?.pause ?: 0).coerceIn(0, length)
     val paid: Int get() = length - rest
-    val overtime: Int get() = if (record?.start == null && record?.pause == null || (worked?.minutes ?: 0) == 0) 0 else (paid - type!!.paid).coerceAtLeast(0)
+    val extra: String? get() = if (!free || worked == null) null else if (record?.offset == true) "Ersatzruhe" else "Mehrarbeit"
+    val overtime: Int get() = if (extra != null && record?.offset != true) paid else if (record?.start == null && record?.pause == null || (worked?.minutes ?: 0) == 0) 0 else (paid - type!!.paid).coerceAtLeast(0)
     val timed: Boolean get() = record?.let { it.start != null || it.pause != null } == true
 }
 
@@ -194,8 +195,8 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
             }
         }
         val next = plan.copy(overrides = changed)
-        val changedDays = days(first, last.plusDays(1)).zip(next.days(first, last.plusDays(1))).filter { (old, new) -> old.type?.id != new.type?.id }.map { it.first.date.toString() }.toSet()
-        return if (records.keys.none { it in changedDays }) next else next.copy(records = records.mapValues { (date, record) -> if (date in changedDays) ShiftRecord(note = record.note) else record }.filterValues { !it.empty })
+        val changedDays = days(first, last.plusDays(1)).zip(next.days(first, last.plusDays(1))).filter { (old, new) -> old.type?.id != new.type?.id }.associate { (_, new) -> new.date.toString() to (new.extra != null) }
+        return if (records.keys.none { it in changedDays }) next else next.copy(records = records.mapValues { (date, record) -> changedDays[date]?.let { extra -> ShiftRecord(note = record.note, offset = record.offset && extra) } ?: record }.filterValues { !it.empty })
     }
 
     fun repaired(): ShiftPlan {
@@ -233,7 +234,7 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
             val position = if (phase == null) Math.floorMod(basePos + ChronoUnit.DAYS.between(baseDate, date), n).toInt() else null
             val planned = if (phase != null) phase.rule.typeAt(phase.start, date) else cycle[position!!]
             val id = override ?: planned
-            out += ShiftDay(date, if (id.isEmpty()) null else type(id), position, phase?.rule, override != null, records[date.toString()])
+            out += ShiftDay(date, if (id.isEmpty()) null else type(id), position, phase?.rule, override != null, records[date.toString()], override != null && (planned.isEmpty() || type(planned)?.off != false))
             date = date.plusDays(1)
         }
         return out
@@ -298,7 +299,7 @@ object ShiftCodec {
                 .put("deduct", p.pay.deduct).put("cut", p.pay.cut).put("raises", JSONArray().also { a -> p.pay.raises.forEach { r -> a.put(JSONObject().put("from", r.from).put("amount", r.amount)) } })
                 .also { all -> if (p.pay.allowances.isNotEmpty()) all.put("allowances", JSONArray().also { a -> p.pay.allowances.forEach { v -> a.put(JSONObject().put("name", v.name).put("amount", v.amount).put("unit", v.unit.name).put("types", JSONArray(v.types))) } }) } }) }
         .also { o -> if (p.records.isNotEmpty()) o.put("records", JSONObject().also { all -> p.records.toSortedMap().forEach { (day, r) ->
-            all.put(day, JSONObject().also { v -> r.start?.let { v.put("start", it) }; r.end?.let { v.put("end", it) }; r.pause?.let { v.put("pause", it) }; if (r.note.isNotEmpty()) v.put("note", r.note) }) } }) }
+            all.put(day, JSONObject().also { v -> r.start?.let { v.put("start", it) }; r.end?.let { v.put("end", it) }; r.pause?.let { v.put("pause", it) }; if (r.note.isNotEmpty()) v.put("note", r.note); if (r.offset) v.put("offset", true) }) } }) }
 
     fun read(array: JSONArray): List<ShiftPlan> {
         require(array.length() <= 20) { "Höchstens 20 Schichtpläne." }
@@ -329,7 +330,7 @@ object ShiftCodec {
                 it.optInt("saturday"), it.optInt("deep"), it.optString("deepFrom", "00:00"), it.optString("deepTo", "04:00"), it.optInt("overtime"), it.optInt("salary"), it.optInt("deduct"), it.optInt("cut", 1),
                 it.optJSONArray("raises")?.let { a -> require(a.length() <= ShiftPay.MAX_RAISES); (0 until a.length()).map { i -> a.getJSONObject(i).let { r -> ShiftRaise(r.getString("from"), r.getInt("amount")) } } }.orEmpty(),
                 it.optJSONArray("allowances")?.let { a -> require(a.length() <= ShiftPay.MAX_ALLOWANCES); (0 until a.length()).map { i -> a.getJSONObject(i).let { v -> ShiftAllowance(v.getString("name"), v.getInt("amount"), AllowanceUnit.valueOf(v.getString("unit")), v.optJSONArray("types")?.let { ids -> (0 until ids.length()).map(ids::getString) }.orEmpty()) } } }.orEmpty()) } ?: ShiftPay(),
-            o.optJSONObject("records")?.let { m -> require(m.length() <= 5000); m.keys().asSequence().associateWith { day -> m.getJSONObject(day).let { r -> ShiftRecord(r.text("start"), r.text("end"), if (r.isNull("pause")) null else r.getInt("pause"), r.optString("note")) } } }.orEmpty()).repaired().checked()
+            o.optJSONObject("records")?.let { m -> require(m.length() <= 5000); m.keys().asSequence().associateWith { day -> m.getJSONObject(day).let { r -> ShiftRecord(r.text("start"), r.text("end"), if (r.isNull("pause")) null else r.getInt("pause"), r.optString("note"), r.optBoolean("offset")) } } }.orEmpty()).repaired().checked()
     }
 }
 

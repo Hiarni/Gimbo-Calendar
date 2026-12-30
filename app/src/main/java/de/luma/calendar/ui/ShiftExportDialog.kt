@@ -47,7 +47,7 @@ fun shiftExportLabels(t: Texts) = ShiftExportLabels(
     sum = t("Summe"), total = t("Ist gesamt"), target = t("Soll"), difference = t("Differenz"), balance = t("Saldo seit Planbeginn"),
     holidayShifts = t("Schichten an Feiertagen"), page = t("Seite %1\$s von %2\$s", "%1\$s", "%2\$s"),
     extras = ShiftExtraKind.entries.associateWith { t(it.title) }, base = t("Grundlohn"), gross = t("Brutto gesamt"), extraHours = t("Zuschläge gesamt"), currency = payCurrency(t.context).currencyCode, unit = t("Std."),
-    pause = t("Pause %1\$s Min.", "%1\$s"), salary = t("Monatsgehalt"), bonus = t("Schichtzulage %1\$s", "%1\$s"), net = t("Netto geschätzt"),
+    pause = t("Pause %1\$s Min.", "%1\$s"), salary = t("Monatsgehalt"), bonus = t("Schichtzulage %1\$s", "%1\$s"), net = t("Netto geschätzt"), extra = t("Mehrarbeit"), offset = t("Ersatzruhe"),
 )
 
 object ShiftExportFiles {

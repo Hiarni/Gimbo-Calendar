@@ -1590,10 +1590,15 @@ object LocalizedText {
         "Deutschland: bis zu diesen Sätzen bleiben Zuschläge steuerfrei, ein Anspruch ist das nicht. Österreich: Überstunden mindestens 50 Prozent. Alles andere regelt dein Vertrag." to R.string.gimbo_5a79d1403207,
         "Prozent vom Lohn" to R.string.gimbo_4876b74c4be6,
         "Der Stundensatz gilt für Zuschläge und steigt bei einer Lohnänderung mit. Bleibt er leer, wird er aus Gehalt und Soll-Stunden berechnet. Überstunden kommen mit Stundensatz und Zuschlag zum Gehalt dazu." to R.string.gimbo_bffc5d19ccbf,
-        "Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden zählen nur an Tagen mit eingetragener Zeit, die länger ist als die Schicht." to R.string.gimbo_d0a7dbd00e37,
         "Dieser Tag liegt außerhalb des Schichtplans." to R.string.gimbo_2d6db0b0eca1,
         "In Zulagen verwendet" to R.string.gimbo_92f736a23016,
         "Die gewählte Pausenzeit passt nicht in die Schicht. Die Pause zählt in der Mitte." to R.string.gimbo_914e831b5d59,
+        "Mehrarbeit" to R.string.gimbo_80f526e58e48,
+        "Ersatzruhe" to R.string.gimbo_b02153fbe043,
+        "Zusätzliche Schicht an einem freien Tag" to R.string.gimbo_8b542a854adc,
+        "Die ganze Schicht zählt als Überstunden." to R.string.gimbo_3e977913824d,
+        "Keine Überstunden: Die Stunden bleiben als Plus im Stundenkonto, bis du dafür frei nimmst. Passt auch für einen getauschten Dienst." to R.string.gimbo_d628d0104b1a,
+        "Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden sind die Zeit über die Schicht hinaus und jede zusätzliche Schicht an einem freien Tag, außer bei Ersatzruhe." to R.string.gimbo_85ab3594eb65,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

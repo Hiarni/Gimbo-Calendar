@@ -18,6 +18,7 @@ data class ShiftExportLabels(
         ShiftExtraKind.DEEP to "Zuschlag tiefe Nacht", ShiftExtraKind.SATURDAY to "Samstagszuschlag", ShiftExtraKind.OVERTIME to "Überstunden"),
     val base: String = "Grundlohn", val gross: String = "Brutto gesamt", val extraHours: String = "Zuschläge gesamt", val currency: String = "EUR", val unit: String = "Std.",
     val pause: String = "Pause %1\$s Min.", val salary: String = "Monatsgehalt", val bonus: String = "Schichtzulage %1\$s", val net: String = "Netto geschätzt",
+    val extra: String = "Mehrarbeit", val offset: String = "Ersatzruhe",
 )
 
 data class ShiftExport(val plan: ShiftPlan, val period: ShiftPeriod, val balance: Int?, val holidayNames: Map<LocalDate, String> = emptyMap())
@@ -55,7 +56,7 @@ object ShiftExports {
     fun rows(export: ShiftExport, labels: ShiftExportLabels, locale: Locale, dates: DateTimeFormatter = dateFormat(locale), clock: DateTimeFormatter = this.clock): List<List<String>> {
         return export.period.days.map { row ->
             val type = row.day.type
-            val note = listOfNotNull(export.holidayNames[row.day.date] ?: if (row.holiday) labels.holiday else null, row.day.phase?.name, if (row.day.changed || row.day.timed) labels.changed else null,
+            val note = listOfNotNull(export.holidayNames[row.day.date] ?: if (row.holiday) labels.holiday else null, row.day.phase?.name, if (row.day.changed || row.day.timed) labels.changed else null, row.day.extra?.let { if (row.day.record?.offset == true) labels.offset else labels.extra },
                 row.day.rest.takeIf { it > 0 }?.let { String.format(locale, labels.pause, it) }, row.day.record?.note?.ifEmpty { null }).joinToString(", ")
             listOf(row.day.date.format(dates), row.day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale), type?.name.orEmpty(),
                 row.start?.format(clock).orEmpty(), row.end?.format(clock).orEmpty(), amount(row.minutes.worked, locale), amount(row.minutes.night, locale),

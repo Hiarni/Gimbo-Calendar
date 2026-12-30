@@ -146,7 +146,7 @@ internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if 
             AssistChip({ picking = "deepTo" }, { Text(t("Tiefe Nacht bis %1\$s", Formats.timeText(context, t.locale, pay.deepTo))) }, Modifier.testTag("shift-pay-deep-to"))
         }
     }
-    Text(t("Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden zählen nur an Tagen mit eingetragener Zeit, die länger ist als die Schicht."),
+    Text(t("Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden sind die Zeit über die Schicht hinaus und jede zusätzliche Schicht an einem freien Tag, außer bei Ersatzruhe."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     picking?.let { side ->
         TimeDialog(t("Nachtstunden"), LocalTime.parse(when (side) { "from" -> pay.nightFrom; "to" -> pay.nightTo; "deepFrom" -> pay.deepFrom; else -> pay.deepTo }), { picking = null }) { time ->

@@ -167,9 +167,10 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
     val origin = start?.let { own -> pay.items.firstOrNull(own::exception) }
     val moved = if ((origin ?: start)?.every == PayEvery.YEAR && item.every == PayEvery.YEAR) ChronoUnit.MONTHS.between(month, at) % 12 else 0L
     fun shifted(value: String) = minOf(YearMonth.parse(value).plusMonths(moved), YearMonth.of(2100, 12)).toString()
-    val until = item.until?.takeIf { item.every != PayEvery.ONCE }?.let { if (item.every == PayEvery.YEAR) maxOf(shifted(it), chosen) else it }
+    val until = item.until?.takeIf { item.every != PayEvery.ONCE }?.let { if (item.every == PayEvery.YEAR) maxOf(shifted(it), chosen) else it.takeIf { end -> end >= chosen } }
     val taken = (origin ?: start)?.takeIf { it.every != PayEvery.ONCE }?.let { own -> pay.items.filter { it.id != own.id && it.kind == own.kind && it.name == own.name }.mapNotNull { it.last }.filter { it < own.month }.maxOrNull() }
     fun fits(every: PayEvery) = every == PayEvery.ONCE || (taken == null || chosen > taken) && !(every == PayEvery.MONTH && (if (origin == null) item.until else origin.until)?.let { chosen > it } == true)
+    fun landing(every: PayEvery): YearMonth = if (every == PayEvery.ONCE || taken == null || month.toString() > taken) month else if (every == PayEvery.YEAR) generateSequence(month) { it.plusYears(1) }.first { it.toString() > taken } else YearMonth.parse(taken).plusMonths(1)
     fun ended(value: PayItem) = value.copy(until = month.minusMonths(1).toString())
     fun saved(pay: ShiftPay): ShiftPay {
         val rest = pay.items.filter { it.id != start?.id }; val next = (pay.items.maxOfOrNull { it.id } ?: 0) + 1
@@ -212,12 +213,12 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
             if (!rated) Text(t("Dafür fehlt ein Stundensatz. Trage ihn oder die Soll-Stunden unter „Lohn einrichten“ ein."), Modifier.testTag("shift-entry-unrated"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             OutlinedTextField(item.name, { item = item.copy(name = it.take(PayItem.MAX_NAME)) }, Modifier.fillMaxWidth().testTag("shift-entry-name"), label = { Text(t("Eigener Name (freiwillig)")) }, singleLine = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(PayEvery.ONCE to t("Nur dieser Monat"), PayEvery.YEAR to t("Jedes Jahr im %1\$s", at.atDay(1).format(Formats.pattern(t.locale, "LLLL"))), PayEvery.MONTH to t("Jeden Monat")).forEach { (every, label) -> ChoiceChip(item.every == every, { if (older && every != PayEvery.YEAR || start != null && start.every != PayEvery.ONCE && every == PayEvery.ONCE || !fits(every)) chosen = month.toString(); item = item.copy(every = every, until = if (origin == null) item.until else origin.until.takeIf { every != PayEvery.ONCE }) }, { Text(label) }, Modifier.testTag("shift-entry-${every.name}")) }
+                listOf(PayEvery.ONCE to t("Nur dieser Monat"), PayEvery.YEAR to t("Jedes Jahr im %1\$s", at.atDay(1).format(Formats.pattern(t.locale, "LLLL"))), PayEvery.MONTH to t("Jeden Monat")).forEach { (every, label) -> ChoiceChip(item.every == every, { if (older && every != PayEvery.YEAR || start != null && start.every != PayEvery.ONCE && every == PayEvery.ONCE || !fits(every)) chosen = landing(every).toString(); item = item.copy(every = every, until = if (origin == null) item.until else origin.until.takeIf { every != PayEvery.ONCE }) }, { Text(label) }, Modifier.testTag("shift-entry-${every.name}")) }
             }
             if (!apart && (!older || item.every == PayEvery.YEAR)) Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(t(if (item.every == PayEvery.ONCE) "Ausgezahlt im" else "Zum ersten Mal im")); Text(shiftPeriodTitle(plan, if (older && !split) YearMonth.parse(start!!.month) else at), Modifier.testTag("shift-entry-month"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
                 IconButton({ chosen = at.minusMonths(1).toString() }, Modifier.testTag("shift-entry-earlier"), enabled = at.year > 1900 && !(older && at <= month) && (taken == null || item.every == PayEvery.ONCE || at.minusMonths(1).toString() > taken)) { Icon(Icons.Left, t("Vorheriger Monat")) }
-                IconButton({ chosen = at.plusMonths(1).toString() }, Modifier.testTag("shift-entry-later"), enabled = at.year < 2100 && !(item.every == PayEvery.MONTH && item.until != null && at.toString() >= item.until!!)) { Icon(Icons.Right, t("Nächster Monat")) }
+                IconButton({ chosen = at.plusMonths(1).toString() }, Modifier.testTag("shift-entry-later"), enabled = at.year < 2100 && !(item.every == PayEvery.MONTH && until != null && at.toString() >= until)) { Icon(Icons.Right, t("Nächster Monat")) }
             }
             until?.takeIf { !apart }?.let { Faint(t("Endet mit %1\$s.", shiftPeriodTitle(plan, YearMonth.parse(it)))) }
             if (split || apart) Faint(t(if (apart) "Nur dieser Monat wird anders. Davor und danach bleibt der Eintrag, wie er ist." else "Gilt ab diesem Monat. Frühere Monate bleiben, wie sie sind."))

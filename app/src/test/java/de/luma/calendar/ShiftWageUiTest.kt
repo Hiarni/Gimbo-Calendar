@@ -154,6 +154,18 @@ class ShiftWageUiTest {
     @Test fun aChangeReachesTheMonthsAfterAnException() {
         series(council(4, -1, skip = listOf(3)), once(5, 3)); fromAccount("shift-rest-4"); type("shift-entry-amount", "10"); click("shift-entry-save"); settled { pay.items.size == 3 }; assertEquals(listOf(900, 1000, 1000, 1000, 300, 1000).map(::listOf), amounts(-1L..4L))
     }
+    @Test fun anExceptionBehindTheEndBecomesItsOwnOpenSeries() {
+        series(council(4, -3, until = -1, skip = listOf(-1)), once(5, 0)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); compose.onNodeWithText("Endet mit", substring = true).assertDoesNotExist(); compose.onNodeWithTag("shift-entry-later").assertIsEnabled()
+        click("shift-entry-save"); settled { pay.items.none { it.every == PayEvery.ONCE } }; assertEquals(listOf(listOf(900), listOf(900), emptyList(), listOf(300), listOf(300), listOf(300)), amounts(-3L..2L))
+    }
+    @Test fun anExceptionBeforeTheSplitStartsBehindIt() {
+        series(council(4, -3, until = 0), council(6, 1, 700, skip = listOf(1)), once(5, 0, of = 6)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); compose.onNodeWithTag("shift-entry-earlier").assertIsNotEnabled()
+        click("shift-entry-save"); settled { pay.items.none { it.every == PayEvery.ONCE } }; assertEquals(listOf(900, 900, 900, 900, 300, 300, 300).map(::listOf), amounts(-3L..3L))
+    }
+    @Test fun aYearlyExceptionBeforeTheSplitWaitsAYear() {
+        series(council(4, -12, until = 0).copy(every = PayEvery.YEAR), council(6, 12, 700, skip = listOf(12)).copy(every = PayEvery.YEAR), once(5, 0, of = 6)); fromAccount("shift-rest-5"); click("shift-entry-YEAR"); compose.onNodeWithTag("shift-entry-earlier").assertIsEnabled()
+        click("shift-entry-save"); settled { pay.items.none { it.every == PayEvery.ONCE } }; assertEquals(listOf(900, 900, 300, 300).map(::listOf), listOf(-12L, 0L, 12L, 24L).flatMap { amounts(it..it) })
+    }
     @Test fun endingAndDeletingASeriesIncludesItsExceptions() {
         series(council(4, -2, skip = listOf(-1, 3)), once(5, 3), once(6, -1)); fromAccount("shift-rest-4"); await { shown("shift-entry-stop") }; click("shift-entry-stop"); settled { pay.items.size == 2 }; assertEquals(listOf(listOf(900), listOf(300)) + List(5) { emptyList() }, amounts(-2L..4L))
     }

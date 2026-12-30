@@ -44,6 +44,14 @@ class Round2DataTest {
         val change = EventException(1, "2027-03-28T00:00", series.copy(start = "2027-03-28T00:00", end = "2027-03-29T00:00", repeat = Repeat.NONE, title = "Geändert"))
         assertTrue(EventEngine.occurrences(listOf(series), LocalDate.parse("2027-03-29"), LocalDate.parse("2027-03-30"), azores, listOf(change)).isEmpty())
     }
+    @Test fun aNotificationFromAnotherZoneStillFindsItsEvent() {
+        val day = LocalDate.parse("2026-06-10"); val vienna = ZoneId.of("Europe/Vienna"); val tokyo = ZoneId.of("Asia/Tokyo"); val london = ZoneId.of("Europe/London")
+        val whole = Event(id = 1, title = "Messe", start = "2026-06-10T00:00", end = "2026-06-11T00:00", allDay = true); val late = Event(id = 2, title = "Zug", start = "2026-06-10T23:00", end = "2026-06-10T23:30", zone = "Europe/Vienna")
+        fun key(event: Event) = EventEngine.occurrences(listOf(event), day, day.plusDays(1), vienna).single().key
+        fun found(event: Event, key: String?, zone: ZoneId) = de.luma.calendar.ui.targeted(listOf(event), day, key, emptyList(), zone)?.event?.title
+        assertEquals("Messe", found(whole, key(whole), london)); assertEquals("Zug", found(late, key(late), tokyo)); assertNull(found(late, "2/x", vienna)); assertNull(found(late, null, tokyo)); assertEquals("Zug", found(late, null, vienna))
+        assertNull(found(whole.copy(repeat = Repeat.DAILY), "1/2026-06-09T12:00", vienna))
+    }
     @Test fun thisAndFollowingInsideSpringGapCanBeSaved() {
         val weekly = Event(id = 1, title = "Nacht", start = "2026-03-22T02:30", end = "2026-03-22T03:30", zone = "Europe/Berlin", repeat = Repeat.WEEKLY).checked()
         assertEquals("2026-03-29T02:30", weekly.futureDraft("2026-03-29T02:30").checked().start)
@@ -60,6 +68,13 @@ class Round2DataTest {
         assertThrows(IllegalArgumentException::class.java) { CalendarFiles.readCalendarBackup(root.toString()) }
         root.remove("taskOrigins")
         assertTrue(CalendarFiles.readCalendarBackup(root.toString()).taskOrigins.isEmpty())
+    }
+    @Test fun theLargestExchangedTaskStaysReadableInABackup() {
+        val steps = List(CalendarTask.MAX_STEPS) { NoteItem(text = "\"\\/".repeat(66)) }
+        val task = CalendarTask(10, "A".repeat(200), calendarId = 1, notes = "\"".repeat(CalendarTask.MAX_NOTES), steps = steps).checked()
+        val baseline = de.luma.calendar.integrations.TaskExchange.fingerprint(task); assertTrue(baseline.length in 4097..TaskOrigin.MAX_BASELINE)
+        val text = CalendarFiles.backup(emptyList(), UserCalendar.defaults(), tasks = listOf(task), origins = listOf(TaskOrigin("ext", 10, baseline)))
+        assertEquals(baseline, CalendarFiles.readCalendarBackup(text).taskOrigins.single().baseline)
     }
     @Test fun importRestoresTaskOriginsWithoutReplacingExistingOnes() = runBlocking {
         val db = CalendarDatabase.memoryBuilder(ApplicationProvider.getApplicationContext()).build()

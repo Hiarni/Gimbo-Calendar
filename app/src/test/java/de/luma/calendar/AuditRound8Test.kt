@@ -120,6 +120,26 @@ class AutoBackupPartTest {
         provider().apply { renames = false }.let { other -> AutoBackup.run(context); AutoBackup.run(context); assertEquals(1, other.files.size) }
     }
 
+    @Test fun aBackupOfAnotherInstallationFromTheSameDayIsKept() = runBlocking {
+        val provider = provider(); val today = "Gimbo-Kalender-auto-${java.time.LocalDate.now()}"
+        context.getSharedPreferences("auto-backup", 0).edit().remove("written").commit()
+        val foreign = provider.createDocument("root", "application/octet-stream", "$today (1).zip"); provider.files.getValue(foreign).writeText("voll")
+        AutoBackup.run(context); AutoBackup.run(context)
+        assertEquals(setOf(foreign, "$today.zip"), provider.files.keys.toSet()); assertEquals("voll", provider.files.getValue(foreign).readText())
+        assertTrue(AutoBackup.stale(listOf("2026-12-29", "2026-12-22", "2026-12-15", "2026-12-08").map { "Gimbo-Kalender-auto-$it.zip" } + "Gimbo-Kalender-auto-2026-12-29 (1).zip").isEmpty())
+    }
+
+    @Test fun switchingTheAutomaticBackupOffAndOnKeepsItEncrypted() = runBlocking {
+        val provider = provider(); val tree = AutoBackup.folder(context)!!; val before = de.luma.calendar.data.AutoBackupKey.wrappingKey
+        runCatching { androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build()) }
+        try {
+            de.luma.calendar.data.AutoBackupKey.wrappingKey = { javax.crypto.spec.SecretKeySpec(ByteArray(32) { 7 }, "AES") }
+            de.luma.calendar.data.AutoBackupKey.set(context, "geheim-genug".toCharArray())
+            AutoBackup.disable(context); assertNull(AutoBackup.folder(context)); AutoBackup.enable(context, tree); AutoBackup.run(context)
+            assertTrue(provider.files.keys.toString(), provider.files.keys.single().endsWith(de.luma.calendar.data.BackupCrypto.EXTENSION))
+        } finally { de.luma.calendar.data.AutoBackupKey.clear(context); de.luma.calendar.data.AutoBackupKey.wrappingKey = before }
+    }
+
     @Test fun providersWithoutRenameStillGetTheBackup() = runBlocking {
         val provider = provider().apply { renames = false }
         AutoBackup.run(context)

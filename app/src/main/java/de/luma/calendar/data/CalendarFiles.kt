@@ -107,7 +107,7 @@ object CalendarFiles {
             require(a.length() <= tasks.size) { "Bitte Eingaben prüfen." }
             (0 until a.length()).map { i -> val o = a.getJSONObject(i); TaskOrigin(o.getString("uid"), o.getLong("task"), o.getString("baseline")) }
         }.orEmpty()
-        require(origins.all { o -> o.uid.isNotBlank() && o.uid.length <= 512 && o.uid.none { it.isISOControl() } && o.taskId in 1..tasks.size && o.baseline.length <= 4096 } &&
+        require(origins.all { o -> o.uid.isNotBlank() && o.uid.length <= 512 && o.uid.none { it.isISOControl() } && o.taskId in 1..tasks.size && o.baseline.length <= TaskOrigin.MAX_BASELINE } &&
             origins.map { it.uid }.distinct().size == origins.size && origins.map { it.taskId }.distinct().size == origins.size) { "Bitte Eingaben prüfen." }
         val shifts = root.optJSONArray("shifts")?.let { ShiftCodec.read(it) }.orEmpty()
         val shiftTemplates = root.optJSONArray("shiftTemplates")?.let { ShiftCodec.read(it) }.orEmpty()

@@ -21,13 +21,18 @@ import de.luma.calendar.*
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 
+internal fun categoryCounts(events: List<Event>, exceptions: List<EventException>): Map<Long?, Int> {
+    val changed = exceptions.filter { it.replacement != null }.groupBy({ it.eventId }, { it.replacement!!.categoryId })
+    return events.flatMap { event -> changed[event.id].orEmpty().plus(event.categoryId).distinct() }.groupingBy { it }.eachCount()
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun CategoryManager(state: CalendarState, model: CalendarViewModel, onShow: (Long) -> Unit = {}, onBack: () -> Unit) {
     val t = texts()
     var local by remember { mutableStateOf<List<EventCategory>?>(null) }
     LaunchedEffect(state.categories, state.settings.categoryOrder) { local = null }
     val categories = local ?: state.categories
-    val counts = remember(state.events, state.templates) { state.events.groupingBy { it.categoryId }.eachCount() to state.templates.groupingBy { it.event.categoryId }.eachCount() }
+    val counts = remember(state.events, state.exceptions, state.templates) { categoryCounts(state.events, state.exceptions) to state.templates.groupingBy { it.event.categoryId }.eachCount() }
     val list = rememberLazyListState(); val order = rememberDragOrder(list)
     fun place(id: Any) = categories.indexOfFirst { it.id == id }
     fun keep(items: List<EventCategory>) { local = items; model.settings(model.state.value.settings.copy(categoryOrder = items.map { it.id })) }
@@ -91,14 +96,13 @@ import de.luma.calendar.model.*
     if (asking && selection.active) AskDialog(t("%1\$s löschen?", t.plural("%1\$s Kategorien", selection.chosen.size)), t("Termine und Vorlagen bleiben erhalten, sie verlieren nur die Kategorie."), t("Löschen"), { asking = false }, !state.busy) { model.removeCategories(selection.chosen.toList()); selection.clear() }
     categories.firstOrNull { it.id == merging }?.let { source ->
         AlertDialog({ merging = null }, title = { Text(t("„%1\$s“ zusammenführen", source.name)) }, text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(t("Termine und Vorlagen wechseln in die gewählte Kategorie, „%1\$s“ wird danach entfernt.", source.name), style = MaterialTheme.typography.bodyMedium)
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) { items(categories.filter { it.id != source.id }, key = { it.id }) { target ->
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    item { Text(t("Termine und Vorlagen wechseln in die gewählte Kategorie, „%1\$s“ wird danach entfernt.", source.name), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium) }
+                    items(categories.filter { it.id != source.id }, key = { it.id }) { target ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(!state.busy, role = androidx.compose.ui.semantics.Role.Button) { model.mergeCategories(source.id, target.id); merging = null }.testTag("category-target-${target.id}").heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(12.dp).background(Color(target.color), CircleShape)); Text(target.name, Modifier.padding(start = 12.dp))
                     }
                 } }
-            }
         }, confirmButton = {}, dismissButton = { TextButton({ merging = null }) { Text(t("Abbrechen")) } })
     }
     editing?.let { initial ->

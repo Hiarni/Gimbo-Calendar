@@ -16,7 +16,7 @@ class CategoryRepository(private val database: CalendarDatabase) {
             value.id
         }
     }
-    class Removed(val category: EventCategory, val events: List<Long>, val changes: List<Pair<Long, String>>, val templates: List<Long>)
+    class Removed(val category: EventCategory, val events: List<Long>, val changes: List<Pair<Long, String>>, val templates: List<Long>, val trashed: List<Pair<Long, ByteArray>> = emptyList())
     suspend fun remove(id: Long): Removed? = database.withTransaction {
         val category = database.categories().find(id) ?: return@withTransaction null
         val changes = database.exceptions().all().filter { it.replacement?.categoryId == id }
@@ -31,7 +31,14 @@ class CategoryRepository(private val database: CalendarDatabase) {
         require(source != target && database.categories().find(target) != null) { "Diese Kategorie wurde entfernt." }
         val removed = remove(source) ?: return@withTransaction null
         assign(removed, null, target)
-        removed
+        Removed(removed.category, removed.events, removed.changes, removed.templates, retag(source, target))
+    }
+    private suspend fun retag(from: Long, to: Long): List<Pair<Long, ByteArray>> = database.trash().ids(TrashKind.EVENT).mapNotNull { id ->
+        val payload = database.trash().find(id)?.payload ?: return@mapNotNull null
+        val value = runCatching { Trash.readEvent(payload) }.getOrNull() ?: return@mapNotNull null
+        fun Event.moved() = if (categoryId == from) copy(categoryId = to) else this
+        val next = value.copy(event = value.event.moved(), exceptions = value.exceptions.map { it.copy(replacement = it.replacement?.moved()) })
+        if (next == value) null else { database.trash().rewrite(id, Trash.pack(Trash.event(next))); id to payload }
     }
     private suspend fun assign(removed: Removed, from: Long?, to: Long) {
         removed.events.mapNotNull { database.events().find(it) }.filter { it.categoryId == from }.forEach { database.events().update(it.copy(categoryId = to)) }
@@ -43,5 +50,6 @@ class CategoryRepository(private val database: CalendarDatabase) {
         if (current.any { it.id == value.id || it.name.equals(value.name, true) }) return@withTransaction
         database.categories().insert(value)
         assign(removed, from, value.id)
+        removed.trashed.forEach { (id, payload) -> database.trash().rewrite(id, payload) }
     }
 }

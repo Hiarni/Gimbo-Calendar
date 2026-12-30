@@ -112,6 +112,8 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var search by rememberSaveable { mutableStateOf("") }
     var activeCategory by rememberSaveable { mutableStateOf<Long?>(null) }
     var activeCalendar by rememberSaveable { mutableStateOf<Long?>(null) }
+    var filterBefore by rememberSaveable { mutableStateOf<CalendarFilter?>(null) }
+    LaunchedEffect(page) { if (page != "search") filterBefore?.let { activeCalendar = it.calendar; activeCategory = it.category; search = it.text; searchScope = it.scope; filterBefore = null } }
     var selected by rememberSaveable { mutableStateOf<Occurrence?>(null) }
     var editor by rememberSaveable { mutableStateOf<Event?>(null) }
     var occurrenceParent by rememberSaveable { mutableStateOf<Event?>(null) }
@@ -246,7 +248,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 RailEntry(page == "settings", t("Einstellungen"), "nav-settings", low, settingsHint(), { navigate("settings", root = true) }) { SettingsIcon() }
             } }
         }
-        Box(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier.padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding(), end = padding.calculateEndPadding(direction)) else Modifier), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.weight(1f).fillMaxHeight().then(if (wide) PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding(), end = padding.calculateEndPadding(direction)).let { Modifier.padding(it).consumeWindowInsets(it) } else Modifier), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = if (page == "calendar" || page == "search") 1400.dp else 960.dp).fillMaxSize().graphicsLayer { alpha = fade.value }) {
             if (page == "overview") {
                 if (state.loading || state.sourcesLoading || !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -260,7 +262,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 })
             }
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars) { navigate("subscriptions") }
-            else if (page == "categories") CategoryManager(state, model, { id -> activeCalendar = null; activeCategory = id; search = ""; searchScope = 0; navigate("search") }) { back() }
+            else if (page == "categories") CategoryManager(state, model, { id -> filterBefore = CalendarFilter(activeCalendar, activeCategory, search, searchScope); activeCalendar = null; activeCategory = id; search = ""; searchScope = 0; navigate("search") }) { back() }
             else if (page == "shifts") ShiftPlanner(state, model, root = state.settings.shiftNav && pages.size <= 2) { back() }
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
             else if (page == "subscriptions") SubscriptionManager(state, model) { back() }
@@ -348,13 +350,13 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                 else if (page == "search" || view == CalendarView.AGENDA.name) {
                     val from = if (page == "search") today else date
                     fun compute(): List<Occurrence> {
-                        return if (page == "search") searchOrder(listed(from, from.plusYears(1)) + listed(from.minusYears(1), from), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(from, from.plusYears(1))
+                        return if (page == "search") searchOrder(listed(from, from.plusYears(1)) + listed(from.minusYears(1), from) + if (filterBefore == null) emptyList() else beyond(filtered.filter(::matches), from), Instant.now()).let { found -> val now = Instant.now(); when (searchScope) { 1 -> found.filter { it.end.toInstant() > now }; 2 -> found.filter { it.end.toInstant() <= now }; else -> found } } else listed(from, from.plusYears(1))
                     }
                     val computed = if (listLoad(filtered) <= 2000) remember(filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, from, page, locale, searchScope, state.settings.shiftsInLists) { compute() }
                         else listOf<Any?>(from, page, query, searchScope, activeCalendar, activeCategory, state.settings.shiftsInLists, locale).let { range -> produceState<Pair<Any, List<Occurrence>>?>(null, filtered, state.exceptions, deviceZone, activeCalendar, activeCategory, state.categories, query, from, page, locale, searchScope, state.settings.shiftsInLists) { value = range to withContext(Dispatchers.Default) { compute() } }.value?.takeIf { it.first == range }?.second }
                     val found = computed
                     if (found == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } else {
-                        Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", from.minusYears(1).year, from.plusYears(1).year) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
+                        Text(if (page == "search") t("Treffer · %1\$s bis %2\$s", minOf(from.minusYears(1).year, found.minOfOrNull { it.start.year } ?: from.year), maxOf(from.plusYears(1).year, found.maxOfOrNull { it.start.year } ?: from.year)) else t("Ab %1\$s · nächste 12 Monate", date.pretty(locale)),
                             Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         CapNotice(found.size)
                         EventSelectionScope(chosenEvents, found)
@@ -538,6 +540,15 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     }
 }
 private val processToken = java.util.UUID.randomUUID().toString()
+private data class CalendarFilter(val calendar: Long?, val category: Long?, val text: String, val scope: Int) : java.io.Serializable
+
+internal fun beyond(events: List<Event>, today: LocalDate): List<Occurrence> {
+    val first = today.minusYears(1).toString(); val last = today.plusYears(1).toString()
+    return events.filter { it.repeat == Repeat.NONE && (it.end.take(10) < first || it.start.take(10) > last) }.flatMap { event ->
+        val day = LocalDate.parse(event.start.take(10))
+        EventEngine.occurrences(listOf(event), day.minusDays(1), day.plusDays(2))
+    }
+}
 internal fun searchOrder(occurrences: List<Occurrence>, now: Instant, cap: Int = 10000): List<Occurrence> {
     val (upcoming, past) = occurrences.distinctBy { it.key }.partition { it.end.toInstant() > now }
     return (upcoming.sortedBy { it.start.toInstant() } + past.sortedByDescending { it.start.toInstant() }).take(cap)

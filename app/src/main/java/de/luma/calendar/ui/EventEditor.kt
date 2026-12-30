@@ -186,7 +186,7 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
                 items(templates.sortedByDescending { it.id in pinned }, key = { it.id }) { template -> Row(verticalAlignment = Alignment.CenterVertically) { TextButton({
                 val draft = template.draft(start.toLocalDate())
                 title = draft.title; startText = draft.start; endText = draft.end; zone = draft.zone; allDay = draft.allDay; calendarId = draft.calendarId
-                location = draft.location; notes = draft.notes; repeating = RepeatChoice.of(draft); reminder = draft.reminderMinutes; additionalReminders = draft.additionalReminders; reminderClock = draft.allDayReminderTime; categoryId = draft.categoryId
+                location = draft.location; notes = draft.notes; repeating = RepeatChoice.of(draft); reminder = draft.reminderMinutes; additionalReminders = draft.additionalReminders; reminderClock = draft.allDayReminderTime; categoryId = draft.categoryId; birthYear = draft.birthYear?.toString().orEmpty()
                 templatePicker = false
             }, Modifier.weight(1f)) { Text(template.name, Modifier.fillMaxWidth()) }
                 IconButton({ onPin(template.id) }, Modifier.testTag("pin-template-${template.id}")) { Icon(Icons.Pin, t(if (template.id in pinned) "Vorlage lösen" else "Vorlage anheften"), tint = if (template.id in pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) } } }

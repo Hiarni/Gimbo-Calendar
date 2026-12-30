@@ -11,6 +11,8 @@ interface TrashDao {
     @Query("SELECT * FROM trash WHERE id = :id") suspend fun find(id: Long): TrashItem?
     @Query("SELECT id FROM trash WHERE kind = :kind AND itemId = :item ORDER BY deletedAt DESC, id DESC LIMIT 1") suspend fun latest(kind: TrashKind, item: Long): Long?
     @Insert suspend fun insert(value: TrashItem): Long
+    @Query("SELECT id FROM trash WHERE kind = :kind") suspend fun ids(kind: TrashKind): List<Long>
+    @Query("UPDATE trash SET payload = :payload WHERE id = :id") suspend fun rewrite(id: Long, payload: ByteArray)
     @Query("DELETE FROM trash WHERE id = :id") suspend fun delete(id: Long): Int
     @Query("DELETE FROM trash") suspend fun clear(): Int
 }

@@ -1,6 +1,8 @@
 package de.luma.calendar.ui
 
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -108,7 +110,7 @@ internal fun Modifier.dragged(order: DragOrder, key: Any): Modifier = zIndex(if 
 }
 @Composable internal fun Modifier.dragHandle(order: DragOrder, key: Any, enabled: Boolean = true): Modifier {
     val haptic = LocalHapticFeedback.current
-    return if (!enabled) this else pointerInput(order, key) {
+    return if (!enabled) this else pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }.pointerInput(order, key) {
         detectDragGestures({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); order.start(key) }, { order.stop() }, { order.stop() }) { change, amount -> change.consume(); order.drag(amount) }
     }
 }

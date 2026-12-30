@@ -28,13 +28,13 @@ object AutoBackup {
     fun enable(context: Context, tree: Uri) {
         context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         folder(context)?.takeIf { it != tree }?.let { release(context, it) }
-        prefs(context).edit().apply { if (folder(context) != tree) remove("written").remove("writing") }.putString("folder", tree.toString()).apply()
+        prefs(context).edit().apply { if ((folder(context)?.toString() ?: prefs(context).getString("place", null)) != tree.toString()) remove("written").remove("writing").putStringSet("mine", emptySet()) }.putString("folder", tree.toString()).apply()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, PeriodicWorkRequestBuilder<AutoBackupWorker>(7, TimeUnit.DAYS).setInitialDelay(7, TimeUnit.DAYS).build())
     }
 
     fun disable(context: Context) {
         folder(context)?.let { release(context, it) }
-        prefs(context).edit().remove("folder").remove("failed").apply()
+        prefs(context).edit().putString("place", prefs(context).getString("folder", null)).remove("folder").remove("failed").apply()
         de.luma.calendar.reminders.Notices.backup(context, false)
         try { WorkManager.getInstance(context).cancelUniqueWork(WORK) } catch (_: IllegalStateException) { }
     }
@@ -55,7 +55,9 @@ object AutoBackup {
         val day = "$PREFIX${LocalDate.now()}"
         children(context, tree).filter { it.second.startsWith(PREFIX) && it.second.endsWith(".part") }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
         val own = prefs(context).getString("written", null); val unfinished = prefs(context).getString("writing", null)
-        val earlier = children(context, tree).filter { it.second.startsWith(day) && it.first == own || it.second.startsWith(PREFIX) && it.first == unfinished }
+        val before = children(context, tree)
+        val mine = prefs(context).getStringSet("mine", null)?.toSet() ?: if (lastRun(context) > 0) before.map { it.first }.toSet() else emptySet()
+        val earlier = before.filter { it.second.startsWith(day) && it.first == own || it.second.startsWith(PREFIX) && it.first == unfinished }
         val secret = AutoBackupKey.secret(context)
         val name = day + if (secret == null) ".zip" else BackupCrypto.EXTENSION
         val temp = java.io.File.createTempFile("auto-backup", ".tmp", context.cacheDir)
@@ -64,18 +66,22 @@ object AutoBackup {
             store(context, parent, name, if (secret == null) "application/zip" else "application/octet-stream", temp)
         } finally { temp.delete() }
         val kept = DocumentsContract.getDocumentId(written)
-        prefs(context).edit().putString("written", kept).remove("writing").commit()
+        prefs(context).edit().putString("written", kept).remove("writing").putStringSet("mine", mine + kept).commit()
         earlier.filter { it.first != kept }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
-        val all = children(context, tree)
+        val all = children(context, tree).filter { it.first == kept || it.first in mine }
         stale(all.map { it.second }).forEach { old -> all.filter { it.second == old }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
-        prefs(context).edit().putLong("last", System.currentTimeMillis()).putBoolean("failed", false).apply()
+        prefs(context).edit().putStringSet("mine", children(context, tree).map { it.first }.filter { it == kept || it in mine }.toSet()).putLong("last", System.currentTimeMillis()).putBoolean("failed", false).apply()
         de.luma.calendar.reminders.Notices.backup(context, false)
     }
 
     private fun store(context: Context, parent: Uri, name: String, mime: String, file: java.io.File): Uri {
         val resolver = context.contentResolver
         fun write(target: Uri) = try { resolver.openWritable(target).use { out -> file.inputStream().use { it.copyTo(out) } } }
-            catch (error: Exception) { runCatching { DocumentsContract.deleteDocument(resolver, target) }; throw error }
+            catch (error: Exception) {
+                val id = DocumentsContract.getDocumentId(target)
+                if (runCatching { DocumentsContract.deleteDocument(resolver, target) }.getOrDefault(false) && prefs(context).getString("writing", null) == id) prefs(context).edit().remove("writing").commit()
+                throw error
+            }
         val part = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", "$name.part") ?: error("Datei kann nicht geöffnet werden.")
         write(part)
         runCatching { DocumentsContract.renameDocument(resolver, part, name) }.getOrNull()?.let { return it }

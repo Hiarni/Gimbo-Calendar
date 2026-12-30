@@ -74,6 +74,7 @@ class SourceReloadTest {
 class FolderProvider : android.provider.DocumentsProvider() {
     val files = linkedMapOf<String, java.io.File>()
     var renames = true
+    var broken = false
     lateinit var dir: java.io.File
     override fun onCreate() = true
     private fun row(c: android.database.MatrixCursor, id: String, name: String) { c.addRow(arrayOf<Any?>(id, name, if (id == "root") android.provider.DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream", 0)) }
@@ -81,7 +82,10 @@ class FolderProvider : android.provider.DocumentsProvider() {
     override fun queryRoots(projection: Array<out String>?) = android.database.MatrixCursor(arrayOf(android.provider.DocumentsContract.Root.COLUMN_ROOT_ID, android.provider.DocumentsContract.Root.COLUMN_DOCUMENT_ID)).apply { addRow(arrayOf<Any?>("root", "root")) }
     override fun queryDocument(documentId: String, projection: Array<out String>?) = android.database.MatrixCursor(columns).apply { row(this, documentId, documentId) }
     override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?) = android.database.MatrixCursor(columns).apply { files.keys.forEach { row(this, it, it) } }
-    override fun openDocument(documentId: String, mode: String, signal: android.os.CancellationSignal?) = android.os.ParcelFileDescriptor.open(files.getValue(documentId), android.os.ParcelFileDescriptor.parseMode(mode))
+    override fun openDocument(documentId: String, mode: String, signal: android.os.CancellationSignal?): android.os.ParcelFileDescriptor {
+        if (broken && !documentId.endsWith(".part")) throw java.io.FileNotFoundException("weg")
+        return android.os.ParcelFileDescriptor.open(files.getValue(documentId), android.os.ParcelFileDescriptor.parseMode(mode))
+    }
     override fun isChildDocument(parentDocumentId: String, documentId: String) = true
     override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String { files[displayName] = java.io.File(dir, displayName).apply { writeText("") }; return displayName }
     override fun renameDocument(documentId: String, displayName: String): String? {
@@ -127,6 +131,22 @@ class AutoBackupPartTest {
         AutoBackup.run(context); AutoBackup.run(context)
         assertEquals(setOf(foreign, "$today.zip"), provider.files.keys.toSet()); assertEquals("voll", provider.files.getValue(foreign).readText())
         assertTrue(AutoBackup.stale(listOf("2026-12-29", "2026-12-22", "2026-12-15", "2026-12-08").map { "Gimbo-Kalender-auto-$it.zip" } + "Gimbo-Kalender-auto-2026-12-29 (1).zip").isEmpty())
+    }
+
+    @Test fun oldBackupsOfAnotherInstallationAreNeverCleanedUp() = runBlocking {
+        val provider = provider(); val day = java.time.LocalDate.now(); val prefs = context.getSharedPreferences("auto-backup", 0)
+        fun name(weeks: Long) = "Gimbo-Kalender-auto-${day.minusWeeks(weeks)}.zip"
+        for (week in 1L..6L) provider.createDocument("root", "application/zip", name(week))
+        AutoBackup.run(context); assertEquals(7, provider.files.size)
+        prefs.edit().putStringSet("mine", (1L..4L).map(::name).toSet()).commit(); AutoBackup.run(context)
+        assertEquals(setOf("Gimbo-Kalender-auto-$day.zip") + listOf(1L, 2L, 3L, 5L, 6L).map(::name), provider.files.keys.toSet())
+        prefs.edit().remove("mine").commit(); AutoBackup.run(context)
+        assertEquals(setOf("Gimbo-Kalender-auto-$day.zip") + (1L..3L).map(::name), provider.files.keys.toSet())
+    }
+
+    @Test fun aFailedWriteLeavesNoTrace() = runBlocking {
+        val provider = provider().apply { renames = false; broken = true }; assertTrue(runCatching { AutoBackup.run(context) }.isFailure); assertTrue(provider.files.isEmpty())
+        assertNull(context.getSharedPreferences("auto-backup", 0).getString("writing", null))
     }
 
     @Test fun aBackupCutOffWhileWritingIsReplaced() = runBlocking {

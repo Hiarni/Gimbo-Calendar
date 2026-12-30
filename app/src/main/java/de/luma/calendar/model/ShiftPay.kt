@@ -29,7 +29,7 @@ data class ShiftPayout(val base: Long?, val extras: List<ShiftExtra>, val bonuse
     val allowances: List<ShiftAllowanceSum> = emptyList()) {
     val total: Long get() = (base ?: 0) + extras.sumOf { it.value } + bonuses.sumOf { it.value } + allowances.sumOf { it.value }
     val net: Long? get() = if (base == null || deduct == 0) null else total - ShiftPay.rounded(total * deduct, 10_000)
-    operator fun plus(other: ShiftPayout) = copy(base = base?.plus(other.base ?: 0) ?: other.base, extras = extras.mapIndexed { i, extra -> extra.copy(minutes = extra.minutes + other.extras[i].minutes, value = extra.value + other.extras[i].value) },
+    operator fun plus(other: ShiftPayout) = copy(base = base?.plus(other.base ?: 0) ?: other.base, extras = (extras + other.extras).groupBy { it.kind }.toSortedMap().values.map { all -> all.first().copy(minutes = all.sumOf { it.minutes }, value = all.sumOf { it.value }) },
         bonuses = (bonuses + other.bonuses).groupBy { it.type }.map { (type, all) -> ShiftBonus(type, all.sumOf { it.count }) }, parts = (parts + other.parts).groupBy { it.rate }.map { (rate, all) -> ShiftPart(rate, all.sumOf { it.minutes }) },
         allowances = allowances.mapIndexed { i, sum -> sum.copy(count = sum.count + other.allowances[i].count, value = sum.value + other.allowances[i].value) })
     val unrated: Boolean get() = monthly && (extras.any { it.minutes > 0 } || allowances.any { it.allowance.unit == AllowanceUnit.PERCENT && it.count > 0 }) && parts.any { it.rate == 0 }
@@ -84,7 +84,7 @@ data class ShiftPay(val wage: Int = 0, val night: Int = 0, val sunday: Int = 0, 
             Triple(ShiftExtraKind.SATURDAY, saturday) { it.saturday - if (holiday >= saturday) it.saturdayBoth else 0 },
             Triple(ShiftExtraKind.SUNDAY, sunday) { it.sunday - if (holiday >= sunday) it.both else 0 },
             Triple(ShiftExtraKind.HOLIDAY, holiday) { it.holiday - (if (holiday >= sunday) 0 else it.both) - if (holiday >= saturday) 0 else it.saturdayBoth },
-            Triple(ShiftExtraKind.OVERTIME, if (overtime > 0 && salary > 0) overtime + 10_000 else overtime) { it.overtime })
+            Triple(ShiftExtraKind.OVERTIME, if (salary > 0 && (overtime > 0 || slices.any { it.minutes.overtime > 0 })) overtime + 10_000 else overtime) { it.overtime })
         val extras = parts.filter { it.second > 0 }.map { (kind, rate, count) ->
             val minutes = slices.sumOf { count(it.minutes) }
             ShiftExtra(kind, rate, minutes, if (paid) rounded(slices.sumOf { count(it.minutes).toLong() * it.rate } * rate, 60L * 10_000) else rounded(minutes.toLong() * rate, 10_000))

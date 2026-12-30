@@ -69,6 +69,19 @@ class ShiftRulesTest {
         val monday = LocalDate.parse("2026-03-02"); assertNull(week(pay).withDays(monday, monday, "X").day(monday).extra); assertEquals(0, day(week(pay), monday).minutes.overtime)
         val export = ShiftExports.build(rest, free, free, emptyMap(), berlin); assertTrue(ShiftExports.rows(export, ShiftExportLabels(), java.util.Locale.GERMAN).single().last().contains("Ersatzruhe"))
     }
+    @Test fun extraWorkIsPaidWithoutASupplementAndInRealHours() {
+        val pay = ShiftPay(wage = 2000, salary = 300_000); val month = YearMonth.of(2026, 3)
+        val plan = week(pay).withDays(saturday, saturday, "F")
+        val payout = ShiftPayroll.payout(plan, ShiftWork.period(plan, month.atDay(1), month.atEndOfMonth(), emptySet(), berlin))!!
+        assertEquals(16_000L, payout.extras.single().value); assertEquals(290_323L + 16_000, payout.total)
+        val quarter = ShiftPayroll.payout(plan, ShiftWork.period(plan, month.atDay(1), month.plusMonths(2).atEndOfMonth(), emptySet(), berlin))!!
+        assertEquals(890_323L + 16_000, quarter.total); assertEquals(480, quarter.extras.single().minutes)
+        assertTrue(ShiftPayroll.payout(week(pay), ShiftWork.period(week(pay), month.atDay(1), month.atEndOfMonth(), emptySet(), berlin))!!.extras.isEmpty())
+        for ((date, worked) in listOf("2026-03-28" to 420, "2026-10-24" to 540)) LocalDate.parse(date).let { d ->
+            val nights = ShiftPlan(1, "Plan", listOf(night, free), listOf("X"), "2026-01-01", pay = pay).checked().withDays(d, d, "N")
+            assertEquals(worked, day(nights, d).minutes.worked); assertEquals(worked, day(nights, d).minutes.overtime)
+        }
+    }
     @Test fun otherTimesStayOnTheirDay() {
         fun start(type: ShiftType, from: String, to: String) = day(single(type, saturday).withRecord(saturday, ShiftRecord(from, to)), saturday).start!!.toLocalDate()
         assertEquals(saturday, start(night, "20:00", "04:00")); assertEquals(saturday, start(early, "22:00", "06:00")); assertEquals(saturday, start(early, "15:00", "23:00"))

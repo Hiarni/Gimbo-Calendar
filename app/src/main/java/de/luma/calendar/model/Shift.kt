@@ -87,7 +87,8 @@ data class ShiftDay(val date: LocalDate, val type: ShiftType?, val position: Int
     val rest: Int get() = (record?.pause ?: type?.pause ?: 0).coerceIn(0, length)
     val paid: Int get() = length - rest
     val extra: String? get() = if (!free || worked == null) null else if (record?.offset == true) "Ersatzruhe" else "Mehrarbeit"
-    val overtime: Int get() = if (extra != null && record?.offset != true) paid else if (record?.start == null && record?.pause == null || (worked?.minutes ?: 0) == 0) 0 else (paid - type!!.paid).coerceAtLeast(0)
+    val additional: Boolean get() = extra != null && record?.offset != true
+    val overtime: Int get() = if (additional) paid else if (record?.start == null && record?.pause == null || (worked?.minutes ?: 0) == 0) 0 else (paid - type!!.paid).coerceAtLeast(0)
     val timed: Boolean get() = record?.let { it.start != null || it.pause != null } == true
 }
 
@@ -452,8 +453,9 @@ object ShiftWork {
             if (free && sun) both += count
             if (free && sat) saturdayBoth += count
         }
-        return ShiftMinutes(part(span.first, span.second), dark.sumOf { part(it.first, it.second) }, sunday, holiday, both, saturday, saturdayBoth,
-            deep.sumOf { part(it.first, it.second) }, deep.sumOf { d -> dark.sumOf { part(maxOf(it.first, d.first), minOf(it.second, d.second)) } }, day.overtime)
+        val worked = part(span.first, span.second)
+        return ShiftMinutes(worked, dark.sumOf { part(it.first, it.second) }, sunday, holiday, both, saturday, saturdayBoth,
+            deep.sumOf { part(it.first, it.second) }, deep.sumOf { d -> dark.sumOf { part(maxOf(it.first, d.first), minOf(it.second, d.second)) } }, if (day.additional) worked else day.overtime)
     }
 
     private fun length(day: ShiftDay, zone: ZoneId): Int = span(day, zone)?.let { (Duration.between(it.first, it.second).toMinutes().toInt() - day.rest).coerceAtLeast(0) } ?: 0

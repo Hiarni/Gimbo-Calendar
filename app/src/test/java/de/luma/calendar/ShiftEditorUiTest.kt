@@ -50,6 +50,16 @@ class ShiftEditorUiTest {
     private fun type(tag: String, text: String) { await { shown(tag) }; compose.onNodeWithTag(tag).performTextReplacement(text); compose.waitForIdle() }
     private fun pay() { click("shift-edit-1"); reach("shift-fold-pay"); click("shift-fold-pay"); reach("shift-pay-guide") }
 
+    @Test fun rotatingKeepsTheOpenEntryAndTheChosenKindOfPay() {
+        open(plan(1, "Werk")); pay(); click("shift-pay-mode-MONTH"); type("shift-pay-salary", "3000"); reach("shift-raise-add"); click("shift-raise-add"); type("shift-raise-amount", "3200")
+        fun turn(to: String) { org.robolectric.RuntimeEnvironment.setQualifiers(to); compose.activityRule.scenario.recreate(); compose.waitForIdle() }
+        try {
+            turn("+w891dp-h411dp-land"); await { shown("shift-raise-amount") }; compose.onNodeWithTag("shift-raise-amount").assertTextContains("3200")
+            turn("+w411dp-h891dp-port"); await { shown("shift-raise-amount") }; compose.onNodeWithTag("shift-raise-amount").assertTextContains("3200")
+            click("shift-raise-save"); reach("shift-pay-salary"); compose.onNodeWithTag("shift-pay-salary").assertTextContains("3000")
+        } finally { org.robolectric.RuntimeEnvironment.setQualifiers("+w411dp-h891dp-port") }
+    }
+
     @Test fun anUnsavedNoteIsNotLostByTappingAShift() {
         open(plan(1, "Werk")); click("shift-today-1"); type("shift-actual-note", "Inventur")
         click("shift-day-X"); compose.onNodeWithText("Änderungen verwerfen?").assertExists(); compose.onNodeWithText("Weiter bearbeiten").performClick(); compose.waitForIdle()

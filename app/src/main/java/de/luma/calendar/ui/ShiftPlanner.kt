@@ -427,7 +427,7 @@ private val extraTypes = listOf("U", "K")
                 }
             }
         }
-        item {
+        item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionCard(t("Start"), t("Tippe auf den Tag im Rhythmus, an dem du dann bist.")) {
                 if (reference != null && position != null) {
                     val scroll = rememberScrollState()
@@ -456,8 +456,8 @@ private val extraTypes = listOf("U", "K")
                     if (plan.end != null) IconButton({ plan = plan.copy(end = null) }) { Icon(Icons.Close, t("Ende entfernen")) }
                 }
             }
-        }
-        if (withPreview) item { preview() }
+            if (withPreview) preview()
+        } }
         item {
             FoldCard(t("Rhythmus"), t.plural("%1\$s Tage", n) + " · " + t("wiederholt sich fortlaufend"), isOpen("rhythm"), "shift-fold-rhythm", { toggle("rhythm") }) {
                 ShiftPainter(plan.types, plan.cycle, activeBrush, onBrush = { brush = it }) { i -> plan = plan.copy(cycle = plan.cycle.toMutableList().also { it[i] = activeBrush }) }
@@ -576,10 +576,11 @@ private val extraTypes = listOf("U", "K")
         }
         (problem ?: state.formError)?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("shift-error")) }
         BoxWithConstraints(Modifier.weight(1f)) {
-            if (maxWidth >= 720.dp) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LazyColumn(Modifier.weight(1f).testTag("shift-editor"), scroll, contentPadding = PaddingValues(start = 16.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { sections(false) }
-                Column(Modifier.width(380.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = 16.dp, bottom = 40.dp)) { preview() }
-            } else LazyColumn(Modifier.fillMaxSize().testTag("shift-editor"), scroll, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { sections(true) }
+            val wide = maxWidth >= 720.dp
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag("shift-editor"), scroll, contentPadding = PaddingValues(start = 16.dp, end = if (wide) 0.dp else 16.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { sections(!wide) }
+                if (wide) Column(Modifier.width(380.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = 16.dp, bottom = 40.dp)) { preview() }
+            }
         }
     }
     typeEdit?.let { type -> ShiftTypeDialog(type, plan, { typeEdit = null }, onRemove = { plan = plan.copy(types = plan.types.filterNot { it.id == type.id }); typeEdit = null }) { value ->

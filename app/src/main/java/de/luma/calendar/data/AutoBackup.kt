@@ -28,7 +28,7 @@ object AutoBackup {
     fun enable(context: Context, tree: Uri) {
         context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         folder(context)?.takeIf { it != tree }?.let { release(context, it) }
-        prefs(context).edit().apply { if (folder(context) != tree) remove("written") }.putString("folder", tree.toString()).apply()
+        prefs(context).edit().apply { if (folder(context) != tree) remove("written").remove("writing") }.putString("folder", tree.toString()).apply()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, PeriodicWorkRequestBuilder<AutoBackupWorker>(7, TimeUnit.DAYS).setInitialDelay(7, TimeUnit.DAYS).build())
     }
 
@@ -54,8 +54,8 @@ object AutoBackup {
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val day = "$PREFIX${LocalDate.now()}"
         children(context, tree).filter { it.second.startsWith(PREFIX) && it.second.endsWith(".part") }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
-        val own = prefs(context).getString("written", null)
-        val earlier = children(context, tree).filter { it.second.startsWith(day) && it.first == own }
+        val own = prefs(context).getString("written", null); val unfinished = prefs(context).getString("writing", null)
+        val earlier = children(context, tree).filter { it.second.startsWith(day) && it.first == own || it.second.startsWith(PREFIX) && it.first == unfinished }
         val secret = AutoBackupKey.secret(context)
         val name = day + if (secret == null) ".zip" else BackupCrypto.EXTENSION
         val temp = java.io.File.createTempFile("auto-backup", ".tmp", context.cacheDir)
@@ -64,7 +64,7 @@ object AutoBackup {
             store(context, parent, name, if (secret == null) "application/zip" else "application/octet-stream", temp)
         } finally { temp.delete() }
         val kept = DocumentsContract.getDocumentId(written)
-        prefs(context).edit().putString("written", kept).apply()
+        prefs(context).edit().putString("written", kept).remove("writing").commit()
         earlier.filter { it.first != kept }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
         val all = children(context, tree)
         stale(all.map { it.second }).forEach { old -> all.filter { it.second == old }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
@@ -80,7 +80,10 @@ object AutoBackup {
         write(part)
         runCatching { DocumentsContract.renameDocument(resolver, part, name) }.getOrNull()?.let { return it }
         runCatching { DocumentsContract.deleteDocument(resolver, part) }
-        return (DocumentsContract.createDocument(resolver, parent, mime, name) ?: error("Datei kann nicht geöffnet werden.")).also(::write)
+        val target = DocumentsContract.createDocument(resolver, parent, mime, name) ?: error("Datei kann nicht geöffnet werden.")
+        prefs(context).edit().putString("writing", DocumentsContract.getDocumentId(target)).commit()
+        write(target)
+        return target
     }
 
     internal fun stale(names: List<String>) = names.filter { it.startsWith(PREFIX) && (it.endsWith(".zip") || it.endsWith(BackupCrypto.EXTENSION)) }.distinct().groupBy { it.removePrefix(PREFIX).take(10) }.toSortedMap(reverseOrder()).values.drop(KEEP).flatten()

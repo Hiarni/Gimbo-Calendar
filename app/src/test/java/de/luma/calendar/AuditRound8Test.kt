@@ -129,6 +129,13 @@ class AutoBackupPartTest {
         assertTrue(AutoBackup.stale(listOf("2026-12-29", "2026-12-22", "2026-12-15", "2026-12-08").map { "Gimbo-Kalender-auto-$it.zip" } + "Gimbo-Kalender-auto-2026-12-29 (1).zip").isEmpty())
     }
 
+    @Test fun aBackupCutOffWhileWritingIsReplaced() = runBlocking {
+        val provider = provider().apply { renames = false }; val half = "Gimbo-Kalender-auto-${java.time.LocalDate.now().minusDays(1)}.zip"
+        provider.createDocument("root", "application/zip", half); context.getSharedPreferences("auto-backup", 0).edit().putString("writing", half).commit()
+        AutoBackup.run(context)
+        assertEquals(listOf("Gimbo-Kalender-auto-${java.time.LocalDate.now()}.zip"), provider.files.keys.toList()); assertNull(context.getSharedPreferences("auto-backup", 0).getString("writing", null))
+    }
+
     @Test fun switchingTheAutomaticBackupOffAndOnKeepsItEncrypted() = runBlocking {
         val provider = provider(); val tree = AutoBackup.folder(context)!!; val before = de.luma.calendar.data.AutoBackupKey.wrappingKey
         runCatching { androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build()) }

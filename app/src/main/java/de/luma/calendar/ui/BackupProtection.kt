@@ -79,7 +79,7 @@ fun BackupProtection(state: CalendarState, model: CalendarViewModel, autoBackup:
             if (uri != null) { runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }; android.widget.Toast.makeText(context, t("Bitte erneut versuchen."), android.widget.Toast.LENGTH_LONG).show() }
         }
     }
-    SettingRow(t("Verschlüsselte Sicherung speichern"), enabled = !state.busy && !state.loading && state.error == null) { exportDialog = true }
+    SettingRow(t("Verschlüsselte Sicherung speichern"), enabled = !state.busy && !state.loading && state.error == null, note = t("Alles ohne Bilder und Anhänge, in einer kleinen Datei")) { exportDialog = true }
     if (exportDialog) PasswordDialog(t("Verschlüsselte Sicherung"), t("Ohne dieses Passwort lässt sich die Sicherung nicht wiederherstellen. Es wird nirgends gespeichert."), t("Weiter"), repeat = true, busy = false, error = null,
         onConfirm = { password -> exportDialog = false; pending?.fill(' '); pending = password; save.launch("Gimbo-Kalender-${LocalDate.now()}${BackupCrypto.EXTENSION}") }, onDismiss = { exportDialog = false })
     if (!autoBackup) return

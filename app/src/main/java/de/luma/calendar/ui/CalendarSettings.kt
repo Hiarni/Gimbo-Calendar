@@ -242,12 +242,12 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 }
                                         SettingHead(t("Speichern"))
                                         if (model != null) ArchiveSave(sharing, pickers.saveArchive)
-                                        SettingRow(t("Terminsicherung speichern"), enabled = sharing, note = t("Alles ohne Anhänge, in einer kleinen Datei"), onClick = onBackup)
+                                        SettingRow(t("Terminsicherung speichern"), enabled = sharing, note = t("Alles ohne Bilder und Anhänge, in einer kleinen Datei"), onClick = onBackup)
                                         model?.let { BackupProtection(state, it, autoFolder != null) }
                                         SettingHead(t("Wiederherstellen"))
                                         if (model != null) ArchiveRestore(!state.busy, pickers.openArchive)
                                         SettingRow(t("Gimbo-Sicherung importieren"), enabled = sharing, note = t("Für Sicherungen ohne Anhänge und verschlüsselte"), onClick = onRestore)
-                                        SettingNote(t("Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien und Vorlagen. Verbindungen und Abos richtest du neu ein."))
+                                        SettingNote(t("Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien, Vorlagen, Schichtpläne und Abos samt ihren Links. Verbundene Gerätekalender richtest du neu ein."))
                                     }
                                     "transfer" -> {
                                         SettingHead(t("Termine"))

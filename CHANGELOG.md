@@ -14,7 +14,7 @@
 
 ## 2.56.0
 
-- Netto statt nur Brutto: Lohnsteuer und Sozialversicherung für Österreich und Deutschland nach den Werten 2026 und 2027, für die Schweiz Sozialabgaben und eigene Sätze. Das Land erkennt die App selbst, jeder Abzug lässt sich aufklappen
+- Netto statt nur Brutto: Lohnsteuer und Sozialversicherung für Österreich und Deutschland nach den Werten 2026 und 2027, für die Schweiz Sozialabgaben und eigene Sätze. Das Land erkennt die App selbst, jeder Abzug steht einzeln da, die Lohnsteuer mit Rechenweg zum Aufklappen
 - Urlaubs- und Weihnachtsgeld, Prämien, Spesen, Sachbezug, Gewerkschaft und andere Abzüge eintragen, einmalig, monatlich oder jährlich
 - Überstunden auszahlen oder als Zeitausgleich ansparen, je Monat umstellbar
 - „Mit Lohnzettel prüfen“ zeigt Abweichungen und mögliche Gründe

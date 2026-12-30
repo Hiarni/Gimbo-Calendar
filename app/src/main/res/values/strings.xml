@@ -399,7 +399,7 @@
     <string name="next_93652e7d8e">Privacy &amp; data sources</string>
     <string name="next_0d6609825b">Your events, tasks, notes, shift plans and attachment copies stay privately on your device. No Gimbo account or server. Uninstalling removes local data; files you deliberately export remain.</string>
     <string name="gimbo_pay_privacy">Pay, tax and family details and payslip values you enter stay on your device, everything is worked out offline. They are part of every backup; pay and deductions are also in the shift plan export (CSV, PDF) unless you deselect them there.</string>
-    <string name="next_4f789d8285">Backups (JSON, ZIP) are encrypted only with a password, exports such as ICS, CSV and PDF never are. Only ZIP includes attachment files. Choose the destination carefully; Android app backup is disabled.</string>
+    <string name="next_4f789d8285">Backups (JSON, ZIP) also contain locked notes and the links of your subscriptions and are encrypted only with a password, exports such as ICS, CSV and PDF never are. Only ZIP includes attachment files. Choose the destination carefully; Android app backup is disabled.</string>
     <string name="next_49298502a9">Calendar, contacts and approximate location require optional permissions. Your Android account provider syncs account calendars and edits. Attachments are copied only from selected files.</string>
     <string name="next_d00206222c">Remove weather and place-search caches under “Settings &gt; Connections”. Maps, meeting links and sharing open external apps with the selected content; their privacy policies apply.</string>
     <string name="next_0c337cc464">Data sources: OpenHolidays and OpenStreetMap · ODbL 1.0; MET Norway · CC BY 4.0. Gimbo summarises weather values.</string>
@@ -1353,7 +1353,7 @@
     <string name="gimbo_4dd2c336f229">Search tasks</string>
     <string name="gimbo_23bb2a37d43e">Close search</string>
     <string name="gimbo_454f43b30269">Subscriptions, shared planning, device calendars</string>
-    <string name="gimbo_cd2273fec9c5">Everything except attachments, in one small file</string>
+    <string name="gimbo_cd2273fec9c5">Everything except pictures and attachments, in one small file</string>
     <string name="gimbo_185c8d7d8272">Everything, including pictures and files</string>
     <string name="gimbo_60b66224b7f3">As a list</string>
     <string name="gimbo_c35e1e0f2314">As a grid</string>
@@ -1371,7 +1371,7 @@
     <string name="gimbo_e3975c9f6b5f">For backups without attachments and encrypted ones</string>
     <string name="gimbo_25b763daede0">Add them to the home screen</string>
     <string name="gimbo_20d385960dd5">Works for any country. Replaces only the holiday file, not your own events.</string>
-    <string name="gimbo_0d0d32d6ae50">Backups contain calendars, events, notes, tasks, categories and templates. Connections and subscriptions are set up again.</string>
+    <string name="gimbo_0d0d32d6ae50">Backups contain calendars, events, notes, tasks, categories, templates, shift plans and subscriptions including their links. You set up connected device calendars again.</string>
     <string name="gimbo_5c281cbde79c">Calendar gestures</string>
     <string name="gimbo_bbe591e81ed0">Matches existing tasks without overwriting your changes</string>
     <string name="gimbo_43e5701b3db0">Size &amp; language</string>
@@ -1696,7 +1696,7 @@
     <string name="gimbo_b02153fbe043">Time off in lieu</string>
     <string name="gimbo_8b542a854adc">Extra shift on a day off</string>
     <string name="gimbo_3e977913824d">The whole shift counts as overtime.</string>
-    <string name="gimbo_d628d0104b1a">No overtime: the hours stay as a plus in the hours account until you take time off. Also right for a swapped shift.</string>
+    <string name="gimbo_d628d0104b1a">No overtime: the hours stay as a plus in the hours account and, with an hourly wage, are already paid. Enter the day you take off for them as “Off”. Also right for a swapped shift.</string>
     <string name="gimbo_85ab3594eb65">Night is added to Saturday, Sunday or holiday. If a holiday falls on a weekend, only the higher rate counts. Deep night replaces the night supplement during its hours. Overtime is the time beyond the shift and every extra shift on a day off, except with time off in lieu.</string>
     <string name="gimbo_7946ef088fab">Currency</string>
     <string name="gimbo_0de457dae2a1">Choose currency</string>

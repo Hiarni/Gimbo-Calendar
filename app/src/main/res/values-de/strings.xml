@@ -399,7 +399,7 @@
     <string name="next_93652e7d8e">Datenschutz &amp; Datenquellen</string>
     <string name="next_0d6609825b">Deine Termine, Aufgaben, Notizen, Schichtpläne und Anhangkopien liegen privat auf dem Gerät. Kein Gimbo Kalender-Konto oder eigener Server. Deinstallation löscht lokale Daten; bewusst exportierte Dateien bleiben bestehen.</string>
     <string name="gimbo_pay_privacy">Lohn, Steuer- und Familienangaben und eingetragene Lohnzettel bleiben auf dem Gerät, gerechnet wird ohne Internet. Sie stehen in jeder Sicherung, Lohn und Abzüge auch im Schichtplan-Export (CSV, PDF), wenn du sie dort nicht abwählst.</string>
-    <string name="next_4f789d8285">Sicherungen (JSON, ZIP) sind nur mit Passwort verschlüsselt, Exporte wie ICS, CSV und PDF nie. Nur ZIP enthält Anhangdateien. Wähle den Speicherort bewusst; Android-Appbackup ist deaktiviert.</string>
+    <string name="next_4f789d8285">Sicherungen (JSON, ZIP) enthalten auch gesperrte Notizen und die Links deiner Abos und sind nur mit Passwort verschlüsselt, Exporte wie ICS, CSV und PDF nie. Nur ZIP enthält Anhangdateien. Wähle den Speicherort bewusst; Android-Appbackup ist deaktiviert.</string>
     <string name="next_49298502a9">Kalender, Kontakte und ungefährer Standort benötigen freiwillige Freigaben. Kontokalender und ihre Änderungen synchronisiert der Android-Anbieter. Anhänge werden nur aus gewählten Dateien kopiert.</string>
     <string name="next_d00206222c">Wetter- und Ortssuchcache kannst du unter „Einstellungen &gt; Verbindungen“ entfernen. Karten, Besprechungslinks und Teilen öffnen externe Apps mit dem gewählten Inhalt; dort gelten deren Datenschutzregeln.</string>
     <string name="next_0c337cc464">Datenquellen: OpenHolidays und OpenStreetMap · ODbL 1.0; MET Norway · CC BY 4.0. Gimbo fasst Wetterwerte zusammen.</string>
@@ -1353,7 +1353,7 @@
     <string name="gimbo_4dd2c336f229">Aufgaben suchen</string>
     <string name="gimbo_23bb2a37d43e">Suche schließen</string>
     <string name="gimbo_454f43b30269">Abos, gemeinsam planen, Gerätekalender</string>
-    <string name="gimbo_cd2273fec9c5">Alles ohne Anhänge, in einer kleinen Datei</string>
+    <string name="gimbo_cd2273fec9c5">Alles ohne Bilder und Anhänge, in einer kleinen Datei</string>
     <string name="gimbo_185c8d7d8272">Alles, auch Bilder und Dateien</string>
     <string name="gimbo_60b66224b7f3">Als Liste</string>
     <string name="gimbo_c35e1e0f2314">Als Raster</string>
@@ -1371,7 +1371,7 @@
     <string name="gimbo_e3975c9f6b5f">Für Sicherungen ohne Anhänge und verschlüsselte</string>
     <string name="gimbo_25b763daede0">Für den Startbildschirm hinzufügen</string>
     <string name="gimbo_20d385960dd5">Für jedes Land nutzbar. Ersetzt nur die Feiertagsdatei, keine eigenen Termine.</string>
-    <string name="gimbo_0d0d32d6ae50">Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien und Vorlagen. Verbindungen und Abos richtest du neu ein.</string>
+    <string name="gimbo_0d0d32d6ae50">Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien, Vorlagen, Schichtpläne und Abos samt ihren Links. Verbundene Gerätekalender richtest du neu ein.</string>
     <string name="gimbo_5c281cbde79c">Gesten im Kalender</string>
     <string name="gimbo_bbe591e81ed0">Gleicht vorhandene Aufgaben ab, ohne eigene Änderungen zu überschreiben</string>
     <string name="gimbo_43e5701b3db0">Größe &amp; Sprache</string>
@@ -1696,7 +1696,7 @@
     <string name="gimbo_b02153fbe043">Ersatzruhe</string>
     <string name="gimbo_8b542a854adc">Zusätzliche Schicht an einem freien Tag</string>
     <string name="gimbo_3e977913824d">Die ganze Schicht zählt als Überstunden.</string>
-    <string name="gimbo_d628d0104b1a">Keine Überstunden: Die Stunden bleiben als Plus im Stundenkonto, bis du dafür frei nimmst. Passt auch für einen getauschten Dienst.</string>
+    <string name="gimbo_d628d0104b1a">Keine Überstunden: Die Stunden stehen als Plus im Stundenkonto und sind bei Stundenlohn schon bezahlt. Den freien Tag dafür trägst du als „Frei“ ein. Passt auch für einen getauschten Dienst.</string>
     <string name="gimbo_85ab3594eb65">Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden sind die Zeit über die Schicht hinaus und jede zusätzliche Schicht an einem freien Tag, außer bei Ersatzruhe.</string>
     <string name="gimbo_7946ef088fab">Währung</string>
     <string name="gimbo_0de457dae2a1">Währung wählen</string>

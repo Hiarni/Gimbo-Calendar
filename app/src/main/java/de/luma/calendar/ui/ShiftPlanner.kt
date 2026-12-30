@@ -674,7 +674,7 @@ internal suspend fun <T> background(count: () -> T): T = withContext(Dispatchers
             ChoiceChip(!value.offset, { onChange(value.copy(offset = false)) }, { Text(t("Mehrarbeit")) }, Modifier.testTag("shift-extra-work"))
             ChoiceChip(value.offset, { onChange(value.copy(offset = true)) }, { Text(t("Ersatzruhe")) }, Modifier.testTag("shift-extra-rest"))
         }
-        Text(t(if (value.offset) "Keine Überstunden: Die Stunden bleiben als Plus im Stundenkonto, bis du dafür frei nimmst. Passt auch für einen getauschten Dienst." else "Die ganze Schicht zählt als Überstunden."), Modifier.testTag("shift-extra-hint"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t(if (value.offset) "Keine Überstunden: Die Stunden stehen als Plus im Stundenkonto und sind bei Stundenlohn schon bezahlt. Den freien Tag dafür trägst du als „Frei“ ein. Passt auch für einen getauschten Dienst." else "Die ganze Schicht zählt als Überstunden."), Modifier.testTag("shift-extra-hint"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (type?.off == false) {
         val active = value.start != null

@@ -20,11 +20,11 @@ Hiarni · Kontakt über [github.com/Hiarni](https://github.com/Hiarni)
 
 - Termine, Kalender, Kategorien, Aufgaben, Notizen samt Bildern, Schichtpläne, Vorlagen und Anhangkopien liegen in der App auf deinem Gerät.
 - Lohnangaben im Schichtplan sind freiwillig: Lohn, Zulagen und Abzüge, Angaben für Steuern und Abgaben (etwa Steuerklasse, Kinder, Arbeitsweg, Kirchensteuer) und Werte von deinem Lohnzettel. Die App rechnet damit nur auf deinem Gerät und überträgt sie nie. Sie stehen in jeder Sicherung, Lohn und Abzüge auch im Schichtplan-Export (CSV, PDF), wenn du sie dort nicht abwählst.
-- Bilder wählst du einzeln in der Bildauswahl von Android aus; die App bekommt keinen Zugriff auf deine Galerie. Gespeichert wird eine verkleinerte Kopie ohne Aufnahmeort.
+- Bilder für Notizen wählst du einzeln in der Bildauswahl von Android aus; die App bekommt keinen Zugriff auf deine Galerie. Gespeichert wird eine verkleinerte Kopie ohne Aufnahmeort. Anhänge an Terminen sind dagegen unveränderte Kopien; ein Foto kann dort den Aufnahmeort enthalten.
 - Gelöschte Termine, Notizen und Aufgaben bleiben im Papierkorb auf deinem Gerät, ab Werk 30 Tage. Die Frist stellst du selbst ein, auch auf sofort löschen oder nie.
 - Gesperrte Notizen sind in App und Widget verdeckt, aber nicht verschlüsselt. Sicherungen enthalten sie im Klartext, wenn du kein Passwort setzt.
 - Das Android-Appbackup ist deaktiviert. Bei der Deinstallation werden die Daten gelöscht.
-- Sicherungen (JSON, ZIP) und Exporte (ICS, VTODO, CSV, PDF) entstehen, wenn du sie startest oder die automatische Sicherung einschaltest. Sie werden dort gespeichert, wo du es auswählst; verschlüsselt sind nur Sicherungen mit Passwort.
+- Sicherungen (JSON, ZIP) und Exporte (ICS, VTODO, CSV, PDF) entstehen, wenn du sie startest oder die automatische Sicherung einschaltest. Sie werden dort gespeichert, wo du es auswählst; verschlüsselt sind nur Sicherungen mit Passwort. Sicherungen enthalten auch die Links deiner abonnierten Kalender; wer einen privaten Link kennt, kann diesen Kalender lesen.
 
 ## Berechtigungen
 

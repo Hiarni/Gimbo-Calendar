@@ -14,7 +14,7 @@
 
 ## 2.56.0
 
-- Net pay, not just gross: income tax and social insurance for Austria and Germany with the 2026 and 2027 values, for Switzerland social contributions and your own rates. The app detects the country itself, and every deduction can be opened up
+- Net pay, not just gross: income tax and social insurance for Austria and Germany with the 2026 and 2027 values, for Switzerland social contributions and your own rates. The app detects the country itself, and every deduction is listed, income tax opens up to show its calculation
 - Enter holiday and Christmas bonuses, other bonuses, expenses, benefits in kind, union dues and other deductions, once, monthly or yearly
 - Have overtime paid out or save it as time off in lieu, switchable for each month
 - "Check with payslip" shows differences and possible reasons

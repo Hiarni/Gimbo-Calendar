@@ -32,7 +32,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 ## Highlights
 
 - **Shift plans that fit:** all common shift systems, special phases such as "3 weeks of management duty every 3 months", start point by tap, vacation and sick leave over several days, hours account, CSV or PDF export, your partner's plan alongside
-- **Gross and net pay:** your shifts become your pay including taxes and contributions for Austria and Germany, with Christmas bonus, allowances and overtime; the app detects your country, and every deduction is explained and comparable with your payslip
+- **Gross and net pay:** your shifts become your pay including taxes and contributions for Austria and Germany, with Christmas bonus, allowances and overtime; the app detects your country, and every deduction is listed, income tax with its calculation, and you can compare it all with your payslip
 - **Shared calendars:** add Google, Microsoft and CalDAV calendars from the device and plan together, with a guide for iPhones too, subscribe to school, club or waste collection calendars by link
 - **My day:** shift, events and due tasks at a glance, schedule tasks into the next free time
 - **Nine widgets your way:** from the month to a single note, arrange up to four areas by dragging, swipe through lists, your own colours and text colours, tick off tasks, subtasks and checklists right away, choose the header buttons
@@ -66,7 +66,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 
 - **Android 10 or newer**, phone and tablet.
 - Up to 100 calendars and 2,000 notes, backups up to 64 MB; pictures and attachments (up to 100 MB in total) are saved in the ZIP file only.
-- The lock hides notes in the app and in widgets, it does not encrypt them. Backups contain locked notes and pay details too and are encrypted only with a password.
+- The lock hides notes in the app and in widgets, it does not encrypt them. Backups contain locked notes, pay details and subscription links too and are encrypted only with a password.
 - Pay and net pay are a guide based on your shifts and details, not a payslip. The app works out taxes and contributions only for Austria, Germany and (without withholding tax tables) Switzerland. German income tax for 2027 uses the 2026 rules for now.
 - Android itself syncs account calendars; the app has no cloud service of its own.
 - Makers with strict power saving (such as Samsung) can delay reminders until "Don't restrict battery" is allowed.

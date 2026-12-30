@@ -32,7 +32,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 ## Highlights
 
 - **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto, Export als CSV oder PDF, Plan der Partnerin oder des Partners daneben
-- **Brutto und Netto:** aus den Schichten wird der Lohn samt Steuern und Abgaben für Österreich und Deutschland, mit Weihnachtsgeld, Zulagen und Überstunden; das Land erkennt die App selbst, jeder Abzug ist erklärt und mit dem Lohnzettel vergleichbar
+- **Brutto und Netto:** aus den Schichten wird der Lohn samt Steuern und Abgaben für Österreich und Deutschland, mit Weihnachtsgeld, Zulagen und Überstunden; das Land erkennt die App selbst, jeder Abzug steht einzeln da, die Lohnsteuer mit Rechenweg, und alles lässt sich mit dem Lohnzettel vergleichen
 - **Gemeinsame Kalender:** Google-, Microsoft- und CalDAV-Kalender vom Gerät einbinden und zusammen planen, mit Anleitung auch für iPhones, Kalender von Schule, Verein oder Müllabfuhr per Link abonnieren
 - **Mein Tag:** Schicht, Termine und fällige Aufgaben auf einen Blick, Aufgaben in die nächste freie Zeit einplanen
 - **Neun Widgets nach Wunsch:** vom Monat bis zur einzelnen Notiz, bis zu vier Bereiche mit dem Finger anordnen, Listen durchwischen, eigene Farben und Schriftfarben, Aufgaben, Unteraufgaben und Checklisten direkt abhaken, Knöpfe der Kopfzeile frei wählbar
@@ -66,7 +66,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 - **Android 10 oder neuer**, Handy und Tablet.
 - Bis zu 100 Kalender und 2.000 Notizen, Sicherungen bis 64 MB; Bilder und Anhänge (zusammen bis 100 MB) sichert nur die ZIP-Datei.
-- Die Sperre schützt Notizen vor Blicken in der App und im Widget, sie verschlüsselt sie nicht. Sicherungen enthalten auch gesperrte Notizen und Lohnangaben und sind nur mit Passwort verschlüsselt.
+- Die Sperre schützt Notizen vor Blicken in der App und im Widget, sie verschlüsselt sie nicht. Sicherungen enthalten auch gesperrte Notizen, Lohnangaben und Abo-Links und sind nur mit Passwort verschlüsselt.
 - Lohn und Netto sind eine Orientierung aus deinen Schichten und Angaben, keine Lohnabrechnung. Steuern und Abgaben rechnet die App nur für Österreich, Deutschland und (ohne Quellensteuer-Tabellen) die Schweiz. Für die deutsche Lohnsteuer 2027 gelten in der App vorerst die Regeln von 2026.
 - Kontokalender gleicht Android selbst ab; die App hat keinen eigenen Cloud-Dienst.
 - Hersteller mit strengem Energiesparen (etwa Samsung) können Erinnerungen bremsen, bis „Akku nicht einschränken“ erlaubt ist.

@@ -20,11 +20,11 @@ Hiarni · Contact via [github.com/Hiarni](https://github.com/Hiarni)
 
 - Events, calendars, categories, tasks, notes with their pictures, shift plans, templates and attachment copies are stored in the app on your device.
 - Pay details in the shift plan are optional: wage, allowances and deductions, details for taxes and contributions (such as tax class, children, commute, church tax) and values from your payslip. The app uses them only on your device and never transmits them. They are part of every backup; pay and deductions are also in the shift plan export (CSV, PDF) unless you deselect them there.
-- You choose pictures one by one in the Android picture picker; the app gets no access to your gallery. It stores a smaller copy without the place where it was taken.
+- You choose pictures for notes one by one in the Android picture picker; the app gets no access to your gallery. It stores a smaller copy without the place where it was taken. Attachments to events, however, are unchanged copies; a photo there may contain the place where it was taken.
 - Deleted events, notes and tasks stay in the trash on your device, 30 days by default. You choose the period yourself, including delete immediately or never.
 - Locked notes are hidden in the app and in widgets but not encrypted. Backups contain them as plain text if you do not set a password.
 - Android app backup is disabled. Uninstalling the app deletes the data.
-- Backups (JSON, ZIP) and exports (ICS, VTODO, CSV, PDF) are created when you start them or turn on automatic backups. They are saved where you choose; only backups with a password are encrypted.
+- Backups (JSON, ZIP) and exports (ICS, VTODO, CSV, PDF) are created when you start them or turn on automatic backups. They are saved where you choose; only backups with a password are encrypted. Backups also contain the links of your subscribed calendars; anyone who knows a private link can read that calendar.
 
 ## Permissions
 

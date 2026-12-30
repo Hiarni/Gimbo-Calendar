@@ -70,7 +70,8 @@ object AutoBackup {
         earlier.filter { it.first != kept }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
         val all = children(context, tree).filter { it.first == kept || it.first in mine }
         stale(all.map { it.second }).forEach { old -> all.filter { it.second == old }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
-        prefs(context).edit().putStringSet("mine", children(context, tree).map { it.first }.filter { it == kept || it in mine }.toSet()).putLong("last", System.currentTimeMillis()).putBoolean("failed", false).apply()
+        val left = children(context, tree).map { it.first }; val known = mine + kept
+        prefs(context).edit().putStringSet("mine", if (kept in left) known.intersect(left.toSet()) else known).putLong("last", System.currentTimeMillis()).putBoolean("failed", false).apply()
         de.luma.calendar.reminders.Notices.backup(context, false)
     }
 

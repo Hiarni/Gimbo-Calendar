@@ -75,13 +75,14 @@ class FolderProvider : android.provider.DocumentsProvider() {
     val files = linkedMapOf<String, java.io.File>()
     var renames = true
     var broken = false
+    var late = false
     lateinit var dir: java.io.File
     override fun onCreate() = true
     private fun row(c: android.database.MatrixCursor, id: String, name: String) { c.addRow(arrayOf<Any?>(id, name, if (id == "root") android.provider.DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream", 0)) }
     private val columns = arrayOf(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID, android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME, android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE, android.provider.DocumentsContract.Document.COLUMN_FLAGS)
     override fun queryRoots(projection: Array<out String>?) = android.database.MatrixCursor(arrayOf(android.provider.DocumentsContract.Root.COLUMN_ROOT_ID, android.provider.DocumentsContract.Root.COLUMN_DOCUMENT_ID)).apply { addRow(arrayOf<Any?>("root", "root")) }
     override fun queryDocument(documentId: String, projection: Array<out String>?) = android.database.MatrixCursor(columns).apply { row(this, documentId, documentId) }
-    override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?) = android.database.MatrixCursor(columns).apply { files.keys.forEach { row(this, it, it) } }
+    override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?) = android.database.MatrixCursor(columns).apply { files.keys.filter { !late || it != files.keys.last() }.forEach { row(this, it, it) } }
     override fun openDocument(documentId: String, mode: String, signal: android.os.CancellationSignal?): android.os.ParcelFileDescriptor {
         if (broken && !documentId.endsWith(".part")) throw java.io.FileNotFoundException("weg")
         return android.os.ParcelFileDescriptor.open(files.getValue(documentId), android.os.ParcelFileDescriptor.parseMode(mode))
@@ -142,6 +143,11 @@ class AutoBackupPartTest {
         assertEquals(setOf("Gimbo-Kalender-auto-$day.zip") + listOf(1L, 2L, 3L, 5L, 6L).map(::name), provider.files.keys.toSet())
         prefs.edit().remove("mine").commit(); AutoBackup.run(context)
         assertEquals(setOf("Gimbo-Kalender-auto-$day.zip") + (1L..3L).map(::name), provider.files.keys.toSet())
+    }
+
+    @Test fun aLateListingDoesNotForgetTheOwnBackup() = runBlocking {
+        val provider = provider().apply { late = true }; AutoBackup.run(context)
+        assertEquals(provider.files.keys.toSet(), context.getSharedPreferences("auto-backup", 0).getStringSet("mine", null))
     }
 
     @Test fun aFailedWriteLeavesNoTrace() = runBlocking {

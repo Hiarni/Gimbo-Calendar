@@ -92,6 +92,7 @@ internal data class WidgetZones(val top: List<WidgetPart>, val left: List<Widget
 }
 
 object CalendarWidgets {
+    private val barLayouts = listOf(R.layout.widget_bar_1, R.layout.widget_bar_2, R.layout.widget_bar_3, R.layout.widget_bar_4, R.layout.widget_bar_5, R.layout.widget_bar_6, R.layout.widget_bar_7)
     internal fun listTasks(tasks: List<CalendarTask>, current: Boolean, from: LocalDate, end: LocalDate): List<CalendarTask> = tasks.filter { task ->
         !task.completed && task.due?.let(LocalDate::parse).let { due -> if (current) due == null || due < end else due != null && due >= from && due < end }
     }.sortedWith(compareBy<CalendarTask, LocalDate?>(nullsLast()) { it.due?.let(LocalDate::parse) }.thenBy { !it.important })
@@ -560,7 +561,28 @@ object CalendarWidgets {
                 val grid = RemoteViews(context.packageName, R.layout.widget_part_days)
                 val dayInk = ink(TextArea.DAYS, surface, foreground)
                 fun entryInk(fill: Int) = ink(TextArea.ENTRIES, fill or 0xFF000000.toInt(), textOnAccent(fill or 0xFF000000.toInt()))
+                val density = context.resources.displayMetrics.density
+                val titles = ChipTitles(chipSize * font * density, ((cellWidth - 7.5f) * density).toInt())
+                fun entries(date: LocalDate) = onDay(date).let { all -> if (shiftStyle == WidgetShiftStyle.CHIP) all else all.filterNot { ShiftEngine.isShift(it.event) } }
+                fun before(o: Occurrence, date: LocalDate): String { val local = o.start.withZoneSameInstant(zone); return if (options.chipTimes && !o.event.allDay && (ShiftEngine.isShift(o.event) || local.toLocalDate() == date)) local.format(time) + " " else "" }
+                fun chip(layout: Int, text: String, lines: Int, event: Event?, bar: Boolean = false): RemoteViews {
+                    val chip = RemoteViews(context.packageName, layout)
+                    chip.setTextViewText(R.id.widget_chip_text, text)
+                    chip.setTextViewTextSize(R.id.widget_chip_text, TypedValue.COMPLEX_UNIT_SP, chipSize)
+                    chip.setInt(R.id.widget_chip_text, "setHeight", px(chipHeight * lines + (lines - 1f)))
+                    val color = event?.let(::paint)
+                    if (color != null && options.chips == WidgetChips.FILLED) {
+                        chip.setInt(R.id.widget_chip_background, "setColorFilter", color)
+                        chip.setTextColor(R.id.widget_chip_text, entryInk(color))
+                    } else {
+                        if (color != null && bar) { chip.setInt(R.id.widget_chip_background, "setColorFilter", color); chip.setInt(R.id.widget_chip_background, "setImageAlpha", 56) }
+                        else chip.setViewVisibility(R.id.widget_chip_background, View.GONE)
+                        chip.setTextColor(R.id.widget_chip_text, if (color == null) dim(dayInk, 220) else ink(TextArea.ENTRIES, surface, readableAccent(color or 0xFF000000.toInt(), background)))
+                    }
+                    return chip
+                }
                 fun row(dates: List<LocalDate>, header: Boolean): RemoteViews {
+                    val bars = if (header || !chips) emptyList() else planBars(dates.map { date -> if (showMonth && date.month != first.month && !options.outsideDays) null else entries(date) }, fit) { ShiftEngine.isShift(it.event) }
                     val rv = RemoteViews(context.packageName, R.layout.widget_week_row)
                     if (numbered) {
                         val number = RemoteViews(context.packageName, R.layout.widget_week_number)
@@ -623,37 +645,23 @@ object CalendarWidgets {
                         if (chips) {
                             day.setViewVisibility(R.id.widget_day_dots, View.GONE)
                             day.setViewVisibility(R.id.widget_day_chips, View.VISIBLE)
-                            val visible = if (values.size > fit && fit >= 2) fit - 1 else minOf(fit, values.size)
-                            values.take(visible).forEach { o ->
-                                val chip = RemoteViews(context.packageName, R.layout.widget_chip)
-                                val color = paint(o.event)
-                                val local = o.start.withZoneSameInstant(zone)
-                                chip.setTextViewText(R.id.widget_chip_text, (if (options.chipTimes && !o.event.allDay && (ShiftEngine.isShift(o.event) || local.toLocalDate() == date)) local.format(time) + " " else "") + o.title.take(40))
-                                chip.setTextViewTextSize(R.id.widget_chip_text, TypedValue.COMPLEX_UNIT_SP, chipSize)
-                                chip.setInt(R.id.widget_chip_text, "setHeight", px(chipHeight.toFloat()))
-                                if (options.chips == WidgetChips.FILLED) {
-                                    chip.setInt(R.id.widget_chip_background, "setColorFilter", color)
-                                    chip.setTextColor(R.id.widget_chip_text, entryInk(color))
-                                } else {
-                                    chip.setViewVisibility(R.id.widget_chip_background, View.GONE)
-                                    chip.setTextColor(R.id.widget_chip_text, ink(TextArea.ENTRIES, surface, readableAccent(color or 0xFF000000.toInt(), background)))
-                                }
-                                day.addView(R.id.widget_day_chips, chip)
+                            val own = bars.filter { dates.indexOf(date) - it.from in 0 until it.days }
+                            val singles = values.filter { value -> own.none { it.value == value } }
+                            val long = if (options.titles == WidgetTitles.ONE) emptySet() else singles.filterTo(hashSetOf()) { o -> (own.isEmpty() || !ShiftEngine.isShift(o.event)) && titles.long(before(o, date), o.title.take(40)) }
+                            val plan = planChips(singles, own.mapTo(hashSetOf()) { it.lane }, fit, long, options.titles == WidgetTitles.TWO)
+                            val more = plan.hidden > 0 && fit >= 2
+                            var line = 0
+                            fun reach(slot: Int) { while (line < slot) { day.addView(R.id.widget_day_chips, chip(R.layout.widget_chip, "", 1, null)); line++ } }
+                            plan.chips.sortedBy { it.second }.forEach { (o, slot, lines) ->
+                                reach(slot); line += lines
+                                day.addView(R.id.widget_day_chips, chip(if (lines == 2) R.layout.widget_chip_two else R.layout.widget_chip, titles.best(before(o, date), o.title.take(40), lines), lines, o.event))
                             }
-                            if (values.size > visible && visible >= fit) {
+                            if (more) { reach(fit - 1); day.addView(R.id.widget_day_chips, chip(R.layout.widget_chip, "+" + plan.hidden, 1, null)) }
+                            else if (plan.hidden > 0) {
                                 day.setViewVisibility(R.id.widget_day_more, View.VISIBLE)
-                                day.setTextViewText(R.id.widget_day_more, "+" + (values.size - visible))
+                                day.setTextViewText(R.id.widget_day_more, "+" + plan.hidden)
                                 day.setTextColor(R.id.widget_day_more, dim(dayInk, 220))
                                 day.setTextViewTextSize(R.id.widget_day_more, TypedValue.COMPLEX_UNIT_SP, minOf(8f * options.textScale / 100f, numberSize * .75f))
-                            }
-                            if (values.size > visible && visible < fit) {
-                                val more = RemoteViews(context.packageName, R.layout.widget_chip)
-                                more.setViewVisibility(R.id.widget_chip_background, View.GONE)
-                                more.setTextViewText(R.id.widget_chip_text, "+" + (values.size - visible))
-                                more.setTextColor(R.id.widget_chip_text, dim(dayInk, 220))
-                                more.setTextViewTextSize(R.id.widget_chip_text, TypedValue.COMPLEX_UNIT_SP, chipSize)
-                                more.setInt(R.id.widget_chip_text, "setHeight", px(chipHeight.toFloat()))
-                                day.addView(R.id.widget_day_chips, more)
                             }
                         } else if (!dots) day.setViewVisibility(R.id.widget_day_dots, View.GONE)
                         else {
@@ -667,7 +675,20 @@ object CalendarWidgets {
                         day.setOnClickPendingIntent(R.id.widget_day_root, open(context, date))
                         rv.addView(R.id.widget_week_row, day)
                     }
-                    return rv
+                    if (bars.isEmpty()) return rv
+                    val week = RemoteViews(context.packageName, R.layout.widget_week)
+                    week.addView(R.id.widget_week_days, rv)
+                    week.setViewPadding(R.id.widget_week_bars, if (numbered) px(18f) else 0, px(numberHeight.toFloat()), 0, 0)
+                    (0..bars.maxOf { it.lane }).forEach { number ->
+                        val lane = RemoteViews(context.packageName, R.layout.widget_lane); var at = 0
+                        fun gap(until: Int) { if (until > at) { lane.addView(R.id.widget_lane, chip(barLayouts[until - at - 1], "", 1, null)); at = until } }
+                        bars.filter { it.lane == number }.sortedBy { it.from }.forEach { bar ->
+                            gap(bar.from); at += bar.days
+                            lane.addView(R.id.widget_lane, chip(barLayouts[bar.days - 1], titles.best(before(bar.value, dates[bar.from]), bar.value.title.take(80), 1, ((cellWidth * bar.days - 7.5f) * density).toInt()), 1, bar.value.event, true))
+                        }
+                        gap(7); week.addView(R.id.widget_week_bars, lane)
+                    }
+                    return week
                 }
                 if (options.weekdays) grid.addView(R.id.widget_days, row((0L..6L).map { start.plusDays(it) }, true))
                 repeat(rows) { number -> grid.addView(R.id.widget_days, row((0L..6L).map { start.plusDays(number * 7L + it) }, false)) }

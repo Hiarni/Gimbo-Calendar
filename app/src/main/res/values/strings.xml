@@ -1953,4 +1953,7 @@
     <string name="gimbo_53d41e5ca5b0">for now under the 2026 rules, to be corrected later</string>
     <string name="gimbo_90db6f9363fb">Only this month changes. Before and after it, the entry stays as it is.</string>
     <string name="gimbo_e87759adbaa5">Ends with %1$s.</string>
+    <string name="gimbo_4864be40094b">Titles in the calendar</string>
+    <string name="gimbo_c96051a9f3d9">One line</string>
+    <string name="gimbo_23014e3726bd">Two lines</string>
 </resources>

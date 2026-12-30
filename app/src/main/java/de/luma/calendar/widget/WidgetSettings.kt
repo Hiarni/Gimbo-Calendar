@@ -14,6 +14,7 @@ enum class WidgetPalette { SYSTEM, LIGHT, DARK }
 enum class WidgetInk { AUTO, LIGHT, DARK }
 enum class WidgetDensity(val label: String) { COMFORTABLE("Komfortabel"), COMPACT("Kompakt") }
 enum class WidgetChips(val label: String) { FILLED("Farbige Kästchen"), TEXT("Farbige Schrift"), DOTS("Nur Punkte") }
+enum class WidgetTitles(val label: String) { AUTO("Automatisch"), ONE("Eine Zeile"), TWO("Zwei Zeilen") }
 enum class WidgetShiftStyle(val label: String) { APP("Wie in der App"), CHIP("Als Eintrag"), TINT("Als Tagesfarbe"), CODE("Als Kürzel") }
 enum class WidgetPart(val label: String) { MONTH("Monat"), WEEK("Woche"), EVENTS("Termine"), TASKS("Aufgaben"), NOTES("Notizen") }
 internal val WidgetPart.calendar get() = this == WidgetPart.MONTH || this == WidgetPart.WEEK
@@ -45,7 +46,7 @@ data class WidgetSettings(
     val sectionTitles: Boolean = true, val endTimes: Boolean = false, val dayHeaders: Boolean = false, val titleLines: Int = 1,
     val outsideDays: Boolean = true, val taskMode: WidgetTasks = WidgetTasks.ALL, val noteMode: WidgetNotes = WidgetNotes.ALL, val noteLabel: String = "", val noteId: Long = 0, val titleAlign: WidgetTitleAlign = WidgetTitleAlign.START,
     val top: List<WidgetPart> = emptyList(), val side: List<WidgetPart> = emptyList(), val sideRatio: Int = 40, val noteLines: Int = 3, val inks: TextInks = TextInks(),
-    val buttons: List<WidgetButton>? = null, val taskMenu: Boolean = true, val noteColumns: Int = 1, val noteSize: WidgetNoteSize = WidgetNoteSize.MEDIUM,
+    val buttons: List<WidgetButton>? = null, val taskMenu: Boolean = true, val noteColumns: Int = 1, val noteSize: WidgetNoteSize = WidgetNoteSize.MEDIUM, val titles: WidgetTitles = WidgetTitles.AUTO,
 ) : java.io.Serializable {
     fun includesEvent(event: Event) = if (ShiftEngine.isShift(event)) shifts else if (event.category == Category.HOLIDAY) holidays else calendars == null || event.calendarId in calendars
     fun buttons(only: WidgetPart?): List<WidgetButton> = buttons ?: if (!add) emptyList() else listOf(when (only) { WidgetPart.NOTES -> WidgetButton.NEW_NOTE; WidgetPart.TASKS -> WidgetButton.NEW_TASK; else -> WidgetButton.NEW_EVENT })
@@ -94,7 +95,7 @@ class WidgetSettingsStore(context: Context) {
             titleLines = r.optInt("titleLines", 1), outsideDays = r.optBoolean("outsideDays", true), taskMode = r.choice("taskMode", if (r.optBoolean("taskDueOnly", false)) WidgetTasks.DUE else WidgetTasks.ALL),
             noteMode = r.choice("noteMode", if (r.optBoolean("notesPinnedOnly", false)) WidgetNotes.PINNED else WidgetNotes.ALL), noteLabel = r.optString("noteLabel", ""), noteId = r.optLong("noteId", 0), titleAlign = r.choice("titleAlign", WidgetTitleAlign.START),
             buttons = r.optJSONArray("buttons")?.let { list -> (0 until list.length()).mapNotNull { i -> WidgetButton.entries.firstOrNull { it.name == list.optString(i) } }.distinct() },
-            taskMenu = r.optBoolean("taskMenu", true), noteColumns = r.optInt("noteColumns", 1), noteSize = r.choice("noteSize", WidgetNoteSize.MEDIUM),
+            taskMenu = r.optBoolean("taskMenu", true), noteColumns = r.optInt("noteColumns", 1), noteSize = r.choice("noteSize", WidgetNoteSize.MEDIUM), titles = r.choice("titles", WidgetTitles.AUTO),
         ).let { if (it.left == null || (it.top + it.left + it.right + it.side).isEmpty()) it.copy(left = null, top = emptyList(), right = emptyList(), side = emptyList())
             else it.copy(left = it.left - it.top.toSet(), right = it.right - (it.top + it.left).toSet(), side = it.side - (it.top + it.left + it.right).toSet()) }.checked()
     }.getOrDefault(fallback)
@@ -122,7 +123,7 @@ class WidgetSettingsStore(context: Context) {
             .put("accentColor", value.accentColor ?: JSONObject.NULL).put("weekendColor", value.weekendColor ?: JSONObject.NULL)
             .put("sectionTitles", value.sectionTitles).put("endTimes", value.endTimes).put("dayHeaders", value.dayHeaders).put("titleLines", value.titleLines)
             .put("outsideDays", value.outsideDays).put("taskMode", value.taskMode.name).put("noteMode", value.noteMode.name).put("noteLabel", value.noteLabel).put("noteId", value.noteId).put("titleAlign", value.titleAlign.name)
-            .put("buttons", value.buttons?.let { JSONArray(it.map(WidgetButton::name)) } ?: JSONObject.NULL).put("taskMenu", value.taskMenu).put("noteColumns", value.noteColumns).put("noteSize", value.noteSize.name)
+            .put("buttons", value.buttons?.let { JSONArray(it.map(WidgetButton::name)) } ?: JSONObject.NULL).put("taskMenu", value.taskMenu).put("noteColumns", value.noteColumns).put("noteSize", value.noteSize.name).put("titles", value.titles.name)
         check(preferences.edit().putString(id.toString(), json.toString()).commit())
     }
     fun month(id: Int, today: LocalDate = LocalDate.now()): YearMonth = preferences.getString("month-$id", null)?.split('@')

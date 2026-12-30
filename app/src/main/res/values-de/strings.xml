@@ -1953,4 +1953,7 @@
     <string name="gimbo_53d41e5ca5b0">vorerst nach den Regeln von 2026, später wird korrigiert</string>
     <string name="gimbo_90db6f9363fb">Nur dieser Monat wird anders. Davor und danach bleibt der Eintrag, wie er ist.</string>
     <string name="gimbo_e87759adbaa5">Endet mit %1$s.</string>
+    <string name="gimbo_4864be40094b">Titel im Kalender</string>
+    <string name="gimbo_c96051a9f3d9">Eine Zeile</string>
+    <string name="gimbo_23014e3726bd">Zwei Zeilen</string>
 </resources>

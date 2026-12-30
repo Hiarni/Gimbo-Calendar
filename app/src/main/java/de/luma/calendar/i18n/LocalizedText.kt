@@ -1849,6 +1849,9 @@ object LocalizedText {
         "vorerst nach den Regeln von 2026, später wird korrigiert" to R.string.gimbo_53d41e5ca5b0,
         "Nur dieser Monat wird anders. Davor und danach bleibt der Eintrag, wie er ist." to R.string.gimbo_90db6f9363fb,
         "Endet mit %1\$s." to R.string.gimbo_e87759adbaa5,
+        "Titel im Kalender" to R.string.gimbo_4864be40094b,
+        "Eine Zeile" to R.string.gimbo_c96051a9f3d9,
+        "Zwei Zeilen" to R.string.gimbo_23014e3726bd,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

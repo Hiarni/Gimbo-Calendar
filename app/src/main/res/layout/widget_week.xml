@@ -1,0 +1,4 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_week" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <FrameLayout android:id="@+id/widget_week_days" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <LinearLayout android:id="@+id/widget_week_bars" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+</FrameLayout>

@@ -244,7 +244,11 @@ private fun LazyListScope.content(options: WidgetSettings, monthProvider: Boolea
         val t = texts()
         Text(t("Einträge im Kalender"), style = MaterialTheme.typography.labelLarge)
         WidgetChoices(WidgetChips.entries, options.chips, { t(it.label) }) { change(options.copy(chips = it)) }
-        if (options.chips != WidgetChips.DOTS) WidgetToggle("Uhrzeit in Einträgen", options.chipTimes) { change(options.copy(chipTimes = it)) }
+        if (options.chips != WidgetChips.DOTS) {
+            WidgetToggle("Uhrzeit in Einträgen", options.chipTimes) { change(options.copy(chipTimes = it)) }
+            Text(t("Titel im Kalender"), style = MaterialTheme.typography.labelLarge)
+            WidgetChoices(WidgetTitles.entries, options.titles, { t(it.label) }) { change(options.copy(titles = it)) }
+        }
         if (shifts && options.shifts) {
             Text(t("Schichten im Kalender"), style = MaterialTheme.typography.labelLarge)
             WidgetChoices(WidgetShiftStyle.entries, options.shiftStyle, { t(it.label) }) { change(options.copy(shiftStyle = it)) }

@@ -296,10 +296,11 @@ private val extraTypes = listOf("U", "K", "ZA")
     }
 }
 
+internal suspend fun <T> background(count: () -> T): T = withContext(Dispatchers.Main.immediate) { withContext(Dispatchers.Default) { count() } }
 @Composable internal fun rememberShiftHours(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>): ShiftHours {
     val quick = remember(plan, month, holidays) { ShiftWork.quick(plan, month, holidays) }
-    val full by produceState<Triple<ShiftHours, ShiftHours, Long>?>(null, quick) { value = if (plan.target > 0 || quick.pending) Triple(quick, withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) }, plan.id) else Triple(quick, quick, plan.id) }
-    return full?.takeIf { it.first === quick || quick.pending && it.second.month == month && it.third == plan.id }?.second ?: quick
+    val full by produceState<Triple<ShiftHours, ShiftHours, Long>?>(null, quick) { value = if (plan.target > 0 || quick.pending) Triple(quick, background { ShiftWork.account(plan, month, holidays) }, plan.id) else Triple(quick, quick, plan.id) }
+    return full?.takeIf { it.first === quick || quick.pending && it.second.month == month && it.third == plan.id }?.let { if (it.first === quick) it.second else it.second.copy(stale = true) } ?: quick
 }
 @Composable private fun SectionCard(title: String, hint: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = modifier) {

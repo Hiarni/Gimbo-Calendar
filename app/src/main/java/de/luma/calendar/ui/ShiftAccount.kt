@@ -208,7 +208,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
 
 @Composable private fun YearAccount(plan: ShiftPlan, shown: YearMonth, holidays: Map<LocalDate, String>, modifier: Modifier, onMonth: (YearMonth) -> Unit) {
     val t = texts(); val locale = t.locale; val year = shown.year
-    val months by produceState<Pair<Int, List<ShiftHours>>?>(null, plan, year, holidays) { value = year to withContext(Dispatchers.Default) { ShiftWork.year(plan, year, holidays.keys) } }
+    val months by produceState<Pair<Int, List<ShiftHours>>?>(null, plan, year, holidays) { value = year to background { ShiftWork.year(plan, year, holidays.keys) } }
     val all = months?.takeIf { it.first == year }?.second
     if (all == null) { Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return }
     val paid = all.any { it.payout?.base != null }

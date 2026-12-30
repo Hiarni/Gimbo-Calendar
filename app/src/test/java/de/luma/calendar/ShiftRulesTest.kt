@@ -147,6 +147,8 @@ class ShiftRulesTest {
         assertEquals(listOf(1L to "2022-05-01", 2L to "2030-05-01"), found(listOf(event(1, "2022-05-01"), event(2, "2030-05-01"), event(3, "2026-12-01"), event(4, "2020-01-01", Repeat.YEARLY)), near = setOf(3, 4)))
         assertEquals(listOf(1L to "2027-12-30", 2L to "2025-12-29"), found(listOf(event(1, "2027-12-30"), event(2, "2025-12-29").copy(start = "2025-12-29T00:00", end = "2025-12-30T00:00", allDay = true))))
         assertEquals(listOf(1L to "2023-06-26", 2L to "2029-01-01"), found(listOf(event(1, "2023-01-02", Repeat.WEEKLY).copy(until = "2023-06-30"), event(2, "2029-01-01", Repeat.WEEKLY))))
+        val shift = event(9, "2022-05-02").copy(calendarId = ShiftEngine.CALENDAR_BASE - 1)
+        assertEquals(listOf(1L), found(listOf(event(1, "2022-05-01"), shift)) { it.id != 9L }.map { it.first })
         val series = event(5, "2024-01-01", Repeat.WEEKLY)
         assertEquals(listOf(5L to "2024-06-04"), found(listOf(series), listOf(EventException(5, "2024-06-03T09:00", series.copy(start = "2024-06-04T09:00", end = "2024-06-04T10:00", repeat = Repeat.NONE, categoryId = 7)))) { it.categoryId == 7L })
     }

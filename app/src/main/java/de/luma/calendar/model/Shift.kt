@@ -315,7 +315,7 @@ object ShiftCodec {
             if (tax.job != plain.job) t.put("job", tax.job.name)
         })
         if (pay.items.isNotEmpty()) o.put("items", JSONArray().also { a -> pay.items.forEach { i -> a.put(JSONObject().put("id", i.id).put("kind", i.kind.name).put("month", i.month).put("every", i.every.name)
-            .also { v -> if (i.amount > 0) v.put("amount", i.amount); if (i.minutes > 0) v.put("minutes", i.minutes); if (i.name.isNotEmpty()) v.put("name", i.name); i.until?.let { v.put("until", it) }; if (i.skip.isNotEmpty()) v.put("skip", JSONArray(i.skip)) }) } })
+            .also { v -> if (i.amount > 0) v.put("amount", i.amount); if (i.minutes > 0) v.put("minutes", i.minutes); if (i.name.isNotEmpty()) v.put("name", i.name); i.until?.let { v.put("until", it) }; if (i.skip.isNotEmpty()) v.put("skip", JSONArray(i.skip)); if (i.of > 0) v.put("of", i.of) }) } })
         if (pay.slips.isNotEmpty()) o.put("slips", JSONObject().also { all -> pay.slips.toSortedMap().forEach { (month, s) -> all.put(month, JSONObject().also { v -> s.minutes?.let { v.put("minutes", it) }; s.gross?.let { v.put("gross", it) }; s.social?.let { v.put("social", it) }; s.tax?.let { v.put("tax", it) }; s.net?.let { v.put("net", it) } }) } })
         if (pay.average) o.put("average", true)
         if (pay.banked) o.put("banked", true)
@@ -329,7 +329,7 @@ object ShiftCodec {
         tax = o.optJSONObject("tax")?.let { t -> val plain = PayTax()
             PayTax(t.text("land")?.let { PayLand.valueOf(it) }, PayJob.valueOf(t.optString("job", plain.job.name)), t.optInt("kids"), t.optInt("grown"), t.optInt("bonus", plain.bonus), t.optBoolean("single"), t.optInt("km"), t.optBoolean("transit", true), t.optBoolean("vienna"), t.optBoolean("fresh"), t.optInt("exempt"),
                 t.optInt("grade", plain.grade), t.optInt("church"), t.optInt("extra", plain.extra), t.optBoolean("saxony"), t.optBoolean("young"), t.optInt("halves"), t.optBoolean("waived"), t.optInt("private"), t.optInt("source"), t.optInt("accident"), t.optInt("fund")) } ?: PayTax(),
-        items = o.optJSONArray("items")?.let { a -> require(a.length() <= ShiftPay.MAX_ITEMS); (0 until a.length()).map { i -> a.getJSONObject(i).let { v -> PayItem(v.getInt("id"), PayKind.valueOf(v.getString("kind")), v.getString("month"), v.optInt("amount"), PayEvery.valueOf(v.getString("every")), v.optInt("minutes"), v.optString("name"), v.text("until"), v.optJSONArray("skip")?.let { s -> require(s.length() <= ShiftPay.MAX_ITEMS); (0 until s.length()).map(s::getString) }.orEmpty()) } } }.orEmpty(),
+        items = o.optJSONArray("items")?.let { a -> require(a.length() <= ShiftPay.MAX_ITEMS); (0 until a.length()).map { i -> a.getJSONObject(i).let { v -> PayItem(v.getInt("id"), PayKind.valueOf(v.getString("kind")), v.getString("month"), v.optInt("amount"), PayEvery.valueOf(v.getString("every")), v.optInt("minutes"), v.optString("name"), v.text("until"), v.optJSONArray("skip")?.let { s -> require(s.length() <= ShiftPay.MAX_ITEMS); (0 until s.length()).map(s::getString) }.orEmpty(), v.optInt("of")) } } }.orEmpty(),
         slips = o.optJSONObject("slips")?.let { m -> require(m.length() <= ShiftPay.MAX_ITEMS); m.keys().asSequence().associateWith { month -> m.getJSONObject(month).let { v -> PaySheet(v.count("minutes"), v.count("gross"), v.count("social"), v.count("tax"), v.count("net")) } } }.orEmpty(),
         average = o.optBoolean("average"), banked = o.optBoolean("banked"), flipped = o.optJSONArray("flipped")?.let(::strings).orEmpty(), settled = o.optJSONArray("settled")?.let(::strings).orEmpty())
 
@@ -429,7 +429,7 @@ data class ShiftPeriod(val first: LocalDate, val last: LocalDate, val days: List
 }
 
 data class ShiftHours(val month: YearMonth, val planned: Int, val target: Int?, val balance: Int?, val night: Int, val sunday: Int, val holiday: Int, val holidayShifts: Int,
-    val credited: Int = 0, val counts: Map<ShiftType, Int> = emptyMap(), val both: Int = 0, val period: ShiftPeriod? = null, val payout: ShiftPayout? = null, val slip: PaySlip? = null, val pending: Boolean = false) {
+    val credited: Int = 0, val counts: Map<ShiftType, Int> = emptyMap(), val both: Int = 0, val period: ShiftPeriod? = null, val payout: ShiftPayout? = null, val slip: PaySlip? = null, val pending: Boolean = false, val stale: Boolean = false) {
     val total: Int get() = planned + credited
     val shifts: Int get() = counts.filterKeys { !it.off }.values.sum()
 }

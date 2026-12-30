@@ -52,7 +52,7 @@ import kotlin.math.abs
 
 @Composable private fun rememberPlanDraft(start: ShiftPlan) = rememberSaveable(stateSaver = Saver<ShiftPlan, ShiftPlan>({ it.copy(overrides = emptyMap(), records = emptyMap()) }, { it.copy(overrides = start.overrides, records = start.records) })) { mutableStateOf(start) }
 
-@Composable private fun <T> rememberCounted(key: List<Any?>, count: () -> T): T? = produceState<T?>(null, key) { value = withContext(Dispatchers.Default) { runCatching(count).getOrNull() } }.value
+@Composable private fun <T> rememberCounted(key: List<Any?>, count: () -> T): T? = produceState<T?>(null, key) { value = background { runCatching(count).getOrNull() } }.value
 
 internal enum class PayQuestion(val title: String, val note: String) {
     TARGET("Soll-Stunden", "daraus entstehen Differenz, Stundensatz und Urlaubsgeld"),
@@ -168,10 +168,10 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
     fun saved(pay: ShiftPay): ShiftPay {
         val rest = pay.items.filter { it.id != start?.id }; val next = (pay.items.maxOfOrNull { it.id } ?: 0) + 1
         if (older && !split) return pay
-        if (apart) return pay.copy(items = rest + start!!.without(month) + item.copy(id = next, month = month.toString()).checked())
+        if (apart) return pay.copy(items = rest + start!!.without(month) + item.copy(id = next, month = month.toString(), of = start.id).checked())
         val until = if (item.every == PayEvery.YEAR) item.until?.let { minOf(YearMonth.parse(it).plusMonths(ChronoUnit.MONTHS.between(month, at)), YearMonth.of(2100, 12)).toString() } else item.until
         val value = item.copy(month = chosen, until = until).checked()
-        if (split) return pay.copy(items = rest + ended(start!!) + value.copy(id = next))
+        if (split) return pay.copy(items = rest.map { if (it.exception(start!!) && it.month >= month.toString()) it.copy(of = next) else it } + ended(start!!) + value.copy(id = next))
         if (start == null) return pay.copy(items = rest + value.copy(id = next))
         val others = if (start.every == PayEvery.ONCE && value.every != PayEvery.ONCE) rest.mapNotNull { if (!start.exception(it)) it else if (it.month < start.month) it.copy(until = YearMonth.parse(start.month).minusMonths(1).toString()) else null } else rest
         return pay.copy(items = others + value)
@@ -200,7 +200,7 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
             if (!rated) Text(t("Dafür fehlt ein Stundensatz. Trage ihn oder die Soll-Stunden unter „Lohn einrichten“ ein."), Modifier.testTag("shift-entry-unrated"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             OutlinedTextField(item.name, { item = item.copy(name = it.take(PayItem.MAX_NAME)) }, Modifier.fillMaxWidth().testTag("shift-entry-name"), label = { Text(t("Eigener Name (freiwillig)")) }, singleLine = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(PayEvery.ONCE to t("Nur dieser Monat"), PayEvery.YEAR to t("Jedes Jahr im %1\$s", at.atDay(1).format(Formats.pattern(t.locale, "LLLL"))), PayEvery.MONTH to t("Jeden Monat")).forEach { (every, label) -> ChoiceChip(item.every == every, { if (older && every != PayEvery.YEAR || start != null && start.every != PayEvery.ONCE && every == PayEvery.ONCE) chosen = month.toString(); item = item.copy(every = every) }, { Text(label) }, Modifier.testTag("shift-entry-${every.name}")) }
+                listOf(PayEvery.ONCE to t("Nur dieser Monat"), PayEvery.YEAR to t("Jedes Jahr im %1\$s", at.atDay(1).format(Formats.pattern(t.locale, "LLLL"))), PayEvery.MONTH to t("Jeden Monat")).forEach { (every, label) -> ChoiceChip(item.every == every, { if (older && every != PayEvery.YEAR || start != null && start.every != PayEvery.ONCE && every == PayEvery.ONCE || every == PayEvery.MONTH && item.until?.let { chosen > it } == true) chosen = month.toString(); item = item.copy(every = every) }, { Text(label) }, Modifier.testTag("shift-entry-${every.name}")) }
             }
             if (!apart && (!older || item.every == PayEvery.YEAR)) Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(t(if (item.every == PayEvery.ONCE) "Ausgezahlt im" else "Zum ersten Mal im")); Text(shiftPeriodTitle(plan, if (older && !split) YearMonth.parse(start!!.month) else at), Modifier.testTag("shift-entry-month"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
@@ -319,8 +319,8 @@ internal object PayCheck {
                         Text(t(if (cause.value < 0) "%1\$s werden zusätzlich abgezogen, etwa eine Umlage oder Kantine." else "%1\$s kommen steuerfrei dazu, etwa Spesen.", money(abs(cause.value), t)))
                         TextButton({
                             fun item(id: Int) = PayItem(id, if (cause.value < 0) PayKind.OTHER else PayKind.EXPENSES, key, abs(cause.value).coerceAtMost(ShiftPay.MAX_WAGE.toLong()).toInt(), PayEvery.MONTH, name = t("Ausgleich"))
-                            onSave({ now -> val added = item((now.items.maxOfOrNull { it.id } ?: 0) + 1); kept(if (now.items.any { it.copy(id = added.id) == added }) now else now.copy(items = now.items + added)) }, false)
-                        }, Modifier.testTag("shift-check-keep"), enabled = !busy) { Text(t("Ab jetzt jeden Monat mitrechnen")) }
+                            onSave({ now -> val added = item((now.items.maxOfOrNull { it.id } ?: 0) + 1); kept(if (now.items.any { it !in plan.pay.items && it.copy(id = added.id) == added }) now else now.copy(items = now.items + added)) }, false)
+                        }, Modifier.testTag("shift-check-keep"), enabled = !busy && !hours.stale) { Text(t("Ab jetzt jeden Monat mitrechnen")) }
                     }
                 }
             }

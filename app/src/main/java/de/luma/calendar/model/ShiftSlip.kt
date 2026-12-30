@@ -12,17 +12,17 @@ enum class PayKind(val title: String, val plus: Boolean, val special: Boolean = 
 
 enum class PayEvery { ONCE, YEAR, MONTH }
 
-data class PayItem(val id: Int, val kind: PayKind, val month: String, val amount: Int = 0, val every: PayEvery = PayEvery.ONCE, val minutes: Int = 0, val name: String = "", val until: String? = null, val skip: List<String> = emptyList()) : java.io.Serializable {
+data class PayItem(val id: Int, val kind: PayKind, val month: String, val amount: Int = 0, val every: PayEvery = PayEvery.ONCE, val minutes: Int = 0, val name: String = "", val until: String? = null, val skip: List<String> = emptyList(), val of: Int = 0) : java.io.Serializable {
     fun checked(): PayItem {
         fun valid(text: String) = runCatching { YearMonth.parse(text).year in 1900..2100 }.getOrDefault(false)
         require(id > 0 && valid(month) && (until == null || valid(until)) && skip.size <= ShiftPay.MAX_ITEMS && skip.all(::valid) && amount in 0..ShiftPay.MAX_WAGE && minutes in 0..MAX_MINUTES && name.length <= MAX_NAME) { "Bitte Eingaben prüfen." }
         require(if (kind == PayKind.OVERTIME) minutes > 0 else amount > 0 || kind.automatic) { "Bitte einen Betrag eintragen." }
-        return copy(name = name.trim(), amount = if (kind == PayKind.OVERTIME) 0 else amount, minutes = if (kind == PayKind.OVERTIME) minutes else 0, until = until?.takeIf { every != PayEvery.ONCE && it >= month }, skip = if (every == PayEvery.ONCE) emptyList() else skip.filter { it >= month && (until == null || it <= until) }.distinct().sorted())
+        return copy(name = name.trim(), amount = if (kind == PayKind.OVERTIME) 0 else amount, minutes = if (kind == PayKind.OVERTIME) minutes else 0, until = until?.takeIf { every != PayEvery.ONCE && it >= month }, skip = if (every == PayEvery.ONCE) emptyList() else skip.filter { it >= month && (until == null || it <= until) }.distinct().sorted(), of = if (every == PayEvery.ONCE) of.coerceAtLeast(0) else 0)
     }
     fun at(at: YearMonth): Boolean = YearMonth.parse(month).let { start -> at >= start && (until == null || at <= YearMonth.parse(until)) && at.toString() !in skip && when (every) { PayEvery.ONCE -> at == start; PayEvery.YEAR -> at.month == start.month; PayEvery.MONTH -> true } }
     fun times(first: YearMonth, last: YearMonth): Int = if (last < first) 0 else generateSequence(first) { it.plusMonths(1) }.takeWhile { it <= last }.count(::at)
     fun without(month: YearMonth) = copy(skip = skip + month.toString())
-    fun exception(of: PayItem) = every == PayEvery.ONCE && kind == of.kind && month in of.skip
+    fun exception(series: PayItem) = every == PayEvery.ONCE && of == series.id
     companion object { const val MAX_NAME = 40; const val MAX_MINUTES = 60_000 }
 }
 

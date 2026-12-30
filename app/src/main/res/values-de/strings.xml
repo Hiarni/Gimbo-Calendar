@@ -1698,4 +1698,8 @@
     <string name="gimbo_3e977913824d">Die ganze Schicht zählt als Überstunden.</string>
     <string name="gimbo_d628d0104b1a">Keine Überstunden: Die Stunden bleiben als Plus im Stundenkonto, bis du dafür frei nimmst. Passt auch für einen getauschten Dienst.</string>
     <string name="gimbo_85ab3594eb65">Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden sind die Zeit über die Schicht hinaus und jede zusätzliche Schicht an einem freien Tag, außer bei Ersatzruhe.</string>
+    <string name="gimbo_7946ef088fab">Währung</string>
+    <string name="gimbo_0de457dae2a1">Währung wählen</string>
+    <string name="gimbo_2ab2b059b699">Automatisch (%1$s)</string>
+    <string name="gimbo_5d2680a911c2">Region des Handys: derzeit %1$s</string>
 </resources>

@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.luma.calendar.i18n.AppLocale
 import de.luma.calendar.i18n.Formats
+import de.luma.calendar.i18n.LocalPayCurrency
 import de.luma.calendar.i18n.Texts
 import de.luma.calendar.i18n.texts
 import de.luma.calendar.model.*
@@ -34,13 +35,14 @@ internal val ShiftExtraKind.title: String get() = when (this) {
 }
 
 internal fun payCurrency(context: android.content.Context) = payCurrency(AppLocale.systemLocales(context).firstOrNull()?.country.orEmpty())
+internal fun payCurrency(t: Texts): Currency = t.currency.takeIf { it.isNotEmpty() }?.let { runCatching { Currency.getInstance(it) }.getOrNull() } ?: payCurrency(t.context)
 internal fun payCurrency(country: String): Currency =
     runCatching { Currency.getInstance(Locale.Builder().setRegion(country).build()) }.getOrNull() ?: Currency.getInstance("EUR")
 
 internal fun hundredths(text: String, digits: Int): Int? =
     if (text.isEmpty()) 0 else Regex("\\d{0,$digits}([.,]\\d{0,2})?").matchEntire(text)?.let { ((text.replace(',', '.').trimEnd('.').toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) * java.math.BigDecimal(100)).toInt() }
 
-internal fun money(value: Long, t: Texts) = NumberFormat.getCurrencyInstance(t.locale).apply { val unit = payCurrency(t.context); currency = unit; unit.defaultFractionDigits.coerceAtLeast(0).let { minimumFractionDigits = it; maximumFractionDigits = it } }.format(value / 100.0)
+internal fun money(value: Long, t: Texts) = NumberFormat.getCurrencyInstance(t.locale).apply { val unit = payCurrency(t); currency = unit; unit.defaultFractionDigits.coerceAtLeast(0).let { minimumFractionDigits = it; maximumFractionDigits = it } }.format(value / 100.0)
 
 internal fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberFormat.getNumberInstance(locale).apply { minimumFractionDigits = if (value % 100 == 0) 0 else 2; maximumFractionDigits = 2; isGroupingUsed = false }.format(value / 100.0)
 
@@ -56,6 +58,25 @@ internal fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberF
     var text by rememberSaveable { mutableStateOf(first) }
     OutlinedTextField(text, { value -> hundredths(value, digits)?.takeIf { it <= most || it <= (hundredths(text, digits) ?: 0) }?.let { number -> text = value; change(number) } }, modifier.testTag(tag), enabled = enabled, label = { Text(label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
         suffix = { Text(unit) }, singleLine = true, supportingText = hint?.let { { Text(it) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+}
+
+internal val usualCurrencies = listOf("EUR", "CHF", "USD", "GBP")
+internal fun currencies(locale: Locale): List<Currency> {
+    val order = java.text.Collator.getInstance(locale)
+    val all = Locale.getISOCountries().mapNotNull { country -> runCatching { Currency.getInstance(Locale.Builder().setRegion(country).build()) }.getOrNull() }.distinct()
+    return usualCurrencies.map { Currency.getInstance(it) } + all.filter { it.currencyCode !in usualCurrencies }.sortedWith(compareBy(order) { it.getDisplayName(locale) })
+}
+
+@Composable internal fun CurrencyRow() {
+    val t = texts(); val chosen = LocalPayCurrency.current
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val name = payCurrency(t).getDisplayName(t.locale)
+    ChoiceRow(t("Währung"), if (chosen.code.isEmpty()) t("Automatisch (%1\$s)", name) else name, "pay-currency") { picking = true }
+    if (picking) {
+        val all = remember(t.locale) { currencies(t.locale) }
+        ChoiceDialog(t("Währung wählen"), listOf("" to t("Automatisch")) + all.map { it.currencyCode to it.getDisplayName(t.locale) }, chosen.code, { picking = false },
+            notes = mapOf("" to t("Region des Handys: derzeit %1\$s", payCurrency(t.context).getDisplayName(t.locale))), signs = all.associate { it.currencyCode to it.getSymbol(t.locale) }, divider = usualCurrencies.size + 1) { chosen.pick(it) }
+    }
 }
 
 internal enum class PayMode(val label: String) { HOUR("Stundenlohn"), MONTH("Monatsgehalt"), HOURS("Nur Stunden") }
@@ -94,7 +115,7 @@ internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if 
     val t = texts(); val pay = plan.pay
     var raising by rememberSaveable { mutableStateOf(false) }
     var kept by held
-    val sign = payCurrency(t.context).getSymbol(t.locale)
+    val sign = payCurrency(t).getSymbol(t.locale)
     SwitchRow(PayMode.entries, mode, { t(it.label) }, Modifier.fillMaxWidth(), { "shift-pay-mode-${it.name}" }) { next ->
         if (next != mode) {
             if (mode != PayMode.MONTH || pay.salary > 0) kept = kept + (mode to pay)
@@ -114,6 +135,7 @@ internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if 
         if (mode == PayMode.MONTH) Text(t("Der Stundensatz gilt für Zuschläge und steigt bei einer Lohnänderung mit. Bleibt er leer, wird er aus Gehalt und Soll-Stunden berechnet. Überstunden kommen mit Stundensatz und Zuschlag zum Gehalt dazu."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (mode == PayMode.HOURS) Text(t("Ohne Betrag erscheinen die Zuschläge in Stunden."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (mode != PayMode.HOURS) {
+            CurrencyRow()
             pay.raises.forEach { raise ->
                 Row(Modifier.fillMaxWidth().testTag("shift-raise-${raise.from}"), verticalAlignment = Alignment.CenterVertically) {
                     Text(t("Ab %1\$s: %2\$s", LocalDate.parse(raise.from).format(Formats.mediumDate(t.locale)), money(raise.amount.toLong(), t)), Modifier.weight(1f))
@@ -211,7 +233,7 @@ private val allowanceIdeas = listOf("Schichtzulage" to AllowanceUnit.MONTH, "Wec
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun AllowanceDialog(start: ShiftAllowance?, types: List<ShiftType>, onDismiss: () -> Unit, onSave: (ShiftAllowance) -> Unit) {
-    val t = texts(); val sign = payCurrency(t.context).getSymbol(t.locale)
+    val t = texts(); val sign = payCurrency(t).getSymbol(t.locale)
     var value by rememberSaveable { mutableStateOf(start ?: ShiftAllowance("", 0)) }
     val valid = runCatching { value.checked() }.isSuccess
     AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = fieldDialogUnless(value != (start ?: ShiftAllowance("", 0))), title = { Text(t(if (start == null) "Zulage hinzufügen" else "Zulage bearbeiten")) }, text = {

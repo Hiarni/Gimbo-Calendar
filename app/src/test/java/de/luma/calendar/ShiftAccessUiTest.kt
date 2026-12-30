@@ -85,6 +85,25 @@ class ShiftAccessUiTest {
         val saved = state.shifts.single(); assertEquals(ShiftPay(wage = 2000, night = 2500, deep = 4000, sunday = 5000, holiday = 12500, deduct = 3200, allowances = listOf(ShiftAllowance("Schichtzulage", 10500))), saved.pay)
         assertEquals(45, saved.types.first().pause); assertEquals(2310, saved.target); assertTrue(saved.weekly)
     }
+    @Test fun theCurrencyIsChosenAtThePayAndCountsEverywhereWithoutConverting() {
+        plans(plan(1, "Werk")); model.settings(state.settings.copy(shiftNav = true)); click("nav-shifts"); click("shift-edit-1")
+        fun reach(tag: String) { compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag(tag)) }
+        fun gross() = compose.onNodeWithTag("shift-gross").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }
+        reach("shift-fold-pay"); click("shift-fold-pay"); reach("shift-pay-guide"); compose.onNodeWithTag("shift-pay-wage").performScrollTo().performTextReplacement("21")
+        compose.onNodeWithText("Automatisch (Euro)").assertExists(); compose.onNodeWithTag("shift-pay-wage").assertTextContains("€")
+        click("pay-currency"); await { shown("choice-CHF") }; compose.onNodeWithText("Region des Handys: derzeit Euro").assertExists(); compose.onNodeWithTag("choice-").assertIsSelected(); click("choice-CHF"); await { state.settings.currency == "CHF" }
+        compose.onNodeWithText("Schweizer Franken").assertExists(); compose.onNodeWithTag("shift-pay-wage").assertTextContains("CHF"); compose.onNodeWithTag("shift-pay-wage").assertTextContains("21")
+        assertEquals("CHF", SettingsStore(compose.activity).read().currency)
+        click("shift-save"); settled { state.shifts.single().pay.wage == 2100 }; click("shift-hours-1"); await { shown("shift-gross") }; val francs = gross(); assertTrue(francs, "CHF" in francs && "€" !in francs)
+        model.settings(state.settings.copy(currency = "")); compose.waitForIdle(); val euros = gross(); assertTrue(euros, "€" in euros)
+        assertEquals(francs.filter { it.isDigit() }, euros.filter { it.isDigit() })
+    }
+    @Test fun theCurrencyIsAlsoFoundInTheSettings() {
+        click("nav-settings"); await { shown("settings-list") }; compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-shifts")); click("settings-group-shifts"); await { shown("pay-currency") }
+        click("pay-currency"); compose.onNodeWithTag("choice-search").performTextReplacement("zł"); await { shown("choice-PLN") }; assertFalse(shown("choice-USD"))
+        compose.onNodeWithTag("choice-search").performTextReplacement("usd"); click("choice-USD"); await { state.settings.currency == "USD" }; assertFalse(shown("choice-list")); compose.onNodeWithText("US-Dollar").assertExists()
+        click("pay-currency"); await { shown("choice-") }; click("choice-"); await { state.settings.currency.isEmpty() }; compose.onNodeWithText("Automatisch (Euro)").assertExists()
+    }
     @Test fun enteringPayFromTheAccountLandsAtThePayFields() {
         plans(plan(1, "Werk").copy(pay = ShiftPay()).withRecord(today, ShiftRecord("06:00", "15:00", 30))); model.settings(state.settings.copy(shiftNav = true)); click("nav-shifts")
         click("shift-hours-1"); click("shift-pay-setup"); await { shown("shift-pay-guide") }; compose.onNodeWithTag("shift-pay-guide").assertIsDisplayed()

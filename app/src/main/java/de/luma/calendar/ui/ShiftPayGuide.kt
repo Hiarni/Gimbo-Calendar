@@ -112,7 +112,7 @@ private enum class GuideStep(val title: String, val hint: String) {
 }
 
 @Composable private fun BillingStep(pay: ShiftPay, onChange: (ShiftPay) -> Unit) {
-    val t = texts(); val sign = payCurrency(t.context).getSymbol(t.locale)
+    val t = texts(); val sign = payCurrency(t).getSymbol(t.locale)
     var gross by rememberSaveable { mutableIntStateOf(0) }
     var net by rememberSaveable { mutableIntStateOf(0) }
     var version by rememberSaveable { mutableIntStateOf(0) }

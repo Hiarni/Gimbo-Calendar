@@ -198,7 +198,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableState.update { it.copy(settings = value) }
         if (old.trashDays != value.trashDays) operation { trashRepository.purge(); sweepFiles() }
         if (old.copy(timelineZoom = value.timelineZoom, uiScale = value.uiScale, pureBlack = value.pureBlack, dimPast = value.dimPast, dayGrid = value.dayGrid, swipePaging = value.swipePaging, pinchZoom = value.pinchZoom,
-                notesGrid = value.notesGrid, noteColumns = value.noteColumns, trashDays = value.trashDays, shiftNav = value.shiftNav, templateOrder = value.templateOrder, categoryOrder = value.categoryOrder, pinnedTemplates = value.pinnedTemplates, dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
+                notesGrid = value.notesGrid, noteColumns = value.noteColumns, trashDays = value.trashDays, shiftNav = value.shiftNav, currency = value.currency, templateOrder = value.templateOrder, categoryOrder = value.categoryOrder, pinnedTemplates = value.pinnedTemplates, dayTap = value.dayTap, dayLongPress = value.dayLongPress, dayDoubleTap = value.dayDoubleTap, taskSwipeRight = value.taskSwipeRight, taskSwipeLeft = value.taskSwipeLeft) == value) return
         if (old.schoolChoice() != value.schoolChoice()) {
             viewModelScope.launch(Dispatchers.IO) { logged("Cannot read school holidays") { val snapshot = schoolStore.read(value); mutableState.update { if (it.settings.schoolChoice() == value.schoolChoice()) it.copy(school = snapshot) else it } } }
             loadSchool()

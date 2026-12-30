@@ -68,6 +68,11 @@ class HolidayDetailsTest {
 
     @Config(shadows = [SwissPhone::class]) @Test fun payUsesTheCurrencyOfTheSystemAndNotOfTheAppLanguage() {
         assertEquals("CHF", payCurrency(context).currencyCode); assertEquals("CHF", shiftExportLabels(Texts(context)).currency)
+        assertEquals("EUR", shiftExportLabels(Texts(context, "EUR")).currency); assertEquals("CHF", payCurrency(Texts(context, "???")).currencyCode)
+    }
+    @Test fun aBrokenCurrencyFallsBackToAutomatic() {
+        val store = de.luma.calendar.data.SettingsStore(context); val before = store.read(); assertEquals("", before.currency)
+        store.write(before.copy(currency = "CHF")); assertEquals("CHF", store.read().currency); store.write(before.copy(currency = "???")); assertEquals("", store.read().currency); store.write(before)
     }
     @Test fun austriaIsSortedLikeAWordInTheSchoolCountries() {
         val name = HolidayChoice("AT", "", "")

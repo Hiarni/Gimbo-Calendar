@@ -1698,4 +1698,8 @@
     <string name="gimbo_3e977913824d">The whole shift counts as overtime.</string>
     <string name="gimbo_d628d0104b1a">No overtime: the hours stay as a plus in the hours account until you take time off. Also right for a swapped shift.</string>
     <string name="gimbo_85ab3594eb65">Night is added to Saturday, Sunday or holiday. If a holiday falls on a weekend, only the higher rate counts. Deep night replaces the night supplement during its hours. Overtime is the time beyond the shift and every extra shift on a day off, except with time off in lieu.</string>
+    <string name="gimbo_7946ef088fab">Currency</string>
+    <string name="gimbo_0de457dae2a1">Choose currency</string>
+    <string name="gimbo_2ab2b059b699">Automatic (%1$s)</string>
+    <string name="gimbo_5d2680a911c2">Phone region: currently %1$s</string>
 </resources>

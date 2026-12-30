@@ -61,7 +61,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
         SettingsGroup("size", Icons.Ruler, t("Größe & Sprache"), t("Anzeigegröße und Sprache der App"), "AUSSEHEN", words("Darstellung", "Anzeigegröße", "Sprache")),
         SettingsGroup("calendar", Icons.Calendar, t("Ansichten"), t("Start, Monat, Woche, Tag und Jahr"), view, words("Darstellung", "Startansicht", "Woche beginnt am Montag", "ISO-Kalenderwochen anzeigen", "Vergangene Termine abblenden", "Monatsdarstellung", "Feiertage hervorheben", "Wochenenden hervorheben", "Terminanzahl anzeigen", "Terminliste unter dem Monat", "Termine pro Tag im Monat", "Uhrzeit vor Terminen im Monat", "Wochenansicht zeigt", "Woche und Tag beginnen um", "Tagesansicht als Zeitraster wie die Woche", "Große Monate in der Jahresansicht")),
         SettingsGroup("holidays", Icons.Star, t("Feiertage & Ferien"), t("Land, Region und Schulferien"), view, words("Feiertage", "Schulferien", "Feiertagsdatei importieren (.ics)")),
-        SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }, view, words("Schichtpläne verwalten", "„Schichten“ in der unteren Leiste zeigen", "Schichten im Monat", "Schichten auch in Agenda und Suche")),
+        SettingsGroup("shifts", Icons.Shift, t("Schichtplan"), if (state.shifts.isEmpty()) t("Rotationen, Sonderphasen, Stunden") else state.shifts.joinToString(" · ") { it.name }, view, words("Schichtpläne verwalten", "„Schichten“ in der unteren Leiste zeigen", "Währung", "Schichten im Monat", "Schichten auch in Agenda und Suche")),
         SettingsGroup("organize", Icons.Tag, t("Kalender & Kategorien"), t("Auch Vorlagen und Serien"), view, words("Organisieren", "Kalender verwalten", "Kategorien", "Vorlagen", "Serien & Einzeländerungen")),
         SettingsGroup("notes", Icons.Notes, t("Notizen"), t("Liste oder Raster, Reihenfolge"), pages, words("Reihenfolge", "Als Liste", "Als Raster", "Sortieren")),
         SettingsGroup("tasks", Icons.TaskBox, t("Aufgaben"), t("Wischen nach links und rechts"), pages, words("Gesten", "Nach rechts wischen", "Nach links wischen")),
@@ -172,6 +172,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                     "shifts" -> {
                                         SettingRow(t("Schichtpläne verwalten"), onClick = onShifts)
                                         SettingSwitch(t("„Schichten“ in der unteren Leiste zeigen"), settings.shiftNav, Modifier.testTag("shift-nav-setting")) { onSettings(settings.copy(shiftNav = it)) }
+                                        CurrencyRow()
                                         SettingHead(t("Schichten im Monat"))
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ShiftStyle.entries.forEach { mode -> ChoiceChip(settings.shiftStyle == mode, { onSettings(settings.copy(shiftStyle = mode)) }, { Text(t(mode.label)) }, modifier = Modifier.testTag("shift-style-${mode.name}")) } }
                                         SettingSwitch(t("Schichten auch in Agenda und Suche"), settings.shiftsInLists) { onSettings(settings.copy(shiftsInLists = it)) }

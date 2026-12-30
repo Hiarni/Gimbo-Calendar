@@ -88,16 +88,22 @@ internal fun schoolRegions(regions: List<HolidayChoice>, locale: java.util.Local
     }
 }
 
-@Composable internal fun ChoiceDialog(title: String, choices: List<Pair<String, String>>, chosen: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+@Composable internal fun ChoiceDialog(title: String, choices: List<Pair<String, String>>, chosen: String, onDismiss: () -> Unit, notes: Map<String, String> = emptyMap(), signs: Map<String, String> = emptyMap(), divider: Int = 0, onPick: (String) -> Unit) {
     val t = texts()
     var query by rememberSaveable { mutableStateOf("") }
-    val found = remember(choices, query) { val word = query.trim(); choices.filter { word.isEmpty() || it.second.contains(word, true) || it.first.equals(word, true) } }
+    val found = remember(choices, query) { val word = query.trim(); choices.filter { word.isEmpty() || it.second.contains(word, true) || it.first.equals(word, true) || signs[it.first].equals(word, true) } }
     AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = FieldDialog, title = { Text(title) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (choices.size > 10) OutlinedTextField(query, { query = it.take(60) }, Modifier.fillMaxWidth().testTag("choice-search"), placeholder = { Text(t("Suche")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
-            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).testTag("choice-list"), rememberLazyListState(if (query.isEmpty()) choices.indexOfFirst { it.first == chosen }.coerceAtLeast(0) else 0)) { items(found, key = { it.first }) { (code, name) ->
+            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).testTag("choice-list"), rememberLazyListState(if (query.isEmpty()) choices.indexOfFirst { it.first == chosen }.takeIf { it >= divider }?.coerceAtLeast(0) ?: 0 else 0)) { itemsIndexed(found, key = { _, choice -> choice.first }) { index, (code, name) ->
+                if (divider > 0 && index == divider && query.isBlank()) HorizontalDivider()
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).selectable(code == chosen, role = Role.RadioButton) { onPick(code); onDismiss() }.heightIn(min = 48.dp).padding(horizontal = 4.dp).testTag("choice-$code"), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(code == chosen, null); Text(name, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                    RadioButton(code == chosen, null)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(name, style = MaterialTheme.typography.bodyLarge)
+                        notes[code]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    signs[code]?.let { Text(it, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     if (choices.count { it.second == name } > 1) Text(code, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } }

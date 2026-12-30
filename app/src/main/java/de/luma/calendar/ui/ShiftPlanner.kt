@@ -767,7 +767,7 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
                 }
                 if (value.pauseAt != null && value.breakAt == null) Text(t("Die gewählte Pausenzeit passt nicht in die Schicht. Die Pause zählt in der Mitte."), Modifier.testTag("shift-type-pause-misfit"), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            if (!value.off) AmountField("shift-type-bonus", t("Zulage je Schicht"), payCurrency(t.context).getSymbol(t.locale), value.bonus, 6, Modifier.fillMaxWidth()) { value = value.copy(bonus = it) }
+            if (!value.off) AmountField("shift-type-bonus", t("Zulage je Schicht"), payCurrency(t).getSymbol(t.locale), value.bonus, 6, Modifier.fillMaxWidth()) { value = value.copy(bonus = it) }
             if (value.minutes > 0) Text(t("%1\$s Std.", hours(value.paid)) + (if (value.rest > 0) " " + t("ohne Pause") else "") + if (value.end!! <= value.start!!) " · " + t("endet am Folgetag") else "", style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t("Im Kalender anzeigen"), Modifier.weight(1f))

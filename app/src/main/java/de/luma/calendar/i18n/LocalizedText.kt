@@ -2,6 +2,7 @@ package de.luma.calendar.i18n
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import de.luma.calendar.R
@@ -1599,6 +1600,10 @@ object LocalizedText {
         "Die ganze Schicht zählt als Überstunden." to R.string.gimbo_3e977913824d,
         "Keine Überstunden: Die Stunden bleiben als Plus im Stundenkonto, bis du dafür frei nimmst. Passt auch für einen getauschten Dienst." to R.string.gimbo_d628d0104b1a,
         "Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden sind die Zeit über die Schicht hinaus und jede zusätzliche Schicht an einem freien Tag, außer bei Ersatzruhe." to R.string.gimbo_85ab3594eb65,
+        "Währung" to R.string.gimbo_7946ef088fab,
+        "Währung wählen" to R.string.gimbo_0de457dae2a1,
+        "Automatisch (%1\$s)" to R.string.gimbo_2ab2b059b699,
+        "Region des Handys: derzeit %1\$s" to R.string.gimbo_5d2680a911c2,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =
@@ -1610,7 +1615,9 @@ fun Context.counts(vararg values: Pair<String, Int>): String =
 fun Context.userError(message: String?): String =
     message?.takeIf { LocalizedText.resources.containsKey(it) }?.let { text(it) }
         ?: text("Bitte Eingaben prüfen.")
-class Texts(val context: Context) {
+class PayCurrency(val code: String = "", val pick: (String) -> Unit = {})
+val LocalPayCurrency = staticCompositionLocalOf { PayCurrency() }
+class Texts(val context: Context, val currency: String = "") {
     val locale get() = context.resources.configuration.locales[0]
     operator fun invoke(source: String, vararg arguments: Any) = context.text(source, *arguments)
     fun error(message: String?) = context.userError(message)
@@ -1619,5 +1626,5 @@ class Texts(val context: Context) {
 }
 @Composable fun texts(): Texts {
     LocalConfiguration.current
-    return Texts(LocalContext.current)
+    return Texts(LocalContext.current, LocalPayCurrency.current.code)
 }

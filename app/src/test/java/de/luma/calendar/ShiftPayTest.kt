@@ -77,6 +77,10 @@ class ShiftPayTest {
         assertEquals(0, hundredths(",", 3)); assertNull(hundredths("1,234", 3)); assertNull(hundredths("1000", 3)); assertNull(hundredths("-1", 3)); assertNull(hundredths("a", 3))
         assertEquals("EUR", payCurrency("AT").currencyCode); assertEquals("CHF", payCurrency("CH").currencyCode); assertEquals("EUR", payCurrency("").currencyCode)
     }
+    @Test fun currenciesStartWithTheUsualOnesAndHoldNoOldOrDoubleOnes() {
+        val codes = currencies(Locale.GERMANY).map { it.currencyCode }
+        assertEquals(listOf("EUR", "CHF", "USD", "GBP"), codes.take(4)); assertEquals(codes.distinct(), codes); assertTrue(codes.containsAll(listOf("PLN", "CZK", "TRY", "SEK"))); assertTrue(codes.none { it in setOf("DEM", "ATS", "XXX", "XAU") })
+    }
 
     @Test fun theEditorTakesRatesAndWage() {
         var saved: ShiftPlan? = null

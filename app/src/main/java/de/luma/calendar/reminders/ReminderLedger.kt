@@ -9,6 +9,8 @@ internal object ReminderLedger {
     const val GRACE_MILLIS = 6 * 3_600_000L
     const val CATCH_UP_SECONDS = 60L
     private const val KEEP_MILLIS = 2 * GRACE_MILLIS
+    private const val AHEAD_MILLIS = 15 * 60_000L
+    const val FOLLOWING_SECONDS = 86_400L
     private const val DAY_KEEP_MILLIS = 26 * 3_600_000L + GRACE_MILLIS
     private fun preferences(context: Context) = context.getSharedPreferences("reminder-delivery", Context.MODE_PRIVATE)
     fun key(kind: String, id: Long, trigger: Instant, detail: String = ""): String = "${trigger.toEpochMilli().toString().padStart(15, '0')}|$kind|$id|$detail"
@@ -30,6 +32,10 @@ internal object ReminderLedger {
         val current = delivered(context); val gone = current.filter { it.substringAfter('|').startsWith("$kind|$id|") }.toSet()
         if (gone.isNotEmpty()) preferences(context).edit().putStringSet("delivered", current - gone).commit()
         return gone
+    }
+    @Synchronized fun forgetFuture(context: Context, now: Instant = Instant.now()) {
+        val current = delivered(context); val kept = current.filter { (it.substringBefore('|').toLongOrNull() ?: 0) <= now.toEpochMilli() + AHEAD_MILLIS }.toSet()
+        if (kept.size != current.size) preferences(context).edit().putStringSet("delivered", kept).commit()
     }
     @Synchronized fun mark(context: Context, keys: Collection<String>, scope: String? = null, now: Instant = Instant.now()) {
         val editor = preferences(context).edit().putStringSet("delivered", prune(delivered(context) + keys, now))

@@ -66,6 +66,13 @@ object ReminderScheduler {
             else it.key == record.key && it.start.toInstant().toEpochMilli() == record.start && it.event.reminderAt(it, record.minutes).toEpochMilli() == record.original
         }
     }
+    suspend fun moveSnoozes(context: Context, from: Long, to: Long, originalStart: String) = mutex.withLock {
+        val current = snoozes(context); val moved = current.filter { it.id == from && it.key.substringAfter('/') >= originalStart }
+        if (from == to || moved.isEmpty()) return@withLock
+        val alarm = context.getSystemService(AlarmManager::class.java)
+        moved.forEach { alarm.cancel(pending(context, it.id, it.minutes, snoozedAt = it.fireAt)) }
+        writeSnoozes(context, current - moved.toSet() + moved.map { it.copy(id = to, key = "$to/${it.key.substringAfter('/')}") })
+    }
     suspend fun cancel(context: Context, event: Event) = mutex.withLock {
         val alarm = context.getSystemService(AlarmManager::class.java)
         val identities = preferences(context).getStringSet("scheduled", emptySet()).orEmpty()
@@ -93,11 +100,19 @@ object ReminderScheduler {
             if (r.trigger > now) upcoming += key
             return ReminderLedger.due(r.trigger, r.occurrence.end.toInstant(), now, !catching || ReminderLedger.has(delivered, key) || !ReminderLedger.has(armed, key))
         }
+        fun following(e: Event, own: List<EventException>, first: EventEngine.ScheduledReminder) {
+            var last = first
+            repeat(8) {
+                if (e.repeat == de.luma.calendar.model.Repeat.NONE || last.trigger > now.plusSeconds(ReminderLedger.FOLLOWING_SECONDS)) return
+                last = EventEngine.nextReminders(e, last.trigger, exceptions = own).firstOrNull { it.minutes == first.minutes } ?: return
+                if (last.trigger > now) upcoming += deliveryKey(last.occurrence, last.minutes, last.trigger)
+            }
+        }
         val reminders = events.filter { it.reminderOffsets.isNotEmpty() || byEvent.containsKey(it.id) }.filterNot { it.repeat == de.luma.calendar.model.Repeat.NONE && it.end.take(10) < oldest }.flatMap { e ->
             val own = byEvent[e.id].orEmpty()
             EventEngine.nextReminders(e, now.minusMillis(ReminderLedger.GRACE_MILLIS), exceptions = own).mapNotNull { first ->
             var r: EventEngine.ScheduledReminder? = first; var steps = 0
-            while (r != null) { val hit = r; val at = due(e.id, hit); if (at != null) return@mapNotNull Alarm(at, "${e.id}/${hit.minutes}", "${hit.occurrence.start.toInstant().toEpochMilli()}|${hit.occurrence.key}") { schedule(context, at, pending(context, e.id, hit.minutes, hit.occurrence.start.toInstant(), hit.occurrence.key)) }
+            while (r != null) { val hit = r; val at = due(e.id, hit); if (at != null) following(e, own, hit); if (at != null) return@mapNotNull Alarm(at, "${e.id}/${hit.minutes}", "${hit.occurrence.start.toInstant().toEpochMilli()}|${hit.occurrence.key}") { schedule(context, at, pending(context, e.id, hit.minutes, hit.occurrence.start.toInstant(), hit.occurrence.key)) }
                 r = EventEngine.nextReminders(e, if (steps++ < 8) hit.trigger else now, exceptions = own).firstOrNull { it.minutes == hit.minutes } }
             null
         } }

@@ -24,6 +24,7 @@ class RescheduleReceiver : BroadcastReceiver() {
                 Intent.ACTION_MY_PACKAGE_REPLACED, "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED")) return
         launchAsync(context) {
                 if (intent.action == "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED") ReminderScheduler.forgetArmed(context)
+                if (intent.action == Intent.ACTION_TIME_CHANGED) ReminderLedger.forgetFuture(context)
                 rebuildAll(context)
                 if (intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) CalendarWidgets.forgetAll()
                 logged("Cannot update widgets") { CalendarWidgets.update(context) }

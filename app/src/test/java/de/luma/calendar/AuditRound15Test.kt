@@ -66,6 +66,13 @@ class AuditRound15Test {
         (context as CalendarApplication).scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
 
+    @Test fun changingTheClockForgetsRemindersThatAreStillToCome(): Unit = runBlocking {
+        val prefs = context.getSharedPreferences("reminder-delivery", 0); val key = "${(System.currentTimeMillis() + 36_000_000).toString().padStart(15, '0')}|task|1|"
+        prefs.edit().putStringSet("delivered", setOf(key)).commit()
+        de.luma.calendar.reminders.RescheduleReceiver().onReceive(context, android.content.Intent(android.content.Intent.ACTION_TIME_CHANGED))
+        kotlinx.coroutines.withTimeout(10000) { while (key in prefs.getStringSet("delivered", emptySet())!!) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20) } }
+        (context as CalendarApplication).scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
     @Test fun theSelfUpdateBroadcastRemovesTheUpdateNotice(): Unit = runBlocking {
         Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         val manager = Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java))

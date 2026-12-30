@@ -53,7 +53,10 @@ object ExtraReminderScheduler {
         fun due(key: String, trigger: Instant, end: Instant): Instant? { if (!ready && trigger <= now) seen += key; if (trigger > now) upcoming += key; return ReminderLedger.due(trigger, end, now, !catching || ReminderLedger.has(delivered, key) || !ReminderLedger.has(armed, key)) }
         val planned = travel.mapNotNull { p -> events.firstOrNull { it.id == p.eventId }?.let { event ->
             var next = departure(event, p, since, exceptions); var steps = 0
-            while (next != null) { val (o, time) = next; val at = due(ReminderLedger.key("travel", event.id, time, o.key), time, o.start.toInstant()); if (at != null) return@let Alarm("travel", event.id, o.start.toInstant(), at, o.key)
+            while (next != null) { val (o, time) = next; val at = due(ReminderLedger.key("travel", event.id, time, o.key), time, o.start.toInstant())
+                if (at != null) { var last = time; var ahead = 0
+                    while (event.repeat != Repeat.NONE && ahead++ < 8 && last <= now.plusSeconds(ReminderLedger.FOLLOWING_SECONDS)) { val (later, leave) = departure(event, p, last, exceptions) ?: break; if (leave > now) upcoming += ReminderLedger.key("travel", event.id, leave, later.key); last = leave } }
+                if (at != null) return@let Alarm("travel", event.id, o.start.toInstant(), at, o.key)
                 next = departure(event, p, if (steps++ < 8) time else now, exceptions) }
             null
         } } + tasks.mapNotNull { task -> snoozed[task.id]?.let { entry -> Instant.ofEpochMilli(entry.fireAt).let { fire ->

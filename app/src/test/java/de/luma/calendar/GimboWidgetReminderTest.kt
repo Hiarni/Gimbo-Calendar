@@ -114,6 +114,39 @@ class GimboWidgetReminderTest {
         db.events().delete(id); ReminderScheduler.rebuild(context)
         assertTrue(alarms.scheduledAlarms.isEmpty())
     }
+    @Test fun aSnoozeFollowsTheSeriesThatIsSplit() = runBlocking {
+        val start = Instant.now().plusSeconds(120).atZone(ZoneId.systemDefault()).toLocalDateTime().withNano(0); val first = start.minusDays(3)
+        val id = db.events().insert(Event(title = "Dienst", start = first.toString(), end = first.plusHours(2).toString(), repeat = Repeat.DAILY, reminderMinutes = 15)); val event = db.events().find(id)!!
+        val occurrence = EventEngine.occurrences(listOf(event), start.toLocalDate(), start.toLocalDate().plusDays(1)).single { it.start.toLocalDateTime() == start }
+        ReminderScheduler.notify(context, id, occurrence.start.toInstant().toEpochMilli(), occurrence.key, 15)
+        ReminderScheduler.snooze(context, Shadows.shadowOf(Shadows.shadowOf(context.getSystemService(NotificationManager::class.java)).getNotification(id.toString(), 1).actions.first().actionIntent).savedIntent)
+        val alarms = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java)); val planned = alarms.scheduledAlarms.minOf { it.triggerAtTime }
+        val next = EventRepository(db).saveFuture(event, occurrence.originalStart!!, event.futureDraft(occurrence.originalStart!!).copy(location = "Halle 2")); assertNotEquals(id, next)
+        ReminderScheduler.moveSnoozes(context, id, next, occurrence.originalStart!!); ReminderScheduler.rebuild(context)
+        assertEquals(1, alarms.scheduledAlarms.count { it.triggerAtTime == planned })
+        Shadows.shadowOf(context.getSystemService(NotificationManager::class.java)).let { shown -> assertNull(shown.getNotification(next.toString(), 1)) }
+    }
+    @Test fun bothRemindersOfASeriesAreRememberedForCatchingUp(): Unit = runBlocking {
+        val base = LocalDateTime.now().withNano(0).withSecond(0).plusHours(2); val first = base.minusDays(1)
+        val id = db.events().insert(Event(title = "Kurs", start = first.toString(), end = first.plusHours(3).toString(), repeat = Repeat.DAILY, reminderMinutes = 0)); val event = db.events().find(id)!!
+        db.exceptions().save(EventException(id, first.toString(), event.copy(start = base.plusHours(1).toString(), end = base.plusHours(4).toString(), repeat = Repeat.NONE)))
+        db.integrations().travel(TravelPlan(id, 10, 0))
+        ReminderScheduler.rebuild(context); ExtraReminderScheduler.rebuild(context)
+        val armed = context.getSharedPreferences("reminder-delivery", 0).getStringSet("armed", emptySet())!!
+        for ((kind, shift) in listOf("event" to 0L, "travel" to 10L)) for (time in listOf(base, base.plusHours(1))) {
+            val stamp = time.minusMinutes(shift).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli().toString().padStart(15, '0')
+            assertTrue("$kind $time $armed", armed.any { it.startsWith("$stamp|$kind|$id|") })
+        }
+        db.exceptions().delete(id, first.toString())
+    }
+    @Test fun aWrongClockDoesNotSilenceTheRealReminder() = runBlocking {
+        val now = Instant.now()
+        fun key(id: Long, at: Instant) = "${at.toEpochMilli().toString().padStart(15, '0')}|task|$id|"
+        val prefs = context.getSharedPreferences("reminder-delivery", 0); val early = key(1, now.plusSeconds(36_000)); val near = key(2, now.plusSeconds(300)); val past = key(3, now.minusSeconds(300))
+        prefs.edit().putStringSet("delivered", setOf(early, near, past)).commit()
+        ReminderLedger.forgetFuture(context, now)
+        assertEquals(setOf(near, past), prefs.getStringSet("delivered", emptySet()))
+    }
     @Test fun undoKeepsASnoozedEventReminder() = runBlocking {
         val start = Instant.now().plusSeconds(120).atZone(ZoneId.systemDefault()).toLocalDateTime().withNano(0)
         val id = db.events().insert(Event(title = "Arzt", start = start.toString(), end = start.plusHours(2).toString(), reminderMinutes = 15)); val event = db.events().find(id)!!

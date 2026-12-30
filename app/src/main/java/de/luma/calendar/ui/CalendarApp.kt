@@ -181,7 +181,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             if (target.navigate) { dateText = target.date.toString(); if (view == CalendarView.YEAR.name && target.page == null && !target.note && target.noteId <= 0 && !target.add && target.date != today) view = CalendarView.MONTH.name; navigate(if (target.note || target.noteId > 0 || target.page == "notes") "notes" else target.page ?: "calendar", root = true); if (target.noteId > 0) noteOpen = target.token to target.noteId else if (target.page == "notes") noteOpen = target.token to -1L; if (target.note) { noteList = target.checklist; noteCreation++ }; if (target.task) taskCreation++; if (target.taskId > 0) taskOpen = target.token to target.taskId }
             if (target.add) openEditor(draft(target.date).let { event -> event.copy(title = target.sharedTitle ?: event.title, notes = target.sharedNotes ?: event.notes) }, shared = target.sharedTitle != null || target.sharedNotes != null)
             if (target.eventId != -1L && !target.add) { editor = null; futurePending = null; resetSeries = null; occurrenceEdit = null }
-            if (target.eventId != -1L) selected = EventEngine.occurrences(calendarEvents.filter { it.id == target.eventId }, target.date, target.date.plusDays(1), exceptions = state.exceptions).firstOrNull { target.occurrenceKey == null || it.key == target.occurrenceKey }
+            if (target.eventId != -1L) selected = targeted(calendarEvents.filter { it.id == target.eventId }, target.date, target.occurrenceKey, state.exceptions)
             launchConsumed = target.token
         }
     }
@@ -972,4 +972,10 @@ internal fun calendarFilterGone(active: Long?, calendars: List<UserCalendar>, ha
     0L -> !hasHolidays
     ShiftEngine.CALENDAR_BASE -> !hasShifts
     else -> calendars.none { it.id == active }
+}
+
+internal fun targeted(events: List<Event>, date: LocalDate, key: String?, exceptions: List<EventException>, zone: ZoneId = ZoneId.systemDefault()): Occurrence? {
+    fun between(first: LocalDate, last: LocalDate) = EventEngine.occurrences(events, first, last, zone, exceptions)
+    if (key == null) return between(date, date.plusDays(1)).firstOrNull()
+    return between(date.minusDays(1), date.plusDays(2)).firstOrNull { it.key == key } ?: between(date, date.plusDays(1)).firstOrNull { it.event.allDay && it.event.repeat == Repeat.NONE && it.originalStart == null && it.start.toLocalDate() == date }
 }

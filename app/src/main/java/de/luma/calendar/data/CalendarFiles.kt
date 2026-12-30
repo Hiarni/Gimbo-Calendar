@@ -8,7 +8,8 @@ import java.util.UUID
 
 object CalendarFiles {
     const val MAX_BYTES = 64 * 1024 * 1024
-    const val VERSION = 9
+    const val VERSION = 10
+    private const val PAID = 9
     private const val EXTENDED = 8
     private const val PLAIN = 7
     private fun Event.newRepeat() = repeat != Repeat.NONE && (repeatOn.isNotEmpty() || interval > 99)
@@ -18,7 +19,7 @@ object CalendarFiles {
         val taskIds = tasks.mapIndexed { index, task -> task.id to index + 1L }.filter { it.first > 0 }.toMap()
         val extended = notes.any { it.locked || it.images.isNotEmpty() } || tasks.any { it.steps.isNotEmpty() } ||
             events.any { it.newRepeat() } || exceptions.any { it.replacement?.newRepeat() == true } || templates.any { it.event.newRepeat() } || tasks.any { it.newRepeat() } || shifts.any { it.pay != ShiftPay() }
-        return JSONObject().put("format", "luma-calendar").put("version", if (shiftTemplates.isNotEmpty() || shifts.any { it.extended }) VERSION else if (extended) EXTENDED else PLAIN).put("shifts", ShiftCodec.json(shifts))
+        return JSONObject().put("format", "luma-calendar").put("version", if ((shifts + shiftTemplates).any { it.modern }) VERSION else if (shiftTemplates.isNotEmpty() || shifts.any { it.extended }) PAID else if (extended) EXTENDED else PLAIN).put("shifts", ShiftCodec.json(shifts))
             .also { if (shiftTemplates.isNotEmpty()) it.put("shiftTemplates", ShiftCodec.json(shiftTemplates)) }
             .put("notes", JSONArray().also { a -> notes.forEach { a.put(NoteCodec.json(it)) } })
             .put("categories", JSONArray().also { a -> categories.forEach { c -> a.put(JSONObject().put("id", c.id).put("name", c.name).put("color", c.color)) } })

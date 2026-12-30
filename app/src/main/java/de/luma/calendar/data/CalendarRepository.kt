@@ -25,7 +25,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
         check(database.calendars().delete(source) == 1) { "Dieser Kalender wurde bereits entfernt." }
         moved
     }
-    suspend fun import(backup: CalendarBackup, onEvents: suspend (Map<Long, Long>) -> Unit = {}, images: Map<String, String> = emptyMap(), translate: (String) -> String = { it }): Int = database.withTransaction {
+    suspend fun import(backup: CalendarBackup, onEvents: suspend (Map<Long, Long>) -> Unit = {}, images: Map<String, String> = emptyMap(), namespace: String? = null, translate: (String) -> String = { it }): Int = database.withTransaction {
         val existing = database.calendars().all().toMutableList()
         val ids = mutableMapOf<Long, Long>()
         val created = mutableSetOf<Long>()
@@ -41,7 +41,13 @@ class CalendarRepository(private val database: CalendarDatabase) {
                 (if (source.defaultCategory != null) it.defaultCategory == source.defaultCategory
                 else it.defaultCategory == null && it.color == source.color && it.name.equals(source.name, true))
             }
-            if (match != null) ids[source.id] = match.id else {
+            if (match != null) {
+                ids[source.id] = match.id
+                val factory = match.defaultCategory?.color
+                if (factory != null && match.color == factory && source.color != factory && database.events().all().none { it.calendarId == match.id }) {
+                    database.calendars().update(match.copy(color = source.color)); existing[existing.indexOf(match)] = match.copy(color = source.color)
+                }
+            } else {
                 var candidate = source.copy(id = 0)
                 var suffix = 2
                 var reused: UserCalendar? = null
@@ -98,7 +104,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
         }
         require(database.tasks().count() + backup.tasks.size <= 10000) { "Maximal 10.000 Aufgaben." }
         val taskIds = backup.tasks.map { task -> database.tasks().insert(task.copy(id = 0, calendarId = ids[task.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")).checked()) }
-        backup.taskOrigins.forEach { origin -> if (database.integrations().origin(origin.uid) == null) database.integrations().origin(origin.copy(taskId = taskIds.getOrNull(origin.taskId.toInt() - 1) ?: error("Bitte Eingaben prüfen."))) }
+        backup.taskOrigins.forEach { origin -> if (de.luma.calendar.integrations.TaskExchange.ownTaskId(origin.uid, namespace) == null && database.integrations().origin(origin.uid) == null) database.integrations().origin(origin.copy(taskId = taskIds.getOrNull(origin.taskId.toInt() - 1) ?: error("Bitte Eingaben prüfen."))) }
         require(database.templates().count() + backup.templates.size <= 1000) { "Maximal 1.000 Vorlagen." }
         backup.templates.forEach { template -> val id = ids[template.calendarId] ?: error("Bitte einen vorhandenen Kalender wählen.")
             database.templates().insert(template.copy(id = 0, calendarId = id, event = category(template.event).copy(id = 0, calendarId = id)).checked()) }
@@ -127,5 +133,14 @@ internal suspend fun CalendarDatabase.moveContent(source: Long, target: Long, ev
     notes().moveCalendar(source, target)
     val count = events()
     exceptions().forCalendar(source).forEach { change -> exceptions().save(change.copy(calendarId = target, replacement = change.replacement!!.copy(calendarId = target))) }
+    fun Event.moved() = if (calendarId == source) copy(calendarId = target) else this
+    trash().all().forEach { entry -> val payload = trash().find(entry.id)?.payload ?: return@forEach
+        val next = runCatching { when (entry.kind) {
+            TrashKind.EVENT -> Trash.readEvent(payload).let { old -> old.copy(event = old.event.moved(), exceptions = old.exceptions.map { it.copy(replacement = it.replacement?.moved()) }).takeIf { it != old }?.let(Trash::event) }
+            TrashKind.NOTE -> Trash.readNote(payload).takeIf { it.calendarId == source }?.let { Trash.note(it.copy(calendarId = target)) }
+            TrashKind.TASK -> Trash.readTask(payload).takeIf { it.task.calendarId == source }?.let { Trash.task(it.copy(task = it.task.copy(calendarId = target))) }
+        } }.getOrNull()
+        if (next != null) trash().rewrite(entry.id, Trash.pack(next))
+    }
     return count
 }

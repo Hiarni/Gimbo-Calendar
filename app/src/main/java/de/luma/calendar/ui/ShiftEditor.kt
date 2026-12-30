@@ -52,6 +52,8 @@ import kotlinx.coroutines.flow.first
 internal fun cycleColumns(days: Int) = listOf(7, 6, 5).firstOrNull { days % it == 0 } ?: 7
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+internal const val PAST_HINT = "Das gilt auch für vergangene Monate. Soll es erst ab einem Tag gelten: Plan beenden, duplizieren und die Kopie ab diesem Tag laufen lassen."
+
 @Composable fun ShiftPlanEditor(draft: ShiftDraft, state: CalendarState, holidays: Map<LocalDate, String>, onSave: (ShiftPlan) -> Unit, onRemove: (() -> Unit)? = null, onCancel: () -> Unit) {
     val t = texts(); val locale = t.locale
     val today = rememberToday()
@@ -290,6 +292,7 @@ internal fun cycleColumns(days: Int) = listOf(7, 6, 5).firstOrNull { days % it =
                     Button({ onSave(plan) }, Modifier.padding(end = 12.dp).testTag("shift-save"), enabled = problem == null && !state.busy) { Text(t("Speichern")) }
                 }
                 (problem ?: state.formError)?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("shift-error")) }
+                if (problem == null && !draft.new && plan.rewritesPast(initial, today)) Text(t(PAST_HINT), Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("shift-past"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     val wide = maxWidth >= 720.dp
                     Row(Modifier.widthIn(max = if (wide) 1100.dp else 720.dp).fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

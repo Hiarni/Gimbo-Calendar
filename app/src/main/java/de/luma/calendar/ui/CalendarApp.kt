@@ -121,6 +121,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
     var managedSeries by rememberSaveable { mutableStateOf<Long?>(null) }
     var futureStart by rememberSaveable { mutableStateOf<String?>(null) }
     var futurePending by rememberSaveable { mutableStateOf<Event?>(null) }
+    var skipping by rememberSaveable { mutableStateOf<Occurrence?>(null) }
     var resetSeries by rememberSaveable { mutableStateOf<Event?>(null) }
     var jump by rememberSaveable { mutableStateOf(false) }
     var launchConsumed by rememberSaveable { mutableLongStateOf(0L) }
@@ -466,7 +467,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             onDuplicate = { selected = null; openEditor(occurrence.asSingleEvent().copy(id = 0, calendarId = if (occurrence.event.calendarId < 0 || occurrence.event.calendarId in de.luma.calendar.data.SubscribedCalendars.ids.value) draft(date).calendarId else occurrence.event.calendarId, title = t("%1\$s (Kopie)", occurrence.event.title.take(190)))) },
             onDelete = { model.delete(parent) }, trashDays = state.settings.trashDays,
             onEditOccurrence = { selected = null; openEditor(occurrence.asSingleEvent(), occurrence, parent) },
-            onSkip = { model.deleteOccurrences(listOf(occurrence)); selected = null },
+            onSkip = { if (occurrence.changed) skipping = occurrence else model.deleteOccurrences(listOf(occurrence)); selected = null },
             onRestore = { occurrence.originalStart?.let { model.restoreOccurrence(parent.id, it) } },
             onManage = { managedSeries = parent.id; selected = null },
             onTemplate = { name -> model.saveTemplate(EventTemplate(name = name, event = (if (occurrence.originalStart != null && !occurrence.changed) parent.futureDraft(occurrence.originalStart) else occurrence.asSingleEvent()).copy(id = 0))); selected = null },
@@ -502,9 +503,13 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
         } else if (old != null && state.exceptions.any { it.eventId == old.id && it.carriedTo(old, value) == null }) resetSeries = value
         else model.save(value)
     } } }
+    skipping?.let { occurrence -> AskDialog(t("%1\$s löschen?", occurrence.title), t("Dieser Serientermin hat eigene Änderungen. Er kommt nicht in den Papierkorb."), t("Löschen"), { skipping = null }, !state.busy) { model.deleteOccurrences(listOf(occurrence)) } }
     futurePending?.let { value -> AlertDialog(onDismissRequest = { futurePending = null }, title = { Text(t("Serie ab hier ändern?")) },
-        text = { Text(t(if (occurrenceParent!!.futureDraft(futureStart!!).recurrenceChanged(value))
+        text = { val draft = occurrenceParent!!.futureDraft(futureStart!!); val cutoff = java.time.LocalDateTime.parse(futureStart!!)
+        Text(t(if (draft.recurrenceChanged(value))
             "Frühere Vorkommen und ihre Einzeländerungen bleiben erhalten. Einzeländerungen ab dem gewählten ursprünglichen Serientag werden zurückgesetzt."
+            else if (state.exceptions.any { it.eventId == draft.id && java.time.LocalDateTime.parse(it.originalStart) >= cutoff && it.carriedTo(draft, value) == null })
+                "Beginn, Zeitzone, Wiederholung oder ein früheres Enddatum passen nicht mehr zu allen Einzeländerungen. Nicht mehr passende Einzeländerungen und ausgelassene Vorkommen werden entfernt."
             else "Frühere Vorkommen bleiben erhalten. Bestehende Einzeländerungen behalten ihre eigenen Werte. Die Zuordnung erfolgt nach dem ursprünglichen Serientag.")) },
         confirmButton = { TextButton({ model.saveFuture(occurrenceParent!!, futureStart!!, value); futurePending = null }, enabled = !state.saving) { Text(t("Ab hier speichern")) } },
         dismissButton = { TextButton({ futurePending = null }, enabled = !state.saving) { Text(t("Weiter bearbeiten")) } }) }

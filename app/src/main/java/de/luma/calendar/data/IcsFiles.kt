@@ -208,7 +208,7 @@ object IcsFiles {
         var event = Event(id = id, title = c.text("SUMMARY").trim().ifBlank { parent?.title ?: untitled }.take(200), start = nominal.toString(), end = end.toString(), zone = zone.id,
             allDay = day, calendarId = calendarId, location = c.text("LOCATION", parent?.location ?: "").trim().take(1000), notes = c.text("DESCRIPTION", parent?.notes ?: "").trim().take(10000),
             reminderMinutes = reminders.second.firstOrNull() ?: -1, additionalReminders = reminders.second.drop(1), allDayReminderTime = reminders.first,
-            birthYear = c.one("X-GIMBO-BIRTH-YEAR")?.value?.toIntOrNull()?.takeIf { it in 1900..2100 } ?: parent?.birthYear,
+            birthYear = c.one("X-GIMBO-BIRTH-YEAR")?.value?.toIntOrNull()?.takeIf { it in 1900..2100 } ?: parent?.birthYear.takeIf { c.one("X-GIMBO-KIND") == null },
             category = c.one("X-GIMBO-KIND")?.value?.let { v -> Category.entries.firstOrNull { it.name == v && it != Category.HOLIDAY } }
                 ?: parent?.category ?: if (c.one("X-GIMBO-BIRTH-YEAR") != null) Category.BIRTHDAY else Category.PERSONAL)
         c.one("RRULE")?.let { rule ->
@@ -219,7 +219,7 @@ object IcsFiles {
             require(Recurrence.matches(first, repeat, on)) { RepeatRules.UNSUPPORTED }
             if (first != nominal) event = event.copy(start = first.toString(), end = first.plus(Duration.between(nominal, end)).toString())
             var until: LocalDate? = r["UNTIL"]?.let { value ->
-                if (value.length == 8) LocalDate.parse(value, DateTimeFormatter.BASIC_ISO_DATE) else {
+                if (value.length == 8) LocalDate.parse(value, DateTimeFormatter.BASIC_ISO_DATE) else if (day) wholeDay(value, zone) else {
                     val finish = date(Property("UNTIL", emptyMap(), value), zone).withZoneSameInstant(zone).toLocalDateTime()
                     finish.toLocalDate().minusDays(if (finish.toLocalTime() < nominal.toLocalTime()) 1 else 0)
                 }
@@ -260,9 +260,12 @@ object IcsFiles {
         return own
     }
 
+    private fun wholeDay(value: String, zone: ZoneId): LocalDate =
+        if (value.endsWith("Z") && value.length > 9 && value.substring(9) !in setOf("000000Z", "235959Z")) date(Property("UNTIL", emptyMap(), value), zone).withZoneSameInstant(zone).toLocalDate()
+        else LocalDate.parse(value.take(8), DateTimeFormatter.BASIC_ISO_DATE)
     private fun exclusion(p: Property, parent: Event): String =
         if (p.params["VALUE"] == "DATE" && !parent.allDay) LocalDate.parse(p.value.take(8), java.time.format.DateTimeFormatter.BASIC_ISO_DATE).atTime(LocalDateTime.parse(parent.start).toLocalTime()).toString()
-        else if (p.params["VALUE"] != "DATE" && parent.allDay) LocalDate.parse(p.value.take(8), java.time.format.DateTimeFormatter.BASIC_ISO_DATE).atStartOfDay().toString()
+        else if (p.params["VALUE"] != "DATE" && parent.allDay) wholeDay(p.value, ZoneId.of(parent.zone)).atStartOfDay().toString()
         else originalDate(p, parent)
     private fun originalDate(p: Property, parent: Event): String {
         require((p.params["VALUE"] == "DATE") == parent.allDay) { "Ungültige Serienausnahme." }

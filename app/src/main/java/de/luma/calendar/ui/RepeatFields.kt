@@ -17,10 +17,10 @@ import de.luma.calendar.model.*
 import java.time.*
 import java.time.format.TextStyle
 
-data class RepeatChoice(val repeat: Repeat = Repeat.NONE, val interval: String = "1", val on: String = "", val until: String? = null, val count: String? = null, val fromDone: Boolean = false) : java.io.Serializable {
+data class RepeatChoice(val repeat: Repeat = Repeat.NONE, val interval: String = "1", val on: String = "", val until: String? = null, val count: String? = null, val fromDone: Boolean = false, val rhythm: String? = null) : java.io.Serializable {
     val steps: Int get() = if (repeat == Repeat.NONE) 1 else interval.toIntOrNull() ?: 0
     val pattern: String get() = if (repeat == Repeat.NONE || fromDone) "" else on
-    fun begin(start: LocalDateTime): LocalDateTime = Recurrence.align(start, repeat, pattern)
+    fun begin(start: LocalDateTime): LocalDateTime = Recurrence.align(start, repeat, pattern, if (steps > 0 && rhythm == rhythm(repeat, steps, start.toLocalDate())) steps else 1)
     fun end(start: LocalDateTime): String? = when {
         repeat == Repeat.NONE -> null
         count == null -> until
@@ -39,8 +39,10 @@ data class RepeatChoice(val repeat: Repeat = Repeat.NONE, val interval: String =
     }
     companion object {
         const val MAX_COUNT = 999
-        fun of(event: Event) = RepeatChoice(event.repeat, event.interval.toString(), event.repeatOn, event.until)
-        fun of(task: CalendarTask) = RepeatChoice(task.repeat, task.interval.toString(), task.repeatOn, task.until, fromDone = task.fromDone)
+        fun of(event: Event) = RepeatChoice(event.repeat, event.interval.toString(), event.repeatOn, event.until, rhythm = LocalDateTime.parse(event.start).let { start -> known(event.repeat, event.interval, event.repeatOn, start) })
+        fun of(task: CalendarTask) = RepeatChoice(task.repeat, task.interval.toString(), task.repeatOn, task.until, fromDone = task.fromDone, rhythm = task.due?.let { known(task.repeat, task.interval, task.repeatOn, LocalDate.parse(it).atStartOfDay()) })
+        private fun rhythm(repeat: Repeat, interval: Int, start: LocalDate) = "$repeat|$interval|$start"
+        private fun known(repeat: Repeat, interval: Int, on: String, start: LocalDateTime) = if (repeat != Repeat.NONE && Recurrence.matches(start, repeat, on)) rhythm(repeat, interval, start.toLocalDate()) else null
     }
 }
 

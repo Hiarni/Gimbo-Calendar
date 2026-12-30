@@ -49,6 +49,10 @@ import kotlin.math.abs
 @Composable private fun Title(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
 @Composable private fun Faint(text: String, tag: String? = null) = Text(text, if (tag == null) Modifier else Modifier.testTag(tag), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+internal fun holidayGap(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>) = ShiftPayroll.range(month, plan.pay.cut).let { (first, last) -> ShiftWork.holidayGap(plan, first, last, holidays) }
+
+@Composable internal fun HolidayNote() = Text(texts()("Für diesen Zeitraum sind keine Feiertage geladen, der Feiertagszuschlag fehlt deshalb. Einschalten oder laden: Einstellungen, Feiertage & Ferien."), Modifier.testTag("shift-holiday-gap"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+
 @Composable private fun rememberPlanDraft(start: ShiftPlan) = rememberSaveable(stateSaver = Saver<ShiftPlan, ShiftPlan>({ it.copy(overrides = emptyMap(), records = emptyMap()) }, { it.copy(overrides = start.overrides, records = start.records) })) { mutableStateOf(start) }
 
 @Composable private fun <T> rememberCounted(key: List<Any?>, count: () -> T): T? = produceState<T?>(null, key) { value = background { runCatching(count).getOrNull() } }.value
@@ -107,6 +111,8 @@ internal fun payQuestions(plan: ShiftPlan): List<PayQuestion> = with(plan.pay) {
     LaunchedEffect(Unit) { if (ask) { withFrameNanos { }; asked.bringIntoView() } }
     PayPage(t("Lohn einrichten"), plan.name, "shift-setup", ::leave, close = true, action = if (low) result else null, bottom = if (low) null else result) {
         FilledTonalButton({ guiding = true }, Modifier.fillMaxWidth().testTag("shift-pay-guide")) { Icon(Icons.Info, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Hilfe beim Ausfüllen")) }
+        if (draft.rewritesPast(plan, rememberToday())) Faint(t(PAST_HINT), "shift-past")
+        if (holidayGap(draft, month, holidays)) HolidayNote()
         AccountCard("shift-setup-pay") {
             Title(t("Bezahlung"))
             WageFields(draft, mode, kept, window, { mode = it }, ::pay)
@@ -170,7 +176,8 @@ internal fun flows(before: PaySlip?, after: PaySlip): List<PayFlow> {
     val origin = start?.let { own -> pay.items.firstOrNull(own::exception) }
     val moved = if ((origin ?: start)?.every == PayEvery.YEAR && item.every == PayEvery.YEAR) ChronoUnit.MONTHS.between(month, at) % 12 else 0L
     fun shifted(value: String) = minOf(YearMonth.parse(value).plusMonths(moved), YearMonth.of(2100, 12)).toString()
-    val until = item.until?.takeIf { item.every != PayEvery.ONCE }?.let { if (item.every == PayEvery.YEAR) maxOf(shifted(it), chosen) else it.takeIf { end -> end >= chosen } }
+    val past = origin?.until?.let { month.toString() > it } == true
+    val until = item.until?.takeIf { item.every != PayEvery.ONCE && !past }?.let { if (item.every == PayEvery.YEAR) maxOf(shifted(it), chosen) else it.takeIf { end -> end >= chosen } }
     val taken = (origin ?: start)?.takeIf { it.every != PayEvery.ONCE }?.let { own -> pay.items.filter { it.id != own.id && it.kind == own.kind && it.name == own.name }.mapNotNull { it.last }.filter { it < own.month }.maxOrNull() }
     fun fits(every: PayEvery) = every == PayEvery.ONCE || (taken == null || chosen > taken) && !(every == PayEvery.MONTH && (if (origin == null) item.until else origin.until)?.let { chosen > it } == true)
     fun landing(every: PayEvery): YearMonth = if (every == PayEvery.ONCE || taken == null || month.toString() > taken) month else if (every == PayEvery.YEAR) generateSequence(month) { it.plusYears(1) }.first { it.toString() > taken } else YearMonth.parse(taken).plusMonths(1)

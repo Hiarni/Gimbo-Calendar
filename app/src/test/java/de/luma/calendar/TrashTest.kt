@@ -78,7 +78,7 @@ class TrashTest {
     }
 
     @Test fun theChosenTimeDecidesHowLongThingsStay() = runBlocking {
-        var days = 7; val own = TrashRepository(db) { days }; val start = 1_800_000_000_000L
+        var days = 7; val own = TrashRepository(db, { days }); val start = 1_800_000_000_000L
         suspend fun task(title: String) = db.tasks().insert(CalendarTask(title = title))
         own.task(task("Woche"), start)
         assertEquals(7, entry().daysLeft(7, start)); assertNull(entry().daysLeft(Trash.FOREVER, start))

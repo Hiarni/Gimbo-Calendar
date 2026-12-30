@@ -24,6 +24,7 @@ class ShiftStore(context: Context, name: String = "shifts.json") {
         val array = runCatching { JSONArray(String(file.readFully(), Charsets.UTF_8)) }.getOrNull() ?: return null
         return (0 until array.length()).mapNotNull { i -> array.optJSONObject(i)?.takeIf { runCatching { ShiftCodec.read(it) }.isFailure } }
     }
+    fun intact(): Boolean = synchronized(LOCK) { unreadable()?.isEmpty() == true }
     fun write(plans: List<ShiftPlan>) = synchronized(LOCK) {
         val checked = plans.map { it.checked() }
         require(checked.size <= 20 && checked.map { it.id }.distinct().size == checked.size) { "Höchstens 20 Schichtpläne." }
@@ -49,9 +50,9 @@ class ShiftStore(context: Context, name: String = "shifts.json") {
     companion object {
         fun templates(context: Context) = ShiftStore(context, "shift-templates.json")
         private val LOCK = Any()
-        fun ics(plan: ShiftPlan, from: java.time.LocalDate, until: java.time.LocalDate, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+        fun ics(plan: ShiftPlan, from: java.time.LocalDate, until: java.time.LocalDate, zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), namespace: String = java.util.UUID.randomUUID().toString()): String {
             val shown = listOf(plan.copy(enabled = true, partner = false))
-            return IcsFiles.write(ShiftEngine.events(shown, from, until, zone), ShiftEngine.calendars(shown), emptyList())
+            return IcsFiles.write(ShiftEngine.events(shown, from, until, zone), ShiftEngine.calendars(shown), emptyList(), namespace = namespace)
         }
     }
 }

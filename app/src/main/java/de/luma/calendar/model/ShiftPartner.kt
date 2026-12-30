@@ -22,7 +22,7 @@ object ShiftPartner {
     }
 
     fun saved(current: List<ShiftPlan>, value: ShiftPlan): List<ShiftPlan> {
-        val others = if (value.partner) current.map { if (it.id != value.id && it.partner) it.copy(partner = false) else it } else current
+        val others = if (value.partner && value.enabled) current.map { if (it.id != value.id && it.partner) it.copy(enabled = false) else it } else current
         return if (others.any { it.id == value.id }) others.map { if (it.id == value.id) value else it } else others + value
     }
 

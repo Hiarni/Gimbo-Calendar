@@ -129,6 +129,15 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
         return copy(types = types + missing, overrides = days, records = kept)
     }
 
+    fun rewritesPast(before: ShiftPlan, today: LocalDate): Boolean {
+        if (LocalDate.parse(before.from) >= today) return false
+        val shared = before.types.map { it.id }.filter { type(it) != null }
+        fun kinds(plan: ShiftPlan) = shared.map { id -> plan.type(id)!!.copy(name = "", short = "", color = 0, shown = true) }
+        fun rates(plan: ShiftPlan) = plan.pay.copy(items = emptyList(), slips = emptyMap(), settled = emptyList(), flipped = emptyList(), raises = emptyList())
+        fun special(plan: ShiftPlan) = plan.breaks.filter { LocalDate.parse(it.first) < today }.map { rule -> rule.copy(name = "", until = rule.until?.takeIf { LocalDate.parse(it) < today }) }
+        return kinds(this) != kinds(before) || cycle != before.cycle || anchor != before.anchor || special(this) != special(before) || before.target > 0 && (target != before.target || weekly != before.weekly) || before.pay.active && rates(this) != rates(before)
+    }
+
     fun withRecord(date: LocalDate, record: ShiftRecord?): ShiftPlan = copy(records = if (record == null || record.empty) records - date.toString() else records + (date.toString() to record.checked()))
 
     fun asTemplate(id: Long, name: String): ShiftPlan = copy(id = id, name = name.trim().take(40), end = null, overrides = emptyMap(), records = emptyMap(), enabled = true, partner = false, pay = pay.recurring())
@@ -187,7 +196,8 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
 
     fun withFrom(date: LocalDate, today: LocalDate): ShiftPlan {
         val moved = copy(from = date.toString())
-        val at = if (date > LocalDate.parse(from)) date else today
+        val begin = LocalDate.parse(from)
+        val at = if (date > begin) date else maxOf(today, begin)
         return runCatching { moved.referenceDate(at)?.let { r -> positionAt(r)?.let { moved.withPositionAt(r, it) } } }.getOrNull() ?: moved
     }
 
@@ -443,7 +453,7 @@ data class ShiftPeriod(val first: LocalDate, val last: LocalDate, val days: List
 }
 
 data class ShiftHours(val month: YearMonth, val planned: Int, val target: Int?, val balance: Int?, val night: Int, val sunday: Int, val holiday: Int, val holidayShifts: Int,
-    val credited: Int = 0, val counts: Map<ShiftType, Int> = emptyMap(), val both: Int = 0, val period: ShiftPeriod? = null, val payout: ShiftPayout? = null, val slip: PaySlip? = null, val pending: Boolean = false, val stale: Boolean = false) {
+    val credited: Int = 0, val counts: Map<ShiftType, Int> = emptyMap(), val both: Int = 0, val period: ShiftPeriod? = null, val payout: ShiftPayout? = null, val slip: PaySlip? = null, val pending: Boolean = false, val stale: Boolean = false, val paidOut: Boolean = false) {
     val total: Int get() = planned + credited
     val shifts: Int get() = counts.filterKeys { !it.off }.values.sum()
 }
@@ -627,16 +637,23 @@ object ShiftWork {
 
     fun account(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>, zone: ZoneId = ZoneId.systemDefault()): ShiftHours {
         val current = month(plan, month, holidays, zone)
-        return if (current.target == null) current else current.copy(balance = balance(plan, ShiftPayroll.range(month, plan.pay.cut).second, zone))
+        return if (current.target == null) current else ShiftPayroll.range(month, plan.pay.cut).second.let { last -> current.copy(balance = balance(plan, last, zone), paidOut = paidOut(plan, balanceStart(plan, month), month, last, zone) > 0) }
     }
 
     fun balance(plan: ShiftPlan, last: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Int? {
         if (plan.target <= 0) return null
         val month = ShiftPayroll.month(last, plan.pay.cut)
-        val start = maxOf(ShiftPayroll.month(LocalDate.parse(plan.from), plan.pay.cut), month.minusMonths(BALANCE_MONTHS))
+        val start = balanceStart(plan, month)
         if (start > month) return 0
         val first = ShiftPayroll.range(start, plan.pay.cut).first
         return total(plan, first, last, zone) - (target(plan, first, last) ?: 0) - paidOut(plan, start, month, last, zone)
+    }
+
+    private fun balanceStart(plan: ShiftPlan, month: YearMonth) = maxOf(ShiftPayroll.month(LocalDate.parse(plan.from), plan.pay.cut), month.minusMonths(BALANCE_MONTHS))
+
+    fun holidayGap(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Set<LocalDate>): Boolean {
+        val begin = maxOf(first, LocalDate.parse(plan.from)); val finish = plan.end?.let { minOf(last, LocalDate.parse(it)) } ?: last
+        return plan.pay.holiday > 0 && begin <= finish && (begin.year..finish.year).any { year -> holidays.none { it.year == year } }
     }
 
     private fun paidOut(plan: ShiftPlan, start: YearMonth, month: YearMonth, last: LocalDate, zone: ZoneId): Int {

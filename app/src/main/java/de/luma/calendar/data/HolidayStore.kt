@@ -17,9 +17,9 @@ class HolidayStore(context: Context, private val download: (String) -> String = 
         runCatching { decode(AtomicFile(file).openRead().use { boundedText(it) }) }.getOrDefault(emptyList())
     }) }
     private fun yearFile(country: String, year: Int) = java.io.File(directory, "$country-$year.json")
-    fun due(country: String, year: Int, now: Long = System.currentTimeMillis()): List<Int> {
+    fun due(country: String, year: Int, now: Long = System.currentTimeMillis(), since: Int = year): List<Int> {
         val loaded = read().years(country)
-        return (year..minOf(year + 1, 2100)).filter { it !in loaded || now - yearFile(country, it).lastModified() > STALE }
+        return (since..minOf(year + 1, 2100)).filter { it !in loaded || it >= year && now - yearFile(country, it).lastModified() > STALE }
     }
     fun fetch(country: String, year: Int) {
         require(country in COUNTRIES) { NO_COUNTRY }

@@ -134,7 +134,9 @@ private enum class AccountSpan(val label: String) { OVERVIEW("Übersicht"), HOUR
 @Composable private fun AccountOverview(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>, modifier: Modifier, onPage: (String) -> Unit, onExport: () -> Unit) {
     val t = texts(); val locale = t.locale; val today = rememberToday()
     val account = rememberShiftHours(plan, month, holidays); val payout = account.payout; val slip = account.slip
+    val gap = remember(plan, month, holidays) { holidayGap(plan, month, holidays) }
     AccountList("shift-overview", modifier) {
+        if (gap) item { HolidayNote() }
         item { AccountCard("shift-total", accent = true) {
             if (slip != null && slip.exact) NetHead(slip)
             else if (account.pending) {
@@ -159,7 +161,7 @@ private enum class AccountSpan(val label: String) { OVERVIEW("Übersicht"), HOUR
             }
             LinearProgressIndicator({ if (target == 0) 1f else (account.total.toFloat() / target).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(8.dp), drawStopIndicator = {})
             AccountRow(t("Saldo seit Planbeginn"), account.balance?.let { t("%1\$s Std.", signed(it)) } ?: "…")
-            if (plan.pay.paid && !plan.pay.banks(month) && (account.period?.days?.sumOf { it.minutes.overtime } ?: 0) > 0) Quiet(t("Ausbezahlte Überstunden zählen nicht zum Saldo."))
+            if (account.paidOut || plan.pay.paid && !plan.pay.banks(month) && (account.period?.days?.sumOf { it.minutes.overtime } ?: 0) > 0) Quiet(t("Ausbezahlte Überstunden zählen nicht zum Saldo."))
         } } }
         item {
             val tiles = listOfNotNull(Tile("Eintragen", "Prämie, Abzug, Spesen", Icons.Add, "shift-entry-add") { onPage("entry") }.takeIf { slip != null || account.pending }, Tile("Lohnzettel prüfen", "mit der App vergleichen", Icons.Check, "shift-check-open") { onPage("check") }.takeIf { slip != null || account.pending },
@@ -245,14 +247,17 @@ private class Tile(val title: String, val note: String, val icon: androidx.compo
     val t = texts()
     val account = rememberShiftHours(plan, month, holidays); val payout = account.payout; val slip = account.slip
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val outside = plan.pay.paid && slip == null && !account.pending
+    val gap = remember(plan, month, holidays) { holidayGap(plan, month, holidays) }
     AccountList("shift-pay", modifier) {
+        if (gap) item { HolidayNote() }
         if (account.pending) item { AccountCard("shift-pay-wait") { Text(t("Wird berechnet …")) } }
-        else if (payout != null) item { if (slip != null && (slip.exact || slip.entries.isNotEmpty())) SlipCard(payout, slip, { open = it }) { onPage("entry:" + it.id) } else PayCard(payout) }
+        else if (payout != null && !outside) item { if (slip != null && (slip.exact || slip.entries.isNotEmpty())) SlipCard(payout, slip, { open = it }) { onPage("entry:" + it.id) } else PayCard(payout) }
         if (!plan.pay.paid) item { AccountCard("shift-pay-empty") {
             Text(t("Trage Lohn oder Gehalt ein, um dein Brutto zu sehen."))
             Button({ onPage("setup") }, Modifier.testTag("shift-pay-start")) { Text(t("Lohn eintragen")) }
         } }
-        else if (payout == null && !account.pending) item { Quiet(t("In diesem Zeitraum läuft der Schichtplan nicht.")) }
+        else if (outside) item { Quiet(t("In diesem Zeitraum läuft der Schichtplan nicht.")) }
         item { Quiet(t(if (slip?.exact == true) "Vorausberechnung aus deinem Schichtplan, auf dem Gerät gerechnet. Verbindlich ist die Abrechnung deines Betriebs." else "Aus geplanten und eingetragenen Zeiten gerechnet, vor Steuern und Abgaben. Die Lohnabrechnung kann abweichen.")) }
     }
     open?.let { key -> if (payout != null && slip != null) PayDetails(key, payout, slip, { onPage("setup") }) { open = null } }
@@ -268,6 +273,7 @@ private class Tile(val title: String, val note: String, val icon: androidx.compo
     fun value(hours: ShiftHours) = if (exact) hours.slip?.net ?: 0 else if (paid) hours.slip?.gross ?: 0 else hours.total.toLong()
     LazyColumn(modifier.testTag("shift-year"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (all.isEmpty()) { item { Quiet(t("In diesem Jahr läuft der Schichtplan nicht.")) }; return@LazyColumn }
+        if (all.any { holidayGap(plan, it.month, holidays.keys) }) item { HolidayNote() }
         item { AccountCard("shift-year-total", accent = true) {
             Text(t(if (exact) "Netto im Jahr" else if (paid) "Brutto im Jahr" else "Stunden gesamt"), style = MaterialTheme.typography.labelLarge)
             Text(if (paid) signedMoney(all.sumOf { value(it) }, t) else t("%1\$s Std.", hours(all.sumOf { it.total })), Modifier.testTag("shift-year-gross"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)

@@ -109,7 +109,7 @@ private val extraTypes = listOf("U", "K", "ZA")
         try {
             val first = YearMonth.from(today).atDay(1)
             val name = plan.name.filter { it.isLetterOrDigit() || it in " -_" }.trim().ifEmpty { "Shifts" } + ".ics"
-            shareFile(context, name, "text/calendar", de.luma.calendar.data.ShiftStore.ics(plan, first, first.plusMonths(months)).toByteArray(Charsets.UTF_8), plan.name, t("Schichtplan teilen"))
+            shareFile(context, name, "text/calendar", withContext(Dispatchers.IO) { de.luma.calendar.data.ShiftStore.ics(plan, first, first.plusMonths(months), namespace = de.luma.calendar.integrations.TaskExchange.ownNamespace(context)) }.toByteArray(Charsets.UTF_8), plan.name, t("Schichtplan teilen"))
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { shareFailed = true }
     }
     fun edit(plan: ShiftPlan, new: Boolean = false) { model.clearFormError(); model.shiftDraft.value = ShiftDraft(plan, new) }
@@ -237,7 +237,7 @@ internal suspend fun <T> background(count: () -> T): T = withContext(Dispatchers
     val dirty = onRecord != null && record?.takeUnless { it.empty } != day.record
     val edited = dirty && last == null
     val recordProblem = if (edited) runCatching { record?.checked() }.exceptionOrNull()?.message?.let { t(it) } else null
-    val choices = plan.types + extraTypes.filter { id -> plan.types.none { it.id == id } }.map { id -> ShiftPresets.types.getValue(id).let { it.copy(name = t(it.name)) } }
+    val choices = plan.types + extraTypes.filter { id -> plan.types.size < 20 && plan.types.none { it.id == id } }.map { id -> ShiftPresets.types.getValue(id).let { it.copy(name = t(it.name)) } }
     val outside = date < LocalDate.parse(plan.from) || plan.end?.let { date > LocalDate.parse(it) } == true
     var leaving by rememberSaveable { mutableStateOf<String?>(null) }
     fun apply(id: String?) { if (last != null && onRange != null) onRange(last, id) else onSet(id) }

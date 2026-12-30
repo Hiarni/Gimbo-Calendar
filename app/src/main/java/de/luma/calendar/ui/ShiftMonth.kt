@@ -126,7 +126,7 @@ internal fun ShiftPlan.firstMonth(today: LocalDate): YearMonth = YearMonth.from(
     val begin = LocalDate.parse(plan.from); val finish = plan.end?.let(LocalDate::parse)
     val days = remember(plan, shown, view.twoWeeks, today, mondayFirst) {
         if (!view.twoWeeks) plan.days(shown.atDay(1), shown.plusMonths(1).atDay(1))
-        else maxOf(today, begin).let { it.minusDays(weekOffset(it, mondayFirst).toLong()) }.let { plan.days(it, it.plusDays(14)) }
+        else maxOf(minOf(today, finish ?: today), begin).let { it.minusDays(weekOffset(it, mondayFirst).toLong()) }.let { plan.days(it, it.plusDays(14)) }
     }
     val near = remember(plan, today) { plan.days(today, today.plusDays(2)) }
     val next = remember(plan, today) { plan.days(maxOf(today.plusDays(1), begin), maxOf(today, begin).plusDays(62)).firstOrNull { ShiftWork.works(it) } }

@@ -14,6 +14,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
     override val workManagerConfiguration: androidx.work.Configuration get() = androidx.work.Configuration.Builder().build()
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, error -> android.util.Log.e("GimboCalendar", "Background task failed", error) })
     var safetyNet = 0L
+    @Volatile internal var notified = true
     val database by lazy { CalendarDatabase.open(this) }
     val deviceConnections by lazy { de.luma.calendar.integrations.DeviceCalendarConnections(this, scope) }
     @OptIn(kotlinx.coroutines.FlowPreview::class)
@@ -39,7 +40,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
                 de.luma.calendar.integrations.AttachmentStore.dropDeadTemps(this@CalendarApplication)
                 val maintenance = getSharedPreferences("maintenance", MODE_PRIVATE); val now = System.currentTimeMillis()
                 if (now - maintenance.getLong("attachments-cleaned", 0) !in 0 until 86_400_000L) {
-                    de.luma.calendar.data.TrashRepository(CalendarDatabase.get(this@CalendarApplication)) { de.luma.calendar.data.SettingsStore(this@CalendarApplication).trashDays() }.purge()
+                    de.luma.calendar.data.TrashRepository(CalendarDatabase.get(this@CalendarApplication), { de.luma.calendar.data.SettingsStore(this@CalendarApplication).trashDays() }, de.luma.calendar.data.TrashClock(this@CalendarApplication)::jump).purge()
                     de.luma.calendar.integrations.NoteImages.dropOld(this@CalendarApplication)
                     de.luma.calendar.integrations.AttachmentStore(this@CalendarApplication).collectGarbage()
                     maintenance.edit().putLong("attachments-cleaned", now).apply()

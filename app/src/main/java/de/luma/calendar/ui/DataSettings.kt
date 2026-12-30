@@ -24,7 +24,7 @@ internal class DataPickers(val saveArchive: () -> Unit, val openArchive: () -> U
 
 @Composable internal fun ArchiveSave(enabled: Boolean, onSave: () -> Unit) {
     val t = texts()
-    SettingRow(t("ZIP-Sicherung mit Anhängen speichern"), enabled, t("Alles, auch Bilder und Dateien"), onClick = onSave)
+    SettingRow(t("ZIP-Sicherung mit Anhängen speichern"), enabled, t("Alle Einträge, auch Bilder und Dateien"), onClick = onSave)
 }
 
 @Composable internal fun ArchiveRestore(enabled: Boolean, onOpen: () -> Unit) {

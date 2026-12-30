@@ -1339,7 +1339,6 @@
     <string name="gimbo_23bb2a37d43e">Close search</string>
     <string name="gimbo_454f43b30269">Subscriptions, shared planning, device calendars</string>
     <string name="gimbo_cd2273fec9c5">Everything except pictures and attachments, in one small file</string>
-    <string name="gimbo_185c8d7d8272">Everything, including pictures and files</string>
     <string name="gimbo_60b66224b7f3">As a list</string>
     <string name="gimbo_c35e1e0f2314">As a grid</string>
     <string name="gimbo_eac62559b77f">Views</string>
@@ -1356,7 +1355,6 @@
     <string name="gimbo_e3975c9f6b5f">For backups without attachments and encrypted ones</string>
     <string name="gimbo_25b763daede0">Add them to the home screen</string>
     <string name="gimbo_20d385960dd5">Works for any country. Replaces only the holiday file, not your own events.</string>
-    <string name="gimbo_0d0d32d6ae50">Backups contain calendars, events, notes, tasks, categories, templates, shift plans and subscriptions including their links. You set up connected device calendars again.</string>
     <string name="gimbo_5c281cbde79c">Calendar gestures</string>
     <string name="gimbo_bbe591e81ed0">Matches existing tasks without overwriting your changes</string>
     <string name="gimbo_43e5701b3db0">Size &amp; language</string>
@@ -1990,4 +1988,17 @@
     <string name="gimbo_ddcf7b519dcd">W%1$s</string>
     <string name="gimbo_e1a4c6afbe37">Changed days</string>
     <string name="gimbo_14184b6b9e6d">Calculating …</string>
+    <string name="gimbo_a9d6d77d3873">Saving failed. Please check that there is enough free space.</string>
+    <string name="gimbo_13c7eb2a10b2">The last automatic backup failed. Please check that there is enough free space.</string>
+    <string name="gimbo_072cf1c48cab">All entries, including pictures and files</string>
+    <string name="gimbo_ff6740da933d">Backups contain calendars, events, notes, tasks, categories, templates, shift plans and subscriptions with their links. Settings such as holidays, currency and appearance and the trash are not included. Connected device calendars need to be set up again.</string>
+    <string name="gimbo_358fe8e32208">This also applies to past months. To change it only from a certain day: end the plan, duplicate it and let the copy start on that day.</string>
+    <string name="gimbo_6a180fa8a60e">No public holidays are loaded for this period, so the holiday bonus is missing. Turn on or load them: Settings, Holidays &amp; school breaks.</string>
+    <string name="gimbo_16467bce2912">This entry is too large for the trash. To delete it, choose “Delete immediately” there.</string>
+    <string name="gimbo_87f5f7ee0014">Trash full, oldest entries removed: %1$s</string>
+    <string name="gimbo_97378630d466">Pictures and attachments in it may total 100 MB, after that the oldest make room.</string>
+    <string name="gimbo_ec5ba58906a6">They do not go to the trash.</string>
+    <string name="gimbo_39fe1e3d38a9">This occurrence has its own changes. It does not go to the trash.</string>
+    <string name="gimbo_d598daf836eb">The last automatic backup is missing attachments or shift plans that could not be read.</string>
+    <string name="gimbo_10169d16bacc">The last complete backup is kept.</string>
 </resources>

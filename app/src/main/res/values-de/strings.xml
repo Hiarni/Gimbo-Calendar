@@ -1339,7 +1339,6 @@
     <string name="gimbo_23bb2a37d43e">Suche schließen</string>
     <string name="gimbo_454f43b30269">Abos, gemeinsam planen, Gerätekalender</string>
     <string name="gimbo_cd2273fec9c5">Alles ohne Bilder und Anhänge, in einer kleinen Datei</string>
-    <string name="gimbo_185c8d7d8272">Alles, auch Bilder und Dateien</string>
     <string name="gimbo_60b66224b7f3">Als Liste</string>
     <string name="gimbo_c35e1e0f2314">Als Raster</string>
     <string name="gimbo_eac62559b77f">Ansichten</string>
@@ -1356,7 +1355,6 @@
     <string name="gimbo_e3975c9f6b5f">Für Sicherungen ohne Anhänge und verschlüsselte</string>
     <string name="gimbo_25b763daede0">Für den Startbildschirm hinzufügen</string>
     <string name="gimbo_20d385960dd5">Für jedes Land nutzbar. Ersetzt nur die Feiertagsdatei, keine eigenen Termine.</string>
-    <string name="gimbo_0d0d32d6ae50">Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien, Vorlagen, Schichtpläne und Abos samt ihren Links. Verbundene Gerätekalender richtest du neu ein.</string>
     <string name="gimbo_5c281cbde79c">Gesten im Kalender</string>
     <string name="gimbo_bbe591e81ed0">Gleicht vorhandene Aufgaben ab, ohne eigene Änderungen zu überschreiben</string>
     <string name="gimbo_43e5701b3db0">Größe &amp; Sprache</string>
@@ -1990,4 +1988,17 @@
     <string name="gimbo_ddcf7b519dcd">KW %1$s</string>
     <string name="gimbo_e1a4c6afbe37">Geänderte Tage</string>
     <string name="gimbo_14184b6b9e6d">Wird berechnet …</string>
+    <string name="gimbo_a9d6d77d3873">Speichern fehlgeschlagen. Bitte prüfen, ob genug Platz frei ist.</string>
+    <string name="gimbo_13c7eb2a10b2">Die letzte automatische Sicherung ist fehlgeschlagen. Bitte prüfen, ob genug Platz frei ist.</string>
+    <string name="gimbo_072cf1c48cab">Alle Einträge, auch Bilder und Dateien</string>
+    <string name="gimbo_ff6740da933d">Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien, Vorlagen, Schichtpläne und Abos samt ihren Links. Nicht enthalten sind Einstellungen wie Feiertage, Währung und Darstellung sowie der Papierkorb. Verbundene Gerätekalender richtest du neu ein.</string>
+    <string name="gimbo_358fe8e32208">Das gilt auch für vergangene Monate. Soll es erst ab einem Tag gelten: Plan beenden, duplizieren und die Kopie ab diesem Tag laufen lassen.</string>
+    <string name="gimbo_6a180fa8a60e">Für diesen Zeitraum sind keine Feiertage geladen, der Feiertagszuschlag fehlt deshalb. Einschalten oder laden: Einstellungen, Feiertage &amp; Ferien.</string>
+    <string name="gimbo_16467bce2912">Dieser Eintrag ist zu groß für den Papierkorb. Zum Löschen dort bitte „Sofort löschen“ wählen.</string>
+    <string name="gimbo_87f5f7ee0014">Papierkorb voll, älteste Einträge entfernt: %1$s</string>
+    <string name="gimbo_97378630d466">Bilder und Anhänge darin dürfen zusammen 100 MB groß sein, danach weichen die ältesten.</string>
+    <string name="gimbo_ec5ba58906a6">Sie kommen nicht in den Papierkorb.</string>
+    <string name="gimbo_39fe1e3d38a9">Dieser Serientermin hat eigene Änderungen. Er kommt nicht in den Papierkorb.</string>
+    <string name="gimbo_d598daf836eb">In der letzten automatischen Sicherung fehlen Anhänge oder Schichtpläne, die sich nicht lesen ließen.</string>
+    <string name="gimbo_10169d16bacc">Die letzte vollständige Sicherung bleibt erhalten.</string>
 </resources>

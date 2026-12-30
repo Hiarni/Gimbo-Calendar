@@ -47,7 +47,8 @@ class CategoryRepository(private val database: CalendarDatabase) {
     }
     suspend fun bringBack(removed: Removed, from: Long? = null) = database.withTransaction {
         val current = database.categories().all(); val value = removed.category
-        if (current.any { it.id == value.id || it.name.equals(value.name, true) }) return@withTransaction
+        if (current.any { it.id == value.id }) return@withTransaction
+        current.firstOrNull { it.name.equals(value.name, true) }?.let { same -> assign(removed, from, same.id); return@withTransaction }
         database.categories().insert(value)
         assign(removed, from, value.id)
         removed.trashed.forEach { (id, payload) -> database.trash().rewrite(id, payload) }

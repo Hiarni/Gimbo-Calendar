@@ -49,7 +49,7 @@ internal fun shareEvents(context: Context, occurrences: List<Occurrence>, t: Tex
         BarAction(t("Kalender"), Icons.Circle, "calendar", choices = state.calendars.filter { it.id !in selection.locked }.map { c -> c.displayName { t(it) } to { change { it.copy(calendarId = c.id) } } }).takeIf { it.choices.size > 1 },
         BarAction(t("Kategorie"), Icons.Tag, "category", choices = listOf(t("Ohne Kategorie") to { change { it.copy(categoryId = null) } }) + state.categories.map { c -> c.name to { change { it.copy(categoryId = c.id) } } }).takeIf { state.categories.isNotEmpty() },
         BarAction(t("Teilen"), Icons.Share, "share") { if (shareEvents(context, chosen, t)) selection.keys.clear() },
-        BarAction(t("Löschen"), Icons.Delete, "delete", danger = true) { if (chosen.size == 1 && (series == 1 || state.settings.trashDays != 0)) delete() else asking = true }))
+        BarAction(t("Löschen"), Icons.Delete, "delete", danger = true) { if (chosen.size == 1 && chosen.none { it.originalStart != null && it.changed } && (series == 1 || state.settings.trashDays != 0)) delete() else asking = true }))
     if (asking && chosen.isNotEmpty()) AskDialog(t("%1\$s löschen?", t.plural("%1\$s Termine", chosen.size)),
-        listOfNotNull(if (series > 0) t("Von Serien verschwinden nur die markierten Termine.") else null, if (series < chosen.size) trashText(t, state.settings.trashDays) else null).joinToString(" "), t("Löschen"), { asking = false }, !state.busy) { delete() }
+        listOfNotNull(if (series > 0) t("Von Serien verschwinden nur die markierten Termine.") + " " + t("Sie kommen nicht in den Papierkorb.") else null, if (series < chosen.size) trashText(t, state.settings.trashDays) else null).joinToString(" "), t("Löschen"), { asking = false }, !state.busy) { delete() }
 }

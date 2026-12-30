@@ -22,7 +22,7 @@ object TaskExchange {
         UUID.fromString(namespace); require(tasks.size <= 10000)
         val uids = origins.associate { it.taskId to it.uid }
         val lines = mutableListOf("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gimbo Kalender//Tasks 0.7//EN", "CALSCALE:GREGORIAN")
-        tasks.forEach { t -> t.checked(); val uid = uids[t.id] ?: "$namespace-${t.id}@luma.calendar"
+        tasks.forEach { t -> t.checked(); val uid = uids[t.id] ?: ownUid(namespace, t.id)
             require(uid.isNotBlank() && uid.length <= 512 && uid.none { it.isISOControl() })
             lines += "BEGIN:VTODO"; lines += "UID:$uid"; lines += "DTSTAMP:${DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(Instant.now())}"
             lines += "SUMMARY:${IcsFiles.escape(t.title)}"; lines += "STATUS:${if (t.completed) "COMPLETED" else "NEEDS-ACTION"}"
@@ -101,6 +101,14 @@ object TaskExchange {
     }
     private val descriptive = setOf("CATEGORIES", "CLASS", "URL", "LOCATION", "COMMENT", "CONTACT", "GEO", "ORGANIZER", "ATTENDEE", "RELATED-TO", "ATTACH", "RESOURCES")
     private fun ignored(line: String) = line.substringBefore(':').substringBefore(';').uppercase().let { key -> key.startsWith("X-") && !key.startsWith("X-GIMBO-") || key in descriptive }
+    fun namespace(context: android.content.Context): String? = context.getSharedPreferences("task-exchange", 0).getString("namespace", null)
+    @Synchronized fun ownNamespace(context: android.content.Context): String = namespace(context) ?: java.util.UUID.randomUUID().toString().also { check(context.getSharedPreferences("task-exchange", 0).edit().putString("namespace", it).commit()) }
+    fun ownUid(namespace: String, id: Long) = "$namespace-$id@luma.calendar"
+    fun origins(tasks: List<CalendarTask>, known: List<TaskOrigin>, namespace: String?): List<TaskOrigin> {
+        if (namespace == null) return known
+        val ids = known.map { it.taskId }.toSet(); val uids = known.map { it.uid }.toSet()
+        return known + tasks.filter { it.id !in ids }.map { TaskOrigin(ownUid(namespace, it.id), it.id, "") }.filter { it.uid !in uids }
+    }
     fun ownTaskId(uid: String, namespace: String?): Long? = namespace?.let { Regex(Regex.escape(it) + "-([0-9]{1,18})@luma\\.calendar").matchEntire(uid)?.groupValues?.get(1)?.toLongOrNull() }
     suspend fun preview(db: CalendarDatabase, incoming: List<ExchangedTask>, namespace: String? = null): List<TaskPreview> = db.withTransaction {
         incoming.map { received ->

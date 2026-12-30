@@ -59,13 +59,13 @@ class AttachmentStore(private val context: Context, private val database: Calend
         } } catch (error: Exception) { created.forEach { it.delete() }; throw error }
     }
     suspend fun <T> locked(block: suspend () -> T): T = mutex.withLock { block() }
-    suspend fun saveFuture(parent: de.luma.calendar.model.Event, originalStart: String, event: de.luma.calendar.model.Event): Long = mutex.withLock {
+    suspend fun saveFuture(parent: de.luma.calendar.model.Event, originalStart: String, event: de.luma.calendar.model.Event, onSkipped: (Int) -> Unit = {}): Long = mutex.withLock {
         database.withTransaction {
             val id = de.luma.calendar.data.EventRepository(database).saveFuture(parent, originalStart, event)
             if (id != parent.id) {
                 val all = database.integrations().attachments()
                 val copies = all.filter { it.eventId == parent.id && file(it.fileId).length() == it.bytes }.map { it.copy(fileId = UUID.randomUUID().toString(), eventId = id) to file(it.fileId) }
-                if (database.storedFiles().sumOf { it.second } + copies.sumOf { it.first.bytes } <= MAX_TOTAL) saveSources(copies, { it.length() }) { source, file -> source.copyTo(file) }
+                if (database.storedFiles().sumOf { it.second } + copies.sumOf { it.first.bytes } <= MAX_TOTAL) saveSources(copies, { it.length() }) { source, file -> source.copyTo(file) } else onSkipped(copies.size)
             }
             id
         }
@@ -95,7 +95,7 @@ class AttachmentStore(private val context: Context, private val database: Calend
                 val id = UUID.randomUUID().toString(); pictures[image.id] = id
                 file(id).let { if (!source.renameTo(it)) source.copyTo(it) }
             }
-            de.luma.calendar.data.CalendarRepository(database).import(archive.backup, translate = translate, images = pictures, onEvents = { eventIds ->
+            de.luma.calendar.data.CalendarRepository(database).import(archive.backup, translate = translate, namespace = TaskExchange.namespace(context), images = pictures, onEvents = { eventIds ->
                 val all = archive.attachments.mapNotNull { (a, source) -> eventIds[a.eventId]?.let { a.copy(fileId = UUID.randomUUID().toString(), eventId = it) to source } }
                 var room = free
                 val values = all.filter { (_, source) -> source.length().let { size -> size <= room && run { room -= size; true } } }

@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
@@ -22,13 +23,25 @@ object AutoBackup {
     fun folder(context: Context): Uri? = prefs(context).getString("folder", null)?.let(Uri::parse)
     fun lastRun(context: Context): Long = prefs(context).getLong("last", 0)
     fun failed(context: Context): Boolean = prefs(context).getBoolean("failed", false)
-    internal fun markFailed(context: Context, keyMissing: Boolean = false) = prefs(context).edit().putBoolean("failed", true).putBoolean("key-missing", keyMissing).apply()
+    internal fun markFailed(context: Context, keyMissing: Boolean = false, folderLost: Boolean = true) = prefs(context).edit().putBoolean("failed", true).putBoolean("key-missing", keyMissing).putBoolean("folder-lost", folderLost).apply()
     internal fun keyMissing(context: Context) = prefs(context).getBoolean("key-missing", false)
+
+    internal fun folderLost(context: Context) = !keyMissing(context) && prefs(context).getBoolean("folder-lost", true)
+    fun problem(context: Context): String = when {
+        keyMissing(context) -> AutoBackupKey.MISSING
+        folderLost(context) -> "Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen."
+        else -> "Die letzte automatische Sicherung ist fehlgeschlagen. Bitte prüfen, ob genug Platz frei ist."
+    }
+    fun guarded(context: Context): Boolean = prefs(context).getString("whole", null) != null
+    fun incomplete(context: Context): Boolean = prefs(context).getBoolean("incomplete", false)
+    internal fun reachable(context: Context): Boolean = folder(context)?.let { tree -> runCatching {
+        context.contentResolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null)?.use { true }
+    }.getOrNull() } == true
 
     fun enable(context: Context, tree: Uri) {
         context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         folder(context)?.takeIf { it != tree }?.let { release(context, it) }
-        prefs(context).edit().apply { if ((folder(context)?.toString() ?: prefs(context).getString("place", null)) != tree.toString()) remove("written").remove("writing").putStringSet("mine", emptySet()) }.putString("folder", tree.toString()).apply()
+        prefs(context).edit().apply { if ((folder(context)?.toString() ?: prefs(context).getString("place", null)) != tree.toString()) remove("written").remove("writing").remove("whole").remove("incomplete").putStringSet("mine", emptySet()) }.putString("folder", tree.toString()).apply()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, PeriodicWorkRequestBuilder<AutoBackupWorker>(7, TimeUnit.DAYS).setInitialDelay(7, TimeUnit.DAYS).build())
     }
 
@@ -48,7 +61,10 @@ object AutoBackup {
 
     fun folderName(context: Context): String? = folder(context)?.let { runCatching { DocumentsContract.getTreeDocumentId(it).substringAfter(':').ifBlank { "/" } }.getOrNull() }
 
-    suspend fun run(context: Context) {
+    private val running = kotlinx.coroutines.sync.Mutex()
+    suspend fun run(context: Context) = running.withLock { save(context) }
+
+    private suspend fun save(context: Context) {
         val tree = folder(context) ?: return
         val resolver = context.contentResolver
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
@@ -61,15 +77,19 @@ object AutoBackup {
         val secret = AutoBackupKey.secret(context)
         val name = day + if (secret == null) ".zip" else BackupCrypto.EXTENSION
         val temp = java.io.File.createTempFile("auto-backup", ".tmp", context.cacheDir)
+        var complete = ShiftStore(context).intact() && ShiftStore.templates(context).intact()
         val written = try {
-            temp.outputStream().use { out -> if (secret == null) AttachmentArchive.write(context, out) else try { BackupCrypto.encrypt(out, secret, BackupCrypto.KIND_ZIP).use { AttachmentArchive.write(context, it) } } finally { secret.wipe() } }
+            val missing = temp.outputStream().use { out -> if (secret == null) AttachmentArchive.write(context, out) else try { BackupCrypto.encrypt(out, secret, BackupCrypto.KIND_ZIP).use { AttachmentArchive.write(context, it) } } finally { secret.wipe() } }
+            if (missing > 0) complete = false
             store(context, parent, name, if (secret == null) "application/zip" else "application/octet-stream", temp)
         } finally { temp.delete() }
         val kept = DocumentsContract.getDocumentId(written)
-        prefs(context).edit().putString("written", kept).remove("writing").putStringSet("mine", mine + kept).commit()
-        earlier.filter { it.first != kept }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
+        val present = before.map { it.first }.toSet()
+        val whole = if (complete) kept else prefs(context).getString("whole", null)?.takeIf { it in present } ?: own?.takeIf { it in present && !incomplete(context) }
+        prefs(context).edit().putString("written", kept).remove("writing").putStringSet("mine", mine + kept).putString("whole", whole).putBoolean("incomplete", !complete).commit()
+        earlier.filter { it.first != kept && it.first != whole }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } }
         val all = children(context, tree).filter { it.first == kept || it.first in mine }
-        stale(all.map { it.second }).forEach { old -> all.filter { it.second == old }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
+        stale(all.map { it.second }).forEach { old -> all.filter { it.second == old && it.first != whole }.forEach { (id, _) -> runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) } } }
         val left = children(context, tree).map { it.first }; val known = mine + kept
         prefs(context).edit().putStringSet("mine", if (kept in left) known.intersect(left.toSet()) else known).putLong("last", System.currentTimeMillis()).putBoolean("failed", false).apply()
         de.luma.calendar.reminders.Notices.backup(context, false)
@@ -111,7 +131,7 @@ class AutoBackupWorker(context: Context, parameters: WorkerParameters) : Corouti
         Result.success()
     } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
     catch (error: Exception) {
-        AutoBackup.markFailed(applicationContext, error.message == AutoBackupKey.MISSING)
+        AutoBackup.markFailed(applicationContext, error.message == AutoBackupKey.MISSING, !AutoBackup.reachable(applicationContext))
         if (runAttemptCount >= 3) de.luma.calendar.reminders.Notices.backup(applicationContext, true) else de.luma.calendar.reminders.Notices.refresh(applicationContext)
         if (runAttemptCount < 3) Result.retry() else Result.failure()
     }

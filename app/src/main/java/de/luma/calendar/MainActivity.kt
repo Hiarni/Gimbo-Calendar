@@ -113,7 +113,9 @@ class MainActivity : ComponentActivity() {
         runCatching { de.luma.calendar.reminders.Notices.refresh(this) }
         val now = android.os.SystemClock.elapsedRealtime()
         val app = application as? CalendarApplication ?: return
-        if (app.safetyNet != 0L && now - app.safetyNet < 15 * 60_000L) return
+        val allowed = de.luma.calendar.reminders.ReminderScheduler.notificationsAllowed(this)
+        if (app.safetyNet != 0L && now - app.safetyNet < 15 * 60_000L && app.notified == allowed) return
+        app.notified = allowed
         app.safetyNet = now
         (application as CalendarApplication).scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             de.luma.calendar.reminders.rebuildAll(applicationContext)

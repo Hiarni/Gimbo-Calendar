@@ -61,6 +61,19 @@ class ShiftEditorUiTest {
         } finally { org.robolectric.RuntimeEnvironment.setQualifiers("+w411dp-h891dp-port") }
     }
 
+    @Test fun aFullPlanOffersOnlyItsOwnShiftsForADay() {
+        val many = (1..18).map { ShiftType("T$it", "Dienst $it", "D$it".take(4), 0xFF2196F3, "06:00", "14:00") }
+        open(plan(1, "Werk").copy(types = listOf(early, free) + many)); click("shift-strip-1-$today"); await { shown("shift-day-X") }; assertFalse(shown("shift-day-U"))
+    }
+    @Test fun aPlanWithRoomOffersHolidayForADay() { open(plan(1, "Klein")); click("shift-strip-1-$today"); await { shown("shift-day-U") }
+    }
+
+    @Test fun aRemovedTemplateComesBackEvenWithoutItsCalendar() {
+        val calendar = runBlocking { db.calendars().insert(UserCalendar(name = "Verein", color = 0xFF4C8BF5)).also { db.templates().insert(EventTemplate(name = "Sitzung", event = Event(title = "Sitzung", start = "2027-01-12T09:00", end = "2027-01-12T10:00", calendarId = it))) } }
+        settled { state.templates.size == 1 }; model.deleteTemplates(state.templates.map { it.id }); settled { state.templates.isEmpty() }; runBlocking { db.calendars().delete(calendar) }; settled { state.calendars.none { it.id == calendar } }; undo(); settled { state.templates.size == 1 }
+        assertTrue(state.templates.single().let { template -> template.calendarId == template.event.calendarId && state.calendars.any { it.id == template.calendarId } }); runBlocking { db.templates().delete(state.templates.single().id) }
+    }
+
     @Test fun anUnsavedNoteIsNotLostByTappingAShift() {
         open(plan(1, "Werk")); click("shift-strip-1-$today"); type("shift-actual-note", "Inventur")
         click("shift-day-X"); compose.onNodeWithText("Änderungen verwerfen?").assertExists(); compose.onNodeWithText("Weiter bearbeiten").performClick(); compose.waitForIdle()

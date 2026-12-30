@@ -169,7 +169,7 @@ class ShiftExportPartnerTest {
         assertEquals(listOf(mine, partner), ShiftCodec.read(JSONArray(ShiftCodec.json(listOf(mine, partner)).toString())))
         assertFalse(ShiftCodec.read(ShiftCodec.json(partner).apply { remove("partner") }).partner)
         val ben = partner.copy(id = 3, name = "Ben")
-        assertEquals(listOf(false, false, true), ShiftPartner.saved(listOf(mine, partner), ben).map { it.partner })
+        assertEquals(listOf(true, false, true), ShiftPartner.saved(listOf(mine, partner), ben).map { it.enabled })
         assertEquals(listOf(mine, partner.copy(enabled = false)), ShiftPartner.saved(listOf(mine, partner), partner.copy(enabled = false)))
         assertEquals(listOf(mine.copy(name = "Neu"), partner), ShiftPartner.saved(listOf(mine, partner), mine.copy(name = "Neu")))
         assertEquals(7, Regex("BEGIN:VEVENT").findAll(ShiftStore.ics(partner, d("2026-01-05"), d("2026-01-12"), berlin)).count())

@@ -31,7 +31,7 @@ import kotlinx.coroutines.*
 import java.time.LocalDate
 
 internal object WidgetTaskActions {
-    private fun trash(context: Context) = TrashRepository(CalendarDatabase.get(context)) { SettingsStore(context).trashDays() }
+    private fun trash(context: Context) = TrashRepository(CalendarDatabase.get(context), { SettingsStore(context).trashDays() }, de.luma.calendar.data.TrashClock(context)::jump)
     private suspend fun done(context: Context) { logged("Cannot schedule extra reminders") { ExtraReminderScheduler.rebuild(context) }; logged("Cannot update widgets") { CalendarWidgets.update(context) } }
     suspend fun change(context: Context, id: Long, action: (CalendarTask) -> CalendarTask): Pair<CalendarTask, CalendarTask>? {
         val db = CalendarDatabase.get(context)

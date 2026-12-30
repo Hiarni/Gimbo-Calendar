@@ -19,13 +19,13 @@ object AttachmentArchive {
     suspend fun write(context: Context, output: OutputStream, db: CalendarDatabase = CalendarDatabase.get(context)): Int {
         val store = AttachmentStore(context, db)
         val shifts = ShiftStore(context).read(); val patterns = ShiftStore.templates(context).read()
-        return store.locked { writeLocked(db, store, output, shifts, patterns) }
+        return store.locked { writeLocked(db, store, output, shifts, patterns, de.luma.calendar.integrations.TaskExchange.namespace(context)) }
     }
-    private suspend fun writeLocked(db: CalendarDatabase, store: AttachmentStore, output: OutputStream, shifts: List<de.luma.calendar.model.ShiftPlan>, patterns: List<de.luma.calendar.model.ShiftPlan>): Int {
+    private suspend fun writeLocked(db: CalendarDatabase, store: AttachmentStore, output: OutputStream, shifts: List<de.luma.calendar.model.ShiftPlan>, patterns: List<de.luma.calendar.model.ShiftPlan>, namespace: String?): Int {
         val (json, listed, pictures) = db.withTransaction {
             val events = db.events().all(); val ids = events.mapIndexed { i, e -> e.id to i + 1L }.toMap()
             val attachments = db.integrations().attachments().map { it.copy(eventId = ids[it.eventId] ?: error("Ungültiger Anhang.")) }
-            Triple(db.backupJson(events, shifts, patterns), attachments, db.notes().images().flatMap { NotePayloadConverter().readImages(it) })
+            Triple(db.backupJson(events, shifts, patterns, namespace), attachments, db.notes().images().flatMap { NotePayloadConverter().readImages(it) })
         }
         val attachments = listed.filter { store.file(it.fileId).let { file -> file.isFile && file.length() == it.bytes } }
         val images = pictures.distinctBy { it.id }.filter { store.file(it.id).let { file -> file.isFile && file.length() == it.bytes } }
@@ -97,5 +97,5 @@ object AttachmentArchive {
     }
 }
 
-internal suspend fun CalendarDatabase.backupJson(events: List<Event>, shifts: List<de.luma.calendar.model.ShiftPlan>, shiftTemplates: List<de.luma.calendar.model.ShiftPlan> = emptyList()) =
-    CalendarFiles.backup(events, calendars().all(), exceptions().all(), tasks().all(), templates().all(), integrations().travel(), categories().all(), notes().all(), integrations().origins(), shifts, subscriptions().all(), subscriptions().links(), shiftTemplates)
+internal suspend fun CalendarDatabase.backupJson(events: List<Event>, shifts: List<de.luma.calendar.model.ShiftPlan>, shiftTemplates: List<de.luma.calendar.model.ShiftPlan> = emptyList(), namespace: String? = null) =
+    CalendarFiles.backup(events, calendars().all(), exceptions().all(), tasks().all(), templates().all(), integrations().travel(), categories().all(), notes().all(), de.luma.calendar.integrations.TaskExchange.origins(tasks().all(), integrations().origins(), namespace), shifts, subscriptions().all(), subscriptions().links(), shiftTemplates)

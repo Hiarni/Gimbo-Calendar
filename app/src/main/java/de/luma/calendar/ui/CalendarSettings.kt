@@ -232,10 +232,12 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                 val last = remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.lastRun(context) }
                                 Text(t("Ordner: %1\$s", autoFolder) + if (last > 0) " · " + t("Zuletzt: %1\$s", java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, t.locale).format(java.util.Date(last))) else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.failed(context) }) {
-                                val keyMissing = remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.keyMissing(context) }
-                                Text(t(if (keyMissing) de.luma.calendar.data.AutoBackupKey.MISSING else "Die letzte automatische Sicherung ist fehlgeschlagen. Bitte den Ordner neu wählen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                                if (!keyMissing) TextButton(onAutoBackup) { Text(t("Ordner wählen")) }
+                                val lost = remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.folderLost(context) }
+                                Text(t(remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.problem(context) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                if (lost) TextButton(onAutoBackup) { Text(t("Ordner wählen")) }
                                 }
+                                else if (remember(permissionsRevision) { de.luma.calendar.data.AutoBackup.incomplete(context) })
+                                    Text(t("In der letzten automatischen Sicherung fehlen Anhänge oder Schichtpläne, die sich nicht lesen ließen.") + if (de.luma.calendar.data.AutoBackup.guarded(context)) " " + t("Die letzte vollständige Sicherung bleibt erhalten.") else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                                 var backups by remember { mutableIntStateOf(0) }
                                 LaunchedEffect(backups) { if (backups > 0) de.luma.calendar.data.AutoBackup.finished(context).collect { permissionsRevision++ } }
                                 TextButton({ de.luma.calendar.data.AutoBackup.now(context); backups++ }) { Text(t("Jetzt sichern")) }
@@ -247,7 +249,7 @@ fun CalendarSettings(state: CalendarState, onSettings: (AppSettings) -> Unit, on
                                         SettingHead(t("Wiederherstellen"))
                                         if (model != null) ArchiveRestore(!state.busy, pickers.openArchive)
                                         SettingRow(t("Gimbo-Sicherung importieren"), enabled = sharing, note = t("Für Sicherungen ohne Anhänge und verschlüsselte"), onClick = onRestore)
-                                        SettingNote(t("Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien, Vorlagen, Schichtpläne und Abos samt ihren Links. Verbundene Gerätekalender richtest du neu ein."))
+                                        SettingNote(t("Gesichert werden Kalender, Termine, Notizen, Aufgaben, Kategorien, Vorlagen, Schichtpläne und Abos samt ihren Links. Nicht enthalten sind Einstellungen wie Feiertage, Währung und Darstellung sowie der Papierkorb. Verbundene Gerätekalender richtest du neu ein."))
                                     }
                                     "transfer" -> {
                                         SettingHead(t("Termine"))

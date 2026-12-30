@@ -51,7 +51,7 @@ import de.luma.calendar.model.*
                     Icon(Icons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } }
-            item(key = "hint") { Text((if (days == 0) t("Gelöschtes verschwindet sofort und lässt sich nicht zurückholen.") else trashText(t, days)) + " " + t("Sicherungen enthalten den Papierkorb nicht."), Modifier.padding(horizontal = 8.dp),
+            item(key = "hint") { Text((if (days == 0) t("Gelöschtes verschwindet sofort und lässt sich nicht zurückholen.") else trashText(t, days)) + " " + (if (days == 0) "" else t("Bilder und Anhänge darin dürfen zusammen 100 MB groß sein, danach weichen die ältesten.") + " ") + t("Sicherungen enthalten den Papierkorb nicht."), Modifier.padding(horizontal = 8.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (entries != null && list.isEmpty()) item(key = "empty") { Text(t("Der Papierkorb ist leer."), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(list, key = { it.id }) { entry ->

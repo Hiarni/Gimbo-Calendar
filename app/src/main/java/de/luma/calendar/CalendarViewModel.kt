@@ -1,6 +1,7 @@
 package de.luma.calendar
 
 import de.luma.calendar.data.openWritable
+import de.luma.calendar.data.saving
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -172,6 +173,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private fun templatesChanged() { mutableState.update { it.copy(shiftTemplates = shiftTemplateStore.read()) } }
     private suspend fun shiftsChanged() {
         mutableState.update { it.copy(shifts = shiftStore.read()) }
+        if (mutableState.value.holidaysLoaded) autoHolidays(mutableState.value.settings)
         getApplication<CalendarApplication>().scope.launch { logged("Cannot schedule shift reminders") { de.luma.calendar.reminders.ShiftReminders.rebuild(getApplication()) }; logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
     }
     val shiftDraft = MutableStateFlow<ShiftDraft?>(null)
@@ -209,6 +211,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     private var holidayJob: kotlinx.coroutines.Job? = null
     private var holidayJobCountry: String? = null
+    @Volatile private var holidayAgain = false
     private val holidayTried = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     fun retryHolidays() {
         if (!mutableState.value.holidaysLoaded) return
@@ -221,11 +224,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val country = value.holidayCountry
         if (!value.holidays || holidayJobCountry != country) { holidayJob?.cancel(); mutableState.update { it.copy(holidayLoad = de.luma.calendar.integrations.SchoolLoad()) } }
         if (!value.holidays || !value.holidayAuto && !force) return
-        if (!force && holidayJob?.isActive == true && holidayJobCountry == country) return
-        holidayJob?.cancel(); holidayJobCountry = country
+        if (!force && holidayJob?.isActive == true && holidayJobCountry == country) { holidayAgain = true; return }
+        holidayJob?.cancel(); holidayJobCountry = country; holidayAgain = false
         holidayJob = viewModelScope.launch(Dispatchers.IO) { logged("Cannot fetch holidays") {
             val year = LocalDate.now().year
-            val due = if (force) listOf(year, year + 1) else holidayStore.due(country, year).filter { "$country-$it" !in holidayTried }
+            val since = runCatching { shiftStore.read().filter { it.pay.holiday > 0 }.minOfOrNull { LocalDate.parse(it.from).year } }.getOrNull()?.coerceIn(year - 10, year) ?: year
+            val due = (if (force) listOf(year, year + 1) + holidayStore.due(country, year, since = since) else holidayStore.due(country, year, since = since)).distinct().filter { force && it in year..year + 1 || "$country-$it" !in holidayTried }
             if (due.isEmpty()) return@logged
             fun show(load: de.luma.calendar.integrations.SchoolLoad) = mutableState.update { if (isActive && it.settings.holidays && it.settings.holidayCountry == country) it.copy(holidayLoad = load) else it }
             show(de.luma.calendar.integrations.SchoolLoad(busy = true))
@@ -233,12 +237,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             due.forEach { wanted -> runCatching { holidayStore.fetch(country, wanted) }.onSuccess { loaded++; holidayTried.add("$country-$wanted") }.onFailure { error ->
                 android.util.Log.w("GimboCalendar", "Cannot load holidays", error)
                 if (error.message == HolidayStore.NO_YEAR || wanted in known) holidayTried.add("$country-$wanted")
-                if ((force || wanted !in known) && !(error.message == HolidayStore.NO_YEAR && wanted > year)) problem = problem ?: AppLocale.wrap(getApplication()).userError(error.message?.takeIf { it in LocalizedText.resources } ?: HolidayStore.FAILED)
+                if ((force || wanted !in known) && !(error.message == HolidayStore.NO_YEAR && wanted != year)) problem = problem ?: AppLocale.wrap(getApplication()).userError(error.message?.takeIf { it in LocalizedText.resources } ?: HolidayStore.FAILED)
             } }
             if (loaded > 0) { val snapshot = holidayStore.read(); mutableState.update { it.copy(holidays = snapshot) } }
             show(de.luma.calendar.integrations.SchoolLoad(problem = problem))
             if (loaded > 0) getApplication<CalendarApplication>().scope.launch { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
-        } }
+        } }.also { job -> job.invokeOnCompletion { stopped -> if (stopped == null && holidayAgain) viewModelScope.launch { autoHolidays(mutableState.value.settings) } } }
     }
     fun receiveSharedFile(uri: Uri) {
         if (uri.scheme != "content") return
@@ -287,16 +291,15 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         de.luma.calendar.integrations.TaskExchange.apply(database, preview, replace)
         mutableState.update { it.copy(pendingTasks = null) }; mutableMessages.emit(t("Aufgaben übernommen"))
     }
-    private fun exchangeNamespace(): String {
-        val prefs = getApplication<Application>().getSharedPreferences("task-exchange", 0)
-        return prefs.getString("namespace", null) ?: java.util.UUID.randomUUID().toString().also { check(prefs.edit().putString("namespace", it).commit()) }
-    }
+    private fun exchangeNamespace(): String = de.luma.calendar.integrations.TaskExchange.ownNamespace(getApplication())
     fun exportTasks(uri: Uri) = operation(durable = true) {
-        val namespace = exchangeNamespace()
-        val text = database.withTransaction { de.luma.calendar.integrations.TaskExchange.write(database.tasks().all(), database.integrations().origins(), namespace) }
-        require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 64 MB)." }
-        val output = output(uri)
-        output.use { it.write(text.toByteArray(Charsets.UTF_8)) }; mutableMessages.emit(t("Aufgaben exportiert"))
+        saving(uri) {
+            val namespace = exchangeNamespace()
+            val text = database.withTransaction { de.luma.calendar.integrations.TaskExchange.write(database.tasks().all(), database.integrations().origins(), namespace) }
+            require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 64 MB)." }
+            output(uri).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        }
+        mutableMessages.emit(t("Aufgaben exportiert"))
     }
     fun saveTravel(plan: TravelPlan) = operation { database.withTransaction { require(database.events().find(plan.eventId)?.allDay == false) { "Abfahrtserinnerungen benötigen einen Termin mit Uhrzeit." }; database.integrations().travel(plan.checked()) }; mutableMessages.emit(t("Abfahrtserinnerung gespeichert")) }
     fun removeTravel(id: Long) = operation { database.integrations().removeTravel(id) }
@@ -328,11 +331,13 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun removeAttachment(id: String) = operation { de.luma.calendar.integrations.AttachmentStore(getApplication()).remove(id) }
     fun exportArchive(uri: Uri) = operation(durable = true) {
         val app = getApplication<Application>()
-        val temp = java.io.File.createTempFile("backup", ".zip", app.cacheDir)
+        val temp = saving(uri) { java.io.File.createTempFile("backup", ".zip", app.cacheDir) }
         try {
-            val missing = temp.outputStream().use { de.luma.calendar.data.AttachmentArchive.write(app, it) }
-            val stream = output(uri)
-            stream.use { output -> temp.inputStream().use { it.copyTo(output) } }
+            val missing = saving(uri) {
+                val count = temp.outputStream().use { de.luma.calendar.data.AttachmentArchive.write(app, it) }
+                output(uri).use { output -> temp.inputStream().use { it.copyTo(output) } }
+                count
+            }
             mutableMessages.emit(if (missing == 0) t("ZIP-Sicherung mit Anhängen gespeichert") else t("ZIP-Sicherung gespeichert, %1\$s fehlende Anhänge nicht enthalten", missing))
         } finally { temp.delete() }
     }
@@ -352,8 +357,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun deleteTemplates(ids: List<Long>) = operation {
         val removed = database.withTransaction { database.templates().all().filter { it.id in ids }.onEach { database.templates().delete(it.id) } }
         if (removed.isNotEmpty()) offerUndo(if (removed.size == 1) t("Vorlage gelöscht") else t("%1\$s gelöscht", AppLocale.wrap(getApplication()).plural("%1\$s Vorlagen", removed.size))) { operation { database.withTransaction {
-            val calendars = database.calendars().all().map { it.id }; val categories = database.categories().all().map { it.id }
-            removed.filter { it.calendarId in calendars }.forEach { template -> database.templates().insert(if (template.event.categoryId == null || template.event.categoryId in categories) template else template.copy(event = template.event.copy(categoryId = null))) }
+            removed.forEach { template -> val home = trashRepository.calendar(template.calendarId); database.templates().insert(template.copy(calendarId = home, event = trashRepository.usable(template.event.copy(calendarId = home)))) }
         } } }
     }
     var unlockedNote by androidx.compose.runtime.mutableStateOf<Long?>(null)
@@ -398,13 +402,14 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun delete(items: List<Pair<TrashKind, Long>>) = operation {
         if (items.isEmpty()) return@operation
         val undoable = mutableState.value.settings.trashDays != 0
-        trashRepository.all(items)
-        if (!undoable) sweepFiles()
+        val displaced = trashRepository.all(items)
+        if (!undoable || displaced > 0) sweepFiles()
         if (items.any { it.first == TrashKind.NOTE }) withContext(NonCancellable) { logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) } }
         val kind = items.first().first
         val text = if (items.size > 1) t("%1\$s gelöscht", counted(kind, items.size)) else t(kind.deleted)
-        offerUndo(text, if (undoable) ({ restore(items) }) else null)
+        offerUndo(text + displacedText(displaced), if (undoable) ({ restore(items) }) else null)
     }
+    private fun displacedText(count: Int) = if (count == 0) "" else " · " + t("Papierkorb voll, älteste Einträge entfernt: %1\$s", count)
     private fun restore(items: List<Pair<TrashKind, Long>>) = noteOperation { trashRepository.undoAll(items) }
     fun changeTasks(ids: List<Long>, message: String, change: (CalendarTask) -> CalendarTask?) = operation {
         val changed = database.withTransaction { ids.mapNotNull { id ->
@@ -441,7 +446,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         database.tasks().insert(value)
         mutableMessages.emit(t("Aufgabe gespeichert"))
     }
-    private val trashRepository = TrashRepository(database) { mutableState.value.settings.trashDays }
+    private val trashRepository = TrashRepository(database, { mutableState.value.settings.trashDays }, de.luma.calendar.data.TrashClock(application)::jump)
     suspend fun trashExpiring(days: Int): Int = withContext(Dispatchers.IO) { trashRepository.expiring(days) }
     val trash = database.trash().observe().retrying().stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000), null)
     fun restoreTrash(ids: List<Long>) = noteOperation { trashRepository.restoreAll(ids); mutableMessages.emit(t("Wiederhergestellt")) }
@@ -475,11 +480,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableMessages.emit(t("Einzeltermin gespeichert"))
     }
     fun saveFuture(parent: Event, originalStart: String, event: Event) = eventOperation {
-        val id = de.luma.calendar.integrations.AttachmentStore(getApplication()).saveFuture(parent, originalStart, event)
+        var skipped = 0
+        val id = de.luma.calendar.integrations.AttachmentStore(getApplication()).saveFuture(parent, originalStart, event) { skipped = it }
         ReminderScheduler.moveSnoozes(getApplication(), parent.id, id, originalStart)
         dismissReminder(parent.id) { it == null || it >= originalStart }
         finishOccurrenceEdit(event.reminderOffsets.isNotEmpty())
-        mutableMessages.emit(t("Serie ab diesem Termin gespeichert"))
+        mutableMessages.emit(t("Serie ab diesem Termin gespeichert") + if (skipped > 0) " · " + t("Anhänge übersprungen, Speicher voll: %1\$s", skipped) else "")
     }
     fun restoreOccurrence(id: Long, originalStart: String) = operation {
         eventRepository.restore(id, originalStart)
@@ -493,11 +499,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         require(event.id > 0) { "Ungültige Feiertagsdaten." }
         require(!database.subscriptions().subscribed(database.events().find(event.id)?.calendarId ?: event.calendarId)) { SubscriptionRepository.READ_ONLY }
         val undoable = mutableState.value.settings.trashDays != 0
-        trashRepository.event(event.id)
-        if (!undoable) sweepFiles()
+        val displaced = trashRepository.event(event.id)
+        if (!undoable || displaced > 0) sweepFiles()
         logged("Cannot cancel reminders") { ReminderScheduler.cancel(getApplication(), event) }
         mutableState.update { it.copy(editCompletion = it.editCompletion + 1, savedWithReminder = false) }
-        offerUndo(t("Termin gelöscht"), if (undoable) ({ restore(listOf(TrashKind.EVENT to event.id)) }) else null)
+        offerUndo(t("Termin gelöscht") + displacedText(displaced), if (undoable) ({ restore(listOf(TrashKind.EVENT to event.id)) }) else null)
     }
     private suspend fun exceptionAt(id: Long, start: String) = database.exceptions().find(id, start)
     private suspend fun revertExceptions(changes: List<Pair<EventException?, EventException>>) = changes.forEach { (old, made) ->
@@ -509,15 +515,16 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val single = chosen.mapNotNull { o -> o.originalStart?.let { o.event.id to it } }.distinct()
         require((whole.map { it.event.id } + single.map { it.first }).all { it > 0 }) { "Ungültige Feiertagsdaten." }
         val undoable = whole.isEmpty() || mutableState.value.settings.trashDays != 0
+        var displaced = 0
         val before = database.withTransaction {
             whole.forEach { o -> require(!database.subscriptions().subscribed(database.events().find(o.event.id)?.calendarId ?: o.event.calendarId)) { SubscriptionRepository.READ_ONLY } }
             val old = single.map { (id, start) -> val before = exceptionAt(id, start)
                 eventRepository.exception(database.events().find(id) ?: error("Dieser Termin wurde bereits entfernt."), start, null); before to exceptionAt(id, start)!! }
-            trashRepository.all(whole.map { TrashKind.EVENT to it.event.id }); old
+            displaced = trashRepository.all(whole.map { TrashKind.EVENT to it.event.id }); old
         }
-        if (!undoable) sweepFiles()
+        if (!undoable || displaced > 0) sweepFiles()
         logged("Cannot cancel reminders") { whole.forEach { ReminderScheduler.cancel(getApplication(), it.event) }; single.forEach { (id, start) -> dismissReminder(id) { it == null || it == start } } }
-        val text = if (whole.size + single.size == 1) t("Termin gelöscht") else t("%1\$s gelöscht", counted(TrashKind.EVENT, whole.size + single.size))
+        val text = (if (whole.size + single.size == 1) t("Termin gelöscht") else t("%1\$s gelöscht", counted(TrashKind.EVENT, whole.size + single.size))) + displacedText(displaced)
         if (!undoable) offerUndo(text, null) else offerUndo(text) { operation { database.withTransaction {
             trashRepository.undoAll(whole.map { TrashKind.EVENT to it.event.id })
             revertExceptions(before)
@@ -545,10 +552,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     }
     private suspend fun exportText(ics: Boolean) = database.withTransaction {
         val events = database.events().all()
-        if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else database.backupJson(events, shiftStore.read(), shiftTemplateStore.read())
+        if (ics) IcsFiles.write(events, database.calendars().all(), database.exceptions().all(), database.categories().all(), exchangeNamespace()) else database.backupJson(events, shiftStore.read(), shiftTemplateStore.read(), de.luma.calendar.integrations.TaskExchange.namespace(getApplication()))
     }
     fun exportEncrypted(uri: Uri, password: CharArray) = operation(durable = true) {
-        try { val text = exportText(false); output(uri).use { EncryptedBackups.writeJson(it, text, password) } } finally { password.fill(' ') }
+        try { saving(uri) { val text = exportText(false); output(uri).use { EncryptedBackups.writeJson(it, text, password) } } } finally { password.fill(' ') }
         mutableMessages.emit(t("Verschlüsselte Sicherung gespeichert"))
     }
     private var lockedImport: Uri? = null
@@ -566,10 +573,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableState.update { it.copy(unlockBackup = false, unlockError = null, pendingImport = opened.backup, pendingArchive = (opened as? EncryptedBackups.Archive)?.read) }
     }
     fun export(uri: Uri, ics: Boolean) = operation(durable = true) {
-        val text = exportText(ics)
-        require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 64 MB)." }
-        val stream = output(uri)
-        stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        saving(uri) {
+            val text = exportText(ics)
+            require(text.toByteArray().size <= CalendarFiles.MAX_BYTES) { "Der Export ist zu groß (maximal 64 MB)." }
+            output(uri).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        }
         mutableMessages.emit(if (ics) t("Kalender mit vollständigen Serien exportiert") else t("Terminsicherung gespeichert"))
     }
     fun prepareImport(uri: Uri, ics: Boolean = false) = operation {
@@ -613,7 +621,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val archive = mutableState.value.pendingArchive
         shiftStore.fresh(backup.shifts); shiftTemplateStore.fresh(backup.shiftTemplates)
         var skipped = 0; val notesBefore = database.notes().count()
-        val count = try { archive?.let { de.luma.calendar.integrations.AttachmentStore(getApplication()).restore(it) { name -> t(name) }.also { r -> skipped = r.second }.first } ?: calendarRepository.import(backup) { t(it) } }
+        val count = try { archive?.let { de.luma.calendar.integrations.AttachmentStore(getApplication()).restore(it) { name -> t(name) }.also { r -> skipped = r.second }.first } ?: calendarRepository.import(backup, namespace = de.luma.calendar.integrations.TaskExchange.namespace(getApplication())) { t(it) } }
             finally { archive?.let { done -> done.discard(); mutableState.update { it.copy(pendingImport = null, pendingArchive = null) } } }
         mutableState.update { it.copy(pendingImport = null, pendingArchive = null) }
         val shiftsKept = backup.shifts.isEmpty() && backup.shiftTemplates.isEmpty() || runCatching { shiftStore.merge(backup.shifts); shiftTemplateStore.merge(backup.shiftTemplates); templatesChanged() }.onFailure { android.util.Log.e("GimboCalendar", "Cannot store shift plans", it) }.isSuccess
@@ -691,6 +699,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val context = AppLocale.wrap(getApplication())
         return if (error.message?.let { it in LocalizedText.resources } != true && (error is java.io.IOException || error is SecurityException)) context.text("Datei kann nicht geöffnet werden.") else context.userError(error.message)
     }
+    private inline fun <T> saving(uri: Uri, block: () -> T): T = getApplication<Application>().contentResolver.saving(uri, block)
     private fun output(uri: Uri): java.io.OutputStream = getApplication<Application>().contentResolver.openWritable(uri)
     private val operations = kotlinx.coroutines.sync.Mutex()
     override fun onCleared() {

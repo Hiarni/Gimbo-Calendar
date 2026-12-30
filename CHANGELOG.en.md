@@ -12,6 +12,22 @@
 
 </div>
 
+## 2.55.0
+
+- Choose the currency for wages and salary, right next to your pay or under Settings → Shift plan. "Automatic" still follows your phone's region, amounts are not converted
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-2.svg" alt="2 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | In landscape, fields and buttons in input dialogs stay visible above the keyboard |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Turning the phone keeps open entries and the chosen kind of pay in the shift editor |
+
+</details>
+
 ## 2.54.0
 
 - New “Hours & pay” page: hourly wage or monthly salary, breaks, supplements, allowances and pay changes, with help filling it in

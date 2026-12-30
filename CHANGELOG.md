@@ -12,6 +12,22 @@
 
 </div>
 
+## 2.55.0
+
+- Währung für Lohn und Gehalt wählbar, direkt beim Lohn oder unter Einstellungen → Schichtplan. „Automatisch“ richtet sich weiter nach der Region des Handys, Beträge werden nicht umgerechnet
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-2.svg" alt="2 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Am Handy quer bleiben in Eingabefenstern Feld und Knöpfe über der Tastatur sichtbar |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Beim Drehen des Handys bleiben im Schichteditor offene Eingaben und die gewählte Lohnart erhalten |
+
+</details>
+
 ## 2.54.0
 
 - Neue Seite „Stunden & Lohn“: Stundenlohn oder Monatsgehalt, Pausen, Zuschläge, Zulagen und Lohnänderungen, mit Hilfe beim Ausfüllen

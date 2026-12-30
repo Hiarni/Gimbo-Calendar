@@ -224,6 +224,16 @@ class AuditRound19BackupTest {
         return provider
     }
 
+    @Test fun holidaysAreLoadedFromTheYearThePlanBegins() {
+        val folder = File(context.filesDir, "holidays"); folder.deleteRecursively()
+        try {
+            val store = HolidayStore(context) { url -> """[{"date":"${url.substringAfter("Holidays/AT/").take(4)}-01-01","name":"New Year's Day","countryCode":"AT","nationalHoliday":true,"subdivisionCodes":null,"holidayTypes":["Public"]}]""" }
+            assertEquals(listOf(2026, 2027), store.due("AT", 2026)); assertEquals(listOf(2023, 2024, 2025, 2026, 2027), store.due("AT", 2026, since = 2023))
+            store.fetch("AT", 2024); store.fetch("AT", 2026); assertEquals(listOf(2023, 2025, 2027), store.due("AT", 2026, since = 2023))
+            assertEquals(listOf(2023, 2025, 2026, 2027), store.due("AT", 2026, System.currentTimeMillis() + 400L * 86_400_000, since = 2023))
+        } finally { folder.deleteRecursively() }
+    }
+
     @Test fun anIncompleteBackupNeverReplacesTheLastCompleteOne() = runBlocking {
         val provider = provider(); val db = CalendarDatabase.get(context)
         AutoBackup.run(context); assertFalse(AutoBackup.incomplete(context)); val today = provider.files.keys.single(); val whole = "Gimbo-Kalender-auto-${LocalDate.now().minusDays(7)}.zip"

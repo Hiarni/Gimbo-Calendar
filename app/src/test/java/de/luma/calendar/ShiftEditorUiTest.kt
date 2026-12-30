@@ -65,6 +65,10 @@ class ShiftEditorUiTest {
         val many = (1..18).map { ShiftType("T$it", "Dienst $it", "D$it".take(4), 0xFF2196F3, "06:00", "14:00") }
         open(plan(1, "Werk").copy(types = listOf(early, free) + many)); click("shift-strip-1-$today"); await { shown("shift-day-X") }; assertFalse(shown("shift-day-U"))
     }
+    @Test fun twoWeeksOfAnEndedPlanShowItsLastDays() {
+        val end = today.minusDays(20); model.settings(state.settings.copy(shiftView = ShiftView(twoWeeks = true))); settled { state.settings.shiftView.twoWeeks }
+        open(plan(1, "Alt").copy(end = end.toString())); await { shown("shift-strip-1-$end") }; assertFalse(shown("shift-strip-1-$today"))
+    }
     @Test fun aPlanWithRoomOffersHolidayForADay() { open(plan(1, "Klein")); click("shift-strip-1-$today"); await { shown("shift-day-U") }
     }
 

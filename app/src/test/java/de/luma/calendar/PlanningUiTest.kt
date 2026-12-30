@@ -122,6 +122,21 @@ class PlanningUiTest {
         assertEquals("Serie UI", runBlocking { db.events().find(id)!!.title })
         assertEquals("Serie ab heute UI", runBlocking { db.events().all().first { it.id != id }.title })
     }
+    @Test fun endingASeriesEarlierWarnsAboutChangesThatNoLongerFit() {
+        val db = CalendarDatabase.get(compose.activity); val today = LocalDate.now()
+        val original = Event(title = "Serie Ende", start = today.minusWeeks(1).atTime(9, 0).toString(), end = today.minusWeeks(1).atTime(10, 0).toString(), repeat = Repeat.WEEKLY, until = today.plusWeeks(6).toString())
+        val id = runBlocking { db.events().insert(original).also { id ->
+            db.exceptions().save(EventException(id, today.plusWeeks(5).atTime(9, 0).toString(), original.copy(id = id, title = "Einzeln", start = today.plusWeeks(1).atTime(12, 0).toString(), end = today.plusWeeks(1).atTime(13, 0).toString(), repeat = Repeat.NONE, until = null))) } }
+        compose.waitUntil(10000) { model.state.value.events.any { it.id == id } && model.state.value.exceptions.isNotEmpty() }
+        compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Serie Ende"))
+        compose.onAllNodesWithText("Serie Ende").onFirst().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("event-edit").performScrollTo().performClick(); compose.onNodeWithText("Ab diesem Termin bearbeiten").performClick()
+        compose.onNodeWithTag("event-editor-list").performScrollToNode(hasTestTag("repeat-DAILY")); compose.onNodeWithTag("repeat-count").performSemanticsAction(SemanticsActions.OnClick) { it() }; compose.waitForIdle()
+        compose.onNodeWithTag("repeat-count-value").performTextReplacement("3")
+        compose.onNodeWithText("Speichern").performClick(); compose.onNodeWithText("Nicht mehr passende Einzeländerungen und ausgelassene Vorkommen werden entfernt.", substring = true).assertExists()
+        compose.onNodeWithText("Weiter bearbeiten").performClick()
+    }
     @Test fun saveAndReuseTemplateThroughEventDetailsAndEditor() {
         val db = CalendarDatabase.get(compose.activity); val today = LocalDate.now()
         val original = Event(title = "Vorlage UI", start = today.atTime(9, 0).toString(), end = today.atTime(10, 30).toString(), location = "Vienna")

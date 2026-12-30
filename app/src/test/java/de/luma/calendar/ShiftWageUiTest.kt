@@ -268,6 +268,9 @@ class ShiftWageUiTest {
     @Test fun anExceptionMovedPastTheEndStaysLimited() {
         series(council(4, -1, until = 2, skip = listOf(0)), once(5, 0)); entry(5, null, "later" to 5); click("shift-entry-MONTH"); save(); assertEquals("until=${pay.items.single { it.id == 5 }.until}", listOf(emptyList<Int>(), emptyList()), at(20, 40))
     }
+    @Test fun anExceptionBehindTheEndOfAYearlySeriesGetsNoEnd() {
+        series(council(4, -12, until = -1).copy(every = PayEvery.YEAR), once(5, 0)); entry(5, "YEAR"); save(); assertEquals(listOf(listOf(300), listOf(300), listOf(300)), at(0, 12, 24))
+    }
     @Test fun theSecondYearlyPartCanMoveOneMonthEarlier() {
         series(council(4, -12, until = -1).copy(every = PayEvery.YEAR), council(6, 0, 1000).copy(every = PayEvery.YEAR)); entry(6, null); compose.onNodeWithTag("shift-entry-earlier").assertIsEnabled()
     }

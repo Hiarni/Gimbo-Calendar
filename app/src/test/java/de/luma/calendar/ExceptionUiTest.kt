@@ -70,6 +70,7 @@ class ExceptionUiTest {
         await { compose.onAllNodesWithTag("occurrence-${original.key}").fetchSemanticsNodes().isNotEmpty() }
         tag("occurrence-${original.key}")
         compose.onNodeWithTag("event-delete").performScrollTo().performClick(); compose.onNodeWithTag("event-delete-one").performClick()
+        compose.activityRule.scenario.recreate(); await { compose.onAllNodesWithTag("ask-text").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("ask-text").assertTextContains("does not go to the trash", substring = true); compose.onNodeWithTag("delete-confirm").performClick()
         await { !model.state.value.busy && model.state.value.exceptions.single { it.eventId == parent.id }.replacement == null }
         compose.onNodeWithTag("occurrence-${original.key}").assertDoesNotExist()

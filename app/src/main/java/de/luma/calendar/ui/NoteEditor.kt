@@ -207,7 +207,7 @@ import java.time.*
     val t = texts()
     var text by rememberSaveable { mutableStateOf(value) }
     val chosen = text.split(',', '،').map(String::trim).filter(String::isNotBlank)
-    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = if (secure) SecureFieldDialog else FieldDialog, title = { Text(t("Etiketten")) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    InputDialog(onDismiss, properties = if (secure) SecureFieldDialog else FieldDialog, title = { Text(t("Etiketten")) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(text, { text = it.take(420) }, Modifier.fillMaxWidth().testTag("note-labels-field"), placeholder = { Text(t("Etiketten (mit Komma trennen)")) }, shape = RoundedCornerShape(16.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { known.forEach { label -> ChoiceChip(label in chosen, { text = (if (label in chosen) chosen - label else chosen + label).joinToString(", ").take(420) }, { Text(label) }) } }
     } }, confirmButton = { TextButton({ onDone(text) }, Modifier.testTag("note-labels-done")) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })

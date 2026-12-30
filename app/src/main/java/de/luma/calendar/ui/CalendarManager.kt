@@ -87,7 +87,7 @@ private fun CalendarEditor(calendar: UserCalendar, busy: Boolean, remoteError: S
     var discard by rememberSaveable { mutableStateOf(false) }
     val changed = name != originalName || chosen != calendar.color
     fun close() { if (!busy) { if (changed) discard = true else onDismiss() } }
-    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { close() }, title = { Text(t(if (calendar.id == 0L) "Kalender hinzufügen" else "Kalender bearbeiten")) },
+    InputDialog(properties = FieldDialog, onDismissRequest = { close() }, title = { Text(t(if (calendar.id == 0L) "Kalender hinzufügen" else "Kalender bearbeiten")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(name, { name = it.take(60); error = null }, Modifier.fillMaxWidth(), label = { Text(t("Kalendername")) }, singleLine = true, isError = error != null || remoteError != null)

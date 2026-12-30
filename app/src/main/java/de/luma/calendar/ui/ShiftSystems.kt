@@ -72,7 +72,7 @@ import java.time.LocalDate
 @Composable internal fun NameDialog(title: String, initial: String, most: Int, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     val t = texts()
     var name by rememberSaveable { mutableStateOf(initial) }
-    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = FieldDialog, title = { Text(title) }, text = { OutlinedTextField(name, { name = it.take(most) }, Modifier.fillMaxWidth().testTag("name-field"), label = { Text(t("Name")) }, singleLine = true) },
+    InputDialog(onDismiss, properties = FieldDialog, title = { Text(title) }, text = { OutlinedTextField(name, { name = it.take(most) }, Modifier.fillMaxWidth().testTag("name-field"), label = { Text(t("Name")) }, singleLine = true) },
         confirmButton = { TextButton({ onSave(name.trim()) }, Modifier.testTag("name-save"), enabled = name.isNotBlank()) { Text(t("Speichern")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
 }
 

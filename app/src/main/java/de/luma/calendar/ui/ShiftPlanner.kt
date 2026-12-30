@@ -624,7 +624,7 @@ private val extraTypes = listOf("U", "K")
     fun apply(id: String?) { if (last != null && onRange != null) onRange(last, id) else onSet(id) }
     fun choose(id: String?) { if (dirty) leaving = id ?: LEAVE_PLANNED else apply(id) }
     fun leave() { if (dirty) leaving = LEAVE_CLOSED else onDismiss() }
-    AlertDialog(modifier = Modifier.fieldDialog(), properties = fieldDialogUnless(false), onDismissRequest = ::leave, title = { Text(date.pretty(locale)) }, text = {
+    InputDialog(properties = fieldDialogUnless(false), onDismissRequest = ::leave, title = { Text(date.pretty(locale)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             holiday?.let { Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.testTag("shift-day-holiday")) {
                 Text(t("Feiertag") + ": " + it, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.labelLarge)
@@ -729,7 +729,7 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
     val funded = plan.funds(initial.id)
     val used = inRhythm || days > 0 || funded
     val problem = runCatching { value.checked() }.exceptionOrNull()?.message?.let { t(it) }
-    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = fieldDialogUnless(value != initial), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
+    InputDialog(onDismissRequest = onDismiss, properties = fieldDialogUnless(value != initial), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value.name, { name -> value = value.copy(name = name.take(30), short = if (value.short.isEmpty() || value.short == value.name.take(1).uppercase()) name.take(1).uppercase() else value.short) }, Modifier.weight(1f).testTag("shift-type-name"), label = { Text(t("Name")) }, singleLine = true)
@@ -796,7 +796,7 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
     val result = value.copy(every = every, days = days)
     val problem = runCatching { result.checked(plan.types.map { it.id }.toSet(), plan.cycle.size) }.exceptionOrNull()?.message?.let { t(it) }
     val weekdays = (1..7).map { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
-    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = fieldDialogUnless(result != initial), title = { Text(t("Sonderphase")) }, text = {
+    InputDialog(onDismissRequest = onDismiss, properties = fieldDialogUnless(result != initial), title = { Text(t("Sonderphase")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value.name, { value = value.copy(name = it.take(30)) }, Modifier.fillMaxWidth().testTag("shift-break-name"), label = { Text(t("Name")) }, singleLine = true)
             AssistChip({ picking = "first" }, { Text(t("Erstmals ab %1\$s", LocalDate.parse(value.first).pretty(locale))) })

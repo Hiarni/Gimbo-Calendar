@@ -92,7 +92,7 @@ internal fun schoolRegions(regions: List<HolidayChoice>, locale: java.util.Local
     val t = texts()
     var query by rememberSaveable { mutableStateOf("") }
     val found = remember(choices, query) { val word = query.trim(); choices.filter { word.isEmpty() || it.second.contains(word, true) || it.first.equals(word, true) || signs[it.first].equals(word, true) } }
-    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = FieldDialog, title = { Text(title) }, text = {
+    InputDialog(onDismiss, properties = FieldDialog, title = { Text(title) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (choices.size > 10) OutlinedTextField(query, { query = it.take(60) }, Modifier.fillMaxWidth().testTag("choice-search"), placeholder = { Text(t("Suche")) }, leadingIcon = { Icon(Icons.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
             LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).testTag("choice-list"), rememberLazyListState(if (query.isEmpty()) choices.indexOfFirst { it.first == chosen }.takeIf { it >= divider }?.coerceAtLeast(0) ?: 0 else 0)) { itemsIndexed(found, key = { _, choice -> choice.first }) { index, (code, name) ->

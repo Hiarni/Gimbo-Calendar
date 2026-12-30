@@ -173,8 +173,8 @@ fun EventEditor(event: Event, busy: Boolean, onDismiss: () -> Unit, singleOccurr
             var amount by rememberSaveable { mutableStateOf("10") }
             var unit by rememberSaveable { mutableIntStateOf(1) }
             val minutes = amount.toIntOrNull()?.toLong()?.times(unit)?.takeIf { it in 0..40320 }?.toInt()
-            AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { customReminder = false }, title = { Text(t("Eigene Erinnerung")) }, text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            InputDialog(properties = FieldDialog, onDismissRequest = { customReminder = false }, title = { Text(t("Eigene Erinnerung")) }, text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(amount, { amount = it.filter(Char::isDigit).take(5) }, singleLine = true, label = { Text(t("Vorlauf")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = minutes == null)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(1 to "Minuten", 60 to "Stunden", 1440 to "Tage").forEach { (value, label) -> ChoiceChip(unit == value, { unit = value }, { Text(t(label)) }) } }
                 }
@@ -251,10 +251,10 @@ private fun ZonePicker(current: String, onDismiss: () -> Unit, onSelect: (String
     val locale = t.locale
     var query by remember { mutableStateOf("") }
     val zones = remember(query) { ZoneId.getAvailableZoneIds().sorted().filter { it.contains(query, ignoreCase = true) } }
-    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(t("Zeitzone wählen")) }, text = {
+    InputDialog(properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(t("Zeitzone wählen")) }, text = {
         Column {
             OutlinedTextField(query, { query = it }, label = { Text(t("Stadt oder Region suchen")) }, singleLine = true)
-            LazyColumn(Modifier.height(300.dp)) { items(zones) { zone -> TextButton({ onSelect(zone) }, Modifier.fillMaxWidth()) { Text(if (zone == current) "✓ $zone" else zone) } } }
+            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 300.dp)) { items(zones) { zone -> TextButton({ onSelect(zone) }, Modifier.fillMaxWidth()) { Text(if (zone == current) "✓ $zone" else zone) } } }
         }
     }, confirmButton = { TextButton(onDismiss) { Text(t("Schließen")) } })
 }
@@ -264,7 +264,7 @@ private fun ZonePicker(current: String, onDismiss: () -> Unit, onSelect: (String
 internal fun TimeDialog(title: String, initial: LocalTime, onDismiss: () -> Unit, onPick: (LocalTime) -> Unit) {
     val t = texts()
     val picker = rememberTimePickerState(initial.hour, initial.minute, Formats.is24Hour(t.context))
-    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(title) }, text = { TimeInput(picker) },
+    InputDialog(properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(title) }, text = { TimeInput(picker) },
         confirmButton = { TextButton({ onPick(LocalTime.of(picker.hour, picker.minute)) }) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
 }
 

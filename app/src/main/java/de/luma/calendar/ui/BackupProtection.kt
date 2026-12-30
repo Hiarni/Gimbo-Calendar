@@ -3,7 +3,9 @@ package de.luma.calendar.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -40,8 +42,8 @@ internal fun PasswordDialog(title: String, message: String, confirm: String, rep
         problem = if (repeat) passwordProblem(password, again) else if (password.isEmpty()) "Bitte ein Passwort eingeben." else null
         if (problem == null) onConfirm(password.toCharArray())
     }
-    AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = { if (!busy) onDismiss() }, title = { Text(title) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    InputDialog(properties = FieldDialog, onDismissRequest = { if (!busy) onDismiss() }, title = { Text(title) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(message, style = MaterialTheme.typography.bodyMedium)
             OutlinedTextField(password, { password = it.take(256); problem = null }, Modifier.fillMaxWidth().testTag("backup-password"), label = { Text(t("Passwort")) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), isError = shown != null, enabled = !busy)

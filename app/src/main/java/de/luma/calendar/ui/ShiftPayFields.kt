@@ -236,7 +236,7 @@ private val allowanceIdeas = listOf("Schichtzulage" to AllowanceUnit.MONTH, "Wec
     val t = texts(); val sign = payCurrency(t).getSymbol(t.locale)
     var value by rememberSaveable { mutableStateOf(start ?: ShiftAllowance("", 0)) }
     val valid = runCatching { value.checked() }.isSuccess
-    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = fieldDialogUnless(value != (start ?: ShiftAllowance("", 0))), title = { Text(t(if (start == null) "Zulage hinzufügen" else "Zulage bearbeiten")) }, text = {
+    InputDialog(onDismiss, properties = fieldDialogUnless(value != (start ?: ShiftAllowance("", 0))), title = { Text(t(if (start == null) "Zulage hinzufügen" else "Zulage bearbeiten")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (start == null && value.name.isEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 allowanceIdeas.forEachIndexed { index, (name, unit) -> val label = t(name); AssistChip({ value = value.copy(name = label, unit = unit, types = if (name == "Spätzulage") types.filter { it.id == "S" }.map { it.id } else emptyList()) }, { Text(label) }, Modifier.testTag("shift-allowance-idea-$index")) }
@@ -263,7 +263,7 @@ private val allowanceIdeas = listOf("Schichtzulage" to AllowanceUnit.MONTH, "Wec
     var from by rememberSaveable { mutableStateOf(first) }
     var amount by rememberSaveable { mutableIntStateOf(0) }
     var dating by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = fieldDialogUnless(from != first || amount > 0), title = { Text(t("Lohnänderung eintragen")) }, text = {
+    InputDialog(onDismiss, properties = fieldDialogUnless(from != first || amount > 0), title = { Text(t("Lohnänderung eintragen")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(t("Gilt ab dem gewählten Tag. Frühere Monate behalten ihren Lohn."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             AssistChip({ dating = true }, { Text(t("Gilt ab %1\$s", LocalDate.parse(from).format(Formats.mediumDate(t.locale)))) }, Modifier.testTag("shift-raise-from"))

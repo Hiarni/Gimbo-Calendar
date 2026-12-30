@@ -49,7 +49,7 @@ private fun busyBlocks(events: List<Occurrence>, zone: ZoneId = ZoneId.systemDef
         suggested = slot
     }
     run {
-        AlertDialog(modifier = Modifier.fieldDialog(), properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(t("„%1\$s“ einplanen", task.title), maxLines = 2, overflow = TextOverflow.Ellipsis) }, text = {
+        InputDialog(properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(t("„%1\$s“ einplanen", task.title), maxLines = 2, overflow = TextOverflow.Ellipsis) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t(if (suggestion == null) "An diesem Tag ist keine passende Zeit mehr frei. Bitte selbst eine Zeit wählen." else "Legt einen Termin im Kalender an. Vorgeschlagen wird die nächste freie Zeit."), style = MaterialTheme.typography.bodySmall, color = if (suggestion == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

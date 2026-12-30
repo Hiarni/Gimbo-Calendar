@@ -1,20 +1,15 @@
 package de.luma.calendar.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
+import androidx.compose.material3.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.graphics.Color
@@ -106,4 +101,24 @@ fun lumaColorScheme(settings: AppSettings, dark: Boolean): androidx.compose.mate
 internal val FieldDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
 internal fun fieldDialogUnless(changed: Boolean) = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = !changed, dismissOnClickOutside = !changed, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
 internal val SecureFieldDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn)
-internal fun Modifier.fieldDialog() = safeDrawingPadding().padding(24.dp).widthIn(max = 560.dp)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable internal fun InputDialog(onDismissRequest: () -> Unit, title: @Composable () -> Unit, text: @Composable () -> Unit, confirmButton: @Composable () -> Unit, dismissButton: @Composable (() -> Unit)? = null,
+    properties: androidx.compose.ui.window.DialogProperties = FieldDialog) {
+    if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 480) return AlertDialog(onDismissRequest, confirmButton, Modifier.safeDrawingPadding().padding(24.dp).widthIn(max = 560.dp), dismissButton, title = title, text = text, properties = properties)
+    BasicAlertDialog(onDismissRequest, Modifier.safeDrawingPadding().widthIn(max = 608.dp), properties) {
+        LowDialog(WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0, title, text, confirmButton, dismissButton)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable internal fun LowDialog(typing: Boolean, title: @Composable () -> Unit, text: @Composable () -> Unit, confirmButton: @Composable () -> Unit, dismissButton: @Composable (() -> Unit)?) {
+    val scheme = MaterialTheme.colorScheme; val type = MaterialTheme.typography
+    Surface(Modifier.padding(horizontal = 24.dp, vertical = if (typing) 4.dp else 24.dp), shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = if (typing) 6.dp else 24.dp)) {
+            if (!typing) CompositionLocalProvider(LocalContentColor provides scheme.onSurface) { ProvideTextStyle(type.headlineSmall) { Box(Modifier.padding(bottom = 16.dp)) { title() } } }
+            CompositionLocalProvider(LocalContentColor provides scheme.onSurfaceVariant) { ProvideTextStyle(type.bodyMedium) { Box(Modifier.weight(1f, fill = false).padding(bottom = if (typing) 2.dp else 24.dp)) { text() } } }
+            FlowRow(Modifier.align(androidx.compose.ui.Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) { dismissButton?.invoke(); confirmButton() }
+        }
+    }
+}

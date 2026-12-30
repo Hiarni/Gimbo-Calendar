@@ -1951,4 +1951,5 @@
     <string name="gimbo_5656306d9f1f">Hardship: allowances for dirt, hardship and danger, tax-free together with night and Sunday. Normal shift allowances are taxable. “Tax-free” also leaves out social insurance, which fits a pure dirt allowance if your payslip shows it that way.</string>
     <string name="gimbo_53d41e5ca5b0">for now under the 2026 rules, to be corrected later</string>
     <string name="gimbo_90db6f9363fb">Only this month changes. Before and after it, the entry stays as it is.</string>
+    <string name="gimbo_e87759adbaa5">Ends with %1$s.</string>
 </resources>

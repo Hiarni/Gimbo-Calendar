@@ -167,6 +167,6 @@ object ShiftPayroll {
         val favored = if (pay.tax.land == PayLand.DE) shield(5_000) else shield(Int.MAX_VALUE) + sums.filter { it.allowance.tax == AllowanceTax.FAVORED }.sumOf { it.value } + if (pay.tax.land == PayLand.AT) usual(usual?.favored ?: 0, sick) else 0
         val worked = days.filter { it.minutes.worked > 0 }
         return payout.copy(average = usual(usual?.total ?: 0, credited.sumOf { it.credited }),
-            relief = PayRelief(favored, if (pay.tax.land == PayLand.DE) shield(2_500) else favored, ShiftPay.rounded(overtime * minOf(pay.overtime, 5_000), 60L * 10_000), days.count { it.minutes.worked > 0 || it.credited > 0 }, worked.sumOf { it.dark } * 2 > worked.sumOf { it.minutes.worked }))
+            relief = PayRelief(favored, if (pay.tax.land == PayLand.DE) shield(2_500) else favored, ShiftPay.rounded(overtime * minOf(pay.overtime, 5_000), 60L * 10_000), days.count { it.minutes.worked > 0 || it.credited > 0 || it.day.type?.credit == true && it.day.date.dayOfWeek.value < 6 }, worked.sumOf { it.dark } * 2 > worked.sumOf { it.minutes.worked }))
     }
 }

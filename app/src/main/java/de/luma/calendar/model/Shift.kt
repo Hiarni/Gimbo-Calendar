@@ -315,7 +315,7 @@ object ShiftCodec {
             if (tax.job != plain.job) t.put("job", tax.job.name)
         })
         if (pay.items.isNotEmpty()) o.put("items", JSONArray().also { a -> pay.items.forEach { i -> a.put(JSONObject().put("id", i.id).put("kind", i.kind.name).put("month", i.month).put("every", i.every.name)
-            .also { v -> if (i.amount > 0) v.put("amount", i.amount); if (i.minutes > 0) v.put("minutes", i.minutes); if (i.name.isNotEmpty()) v.put("name", i.name); i.until?.let { v.put("until", it) } }) } })
+            .also { v -> if (i.amount > 0) v.put("amount", i.amount); if (i.minutes > 0) v.put("minutes", i.minutes); if (i.name.isNotEmpty()) v.put("name", i.name); i.until?.let { v.put("until", it) }; if (i.skip.isNotEmpty()) v.put("skip", JSONArray(i.skip)) }) } })
         if (pay.slips.isNotEmpty()) o.put("slips", JSONObject().also { all -> pay.slips.toSortedMap().forEach { (month, s) -> all.put(month, JSONObject().also { v -> s.minutes?.let { v.put("minutes", it) }; s.gross?.let { v.put("gross", it) }; s.social?.let { v.put("social", it) }; s.tax?.let { v.put("tax", it) }; s.net?.let { v.put("net", it) } }) } })
         if (pay.average) o.put("average", true)
         if (pay.banked) o.put("banked", true)
@@ -329,7 +329,7 @@ object ShiftCodec {
         tax = o.optJSONObject("tax")?.let { t -> val plain = PayTax()
             PayTax(t.text("land")?.let { PayLand.valueOf(it) }, PayJob.valueOf(t.optString("job", plain.job.name)), t.optInt("kids"), t.optInt("grown"), t.optInt("bonus", plain.bonus), t.optBoolean("single"), t.optInt("km"), t.optBoolean("transit", true), t.optBoolean("vienna"), t.optBoolean("fresh"), t.optInt("exempt"),
                 t.optInt("grade", plain.grade), t.optInt("church"), t.optInt("extra", plain.extra), t.optBoolean("saxony"), t.optBoolean("young"), t.optInt("halves"), t.optBoolean("waived"), t.optInt("private"), t.optInt("source"), t.optInt("accident"), t.optInt("fund")) } ?: PayTax(),
-        items = o.optJSONArray("items")?.let { a -> require(a.length() <= ShiftPay.MAX_ITEMS); (0 until a.length()).map { i -> a.getJSONObject(i).let { v -> PayItem(v.getInt("id"), PayKind.valueOf(v.getString("kind")), v.getString("month"), v.optInt("amount"), PayEvery.valueOf(v.getString("every")), v.optInt("minutes"), v.optString("name"), v.text("until")) } } }.orEmpty(),
+        items = o.optJSONArray("items")?.let { a -> require(a.length() <= ShiftPay.MAX_ITEMS); (0 until a.length()).map { i -> a.getJSONObject(i).let { v -> PayItem(v.getInt("id"), PayKind.valueOf(v.getString("kind")), v.getString("month"), v.optInt("amount"), PayEvery.valueOf(v.getString("every")), v.optInt("minutes"), v.optString("name"), v.text("until"), v.optJSONArray("skip")?.let { s -> require(s.length() <= ShiftPay.MAX_ITEMS); (0 until s.length()).map(s::getString) }.orEmpty()) } } }.orEmpty(),
         slips = o.optJSONObject("slips")?.let { m -> require(m.length() <= ShiftPay.MAX_ITEMS); m.keys().asSequence().associateWith { month -> m.getJSONObject(month).let { v -> PaySheet(v.count("minutes"), v.count("gross"), v.count("social"), v.count("tax"), v.count("net")) } } }.orEmpty(),
         average = o.optBoolean("average"), banked = o.optBoolean("banked"), flipped = o.optJSONArray("flipped")?.let(::strings).orEmpty(), settled = o.optJSONArray("settled")?.let(::strings).orEmpty())
 
@@ -570,19 +570,21 @@ object ShiftWork {
     fun month(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>, zone: ZoneId = ZoneId.systemDefault(), scale: Int = 100): ShiftHours {
         val hours = plain(plan, month, holidays, zone)
         if (!covers(plan, month)) return hours
-        val earlier = if (!looksBack(plan, month)) PayEarlier() else running(plan, month.year, holidays, zone, month.monthValue - 1, scale).mapNotNull { it.slip }.fold(PayEarlier()) { sum, slip -> sum.with(slip) }
+        val earlier = if (!looksBack(plan, month)) began(plan, month.year) else running(plan, month.year, holidays, zone, month.monthValue - 1, scale).mapNotNull { it.slip }.fold(began(plan, month.year)) { sum, slip -> sum.with(slip) }
         return hours.copy(slip = PaySlips.build(plan, month, hours.payout, earlier, scale))
     }
 
     fun quick(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>, zone: ZoneId = ZoneId.systemDefault()): ShiftHours =
         if (plan.pay.paid && covers(plan, month) && looksBack(plan, month)) plain(plan, month, holidays, zone).copy(pending = true) else month(plan, month, holidays, zone)
 
+    private fun began(plan: ShiftPlan, year: Int) = PayEarlier(missing = ShiftPayroll.month(LocalDate.parse(plan.from), plan.pay.cut).let { if (it.year == year) it.monthValue - 1 else 0 })
+
     private fun looksBack(plan: ShiftPlan, month: YearMonth) = month.monthValue > 1 && (plan.pay.tax.land == PayLand.CH || plan.pay.items.any { it.kind.special && it.at(month) })
 
     private fun covers(plan: ShiftPlan, month: YearMonth) = ShiftPayroll.range(month, plan.pay.cut).let { (first, last) -> last >= LocalDate.parse(plan.from) && (plan.end == null || first <= LocalDate.parse(plan.end)) }
 
     private fun running(plan: ShiftPlan, year: Int, holidays: Set<LocalDate>, zone: ZoneId, last: Int = 12, scale: Int = 100): List<ShiftHours> {
-        var earlier = PayEarlier()
+        var earlier = began(plan, year)
         return (1..last).map { YearMonth.of(year, it) }.filter { covers(plan, it) }.map { month ->
             val hours = plain(plan, month, holidays, zone)
             val slip = PaySlips.build(plan, month, hours.payout, earlier, scale)

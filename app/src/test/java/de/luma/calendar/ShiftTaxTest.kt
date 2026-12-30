@@ -50,7 +50,7 @@ class ShiftTaxTest {
 
     @Test fun austriaTaxesSpecialPaymentsApart() {
         fun more(special: Long, given: Long = 0, months: Int = 5): Pair<Long, Long> {
-            val before = PayInput(300_000, months = months, before = 300_000L * months, given = given, used = PayUsed(fixed = given))
+            val before = PayInput(300_000, months = months, before = 300_000L * months, given = given, used = PayUsed(fixed = given, sixth = given))
             val a = PayRules.settle(before, austria, 2026); val b = PayRules.settle(before.copy(special = special), austria, 2026)
             return b.cut(PayCutKind.SOCIAL) - a.cut(PayCutKind.SOCIAL) to b.cut(PayCutKind.TAX) - a.cut(PayCutKind.TAX)
         }
@@ -156,6 +156,9 @@ class ShiftTaxTest {
         fun away(id: String) = hours(plan.withDays(LocalDate.parse("2026-06-01"), LocalDate.parse("2026-06-30"), id) { it }, "2026-06")
         val worked = hours(plan, "2026-06").payout!!.relief.days
         listOf("U", "K").forEach { assertEquals(worked, away(it).payout!!.relief.days) }; assertEquals(0, away("ZA").payout!!.relief.days)
+        fun tax(plan: ShiftPlan) = hours(plan, "2026-06").slip!!.tax
+        assertEquals(tax(plan), tax(plan.withDays(LocalDate.parse("2026-06-08"), LocalDate.parse("2026-06-30"), "U") { it }))
+        val works = plan.copy(types = plan.types + ShiftType("B", "Betriebsurlaub", "B", 0xFF4CAF50, off = true, credit = true), cycle = List(5) { "B" } + listOf("X", "X")); assertEquals(worked, hours(works, "2026-06").payout!!.relief.days)
     }
 
     @Test fun germanyFollowsTheRulesForSpecialPayments() {
@@ -177,6 +180,43 @@ class ShiftTaxTest {
             fun year(value: Int) = PayRules.settle(PayInput(current), germany, value)
             assertEquals(year(2026).cut(PayCutKind.TAX), year(2027).cut(PayCutKind.TAX)); assertTrue(year(2026).cut(PayCutKind.CARE) < year(2027).cut(PayCutKind.CARE))
         }
+    }
+
+    @Test fun austriaCountsOnlyTheFavouredPartAgainstTheSixth() {
+        fun tax(used: PayUsed) = PayRules.settle(PayInput(400_000, 400_000, months = 5, before = 1_000_000 + 400_000, given = 600_000, used = used), austria, 2026).cut(PayCutKind.TAX)
+        assertTrue(tax(PayUsed(fixed = 400_000, sixth = 400_000)) < tax(PayUsed(fixed = 400_000, sixth = 600_000)))
+        val first = PayRules.settle(PayInput(200_000, 600_000, months = 2, before = 400_000), austria, 2026); assertEquals(400_000L, first.used.sixth)
+    }
+
+    @Test fun germanyUsesThePreviousYearForEarlyPayments() {
+        fun more(months: Int, special: Long, tax: PayTax = germany) = PayInput(500_000, special, months = months, before = 500_000L * months, used = PayUsed(500_000, 500_000) * months).let { PayRules.settle(it, tax, 2026).cut(PayCutKind.HEALTH) - PayRules.settle(it.copy(special = 0), tax, 2026).cut(PayCutKind.HEALTH) }
+        val rate = 730 + germany.extra / 2
+        assertEquals(share(500_000, rate).toDouble(), more(2, 500_000).toDouble(), 1.0); assertEquals(share(615_000, rate).toDouble(), more(0, 900_000).toDouble(), 1.0); assertEquals(share(325_000, rate).toDouble(), more(3, 500_000).toDouble(), 1.0)
+        val used = PayRules.settle(PayInput(500_000, 500_000, months = 2, before = 1_000_000, used = PayUsed(1_000_000, 1_000_000)), germany, 2026).used; assertEquals(500_000L, used.health)
+    }
+
+    @Test fun aPlanStartedDuringTheYearAssumesTheSameJobBefore() {
+        listOf(PayLand.AT, PayLand.DE, PayLand.CH).forEach { land ->
+            fun slip(from: String) = plan(early, ShiftPay(salary = 400_000, tax = PayTax(land, accident = 150), items = listOf(PayItem(1, PayKind.CHRISTMAS, "2026-11")))).copy(from = from, anchor = "2026-01-05").let { ShiftWork.month(it, YearMonth.of(2026, 11), emptySet(), berlin).slip to ShiftWork.year(it, 2026, emptySet(), berlin).single { month -> month.month == YearMonth.of(2026, 11) }.slip }
+            val whole = slip("2026-01-01"); val late = slip("2026-11-01"); assertEquals("$land", whole.first!!.net, late.first!!.net); assertEquals(late.first, late.second)
+        }
+    }
+
+    @Test fun privatelyInsuredInClassSixHasNoProvision() {
+        val six = germany.copy(grade = 6); fun tax(value: PayTax) = PayRules.settle(PayInput(300_000), value, 2026).cut(PayCutKind.TAX)
+        assertEquals(tax(six.copy(private = 10_000)), tax(six.copy(private = 50_000))); assertTrue(tax(six.copy(private = 50_000)) > tax(six))
+    }
+
+    @Test fun anExportAcrossTheYearsMatchesEveryMonth() {
+        val plan = plan(early, ShiftPay(salary = 400_000, tax = austria, items = listOf(PayItem(1, PayKind.BONUS, "2026-12", 100_000), PayItem(2, PayKind.BONUS, "2027-01", 100_000)))).copy(from = "2026-01-01")
+        val slips = ShiftExports.build(plan, LocalDate.parse("2026-12-01"), LocalDate.parse("2027-01-31"), emptyMap(), berlin).slips
+        assertEquals(listOf("2026-12", "2027-01").map { hours(plan, it).slip }, slips)
+    }
+
+    @Test fun thePayPeriodDecidesWhetherOvertimeIsBanked() {
+        val base = plan(early, ShiftPay(wage = 2_000, cut = 15, tax = austria)).withDays(LocalDate.parse("2026-01-24"), LocalDate.parse("2026-01-24"), "F") { it }; val end = LocalDate.parse("2026-02-14")
+        fun balance(vararg flipped: String) = ShiftWork.balance(base.copy(pay = base.pay.copy(flipped = flipped.toList())), end, berlin)!!
+        assertEquals(balance(), balance("2026-01")); assertEquals(balance() + 480, balance("2026-02"))
     }
 
     @Test fun germanyCapsOnlyWhatOwesContributions() {

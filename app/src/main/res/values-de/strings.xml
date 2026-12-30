@@ -1951,4 +1951,5 @@
     <string name="gimbo_5656306d9f1f">Erschwernis: Schmutz-, Erschwernis- und Gefahrenzulagen, steuerfrei zusammen mit Nacht und Sonntag. Normale Schichtzulagen sind steuerpflichtig. „Steuerfrei“ rechnet auch ohne Sozialversicherung, das passt für eine reine Schmutzzulage, wenn dein Lohnzettel sie so zeigt.</string>
     <string name="gimbo_53d41e5ca5b0">vorerst nach den Regeln von 2026, später wird korrigiert</string>
     <string name="gimbo_90db6f9363fb">Nur dieser Monat wird anders. Davor und danach bleibt der Eintrag, wie er ist.</string>
+    <string name="gimbo_e87759adbaa5">Endet mit %1$s.</string>
 </resources>

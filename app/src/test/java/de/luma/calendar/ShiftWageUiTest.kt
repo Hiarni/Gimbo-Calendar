@@ -133,21 +133,44 @@ class ShiftWageUiTest {
         fromAccount("shift-rest-4"); assertFalse(shown("shift-entry-later")); click("shift-entry-YEAR"); compose.onNodeWithTag("shift-entry-earlier").assertIsNotEnabled(); click("shift-entry-later"); click("shift-entry-later"); compose.onNodeWithTag("shift-entry-earlier").assertIsEnabled(); click("shift-entry-MONTH"); assertFalse(shown("shift-entry-later")); type("shift-entry-amount", "10")
         click("shift-entry-save"); settled { pay.items.size == 2 }; (-1L..3L).forEach { step -> assertEquals(1, pay.items.count { it.at(month.plusMonths(step)) }) }
     }
+    private fun series(vararg items: PayItem) = account(ShiftPay(wage = 2000, items = items.toList()))
+    private fun council(id: Int, from: Long, amount: Int = 900, until: Long? = null, skip: List<Long> = emptyList()) = PayItem(id, PayKind.COUNCIL, month.plusMonths(from).toString(), amount, PayEvery.MONTH, until = until?.let { month.plusMonths(it).toString() }, skip = skip.map { month.plusMonths(it).toString() })
+    private fun once(id: Int, at: Long, amount: Int = 300) = PayItem(id, PayKind.COUNCIL, month.plusMonths(at).toString(), amount)
+    private fun amounts(steps: LongRange) = steps.map { step -> pay.items.filter { it.at(month.plusMonths(step)) }.map { it.amount } }
     @Test fun anExceptionForOneMonthLeavesTheSeriesRunning() {
-        account(ShiftPay(wage = 2000, items = listOf(PayItem(4, PayKind.COUNCIL, month.minusMonths(1).toString(), 900, PayEvery.MONTH))))
-        fromAccount("shift-rest-4"); click("shift-entry-ONCE"); type("shift-entry-amount", "3"); compose.onNodeWithText("Nur dieser Monat wird anders.", substring = true).assertExists(); click("shift-entry-save"); settled { pay.items.size == 3 }
-        assertEquals(listOf(900, 300, 900, 900), (-1L..2L).map { step -> pay.items.single { it.at(month.plusMonths(step)) }.amount })
+        series(council(4, -1)); fromAccount("shift-rest-4"); click("shift-entry-ONCE"); assertFalse(shown("shift-entry-later")); type("shift-entry-amount", "3"); compose.onNodeWithText("Nur dieser Monat wird anders.", substring = true).assertExists(); click("shift-entry-save"); settled { pay.items.size == 2 }
+        assertEquals(listOf(900, 300, 900, 900).map(::listOf), amounts(-1L..2L)); assertEquals(pay, de.luma.calendar.model.ShiftCodec.let { codec -> codec.read(org.json.JSONArray(codec.json(state.shifts).toString())).single().pay })
     }
-    @Test fun aLimitedSeriesKeepsItsLengthWhenMoved() {
-        account(ShiftPay(wage = 2000, items = listOf(PayItem(4, PayKind.COUNCIL, month.toString(), 900, PayEvery.MONTH, until = month.plusMonths(2).toString()))))
-        fromAccount("shift-rest-4"); await { shown("shift-entry-later") }; repeat(3) { click("shift-entry-later") }; click("shift-entry-save"); settled { pay.items.single().month == month.plusMonths(3).toString() }; assertEquals(month.plusMonths(5).toString(), pay.items.single().until)
+    @Test fun anExceptionInTheFirstMonthKeepsTheRest() {
+        series(council(4, 0)); fromAccount("shift-rest-4"); click("shift-entry-ONCE"); type("shift-entry-amount", "3"); click("shift-entry-save"); settled { pay.items.size == 2 }; assertEquals(listOf(300, 900, 900).map(::listOf), amounts(0L..2L))
+    }
+    @Test fun aChangeReachesTheMonthsAfterAnException() {
+        series(council(4, -1, skip = listOf(3)), once(5, 3)); fromAccount("shift-rest-4"); type("shift-entry-amount", "10"); click("shift-entry-save"); settled { pay.items.size == 3 }; assertEquals(listOf(900, 1000, 1000, 1000, 300, 1000).map(::listOf), amounts(-1L..4L))
+    }
+    @Test fun endingAndDeletingASeriesIncludesItsExceptions() {
+        series(council(4, -2, skip = listOf(-1, 3)), once(5, 3), once(6, -1)); fromAccount("shift-rest-4"); await { shown("shift-entry-stop") }; click("shift-entry-stop"); settled { pay.items.size == 2 }; assertEquals(listOf(listOf(900), listOf(300)) + List(5) { emptyList() }, amounts(-2L..4L))
+    }
+    @Test fun deletingASeriesRemovesItsExceptions() {
+        series(council(4, -2, skip = listOf(-1, 3)), once(5, 3), once(6, -1)); fromAccount("shift-rest-4"); await { shown("shift-entry-delete") }; click("shift-entry-delete"); await { shown("ask-text") }; click("delete-confirm"); settled { pay.items.isEmpty() }
+    }
+    @Test fun anExceptionCanReplaceTheSeries() {
+        series(council(4, -1, skip = listOf(0)), once(5, 0)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); click("shift-entry-save"); settled { pay.items.single { it.id == 5 }.every == PayEvery.MONTH }; assertEquals(listOf(900, 300, 300, 300).map(::listOf), amounts(-1L..2L))
+    }
+    @Test fun movingTheStartKeepsTheEnd() {
+        series(council(4, 0, until = 2), council(5, 3, 1000)); fromAccount("shift-rest-4"); await { shown("shift-entry-later") }; compose.onNodeWithText("Endet mit", substring = true).assertExists(); repeat(2) { click("shift-entry-later") }; compose.onNodeWithTag("shift-entry-later").assertIsNotEnabled()
+        click("shift-entry-earlier"); click("shift-entry-save"); settled { pay.items.any { it.month == month.plusMonths(1).toString() } }; assertEquals(listOf(emptyList(), listOf(900), listOf(900), listOf(1000), listOf(1000)), amounts(0L..4L))
+    }
+    @Test fun aDifferenceIsKeptOnlyOnce() {
+        account(ShiftPay(wage = 2000, tax = PayTax(PayLand.AT))); val slip = slip(); fromAccount("shift-check-open"); type("shift-check-gross", amount(slip.gross)); type("shift-check-social", amount(slip.social)); type("shift-check-tax", amount(slip.tax)); type("shift-check-net", amount(slip.net - 2_000)); await { shown("shift-check-keep") }
+        compose.onNodeWithTag("shift-check-keep").performScrollTo(); compose.mainClock.autoAdvance = false; repeat(2) { compose.onNodeWithTag("shift-check-keep").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() } }; compose.mainClock.autoAdvance = true
+        settled { pay.items.isNotEmpty() }; repeat(3) { compose.mainClock.advanceTimeBy(500); compose.waitForIdle() }; assertEquals(listOf(2_000), pay.items.map { it.amount })
     }
     @Test fun aChosenMonthIsNotLostWithoutAsking() {
         account(); fromAccount("shift-entry-add"); await { shown("shift-entry-later") }; click("shift-entry-later"); back(); await { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
     }
     @Test fun typedValuesSurviveAChangeOfThePlan() {
         val bonus = PayItem(1, PayKind.BONUS, month.toString(), 50_000)
-        account(ShiftPay(wage = 2000, tax = PayTax(PayLand.CH), items = listOf(bonus))); fromAccount("shift-check-open"); await { shown("shift-check-gross") }; type("shift-check-gross", "4711")
+        account(ShiftPay(wage = 2000, tax = PayTax(PayLand.CH), items = listOf(bonus))); if (month.monthValue == 1) { click("shift-account-next"); compose.waitForIdle() }; fromAccount("shift-check-open"); await { shown("shift-check-gross") }; type("shift-check-gross", "4711")
         model.setShiftPay(state.shifts.single().id) { it.withRecord(today, ShiftRecord("06:00", "15:00", 0)) }; settled { state.shifts.single().records.isNotEmpty() }; compose.mainClock.advanceTimeBy(500); await { shown("shift-check-gross") }
         compose.onNodeWithTag("shift-check-gross").assertTextContains("4711")
     }

@@ -298,7 +298,7 @@ private val extraTypes = listOf("U", "K", "ZA")
 
 @Composable internal fun rememberShiftHours(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>): ShiftHours {
     val quick = remember(plan, month, holidays) { ShiftWork.quick(plan, month, holidays) }
-    val full by produceState<Triple<ShiftHours, ShiftHours, Long>?>(null, quick) { value = if (plan.target > 0 || quick.pending) Triple(quick, withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) }, plan.id) else null }
+    val full by produceState<Triple<ShiftHours, ShiftHours, Long>?>(null, quick) { value = if (plan.target > 0 || quick.pending) Triple(quick, withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) }, plan.id) else Triple(quick, quick, plan.id) }
     return full?.takeIf { it.first === quick || quick.pending && it.second.month == month && it.third == plan.id }?.second ?: quick
 }
 @Composable private fun SectionCard(title: String, hint: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {

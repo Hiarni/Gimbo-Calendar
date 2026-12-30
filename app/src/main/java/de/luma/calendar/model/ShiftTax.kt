@@ -33,7 +33,10 @@ data class PayStep(val title: String, val value: Long, val note: String? = null,
 data class PayInput(val current: Long, val special: Long = 0, val favored: Long = 0, val spared: Long = favored, val overtime: Long = 0, val union: Long = 0, val days: Int = 20, val nightly: Boolean = false,
     val months: Int = 0, val before: Long = 0, val given: Long = 0, val used: PayUsed = PayUsed())
 
-data class PayUsed(val health: Long = 0, val pension: Long = 0, val fixed: Long = 0) { operator fun plus(other: PayUsed) = PayUsed(health + other.health, pension + other.pension, fixed + other.fixed) }
+data class PayUsed(val health: Long = 0, val pension: Long = 0, val fixed: Long = 0, val sixth: Long = 0) {
+    operator fun plus(other: PayUsed) = PayUsed(health + other.health, pension + other.pension, fixed + other.fixed, sixth + other.sixth)
+    operator fun times(count: Int) = PayUsed(health * count, pension * count, fixed * count, sixth * count)
+}
 
 data class PayResult(val cuts: List<PayCut>, val steps: Map<PayCutKind, List<PayStep>> = emptyMap(), val free: Long = 0, val used: PayUsed = PayUsed())
 
@@ -93,7 +96,7 @@ object PayAustria {
         val specialSocial = share(minOf(input.special, (v.cap * 2 - input.given).coerceAtLeast(0)), specialRate)
 
         val sixth = if (input.special == 0L) 0L else (input.before + input.current) * 2 / (input.months + 1)
-        val within = minOf(input.special, (sixth - input.given).coerceAtLeast(0))
+        val within = minOf(input.special, (sixth - input.used.sixth).coerceAtLeast(0))
         val relieved = sixth <= v.sixth; val over = input.special - within
         val low = if (input.special == 0L) 0L else within - specialSocial * within / input.special
         val used = input.used.fixed
@@ -147,7 +150,7 @@ object PayAustria {
             if (input.special > 0) add(PayStep("Beiträge auf Sonderzahlungen", -specialSocial, "%1\$s", listOf(specialRate)))
             add(PayStep("Sozialversicherung", -(social + specialSocial), strong = true))
         }
-        return PayResult(listOf(PayCut(PayCutKind.SOCIAL, social + specialSocial, rate), PayCut(PayCutKind.TAX, wageTax + specialTax)), mapOf(PayCutKind.SOCIAL to parts, PayCutKind.TAX to steps), favored + extra, PayUsed(fixed = low))
+        return PayResult(listOf(PayCut(PayCutKind.SOCIAL, social + specialSocial, rate), PayCut(PayCutKind.TAX, wageTax + specialTax)), mapOf(PayCutKind.SOCIAL to parts, PayCutKind.TAX to steps), favored + extra, PayUsed(fixed = low, sixth = within))
     }
 }
 
@@ -156,6 +159,7 @@ object PayGermany {
     private val values = mapOf(2026 to Values(581_250, 845_000, 60_300, .6619, 60), 2027 to Values(637_500, 885_000, 63_300, .7683, 90))
     private const val MIDI = 200_000L
     private const val FLOOR = 17_500L
+    private val past = mapOf(2026 to (551_250L to 805_000L), 2027 to (581_250L to 845_000L))
 
     fun minor(year: Int) = values.getValue(PayRules.valued(year)).minor
     private fun dec(text: String) = BigDecimal(text)
@@ -224,9 +228,11 @@ object PayGermany {
         val own = if (slide) ShiftPay.rounded(MIDI * (owed - v.minor), MIDI - v.minor) else owed
         val whole = if (!slide) owed else (v.factor * v.minor + (MIDI.toDouble() / (MIDI - v.minor) - v.minor.toDouble() / (MIDI - v.minor) * v.factor) * (owed - v.minor)).toLong()
         fun room(limit: Long, used: Long) = (limit * (input.months + 1) - used - minOf(owed, limit)).coerceIn(0, input.special)
-        val healthOn = minOf(own, v.health); val pensionOn = minOf(own, v.pension); val healthMore = room(v.health, input.used.health); val pensionMore = room(v.pension, input.used.pension)
-        val half = 730 * 2 + tax.extra
+        val healthOn = minOf(own, v.health); val pensionOn = minOf(own, v.pension); val half = 730 * 2 + tax.extra
         val privately = tax.private > 0
+        val late = input.months < 3 && input.special > if (privately) room(v.pension, input.used.pension) else room(v.health, input.used.health)
+        fun more(limit: Long, used: Long, before: Long) = if (late) ((before - owed) * 12).coerceIn(0, input.special) else room(limit, used)
+        val healthMore = more(v.health, input.used.health, past.getValue(year).first); val pensionMore = more(v.pension, input.used.pension, past.getValue(year).second)
         val health = if (privately) tax.private.toLong() else ShiftPay.rounded((healthOn + healthMore) * half, 20_000)
         val nursing = if (privately) 0L else ShiftPay.rounded((healthOn + healthMore) * care(tax) + (minOf(whole, v.health) + healthMore) * solo(tax, v), 10_000)
         val pension = share(pensionOn + pensionMore, 930); val jobless = share(pensionOn + pensionMore, 130)
@@ -245,7 +251,7 @@ object PayGermany {
             add(PayStep("Lohnsteuer", wageTax, if (year == 2027) "vorerst nach den Regeln von 2026, später wird korrigiert" else null, strong = true))
         }
         return PayResult(listOfNotNull(PayCut(PayCutKind.PENSION, pension, 930), PayCut(PayCutKind.HEALTH, health, if (privately) 0 else 730 + tax.extra / 2), if (privately) null else PayCut(PayCutKind.CARE, nursing, care(tax) + solo(tax, v)), PayCut(PayCutKind.JOBLESS, jobless, 130),
-            PayCut(PayCutKind.TAX, wageTax), PayCut(PayCutKind.SOLI, soli).takeIf { soli > 0 }, PayCut(PayCutKind.CHURCH, church, tax.church * 100).takeIf { tax.church > 0 }), mapOf(PayCutKind.TAX to steps), input.favored, PayUsed(minOf(owed, v.health) + healthMore, minOf(owed, v.pension) + pensionMore))
+            PayCut(PayCutKind.TAX, wageTax), PayCut(PayCutKind.SOLI, soli).takeIf { soli > 0 }, PayCut(PayCutKind.CHURCH, church, tax.church * 100).takeIf { tax.church > 0 }), mapOf(PayCutKind.TAX to steps), input.favored, PayUsed(minOf(owed, v.health) + if (late) 0 else healthMore, minOf(owed, v.pension) + if (late) 0 else pensionMore))
     }
 
     fun roman(grade: Int) = listOf("I", "II", "III", "IV", "V", "VI")[grade - 1]

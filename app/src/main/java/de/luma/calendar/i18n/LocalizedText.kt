@@ -1845,6 +1845,7 @@ object LocalizedText {
         "Dein Anteil am Familienbonus" to R.string.gimbo_b390fe5e54ef,
         "Ab 2027 gibt es den ganzen Bonus nur noch mit einem Kind unter 4 Jahren, mit erhöhter Familienbeihilfe oder ohne zweiten Anspruchsberechtigten. Für 2026 zählen 75 Prozent als ganzer Bonus." to R.string.gimbo_b503c82d14ad,
         "Erschwernis: Schmutz-, Erschwernis- und Gefahrenzulagen, steuerfrei zusammen mit Nacht und Sonntag. Normale Schichtzulagen sind steuerpflichtig. „Steuerfrei“ rechnet auch ohne Sozialversicherung, das passt für eine reine Schmutzzulage, wenn dein Lohnzettel sie so zeigt." to R.string.gimbo_5656306d9f1f,
+        "vorerst nach den Regeln von 2026, später wird korrigiert" to R.string.gimbo_53d41e5ca5b0,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

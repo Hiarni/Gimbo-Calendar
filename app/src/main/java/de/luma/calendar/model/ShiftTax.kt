@@ -231,7 +231,8 @@ object PayGermany {
         val nursing = if (privately) 0L else ShiftPay.rounded((healthOn + healthMore) * care(tax) + (minOf(whole, v.health) + healthMore) * solo(tax, v), 10_000)
         val pension = share(pensionOn + pensionMore, 930); val jobless = share(pensionOn + pensionMore, 130)
 
-        val plain = yearly(taxed * 12, tax, v); val less = if (input.special == 0L || input.given == 0L) plain else yearly(taxed * 12 + input.given, tax, v); val more = if (input.special == 0L) plain else yearly(taxed * 12 + input.given + input.special, tax, v)
+        val table = values.getValue(2026)
+        val plain = yearly(taxed * 12, tax, table); val less = if (input.special == 0L || input.given == 0L) plain else yearly(taxed * 12 + input.given, tax, table); val more = if (input.special == 0L) plain else yearly(taxed * 12 + input.given + input.special, tax, table)
         val apart = more.wage - less.wage
         val wageTax = plain.wage / 12 + apart; val soli = plain.soli / 12 + if (more.solid) apart * 55 / 1000 else 0; val church = plain.church / 12 + apart * tax.church / 100
         val steps = buildList {
@@ -241,7 +242,7 @@ object PayGermany {
             if (tax.exempt > 0) add(PayStep("Freibetrag vom Finanzamt", -tax.exempt.toLong()))
             add(PayStep("Lohnsteuer laut Tarif", plain.wage / 12, "Steuerklasse %1\$s, Pauschalen und Vorsorge sind abgezogen", listOf(roman(tax.grade))))
             if (input.special > 0) add(PayStep("Steuer auf Sonderzahlungen", apart, "Unterschied der Jahressteuer mit und ohne Zahlung"))
-            add(PayStep("Lohnsteuer", wageTax, strong = true))
+            add(PayStep("Lohnsteuer", wageTax, if (year == 2027) "vorerst nach den Regeln von 2026, später wird korrigiert" else null, strong = true))
         }
         return PayResult(listOfNotNull(PayCut(PayCutKind.PENSION, pension, 930), PayCut(PayCutKind.HEALTH, health, if (privately) 0 else 730 + tax.extra / 2), if (privately) null else PayCut(PayCutKind.CARE, nursing, care(tax) + solo(tax, v)), PayCut(PayCutKind.JOBLESS, jobless, 130),
             PayCut(PayCutKind.TAX, wageTax), PayCut(PayCutKind.SOLI, soli).takeIf { soli > 0 }, PayCut(PayCutKind.CHURCH, church, tax.church * 100).takeIf { tax.church > 0 }), mapOf(PayCutKind.TAX to steps), input.favored, PayUsed(minOf(owed, v.health) + healthMore, minOf(owed, v.pension) + pensionMore))

@@ -172,6 +172,13 @@ class ShiftTaxTest {
         val minor = germany.copy(job = PayJob.MINOR); assertEquals(1_755L, PayRules.settle(PayInput(10_000), minor, 2026).total()); assertEquals(630L, PayRules.settle(PayInput(17_500), minor, 2026).total()); assertEquals(0L, PayRules.settle(PayInput(10_000), minor.copy(waived = true), 2026).total())
     }
 
+    @Test fun germanyTaxesTheYear2027LikeTheYearBeforeForNow() {
+        listOf(300_000L, 700_000L, 900_000L).forEach { current ->
+            fun year(value: Int) = PayRules.settle(PayInput(current), germany, value)
+            assertEquals(year(2026).cut(PayCutKind.TAX), year(2027).cut(PayCutKind.TAX)); assertTrue(year(2026).cut(PayCutKind.CARE) < year(2027).cut(PayCutKind.CARE))
+        }
+    }
+
     @Test fun germanyCapsOnlyWhatOwesContributions() {
         fun care(favored: Long): Long {
             val month = PayInput(550_000 + favored, favored = favored); val used = PayRules.settle(month, germany, 2026).used

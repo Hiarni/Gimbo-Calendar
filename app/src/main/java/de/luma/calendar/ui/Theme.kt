@@ -105,20 +105,26 @@ internal val SecureFieldDialog = androidx.compose.ui.window.DialogProperties(use
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun InputDialog(onDismissRequest: () -> Unit, title: @Composable () -> Unit, text: @Composable () -> Unit, confirmButton: @Composable () -> Unit, dismissButton: @Composable (() -> Unit)? = null,
     properties: androidx.compose.ui.window.DialogProperties = FieldDialog) {
-    if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 480) return AlertDialog(onDismissRequest, confirmButton, Modifier.safeDrawingPadding().padding(24.dp).widthIn(max = 560.dp), dismissButton, title = title, text = text, properties = properties)
-    BasicAlertDialog(onDismissRequest, Modifier.safeDrawingPadding().widthIn(max = 608.dp), properties) {
-        LowDialog(WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0, title, text, confirmButton, dismissButton)
+    val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    BasicAlertDialog(onDismissRequest, Modifier.safeDrawingPadding().padding(horizontal = 24.dp).widthIn(max = 560.dp), properties) {
+        InputDialogBody(low && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0, title, text, confirmButton, dismissButton)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun LowDialog(typing: Boolean, title: @Composable () -> Unit, text: @Composable () -> Unit, confirmButton: @Composable () -> Unit, dismissButton: @Composable (() -> Unit)?) {
+@Composable internal fun InputDialogBody(tight: Boolean, title: @Composable () -> Unit, text: @Composable () -> Unit, confirmButton: @Composable () -> Unit, dismissButton: @Composable (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme; val type = MaterialTheme.typography
-    Surface(Modifier.padding(horizontal = 24.dp, vertical = if (typing) 4.dp else 24.dp), shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = if (typing) 6.dp else 24.dp)) {
-            if (!typing) CompositionLocalProvider(LocalContentColor provides scheme.onSurface) { ProvideTextStyle(type.headlineSmall) { Box(Modifier.padding(bottom = 16.dp)) { title() } } }
-            CompositionLocalProvider(LocalContentColor provides scheme.onSurfaceVariant) { ProvideTextStyle(type.bodyMedium) { Box(Modifier.weight(1f, fill = false).padding(bottom = if (typing) 2.dp else 24.dp)) { text() } } }
-            FlowRow(Modifier.align(androidx.compose.ui.Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) { dismissButton?.invoke(); confirmButton() }
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val turned = if (direction == androidx.compose.ui.unit.LayoutDirection.Ltr) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
+    Surface(Modifier.padding(vertical = if (tight) 4.dp else 24.dp), shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = if (tight) 4.dp else 24.dp)) {
+            if (!tight) CompositionLocalProvider(LocalContentColor provides scheme.onSurface) { ProvideTextStyle(type.headlineSmall) { Box(Modifier.padding(bottom = 16.dp)) { title() } } }
+            CompositionLocalProvider(LocalContentColor provides scheme.onSurfaceVariant) { ProvideTextStyle(type.bodyMedium) { Box(Modifier.weight(1f, fill = false).padding(bottom = if (tight) 0.dp else 24.dp)) { text() } } }
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides turned) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(if (tight) 0.dp else 12.dp)) {
+                    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides direction) { confirmButton(); dismissButton?.invoke() }
+                }
+            }
         }
     }
 }

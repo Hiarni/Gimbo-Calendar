@@ -264,7 +264,7 @@ private fun ZonePicker(current: String, onDismiss: () -> Unit, onSelect: (String
 internal fun TimeDialog(title: String, initial: LocalTime, onDismiss: () -> Unit, onPick: (LocalTime) -> Unit) {
     val t = texts()
     val picker = rememberTimePickerState(initial.hour, initial.minute, Formats.is24Hour(t.context))
-    InputDialog(properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(title) }, text = { TimeInput(picker) },
+    InputDialog(properties = FieldDialog, onDismissRequest = onDismiss, title = { Text(title) }, text = { Box(Modifier.verticalScroll(rememberScrollState())) { TimeInput(picker) } },
         confirmButton = { TextButton({ onPick(LocalTime.of(picker.hour, picker.minute)) }) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
 }
 

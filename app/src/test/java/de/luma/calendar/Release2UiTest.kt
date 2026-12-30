@@ -55,8 +55,9 @@ class Release2UiTest {
         compose.onNodeWithTag("shift-create").performClick()
         compose.onNodeWithTag("shift-preset-0").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
-        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-today"))
+        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-row-rhythm")); compose.onNodeWithTag("shift-row-rhythm").performSemanticsAction(SemanticsActions.OnClick) { it() }; compose.waitForIdle()
         compose.onNodeWithTag("shift-today").assertTextContains("Tag 1", substring = true)
+        compose.onNodeWithTag("shift-page-done").performClick()
         compose.onNodeWithTag("shift-save").performClick()
         await { model.state.value.shifts.size == 1 && !model.state.value.busy }
         val plan = model.state.value.shifts.single()

@@ -171,6 +171,20 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
         return copy(breaks = breaks.take(i) + earlier + moved.copy(since = reset.start.toString()) + breaks.drop(i + 1))
     }
 
+    fun withCycle(days: List<String>, today: LocalDate): ShiftPlan {
+        val next = copy(cycle = days, breaks = breaks.map { it.copy(position = it.position.coerceAtMost(days.size - 1)) })
+        return runCatching {
+            referenceDate(today)?.takeIf { r -> phases(r).none { it.end <= r && it.rule.resume == ShiftResume.POSITION } }?.let { r -> positionAt(r)?.let { next.withPositionAt(r, it.coerceAtMost(days.size - 1)) } }
+        }.getOrNull() ?: next
+    }
+
+    fun periodOf(shown: YearMonth, today: LocalDate): YearMonth {
+        val near = shown.plusMonths(ChronoUnit.MONTHS.between(YearMonth.from(today), ShiftPayroll.month(today, pay.cut)))
+        val begin = LocalDate.parse(from); val finish = end?.let(LocalDate::parse)
+        val first = if (shown == YearMonth.from(begin)) maxOf(near, ShiftPayroll.month(begin, pay.cut)) else near
+        return if (finish != null && shown == YearMonth.from(finish)) minOf(first, ShiftPayroll.month(finish, pay.cut)) else first
+    }
+
     fun withFrom(date: LocalDate, today: LocalDate): ShiftPlan {
         val moved = copy(from = date.toString())
         val at = if (date > LocalDate.parse(from)) date else today

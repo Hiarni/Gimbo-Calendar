@@ -46,9 +46,10 @@ class ShiftEditorUiTest {
     private fun more(tag: String, entry: String) { click(tag); click(entry) }
 
     private fun open(plan: ShiftPlan) { plans(plan); model.settings(state.settings.copy(shiftNav = true)); click("nav-shifts") }
-    private fun reach(tag: String, list: String = "shift-editor") { compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag)) }
+    private fun reach(tag: String, list: String? = null) { if (list != null) compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag)) else { await { shown(tag) }; compose.onNodeWithTag(tag).performScrollTo() } }
     private fun type(tag: String, text: String) { await { shown(tag) }; compose.onNodeWithTag(tag).performTextReplacement(text); compose.waitForIdle() }
-    private fun pay() { click("shift-edit-1"); reach("shift-fold-pay"); click("shift-fold-pay"); reach("shift-pay-guide") }
+    private fun row(name: String) { click("shift-edit-1"); reach("shift-row-$name", "shift-editor"); click("shift-row-$name") }
+    private fun pay() { row("pay"); await { shown("shift-setup") } }
 
     @Test fun rotatingKeepsTheOpenEntryAndTheChosenKindOfPay() {
         open(plan(1, "Werk")); pay(); click("shift-pay-mode-MONTH"); type("shift-pay-salary", "3000"); reach("shift-raise-add"); click("shift-raise-add"); type("shift-raise-amount", "3200")
@@ -61,7 +62,7 @@ class ShiftEditorUiTest {
     }
 
     @Test fun anUnsavedNoteIsNotLostByTappingAShift() {
-        open(plan(1, "Werk")); click("shift-today-1"); type("shift-actual-note", "Inventur")
+        open(plan(1, "Werk")); click("shift-strip-1-$today"); type("shift-actual-note", "Inventur")
         click("shift-day-X"); compose.onNodeWithText("Änderungen verwerfen?").assertExists(); compose.onNodeWithText("Weiter bearbeiten").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("shift-actual-note").assertTextContains("Inventur"); assertTrue(state.shifts.single().overrides.isEmpty())
         compose.onNodeWithText("Schließen").performClick(); compose.onNodeWithText("Änderungen verwerfen?").assertExists(); compose.onNodeWithText("Weiter bearbeiten").performClick(); compose.waitForIdle()
@@ -69,9 +70,9 @@ class ShiftEditorUiTest {
         assertTrue(state.shifts.single().records.isEmpty())
     }
     @Test fun aNoteStaysReachableWithoutAShiftAndBeforeARange() {
-        open(plan(1, "Werk")); click("shift-today-1"); type("shift-actual-note", "Inventur"); click("shift-record-save"); settled { state.shifts.single().records.isNotEmpty() }
-        click("shift-today-1"); click("shift-day-none"); settled { state.shifts.single().overrides.isNotEmpty() }
-        click("shift-today-1"); compose.onNodeWithTag("shift-actual-note").assertTextContains("Inventur"); assertFalse(shown("shift-actual"))
+        open(plan(1, "Werk")); click("shift-strip-1-$today"); type("shift-actual-note", "Inventur"); click("shift-record-save"); settled { state.shifts.single().records.isNotEmpty() }
+        click("shift-strip-1-$today"); click("shift-day-none"); settled { state.shifts.single().overrides.isNotEmpty() }
+        click("shift-strip-1-$today"); compose.onNodeWithTag("shift-actual-note").assertTextContains("Inventur"); assertFalse(shown("shift-actual"))
         type("shift-actual-note", "Neu"); click("shift-day-range"); await { compose.onAllNodesWithText("Übernehmen").fetchSemanticsNodes().isNotEmpty() }; compose.onNodeWithText("Übernehmen").performClick(); compose.waitForIdle()
         compose.onNodeWithText("Schließen").performClick(); compose.onNodeWithText("Änderungen verwerfen?").assertExists()
     }
@@ -87,21 +88,21 @@ class ShiftEditorUiTest {
     }
     @Test fun theEditorKnowsTheRateEmptiedInTheGuide() {
         open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000))); pay(); click("shift-pay-guide"); type("shift-pay-salary", "")
-        repeat(20) { if (shown("shift-guide-next")) click("shift-guide-next") }; click("shift-guide-done"); await { shown("shift-editor") }
+        repeat(20) { if (shown("shift-guide-next")) click("shift-guide-next") }; click("shift-guide-done"); await { shown("shift-setup") }
         reach("shift-pay-mode-MONTH"); click("shift-pay-mode-MONTH"); reach("shift-pay-salary"); type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertTextContains("18,75")
     }
     @Test fun anExtraShiftCanBecomeTimeOff() {
-        open(plan(1, "Werk").copy(cycle = listOf("X"))); click("shift-today-1"); assertFalse(shown("shift-extra-work")); click("shift-day-F"); settled { state.shifts.single().overrides.isNotEmpty() }
-        click("shift-today-1"); compose.onNodeWithTag("shift-extra-hint").assertTextContains("Die ganze Schicht zählt als Überstunden."); click("shift-extra-rest"); click("shift-record-save")
+        open(plan(1, "Werk").copy(cycle = listOf("X"))); click("shift-strip-1-$today"); assertFalse(shown("shift-extra-work")); click("shift-day-F"); settled { state.shifts.single().overrides.isNotEmpty() }
+        click("shift-strip-1-$today"); compose.onNodeWithTag("shift-extra-hint").assertTextContains("Die ganze Schicht zählt als Überstunden."); click("shift-extra-rest"); click("shift-record-save")
         settled { state.shifts.single().records[today.toString()]?.offset == true }
-        click("shift-today-1"); click("shift-extra-work"); click("shift-record-save"); settled { state.shifts.single().records.isEmpty() }
+        click("shift-strip-1-$today"); click("shift-extra-work"); click("shift-record-save"); settled { state.shifts.single().records.isEmpty() }
     }
     @Test fun aRestoredRateIsVisible() {
         open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000))); pay(); reach("shift-pay-salary"); type("shift-pay-salary", "")
         reach("shift-pay-mode-HOUR"); click("shift-pay-mode-HOUR"); click("shift-pay-mode-MONTH"); type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertTextContains("18,75")
     }
     @Test fun anAllowanceKeepsItsInputAndShrinksToAPercentage() {
-        open(plan(1, "Werk")); pay(); reach("shift-allowance-add"); click("shift-allowance-add"); type("shift-allowance-name", "Lärm"); type("shift-allowance-amount", "1500,50"); click("shift-allowance-PERCENT")
+        open(plan(1, "Werk")); pay(); click("shift-setup-allowances"); reach("shift-allowance-add"); click("shift-allowance-add"); type("shift-allowance-name", "Lärm"); type("shift-allowance-amount", "1500,50"); click("shift-allowance-PERCENT")
         type("shift-allowance-amount", "1500,5"); compose.onNodeWithTag("shift-allowance-amount").assertTextContains("1500,5"); type("shift-allowance-amount", "1600"); compose.onNodeWithTag("shift-allowance-amount").assertTextContains("1500,5")
         compose.activityRule.scenario.onActivity { @Suppress("DEPRECATION") org.robolectric.shadows.ShadowDialog.getLatestDialog().onBackPressed() }; compose.waitForIdle(); compose.onNodeWithTag("shift-allowance-name").assertTextContains("Lärm")
     }
@@ -110,7 +111,7 @@ class ShiftEditorUiTest {
         reach("shift-pay-salary"); type("shift-pay-salary", ""); compose.onNodeWithTag("shift-pay-rate").assertIsNotEnabled(); assertFalse(shown("shift-raise-2027-07-01"))
         type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertIsEnabled()
         reach("shift-pay-deduct"); type("shift-pay-deduct", "32"); type("shift-pay-deduct", "150"); compose.onNodeWithTag("shift-pay-deduct").assertTextContains("32")
-        click("shift-save"); settled { state.shifts.single().pay.salary == 310_000 }
+        click("shift-setup-save"); click("shift-save"); settled { state.shifts.single().pay.salary == 310_000 }
         state.shifts.single().pay.let { assertEquals(1875, it.wage); assertEquals(1, it.raises.size); assertEquals(3200, it.deduct) }
     }
     @Test fun theWageSurvivesALookAtHoursOnlyInTheGuide() {
@@ -120,30 +121,67 @@ class ShiftEditorUiTest {
     @Test fun aShiftUsedByAnAllowanceCannotBeRemoved() {
         val late = ShiftType("S", "Spät", "S", 0xFF4C8BF5, "14:00", "22:00")
         open(plan(1, "Werk").copy(types = listOf(early, late, free), pay = ShiftPay(wage = 2000, allowances = listOf(ShiftAllowance("Spätzulage", 500, AllowanceUnit.SHIFT, listOf("S"))))))
-        click("shift-edit-1"); reach("shift-fold-types"); click("shift-fold-types"); reach("shift-type-S"); click("shift-type-S"); await { shown("shift-type-save") }; compose.onNodeWithText("In Zulagen verwendet").assertExists().assertIsNotEnabled()
+        row("types"); reach("shift-type-S"); click("shift-type-S"); await { shown("shift-type-save") }; compose.onNodeWithText("In Zulagen verwendet").assertExists().assertIsNotEnabled()
     }
     @Test fun thePreviewCountsTheMonthItShows() {
         open(plan(1, "Werk").copy(from = today.withDayOfMonth(1).toString(), anchor = today.withDayOfMonth(1).toString(), pay = ShiftPay(wage = 2000, cut = 16)))
-        click("shift-edit-1"); reach("shift-preview-month"); compose.onNodeWithText("${today.lengthOfMonth()} Schichten", substring = true).assertExists()
+        click("shift-edit-1"); reach("shift-preview-month", "shift-editor"); compose.onNodeWithText("${today.lengthOfMonth()} Schichten", substring = true).assertExists()
     }
     @Test fun theAccountKeepsItsMonthAndStaysClosedAfterUndo() {
         open(plan(1, "Werk").copy(pay = ShiftPay())); click("shift-hours-1"); click("shift-account-back")
         val title = compose.onNodeWithTag("shift-account-title").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
-        reach("shift-pay-setup", "shift-hours"); click("shift-pay-setup"); await { shown("shift-setup-save") }; compose.onNodeWithContentDescription("Abbrechen").performClick(); await { shown("shift-account-title") }
+        reach("shift-pay-setup", "shift-overview"); click("shift-pay-setup"); await { shown("shift-setup-save") }; compose.onNodeWithContentDescription("Abbrechen").performClick(); await { shown("shift-account-title") }
         compose.onNodeWithTag("shift-account-title").assertTextEquals(title)
         model.removeShiftPlan(1); settled { state.shifts.isEmpty() }; undo(); settled { state.shifts.size == 1 }; await { shown("shift-plan-1") }; assertFalse(shown("shift-account-title"))
     }
     @Test fun anExportFromToStartsWithTheShownPeriod() {
-        open(plan(1, "Werk").copy(pay = ShiftPay(wage = 2000, cut = 16))); click("shift-hours-1"); click("shift-export"); click("shift-export-range")
+        open(plan(1, "Werk").copy(pay = ShiftPay(wage = 2000, cut = 16))); click("shift-hours-1"); click("shift-account-menu"); click("shift-export"); click("shift-export-range")
         val (first, last) = ShiftPayroll.range(ShiftPayroll.month(today, 16), 16); fun text(date: LocalDate) = date.format(de.luma.calendar.i18n.Formats.mediumDate(java.util.Locale.GERMANY))
         await { shown("shift-export-from") }; compose.onNodeWithTag("shift-export-from").assertTextContains(text(first), substring = true); compose.onNodeWithTag("shift-export-until").assertTextContains(text(last), substring = true)
     }
-    @Test fun todayIsOnlyOfferedInsideThePlan() {
-        open(plan(1, "Werk").copy(from = today.plusDays(20).toString(), anchor = today.plusDays(20).toString())); await { shown("shift-today-1") }; compose.onNodeWithTag("shift-today-1").assertIsNotEnabled()
-        compose.onNodeWithTag("shift-strip-1-$today", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick) { it() }; await { shown("shift-day-outside") }; assertFalse(shown("shift-day-X"))
+    @Test fun aLaterPlanStartsWithItsFirstMonthAndExplainsTheDaysBefore() {
+        val start = today.plusMonths(2).withDayOfMonth(10); open(plan(1, "Werk").copy(from = start.toString(), anchor = start.toString())); await { shown("shift-strip-1-$start") }; assertFalse(shown("shift-strip-1-$today"))
+        click("shift-strip-1-${start.minusDays(1)}"); await { shown("shift-day-outside") }; assertFalse(shown("shift-day-X"))
+    }
+    @Test fun theWholeMonthIsShownAndTheViewIsKept() {
+        open(plan(1, "Werk")); (1..today.lengthOfMonth()).forEach { assertTrue(shown("shift-strip-1-${today.withDayOfMonth(it)}")) }; assertTrue(shown("shift-legend-1")); assertTrue(shown("shift-balance-1"))
+        click("shift-menu"); click("shift-view"); await { shown("shift-view-sheet") }; listOf("shift-view-legend", "shift-view-hours", "shift-cells-TIME", "shift-weeks-true").forEach { reach(it); click(it) }
+        await { state.settings.shiftView == ShiftView(twoWeeks = true, cells = ShiftCells.TIME, legend = false, hours = false) }; assertEquals(state.settings.shiftView, SettingsStore(compose.activity).read().shiftView)
+        assertFalse(shown("shift-legend-1")); assertFalse(shown("shift-balance-1")); model.settings(state.settings.copy(shiftView = state.settings.shiftView.copy(hours = true))); await { shown("shift-balance-1") }; compose.onNodeWithTag("shift-period-1").assertTextEquals(today.withDayOfMonth(1).format(de.luma.calendar.i18n.Formats.monthTitle(java.util.Locale.GERMANY))); assertEquals(14, (-20L..20L).count { shown("shift-strip-1-${today.plusDays(it)}") })
+    }
+    @Test fun theTilesFollowTheShownMonth() {
+        open(plan(1, "Werk").copy(from = today.minusMonths(6).toString())); fun title(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+        compose.onNodeWithContentDescription("Vorheriger Zeitraum").performClick(); compose.waitForIdle(); val month = title("shift-month-title-1"); assertEquals(month, today.minusMonths(1).withDayOfMonth(1).format(de.luma.calendar.i18n.Formats.monthTitle(java.util.Locale.GERMANY)))
+        compose.onNodeWithTag("shift-balance-1").onChildren().onFirst().performClick(); await { shown("shift-account-title") }; assertEquals(month, title("shift-account-title"))
+    }
+    @Test fun everyRowOfTheEditorOpensItsPageAndComesBack() {
+        open(plan(1, "Werk")); click("shift-edit-1"); listOf("rhythm", "types", "breaks", "run", "target", "name", "remind").forEach { reach("shift-row-$it", "shift-editor"); click("shift-row-$it"); await { shown("shift-page-$it") }; if (it == "run") back() else click("shift-page-done"); await { shown("shift-editor") } }
+        back(); await { shown("shift-plan-1") }; assertFalse(shown("shift-editor"))
+    }
+    @Test fun changesOnAPageSurviveTurningAndAreSavedTogether() {
+        open(plan(1, "Werk")); row("rhythm"); click("shift-day-add"); click("shift-brush-X"); click("shift-day-add"); compose.activityRule.scenario.recreate(); await { !state.loading && shown("shift-page-rhythm") }
+        compose.onNodeWithTag("shift-today").assertTextContains("Tag 1 von 3", substring = true); click("shift-today-plus"); compose.onNodeWithTag("shift-today").assertTextContains("Tag 2 von 3", substring = true); click("shift-day-drop"); click("shift-page-done"); reach("shift-row-name", "shift-editor"); click("shift-row-name"); type("shift-name", "Halle"); back()
+        assertEquals("Werk", state.shifts.single().name); click("shift-save"); settled { state.shifts.single().name == "Halle" }; assertEquals(listOf("F", "F"), state.shifts.single().cycle)
+    }
+    @Test fun droppingTheLastDayKeepsTodaysPlace() {
+        open(plan(1, "Werk").copy(cycle = listOf("F", "F", "X", "X"), anchor = today.minusDays(37).toString())); row("rhythm"); compose.onNodeWithTag("shift-today").assertTextContains("Tag 2 von 4", substring = true)
+        click("shift-day-drop"); compose.onNodeWithTag("shift-today").assertTextContains("Tag 2 von 3", substring = true); click("shift-day-add"); compose.onNodeWithTag("shift-today").assertTextContains("Tag 2 von 4", substring = true)
+    }
+    @Test fun payWaitsUntilTheRestOfThePlanIsValid() {
+        open(plan(1, "Werk")); row("name"); type("shift-name", ""); click("shift-page-done"); reach("shift-row-pay", "shift-editor"); compose.onNodeWithTag("shift-row-pay").assertIsNotEnabled(); compose.onNodeWithTag("shift-save").assertIsNotEnabled()
+        reach("shift-row-name", "shift-editor"); click("shift-row-name"); type("shift-name", "Halle"); click("shift-page-done"); reach("shift-row-pay", "shift-editor"); compose.onNodeWithTag("shift-row-pay").assertIsEnabled()
+    }
+    @Test fun aLeftPayPageAsksAndTheDraftStaysAsItWas() {
+        open(plan(1, "Werk")); pay(); type("shift-pay-wage", "25"); back(); compose.onNodeWithText("Verwerfen").performClick(); await { shown("shift-editor") }
+        back(); await { shown("shift-plan-1") }; assertEquals(2000, state.shifts.single().pay.wage)
+    }
+    @Test fun theHoursTabShowsTheWeeksOfTheMonth() {
+        open(plan(1, "Werk").copy(from = today.minusMonths(2).toString())); click("shift-hours-1"); click("shift-span-HOURS"); reach("shift-weeks", "shift-hours")
+        val weeks = (1..today.lengthOfMonth()).map { today.withDayOfMonth(it).get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear()) }.distinct(); weeks.forEach { reach("shift-weeks", "shift-hours"); assertTrue("KW $it", shown("shift-week-$it")) }
+        back(); await { shown("shift-overview") }; assertTrue(shown("shift-account-title")); back(); await { shown("shift-plan-1") }
     }
     @Test fun aBreakOutsideTheShiftIsExplained() {
-        open(plan(1, "Werk").copy(types = listOf(early.copy(pauseAt = "13:30"), free))); click("shift-edit-1"); reach("shift-fold-types"); click("shift-fold-types"); reach("shift-type-F"); click("shift-type-F"); await { shown("shift-type-pause-at") }
+        open(plan(1, "Werk").copy(types = listOf(early.copy(pauseAt = "13:30"), free))); row("types"); reach("shift-type-F"); click("shift-type-F"); await { shown("shift-type-pause-at") }
         assertFalse(shown("shift-type-pause-misfit")); compose.onNodeWithTag("shift-type-pause-60").performScrollTo(); click("shift-type-pause-60"); compose.onNodeWithTag("shift-type-pause-misfit").assertExists()
     }
 }

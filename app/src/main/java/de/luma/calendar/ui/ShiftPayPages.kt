@@ -2,6 +2,8 @@ package de.luma.calendar.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -20,17 +22,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.luma.calendar.i18n.Formats
-import de.luma.calendar.i18n.Texts
 import de.luma.calendar.i18n.texts
 import de.luma.calendar.model.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
-@Composable private fun PayPage(title: String, subtitle: String?, tag: String, onBack: () -> Unit, close: Boolean = false, action: (@Composable () -> Unit)? = null, bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun PayPage(title: String, subtitle: String?, tag: String, onBack: () -> Unit, close: Boolean = false, action: (@Composable () -> Unit)? = null, bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val t = texts()
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -73,12 +72,13 @@ internal fun payQuestions(plan: ShiftPlan): List<PayQuestion> = with(plan.pay) {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun PaySetupPage(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>, busy: Boolean, onBack: () -> Unit, onSpecial: (ShiftPlan) -> Unit, onSave: (ShiftPlan) -> Unit) {
+@Composable internal fun PaySetupPage(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>, busy: Boolean, onBack: () -> Unit, onSpecial: (ShiftPlan) -> Unit, ask: Boolean = false, onSave: (ShiftPlan) -> Unit) {
     val t = texts()
     var draft by rememberPlanDraft(plan)
     var mode by rememberSaveable { mutableStateOf(payMode(plan.pay)) }
     var open by rememberSaveable { mutableStateOf("") }
     var discard by rememberSaveable { mutableStateOf(false) }
+    var guiding by rememberSaveable { mutableStateOf(false) }
     val kept = rememberKeptPay()
     val window = rememberSaveable { mutableStateOf<String?>(null) }
     fun pay(value: ShiftPay) { draft = draft.copy(pay = value) }
@@ -102,15 +102,18 @@ internal fun payQuestions(plan: ShiftPlan): List<PayQuestion> = with(plan.pay) {
             Button({ onSave(finished) }, Modifier.padding(end = if (low) 12.dp else 0.dp).testTag("shift-setup-save"), enabled = problem == null && !busy) { Text(t("Fertig")) }
         }
     }
+    if (guiding) return ShiftPayGuide(draft, holidays, kept.value, { guiding = false }) { done, held -> draft = done; kept.value = held; mode = payMode(done.pay); guiding = false }
+    val questions = payQuestions(landed); val asked = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { if (ask) { withFrameNanos { }; asked.bringIntoView() } }
     PayPage(t("Lohn einrichten"), plan.name, "shift-setup", ::leave, close = true, action = if (low) result else null, bottom = if (low) null else result) {
+        FilledTonalButton({ guiding = true }, Modifier.fillMaxWidth().testTag("shift-pay-guide")) { Icon(Icons.Info, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Hilfe beim Ausfüllen")) }
         AccountCard("shift-setup-pay") {
             Title(t("Bezahlung"))
             WageFields(draft, mode, kept, window, { mode = it }, ::pay)
             TargetFields(draft) { draft = it }
         }
         if (mode != PayMode.HOURS) AccountCard("shift-setup-net-fields") { Title(t("Für dein Netto")); NetFields(draft, window, ::pay) }
-        val questions = payQuestions(landed)
-        if (questions.isNotEmpty()) AccountCard("shift-setup-questions") {
+        if (questions.isNotEmpty()) Box(Modifier.bringIntoViewRequester(asked)) { AccountCard("shift-setup-questions") {
             Title(t.plural("Noch %1\$s Angaben offen", questions.size))
             questions.forEach { question ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -128,7 +131,7 @@ internal fun payQuestions(plan: ShiftPlan): List<PayQuestion> = with(plan.pay) {
                     }
                 }
             }
-        }
+        } }
         FoldCard(t("Zuschläge"), paySummary(draft.pay.copy(wage = 0, salary = 0)), open == "extras", "shift-setup-extras", { toggle("extras") }) { SurchargeFields(draft.pay, window, ::pay) }
         if (mode != PayMode.HOURS) {
             FoldCard(t("Zulagen"), (draft.pay.allowances.map { it.name } + draft.types.filter { it.bonus > 0 }.map { it.name }).joinToString(" · ").ifEmpty { t("Keine") }, open == "allowances", "shift-setup-allowances", { toggle("allowances") }) { AllowanceFields(draft, window, onChange = ::pay) }

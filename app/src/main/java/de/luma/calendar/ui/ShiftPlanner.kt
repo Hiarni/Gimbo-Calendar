@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,9 +35,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
-import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.stateDescription
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -72,47 +69,6 @@ private val extraTypes = listOf("U", "K", "ZA")
     else Surface(Modifier.size(size.dp, height).then(semantics), shape = shape, color = fill, border = border, content = content)
 }
 
-@Composable private fun shiftDayHeight() = with(LocalDensity.current) { maxOf(46.dp, 13.sp.toDp() + 17.sp.toDp() + 16.dp) }
-
-@Composable private fun ShiftDayCell(day: ShiftDay, today: LocalDate, holiday: String?, modifier: Modifier, faded: Boolean = false, onClick: () -> Unit) {
-    val t = texts(); val locale = t.locale
-    val back = day.type?.let { Color(it.color) } ?: MaterialTheme.colorScheme.surfaceContainerHighest
-    val ink = day.type?.let { Color(textOnAccent(it.color.toInt())) } ?: MaterialTheme.colorScheme.onSurfaceVariant
-    val label = listOfNotNull(day.date.pretty(locale), day.type?.name ?: t("keine Schicht"), day.phase?.name, holiday, if (day.changed || day.timed) t("geändert") else null, day.record?.note?.ifEmpty { null }).joinToString(", ")
-    Surface(onClick = onClick, shape = RoundedCornerShape(8.dp), color = back.copy(alpha = if (faded) .5f else if (day.phase != null) .75f else 1f),
-        border = if (day.date == today) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
-        modifier = modifier.height(shiftDayHeight()).semantics(mergeDescendants = true) { contentDescription = label }) {
-        Box {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(day.date.dayOfMonth.toString(), fontSize = 10.sp, lineHeight = 13.sp, color = ink.copy(alpha = .8f), maxLines = 1)
-                Text(day.type?.short ?: "", fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1, overflow = TextOverflow.Clip)
-            }
-            if (holiday != null) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(6.dp).background(MaterialTheme.colorScheme.error, CircleShape).testTag("shift-holiday-${day.date}"))
-            if (day.changed || day.record != null) Box(Modifier.align(Alignment.TopStart).padding(3.dp).size(6.dp).background(ink, CircleShape))
-        }
-    }
-}
-
-@Composable private fun ShiftDayGrid(days: List<ShiftDay>, offset: Int, today: LocalDate, holidays: Map<LocalDate, String>, mondayFirst: Boolean, tag: String, onDay: (LocalDate) -> Unit) {
-    val locale = texts().locale
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            (0 until 7).map { DayOfWeek.of(Math.floorMod((if (mondayFirst) 0 else 6) + it, 7) + 1) }.forEach {
-                Text(it.getDisplayName(TextStyle.NARROW, locale), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        (0 until (offset + days.size + 6) / 7).forEach { week ->
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                (0 until 7).forEach { col ->
-                    val day = days.getOrNull(week * 7 + col - offset)
-                    if (day == null) Spacer(Modifier.weight(1f).height(shiftDayHeight()))
-                    else ShiftDayCell(day, today, holidays[day.date], Modifier.weight(1f).testTag("$tag-${day.date}"), faded = day.date < today) { onDay(day.date) }
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun ShiftPlanner(state: CalendarState, model: CalendarViewModel, root: Boolean = false, onBack: () -> Unit) {
     val t = texts(); val locale = t.locale
@@ -126,6 +82,8 @@ private val extraTypes = listOf("U", "K", "ZA")
     var dayOf by rememberSaveable { mutableStateOf<Pair<Long, String>?>(null) }
     var templating by rememberSaveable { mutableStateOf<Long?>(null) }
     var ordering by rememberSaveable { mutableStateOf(false) }
+    var viewing by rememberSaveable { mutableStateOf(false) }
+    var together by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
     var shareFailed by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current; val scope = rememberCoroutineScope()
@@ -161,12 +119,20 @@ private val extraTypes = listOf("U", "K", "ZA")
         edit(ShiftPresets.plan(nextId, preset, today, { t(it) }, if (state.shifts.isEmpty()) t("Mein Schichtplan") else t("Schichtplan %1\$s", nextId)), new = true); choosing = false
     }
     else Column(Modifier.fillMaxSize()) {
+        val active = state.shifts.filter { it.enabled }
         Row(Modifier.heightIn(min = 48.dp).padding(start = if (root) 20.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!root) IconButton(onBack) { Icon(Icons.Back, t("Zurück")) }
             Text(t("Schichtplan"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             if (state.shifts.isNotEmpty() && state.shifts.size < 20) IconButton({ choosing = true }, Modifier.testTag("shift-add-top")) { Icon(Icons.Add, t("Weiteren Schichtplan anlegen")) }
+            MoreMenu(t("Schichtplan"), "shift-menu") { run ->
+                MenuEntry(t("Ansicht einstellen"), Icons.Tune, "shift-view") { run { viewing = true } }
+                if (state.shifts.size > 1) MenuEntry(t("Pläne ordnen"), Icons.Drag, "shift-order", enabled = !state.busy) { run { ordering = true } }
+                if (active.size > 1) MenuEntry(t("Gemeinsam frei"), Icons.People, "shift-together") { run { together = true } }
+                MenuLine()
+                MenuCheck(t("In der unteren Leiste"), state.settings.shiftNav, "shift-nav-switch") { run { model.settings(state.settings.copy(shiftNav = it)) } }
+            }
         }
-        LazyColumn(Modifier.weight(1f).testTag("shift-list"), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth().weight(1f).testTag("shift-list"), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (shareFailed) item { Text(t("Export fehlgeschlagen."), color = MaterialTheme.colorScheme.error) }
             if (state.shifts.isEmpty()) item {
                 Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primaryContainer) {
@@ -178,43 +144,19 @@ private val extraTypes = listOf("U", "K", "ZA")
                 }
             }
             items(state.shifts, key = { it.id }) { plan ->
-                ShiftPlanCard(plan, today, holidays, state, { edit(plan) }, { accountMonth.value = null; accountOf = plan.id }, { model.setShiftPlanEnabled(plan.id, it) }, { dayOf = plan.id to it.toString() }) { run ->
-                    MenuEntry(t("Bearbeiten"), Icons.Edit, enabled = !state.busy) { run { edit(plan) } }
+                ShiftPlanCard(plan, today, holidays, state, { edit(plan) }, { month -> accountMonth.value = month?.toString(); accountOf = plan.id }, { dayOf = plan.id to it.toString() }) { run ->
+                    MenuCheck(t("Im Kalender anzeigen"), plan.enabled, "shift-enabled-${plan.id}", !state.busy) { run { model.setShiftPlanEnabled(plan.id, it) } }
+                    MenuLine()
                     MenuEntry(t("Duplizieren"), Icons.Copy, "shift-copy", enabled = !state.busy && state.shifts.size < 20) { run { edit(plan.copy(id = nextId, name = t("%1\$s (Kopie)", plan.name.take(30)).take(40)), new = true) } }
                     MenuEntry(t("Als Vorlage speichern"), Icons.Bookmark, "shift-template", enabled = !state.busy && state.shiftTemplates.size < 20) { run { templating = plan.id } }
-                    if (state.shifts.size > 1) MenuEntry(t("Reihenfolge ändern"), Icons.Drag, "shift-order", enabled = !state.busy) { run { ordering = true } }
                     MenuEntry(t("Teilen"), Icons.Share, "shift-share-${plan.id}") { run { shareFailed = false; sharing = plan.id } }
                     MenuLine()
                     MenuEntry(t("Löschen"), Icons.Delete, "shift-delete-${plan.id}", danger = true, enabled = !state.busy) { run { model.removeShiftPlan(plan.id) } }
                 }
             }
-            val active = state.shifts.filter { it.enabled }
-            if (active.size >= 2) item {
-                val runs = remember(active, today) { ShiftWork.freeTogether(active, today, today.plusMonths(3)).take(8) }
-                SectionCard(t("Gemeinsam frei"), t("Tage ohne Arbeitsschicht in allen aktiven Plänen, nächste 3 Monate.") + if (active.any { it.partner }) " " + t("Im Kalender sind sie umrandet.") else "") {
-                    if (runs.isEmpty()) Text(t("Keine gemeinsamen freien Tage in den nächsten 3 Monaten."), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    runs.forEach { (from, until) ->
-                        val weekend = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= until }.map { it.dayOfWeek }.toSet().containsAll(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
-                        Row(Modifier.testTag("shift-free-$from"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (from == until) from.pretty(locale) else "${from.pretty(locale)} – ${until.pretty(locale)}", Modifier.weight(1f))
-                            if (weekend) Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.tertiaryContainer) { Text(t("Wochenende"), Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall) }
-                        }
-                    }
-                }
-            }
-            if (state.shifts.isNotEmpty()) item {
-                Text(t("Tippe auf einen Tag, um ihn zu ändern, etwa bei Tausch, Urlaub oder Krankheit.") + " " + t("Schichten erscheinen auch im Kalender, in der Heute-Ansicht und in den Widgets."),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            item {
-                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
-                    SettingSwitch(t("„Schichten“ in der unteren Leiste zeigen"), state.settings.shiftNav, Modifier.testTag("shift-nav-switch").padding(horizontal = 16.dp, vertical = 10.dp)) { model.settings(state.settings.copy(shiftNav = it)) }
-                }
-            }
-            if (state.shifts.isNotEmpty() && state.shifts.size < 20) item {
-                OutlinedButton({ choosing = true }, Modifier.fillMaxWidth().testTag("shift-add")) { Icon(Icons.Add, null); Spacer(Modifier.width(8.dp)); Text(t("Weiteren Schichtplan anlegen")) }
-            }
         }
+        if (viewing) ShiftViewSheet(state.settings, model::settings) { viewing = false }
+        if (together && active.size > 1) FreeTogetherSheet(active, today) { together = false }
     }
     dayOf?.let { (id, text) -> state.shifts.firstOrNull { it.id == id }?.let { plan ->
         val date = LocalDate.parse(text)
@@ -232,80 +174,16 @@ private val extraTypes = listOf("U", "K", "ZA")
     }, confirmButton = {}, dismissButton = { TextButton({ sharing = null }) { Text(t("Abbrechen")) } }) }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable private fun ShiftPlanCard(plan: ShiftPlan, today: LocalDate, holidays: Map<LocalDate, String>, state: CalendarState, onEdit: () -> Unit, onAccount: () -> Unit, onEnabled: (Boolean) -> Unit, onDay: (LocalDate) -> Unit, menu: @Composable ((() -> Unit) -> Unit) -> Unit) {
-    val t = texts(); val locale = t.locale; val mondayFirst = state.settings.mondayFirst
-    val landed = rememberLanded(plan); val account = rememberShiftHours(landed, ShiftPayroll.month(today, plan.pay.cut), holidays.keys)
-    var monthly by rememberSaveable { mutableStateOf(false) }
-    var month by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
-    val shown = YearMonth.parse(month)
-    val start = if (monthly) shown.atDay(1) else today.minusDays(weekOffset(today, mondayFirst).toLong())
-    val near = remember(plan, today) { plan.days(today, today.plusDays(2)) }
-    val strip = remember(plan, start, monthly) { plan.days(start, if (monthly) start.plusMonths(1) else start.plusDays(14)) }
-    val special = remember(plan, today) { plan.breaks.mapNotNull { rule -> rule.starts(today.plusYears(2)).firstOrNull { it >= today && plan.day(it).phase == rule }?.let { rule to it } }.minByOrNull { it.second } }
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = Modifier.testTag("shift-plan-${plan.id}")) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(plan.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (plan.partner) Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.testTag("shift-partner-badge-${plan.id}")) {
-                            Text(t("Zweite Person"), Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                        }
-                    }
-                    Text(t("Heute: %1\$s", near[0].type?.label() ?: t("keine Schicht")) + (near[0].phase?.let { " · " + it.name } ?: "") + " · " + t("Morgen: %1\$s", near[1].type?.name ?: t("keine Schicht")),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(plan.enabled, onEnabled, Modifier.semantics { contentDescription = t("Im Kalender anzeigen") }, enabled = !state.busy)
-            }
-            if (monthly) Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ month = shown.minusMonths(1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
-                Text(start.format(Formats.monthTitle(locale)), Modifier.weight(1f).testTag("shift-month-title-${plan.id}"), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
-                IconButton({ month = shown.plusMonths(1).toString() }) { Icon(Icons.Right, t("Nächster Zeitraum")) }
-            }
-            ShiftDayGrid(strip, if (monthly) weekOffset(start, mondayFirst) else 0, today, holidays, mondayFirst, "shift-strip-${plan.id}", onDay)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip({ onDay(today) }, { Text(t("Heute eintragen")) }, Modifier.testTag("shift-today-${plan.id}"), enabled = today >= LocalDate.parse(plan.from) && plan.end?.let { today <= LocalDate.parse(it) } != false, leadingIcon = { Icon(Icons.Clock, null, Modifier.size(16.dp)) })
-                AssistChip({ monthly = !monthly; month = YearMonth.from(today).toString() }, { Text(t(if (monthly) "Zwei Wochen" else "Ganzer Monat")) }, Modifier.testTag("shift-month-${plan.id}"), leadingIcon = { Icon(Icons.Calendar, null, Modifier.size(16.dp)) })
-            }
-            val tiles = listOfNotNull(Triple(if (plan.pay.cut == 1) account.month.atDay(1).format(Formats.pattern(locale, "LLLL")) else t("Zeitraum"), t("%1\$s Std.", hours(account.total)), t.plural("%1\$s Schichten", account.shifts)),
-                account.target?.let { Triple(t("Differenz"), t("%1\$s Std.", signed(account.total - it)), t("Soll %1\$s Std.", hours(it))) },
-                if (account.pending) Triple(t(if (landed.pay.netted) "Netto" else "Brutto"), "…", t("geschätzt")) else account.slip?.let { if (it.exact) Triple(t("Netto"), money(it.net, t), t("von %1\$s", money(it.gross, t))) else Triple(t("Brutto"), money(it.gross, t), t("geschätzt")) })
-            LimitText(1.3f) { FlowRow(Modifier.fillMaxWidth().testTag("shift-balance-${plan.id}"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                tiles.forEach { (title, value, note) ->
-                    Surface(onClick = onAccount, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.weight(1f).widthIn(min = 92.dp)) {
-                        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(value, style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                            Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            } }
-            account.balance?.let { Text(t("Saldo seit Planbeginn") + ": " + t("%1\$s Std.", signed(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            special?.let { (rule, first) -> Text(t("Nächste Sonderphase: %1\$s ab %2\$s", rule.name, first.pretty(locale)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            val compact = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-            val stacked = textRoom() < 300f
-            if (stacked) FilledTonalButton(onAccount, Modifier.fillMaxWidth().testTag("shift-hours-${plan.id}"), contentPadding = compact) { Text(t("Stunden & Lohn"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!stacked) FilledTonalButton(onAccount, Modifier.weight(1f).testTag("shift-hours-${plan.id}"), contentPadding = compact) { Text(t("Stunden & Lohn"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                OutlinedButton(onEdit, Modifier.weight(1f).testTag("shift-edit-${plan.id}"), enabled = !state.busy, contentPadding = compact) { Text(t("Bearbeiten"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                MoreMenu(plan.name, "shift-more-${plan.id}", menu)
-            }
-        }
-    }
-}
-
 internal suspend fun <T> background(count: () -> T): T = withContext(Dispatchers.Main.immediate) { withContext(Dispatchers.Default) { count() } }
 @Composable internal fun rememberShiftHours(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>): ShiftHours {
     val quick = remember(plan, month, holidays) { ShiftWork.quick(plan, month, holidays) }
     val full by produceState<Triple<ShiftHours, ShiftHours, Long>?>(null, quick) { value = if (plan.target > 0 || quick.pending) Triple(quick, background { ShiftWork.account(plan, month, holidays) }, plan.id) else Triple(quick, quick, plan.id) }
     return full?.takeIf { it.first === quick || quick.pending && it.second.month == month && it.third == plan.id }?.let { if (it.first === quick) it.second else it.second.copy(stale = true) } ?: quick
 }
-@Composable private fun SectionCard(title: String, hint: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun SectionCard(title: String?, hint: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = modifier) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            title?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
             hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             content()
         }
@@ -328,12 +206,14 @@ internal suspend fun <T> background(count: () -> T): T = withContext(Dispatchers
     }
 }
 
+@Composable internal fun ShiftBrush(type: ShiftType, chosen: Boolean, onChoose: () -> Unit) = ChoiceChip(chosen, onChoose, { Text(type.name) }, leadingIcon = { Box(Modifier.size(10.dp).background(Color(type.color), CircleShape)) }, modifier = Modifier.testTag("shift-brush-${type.id}"))
+
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun ShiftPainter(types: List<ShiftType>, cells: List<String>, brush: String, labels: List<String>? = null, onBrush: (String) -> Unit, onPaint: (Int) -> Unit) {
+@Composable internal fun ShiftPainter(types: List<ShiftType>, cells: List<String>, brush: String, labels: List<String>? = null, onBrush: (String) -> Unit, onPaint: (Int) -> Unit) {
     val t = texts()
     Text(t("Schicht wählen, dann Tage antippen:"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        types.forEach { type -> ChoiceChip(brush == type.id, { onBrush(type.id) }, { Text(type.name) }, leadingIcon = { Box(Modifier.size(10.dp).background(Color(type.color), CircleShape)) }, modifier = Modifier.testTag("shift-brush-${type.id}")) }
+        types.forEach { type -> ShiftBrush(type, brush == type.id) { onBrush(type.id) } }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         cells.forEachIndexed { i, id ->
@@ -341,265 +221,6 @@ internal suspend fun <T> background(count: () -> T): T = withContext(Dispatchers
             Box(Modifier.testTag("shift-cell-$i")) { ShiftCell(types.firstOrNull { it.id == id }, label, description = t("Tag %1\$s: %2\$s", label, types.firstOrNull { it.id == id }?.name.orEmpty())) { onPaint(i) } }
         }
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-@Composable fun ShiftPlanEditor(draft: ShiftDraft, state: CalendarState, holidays: Map<LocalDate, String>, onSave: (ShiftPlan) -> Unit, onRemove: (() -> Unit)? = null, onCancel: () -> Unit) {
-    val t = texts(); val locale = t.locale
-    val today = rememberToday()
-    val context = LocalContext.current
-    val initial = draft.initial
-    var plan by draft.plan
-    var remindField by rememberSaveable { mutableStateOf(false) }
-    var brush by rememberSaveable { mutableStateOf(initial.cycle.first()) }
-    var typeEdit by rememberSaveable { mutableStateOf<ShiftType?>(null) }
-    var breakEdit by rememberSaveable { mutableStateOf<Pair<Int, ShiftBreak>?>(null) }
-    var dateField by rememberSaveable { mutableStateOf<String?>(null) }
-    var dayEdit by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    var month by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
-    var discard by rememberSaveable { mutableStateOf(false) }
-    var removing by rememberSaveable { mutableStateOf(false) }
-    var open by rememberSaveable { mutableStateOf(if (initial.cycle.size <= 2) "rhythm" else "") }
-    var sorting by rememberSaveable { mutableStateOf(false) }
-    var guiding by rememberSaveable { mutableStateOf(false) }
-    val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
-    var addType by remember { mutableStateOf(false) }
-    val kept = rememberKeptPay()
-    val window = rememberSaveable { mutableStateOf<String?>(null) }
-    fun isOpen(key: String) = key in open.split(',')
-    fun toggle(key: String) { open = (if (isOpen(key)) open.split(',') - key else open.split(',') + key).filter(String::isNotEmpty).joinToString(",") }
-    val problem = runCatching { plan.checked() }.exceptionOrNull()?.message?.let { t(it) }
-    val n = plan.cycle.size
-    val activeBrush = brush.takeIf { id -> plan.types.any { it.id == id } } ?: plan.cycle.first()
-    val reference = remember(plan, today) { if (problem == null) runCatching { plan.referenceDate(today) }.getOrNull() else null }
-    val position = remember(plan, reference) { reference?.let { runCatching { plan.positionAt(it) }.getOrNull() } }
-    androidx.activity.compose.BackHandler { if (plan != initial) discard = true else onCancel() }
-
-    val preview: @Composable () -> Unit = {
-        val shown = YearMonth.parse(month)
-        val first = shown.atDay(1)
-        val days = remember(plan, shown) { runCatching { plan.checked().days(first, shown.plusMonths(1).atDay(1)) }.getOrDefault(emptyList()) }
-        val counts = remember(plan, shown) { runCatching { ShiftWork.month(plan.checked().let { it.copy(pay = it.pay.copy(cut = 1)) }, shown, emptySet()) }.getOrNull() }
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) { Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(t("Vorschau"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(first.format(Formats.monthTitle(locale)), Modifier.testTag("shift-preview-month"), style = MaterialTheme.typography.titleMedium)
-                }
-                if (shown != YearMonth.from(today)) IconButton({ month = YearMonth.from(today).toString() }) { Icon(Icons.Today, t("Heute")) }
-                IconButton({ month = shown.minusMonths(1).toString() }) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
-                IconButton({ month = shown.plusMonths(1).toString() }) { Icon(Icons.Right, t("Nächster Zeitraum")) }
-            }
-            Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ShiftDayGrid(days, weekOffset(first, state.settings.mondayFirst), today, holidays, state.settings.mondayFirst, "shift-preview") { dayEdit = it }
-            counts?.let { c ->
-                Text(t("%1\$s · %2\$s Stunden", t.plural("%1\$s Schichten", c.counts.filterKeys { !it.off }.values.sum()), hours(c.total)), style = MaterialTheme.typography.bodyMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    plan.types.mapNotNull { type -> c.counts[type]?.let { type to it } }.forEach { (type, count) ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.size(10.dp).background(Color(type.color), CircleShape)); Text("${type.name} $count", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-            Text(t("Tippe auf einen Tag, um ihn einzeln zu ändern."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } }
-    }
-
-    val sections: LazyListScope.(Boolean) -> Unit = { withPreview ->
-        item {
-            OutlinedTextField(plan.name, { plan = plan.copy(name = it.take(40)) }, Modifier.fillMaxWidth().testTag("shift-name"), label = { Text(t("Name")) }, singleLine = true)
-        }
-        if (plan.partner || state.shifts.any { it.id != initial.id }) item {
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) {
-                Row(Modifier.fillMaxWidth().toggleable(plan.partner, role = Role.Switch) { plan = plan.copy(partner = it) }.testTag("shift-partner").padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(t("Plan einer zweiten Person"), style = MaterialTheme.typography.titleSmall)
-                        Text(t("Etwa für Partner oder Partnerin: erscheint im Kalender als schmaler Streifen unter deinen Schichten, gemeinsame freie Tage werden umrandet."),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(plan.partner, null)
-                }
-            }
-        }
-        item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionCard(t("Start"), t("Tippe auf den Tag im Rhythmus, an dem du dann bist.")) {
-                if (reference != null && position != null) {
-                    val scroll = rememberScrollState()
-                    val step = with(LocalDensity.current) { 44.dp.roundToPx() }
-                    LaunchedEffect(position) { scroll.animateScrollTo((position - 3).coerceAtLeast(0) * step) }
-                    Row(Modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        plan.cycle.forEachIndexed { i, id ->
-                            Box(Modifier.testTag("shift-start-$i")) {
-                                ShiftCell(plan.type(id), "${i + 1}", size = 40, selected = i == position, description = t("Tag %1\$s: %2\$s", i + 1, plan.type(id)?.name.orEmpty())) { plan = plan.withPositionAt(reference, i) }
-                            }
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(if (reference == today) t("Heute ist Tag %1\$s im Rhythmus", position + 1) else t("Am %1\$s ist Tag %2\$s im Rhythmus", reference.pretty(locale), position + 1),
-                                style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("shift-today"))
-                            Text(plan.type(plan.cycle[position])?.label().orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton({ plan = plan.withPositionAt(reference, position - 1) }, Modifier.testTag("shift-today-minus")) { Icon(Icons.Left, t("Einen Tag früher")) }
-                        IconButton({ plan = plan.withPositionAt(reference, position + 1) }, Modifier.testTag("shift-today-plus")) { Icon(Icons.Right, t("Einen Tag später")) }
-                    }
-                } else if (problem == null) Text(t("Der Plan läuft dauerhaft in einer Sonderphase."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    AssistChip({ dateField = "from" }, { Text(t("Gilt ab %1\$s", LocalDate.parse(plan.from).format(Formats.mediumDate(locale)))) }, Modifier.testTag("shift-from"))
-                    AssistChip({ dateField = "end" }, { Text(plan.end?.let { t("Endet %1\$s", LocalDate.parse(it).format(Formats.mediumDate(locale))) } ?: t("Ohne Ende")) })
-                    if (plan.end != null) IconButton({ plan = plan.copy(end = null) }) { Icon(Icons.Close, t("Ende entfernen")) }
-                }
-            }
-            if (withPreview) preview()
-        } }
-        item {
-            FoldCard(t("Rhythmus"), t.plural("%1\$s Tage", n) + " · " + t("wiederholt sich fortlaufend"), isOpen("rhythm"), "shift-fold-rhythm", { toggle("rhythm") }) {
-                ShiftPainter(plan.types, plan.cycle, activeBrush, onBrush = { brush = it }) { i -> plan = plan.copy(cycle = plan.cycle.toMutableList().also { it[i] = activeBrush }) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ plan = plan.copy(cycle = plan.cycle + activeBrush) }, enabled = n < 366, modifier = Modifier.testTag("shift-day-add")) { Text(t("Tag anfügen")) }
-                    OutlinedButton({ plan = plan.copy(cycle = plan.cycle.dropLast(1), breaks = plan.breaks.map { it.copy(position = it.position.coerceAtMost(n - 2)) }) }, enabled = n > 1) { Text(t("Letzten Tag entfernen")) }
-                }
-            }
-        }
-        item {
-            FoldCard(t("Schichten"), plan.types.joinToString(" · ") { it.name }, isOpen("types"), "shift-fold-types", { toggle("types") }) {
-                Text(t("Zeiten, Farben und Kürzel. Frei-Tage zählen keine Stunden."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                plan.types.forEach { type ->
-                    Surface(onClick = { typeEdit = type }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, border = cardBorder(), modifier = Modifier.testTag("shift-type-${type.id}")) {
-                        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ShiftCell(type, size = 32)
-                            Column(Modifier.weight(1f)) {
-                                Text(type.name, style = MaterialTheme.typography.titleSmall)
-                                Text(listOf(type.time().ifEmpty { t(if (type.off) "Frei" else "Ganztägig") }, if (type.minutes > 0) t("%1\$s Std.", hours(type.paid)) else "", if (type.rest > 0) t("%1\$s Min. Pause", type.rest) else "", if (type.bonus > 0) t("Zulage %1\$s", money(type.bonus.toLong(), t)) else "", if (type.credit) t("Geplante Stunden anrechnen") else "", if (!type.shown) t("ausgeblendet") else "").filter(String::isNotEmpty).joinToString(" · "),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            MoreMenu(type.name, "shift-type-more-${type.id}") { run ->
-                                MenuEntry(t("Bearbeiten"), Icons.Edit, "shift-type-edit") { run { typeEdit = type } }
-                                MenuEntry(t("Duplizieren"), Icons.Copy, "shift-type-copy", enabled = plan.types.size < 20) { run { plan = plan.copy(types = plan.types.flatMap { if (it.id == type.id) listOf(it, it.copy(id = freeType(plan), name = t("%1\$s (Kopie)", it.name.take(20)).take(30))) else listOf(it) }) } }
-                                if (plan.types.size > 1) MenuEntry(t("Reihenfolge ändern"), Icons.Drag, "shift-type-order") { run { sorting = true } }
-                                MenuLine()
-                                MenuEntry(t("Löschen"), Icons.Delete, "shift-type-delete", danger = true, enabled = plan.types.size > 1 && !plan.uses(type.id)) { run { plan = plan.copy(types = plan.types.filterNot { it.id == type.id }) } }
-                            }
-                        }
-                    }
-                }
-                if (plan.types.size < 20) Box {
-                    OutlinedButton({ addType = true }, Modifier.testTag("shift-type-add")) { Icon(Icons.Add, null); Spacer(Modifier.width(8.dp)); Text(t("Schicht hinzufügen")) }
-                    DropdownMenu(addType, { addType = false }) {
-                        ShiftPresets.types.values.filter { preset -> plan.types.none { it.id == preset.id } }.forEach { preset ->
-                            DropdownMenuItem({ Text(t(preset.name)) }, { plan = plan.copy(types = plan.types + preset.copy(name = t(preset.name))); addType = false }, leadingIcon = { Box(Modifier.size(12.dp).background(Color(preset.color), CircleShape)) })
-                        }
-                        DropdownMenuItem({ Text(t("Eigene Schicht")) }, {
-                            typeEdit = ShiftType(freeType(plan), "", "", gimboPalette[plan.types.size % gimboPalette.size], "08:00", "16:00"); addType = false
-                        })
-                    }
-                }
-            }
-        }
-        item {
-            FoldCard(t("Sonderphasen"), plan.breaks.map { it.name }.distinct().joinToString(" · ").ifEmpty { t("Keine") }, isOpen("breaks"), "shift-fold-breaks", { toggle("breaks") }) {
-                Text(t("Wiederkehrende Blöcke, die den Rhythmus unterbrechen, zum Beispiel alle 3 Monate 3 Wochen Regie. Danach geht es an einer wählbaren Stelle weiter."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                plan.breaks.forEachIndexed { index, rule ->
-                    Surface(onClick = { breakEdit = index to rule }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, border = cardBorder(), modifier = Modifier.testTag("shift-break-$index")) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                            Text(rule.name, style = MaterialTheme.typography.titleSmall)
-                            Text(t("%1\$s ab %2\$s · %3\$s", if (rule.every == 1) t(if (rule.unit == ShiftEvery.WEEKS) "Jede Woche" else "Jeden Monat") else t(if (rule.unit == ShiftEvery.WEEKS) "Alle %1\$s Wochen" else "Alle %1\$s Monate", rule.every), (rule.starts(LocalDate.of(2100, 12, 31)).firstOrNull() ?: LocalDate.parse(rule.first)).pretty(locale), t.plural("%1\$s Tage", rule.days)) + (rule.until?.let { " · " + t("bis %1\$s", LocalDate.parse(it).pretty(locale)) } ?: ""), style = MaterialTheme.typography.bodySmall)
-                            Text(when (rule.resume) { ShiftResume.POSITION -> t("Danach weiter mit Tag %1\$s (%2\$s)", rule.position + 1, plan.type(plan.cycle.getOrElse(rule.position) { plan.cycle[0] })?.name.orEmpty()); else -> t(rule.resume.label) },
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-                if (plan.breaks.size < 10) OutlinedButton({
-                    val regie = plan.types.firstOrNull { it.id == "R" }?.id ?: plan.cycle.first()
-                    val free = plan.types.firstOrNull { it.off && !it.credit }?.id ?: plan.types.firstOrNull { it.off }?.id ?: regie
-                    breakEdit = -1 to ShiftBreak(t("Regie"), today.with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)).toString(), 3, ShiftEvery.MONTHS, 21,
-                        listOf(regie, regie, regie, regie, regie, free, free), byWeekday = true, position = 0)
-                }, Modifier.testTag("shift-break-add")) { Icon(Icons.Add, null); Spacer(Modifier.width(8.dp)); Text(t("Sonderphase hinzufügen")) }
-            }
-        }
-        if (!plan.partner) item {
-            FoldCard(t("Erinnerung am Vorabend"), if (plan.remind) t("Um %1\$s", Formats.timeText(context, locale, plan.remindAt)) else t("Aus"), isOpen("remind"), "shift-fold-remind", { toggle("remind") }) {
-                Text(t("Benachrichtigung am Abend vor jeder Schicht mit Schichtname und Zeiten. Freie Tage werden übersprungen."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.toggleable(plan.remind, role = Role.Switch) { plan = plan.copy(remind = it) }.testTag("shift-remind"), verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("Am Vorabend erinnern"), Modifier.weight(1f))
-                    Switch(plan.remind, null)
-                }
-                if (plan.remind) {
-                    AssistChip({ remindField = true }, { Text(t("Um %1\$s", Formats.timeText(context, locale, plan.remindAt))) }, Modifier.testTag("shift-remind-time"))
-                    if (!de.luma.calendar.reminders.ReminderScheduler.notificationsAllowed(context)) {
-                        Text(t("Ohne Benachrichtigungsfreigabe bleiben Erinnerungen stumm; Freigabe später in den Einstellungen möglich."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        TextButton({ runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)) } }) { Text(t("Benachrichtigungen erlauben")) }
-                    }
-                }
-            }
-        }
-        item {
-            FoldCard(t("Stundenkonto"), if (plan.target <= 0) t("Kein Soll") else t(if (plan.weekly) "Soll %1\$s Std. pro Woche" else "Soll %1\$s Std. pro Monat", hours(plan.target)), isOpen("hours"), "shift-fold-hours", { toggle("hours") }) {
-                Text(t("Soll-Stunden für Differenz und Saldo. Leer lassen, wenn es kein Soll gibt."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TargetFields(plan) { plan = it }
-            }
-        }
-        item {
-            FoldCard(t("Zuschläge und Lohn"), paySummary(plan.pay), isOpen("pay"), "shift-fold-pay", { toggle("pay") }) { PayFields(plan, kept, window, { guiding = true }) { plan = plan.copy(pay = it) } }
-        }
-        if (plan.overrides.isNotEmpty() || plan.records.isNotEmpty()) item {
-            val dates = (plan.overrides.keys + plan.records.keys).sorted()
-            FoldCard(t("Tagesänderungen"), t("Geänderte Tage: %1\$s", dates.size), isOpen("changes"), "shift-fold-changes", { toggle("changes") }) {
-                dates.filter { it >= today.toString() }.take(30).ifEmpty { dates.takeLast(30) }.forEach { date ->
-                    val day = remember(plan, date) { plan.day(LocalDate.parse(date)) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(day.date.pretty(locale), Modifier.weight(1f))
-                        Text((day.type?.name ?: t("keine Schicht")) + if (day.timed && day.length > 0) " " + Formats.timeText(context, locale, day.start!!) + "–" + Formats.timeText(context, locale, day.end!!) else "", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        IconButton({ plan = plan.copy(overrides = plan.overrides - date, records = plan.records - date) }) { Icon(Icons.Close, t("Änderung entfernen")) }
-                    }
-                }
-            }
-        }
-        if (onRemove != null) item {
-            TextButton({ if (plan != initial) removing = true else onRemove() }, Modifier.testTag("shift-remove")) { Icon(Icons.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp)); Text(t("Schichtplan löschen"), color = MaterialTheme.colorScheme.error) }
-        }
-    }
-
-    if (guiding) { ShiftPayGuide(plan, holidays.keys, kept.value, { guiding = false }) { done, held -> plan = done; kept.value = held; guiding = false }; return }
-    PayWindows(plan, window) { plan = plan.copy(pay = it) }
-    if (removing && onRemove != null) AskDialog(t("%1\$s löschen?", t("Schichtplan")), t("Nicht gespeicherte Änderungen gehen verloren."), t("Löschen"), { removing = false }, !state.busy) { onRemove() }
-    Column(Modifier.fillMaxSize().imePadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ if (plan != initial) discard = true else onCancel() }) { Icon(Icons.Close, t("Abbrechen")) }
-            Text(t(if (onRemove == null) "Neuer Schichtplan" else "Bearbeiten"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Button({ onSave(plan) }, Modifier.padding(end = 12.dp).testTag("shift-save"), enabled = problem == null && !state.busy) { Text(t("Speichern")) }
-        }
-        (problem ?: state.formError)?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("shift-error")) }
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val wide = maxWidth >= 720.dp
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag("shift-editor"), scroll, contentPadding = PaddingValues(start = 16.dp, end = if (wide) 0.dp else 16.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { sections(!wide) }
-                if (wide) Column(Modifier.width(380.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = 16.dp, bottom = 40.dp)) { preview() }
-            }
-        }
-    }
-    typeEdit?.let { type -> ShiftTypeDialog(type, plan, { typeEdit = null }, onRemove = { plan = plan.copy(types = plan.types.filterNot { it.id == type.id }); typeEdit = null }) { value ->
-        plan = plan.copy(types = if (plan.types.any { it.id == value.id }) plan.types.map { if (it.id == value.id) value else it } else plan.types + value); typeEdit = null
-    } }
-    if (sorting) OrderDialog(plan.types.map { it.id to it.name }, { sorting = false }) { ids -> plan = plan.copy(types = plan.types.sortedBy { ids.indexOf(it.id) }); sorting = false }
-    breakEdit?.let { (index, rule) -> ShiftBreakDialog(rule, plan, { breakEdit = null }, onRemove = if (index >= 0) ({ plan = plan.copy(breaks = plan.breaks.filterIndexed { i, _ -> i != index }); breakEdit = null }) else null) { value ->
-        plan = plan.copy(breaks = if (index >= 0) plan.breaks.mapIndexed { i, b -> if (i == index) value else b } else plan.breaks + value); breakEdit = null
-    } }
-    if (remindField) {
-        TimeDialog(t("Erinnerung am Vorabend"), LocalTime.parse(plan.remindAt), { remindField = false }) { plan = plan.copy(remindAt = it.toString()); remindField = false }
-    }
-    dayEdit?.let { date ->
-        if (problem != null) dayEdit = null
-        else ShiftDayDialog(plan, date, holidays, { dayEdit = null }, onRecord = { plan = plan.withRecord(date, it); dayEdit = null }, onRange = { until, id -> plan = plan.withDays(date, until, id) { t(it) }; dayEdit = null }) { id -> plan = plan.withDays(date, date, id) { t(it) }; dayEdit = null }
-    }
-    dateField?.let { field ->
-        DatePickerDialog(LocalDate.parse(if (field == "from") plan.from else plan.end ?: plan.from), { dateField = null }) { d ->
-            plan = if (field == "from") plan.withFrom(d, today) else plan.copy(end = d.toString()); dateField = null
-        }
-    }
-    if (discard) DiscardChangesDialog({ discard = false; onCancel() }, { discard = false })
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -709,15 +330,15 @@ private const val LEAVE_PLANNED = "wieder wie geplant"
 private const val MAX_SAVED = 100_000
 private val ShiftPlan.bulk: Int get() = overrides.size * 20 + records.values.sumOf { 60 + it.note.length }
 
-private fun freeType(plan: ShiftPlan) = generateSequence(1) { it + 1 }.map { "C$it" }.first { id -> plan.types.none { it.id == id } }
+internal fun freeType(plan: ShiftPlan) = generateSequence(1) { it + 1 }.map { "C$it" }.first { id -> plan.types.none { it.id == id } }
 private fun ShiftPlan.turns(id: String) = cycle.contains(id) || breaks.any { id in it.pattern }
 private fun ShiftPlan.funds(id: String) = pay.allowances.any { id in it.types }
-private fun ShiftPlan.uses(id: String) = turns(id) || funds(id) || shiftTypeDays(this, id) > 0
+internal fun ShiftPlan.uses(id: String) = turns(id) || funds(id) || shiftTypeDays(this, id) > 0
 
 internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count { it.value == id }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable private fun ShiftTypeDialog(initial: ShiftType, plan: ShiftPlan, onDismiss: () -> Unit, onRemove: () -> Unit, onSave: (ShiftType) -> Unit) {
+@Composable internal fun ShiftTypeDialog(initial: ShiftType, plan: ShiftPlan, onDismiss: () -> Unit, onRemove: () -> Unit, onSave: (ShiftType) -> Unit) {
     val t = texts()
     var value by rememberSaveable { mutableStateOf(initial) }
     var timeField by rememberSaveable { mutableStateOf<String?>(null) }
@@ -783,7 +404,7 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun ShiftBreakDialog(initial: ShiftBreak, plan: ShiftPlan, onDismiss: () -> Unit, onRemove: (() -> Unit)?, onSave: (ShiftBreak) -> Unit) {
+@Composable internal fun ShiftBreakDialog(initial: ShiftBreak, plan: ShiftPlan, onDismiss: () -> Unit, onRemove: (() -> Unit)?, onSave: (ShiftBreak) -> Unit) {
     val t = texts(); val locale = t.locale
     var value by rememberSaveable { mutableStateOf(initial) }
     var brush by rememberSaveable { mutableStateOf(initial.pattern.first()) }

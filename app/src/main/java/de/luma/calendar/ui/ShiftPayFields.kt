@@ -132,28 +132,6 @@ internal fun ShiftPay.withSalary(value: Int, before: ShiftPay?) = when {
 
 internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if (pay.active && pay.wage == 0) PayMode.HOURS else PayMode.HOUR
 
-@Composable internal fun PayFields(plan: ShiftPlan, kept: KeptPay, window: PayWindow, onGuide: () -> Unit, onChange: (ShiftPay) -> Unit) {
-    val t = texts(); val pay = plan.pay
-    var mode by rememberSaveable { mutableStateOf(payMode(pay)) }
-    FilledTonalButton(onGuide, Modifier.fillMaxWidth().testTag("shift-pay-guide")) { Icon(Icons.Info, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Hilfe beim Ausfüllen")) }
-    WageFields(plan, mode, kept, window, { mode = it }, onChange)
-    HorizontalDivider()
-    Text(t("Zuschläge"), style = MaterialTheme.typography.titleSmall)
-    SurchargeFields(pay, window, onChange)
-    if (mode != PayMode.HOURS) {
-        HorizontalDivider()
-        Text(t("Zulagen"), style = MaterialTheme.typography.titleSmall)
-        AllowanceFields(plan, window, onChange = onChange)
-        HorizontalDivider()
-        Text(t("Für dein Netto"), style = MaterialTheme.typography.titleSmall)
-        NetFields(plan, window, onChange)
-    }
-    HorizontalDivider()
-    Text(t("Abrechnung"), style = MaterialTheme.typography.titleSmall)
-    BillingFields(pay, onChange)
-    if (mode != PayMode.HOURS) LeaveFields(plan, onChange)
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun WageFields(plan: ShiftPlan, mode: PayMode, held: KeptPay, window: PayWindow, onMode: (PayMode) -> Unit, onChange: (ShiftPay) -> Unit) {
     val t = texts(); val pay = plan.pay

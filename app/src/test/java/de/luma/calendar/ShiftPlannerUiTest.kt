@@ -28,9 +28,11 @@ class ShiftPlannerUiTest {
         var saved: ShiftPlan? = null
         val draft = draft()
         compose.setContent { ShiftPlanEditor(draft, CalendarState(), emptyMap(), { saved = it }) {} }
+        click("shift-row-rhythm")
         compose.onNodeWithTag("shift-today").assertTextContains("Tag 1", substring = true)
-        compose.onNodeWithTag("shift-start-4").performClick()
+        compose.onNodeWithTag("shift-start-4").onChildren().onFirst().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("shift-today").assertTextContains("Tag 5", substring = true)
+        click("shift-page-done")
         compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-preview-$today"))
         click("shift-preview-$today")
         click("shift-day-U")
@@ -43,13 +45,12 @@ class ShiftPlannerUiTest {
         assertEquals("S", plan.planned(today)?.id)
     }
 
-    @Test fun sectionsStartFoldedAndOpenOnTap() {
+    @Test fun shiftsAreFoundOnTheirOwnPage() {
         val draft = draft()
         compose.setContent { ShiftPlanEditor(draft, CalendarState(), emptyMap(), {}) {} }
         compose.onNodeWithTag("shift-type-F").assertDoesNotExist()
-        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-fold-types"))
-        click("shift-fold-types")
-        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-type-F"))
+        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-row-types"))
+        click("shift-row-types")
         compose.onNodeWithTag("shift-type-F").assertExists()
     }
 
@@ -58,6 +59,6 @@ class ShiftPlannerUiTest {
         val draft = draft()
         compose.setContent { ShiftPlanEditor(draft, CalendarState(), emptyMap(), {}) {} }
         compose.onNodeWithTag("shift-preview-month").assertIsDisplayed()
-        compose.onNodeWithTag("shift-today").assertIsDisplayed()
+        compose.onNodeWithTag("shift-row-rhythm").assertIsDisplayed()
     }
 }

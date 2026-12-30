@@ -71,8 +71,8 @@ class StoreScreenshotsShifts {
         compose.onNodeWithText("Schließen").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("shift-edit-1").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle(); capture("s2-schicht-editor")
-        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-fold-types"))
-        compose.onNodeWithTag("shift-fold-types").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-row-rhythm"))
+        compose.onNodeWithTag("shift-row-rhythm").performSemanticsAction(SemanticsActions.OnClick) { it() }
         capture("s3-schicht-editor-unten")
         show(plans, false); capture("s4-schicht-hell")
     }

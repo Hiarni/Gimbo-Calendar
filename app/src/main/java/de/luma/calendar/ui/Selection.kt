@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import de.luma.calendar.*
@@ -81,6 +82,8 @@ internal class BarAction(val label: String, val icon: ImageVector, val tag: Stri
     val ink = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     DropdownMenuItem({ Text(label) }, onClick, if (tag == null) Modifier else Modifier.testTag(tag), enabled = enabled, leadingIcon = { Icon(icon, null) }, colors = MenuDefaults.itemColors(textColor = ink, leadingIconColor = if (danger) ink else MaterialTheme.colorScheme.onSurfaceVariant))
 }
+@Composable internal fun MenuCheck(label: String, checked: Boolean, tag: String, enabled: Boolean = true, onChange: (Boolean) -> Unit) =
+    DropdownMenuItem({ Text(label) }, { onChange(!checked) }, Modifier.testTag(tag).semantics { role = Role.Checkbox; toggleableState = ToggleableState(checked) }, enabled = enabled, leadingIcon = { if (checked) Icon(Icons.Check, null, tint = MaterialTheme.colorScheme.primary) else Spacer(Modifier.size(24.dp)) })
 @Composable internal fun MoreMenu(name: String, tag: String, content: @Composable ((() -> Unit) -> Unit) -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
     IconButton({ open = true }, Modifier.size(44.dp).testTag(tag)) { Icon(Icons.More, texts()("Aktionen") + ": " + name, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }

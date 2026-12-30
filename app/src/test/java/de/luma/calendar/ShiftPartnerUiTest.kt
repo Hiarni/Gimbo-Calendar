@@ -53,7 +53,8 @@ class ShiftPartnerUiTest {
         var saved: ShiftPlan? = null
         val draft = ShiftDraft(mine.copy(id = 3, name = "Zweiter Plan"))
         compose.setContent { ShiftPlanEditor(draft, CalendarState(shifts = listOf(mine)), emptyMap(), { saved = it }) {} }
-        click("shift-partner")
+        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-row-name")); click("shift-row-name"); compose.waitForIdle()
+        click("shift-partner"); click("shift-page-done"); compose.waitForIdle()
         compose.onNodeWithTag("shift-save").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         assertTrue(saved!!.partner)
@@ -61,6 +62,7 @@ class ShiftPartnerUiTest {
 
     @Test fun editorHidesPartnerSwitchForTheOnlyPlan() {
         compose.setContent { ShiftPlanEditor(ShiftDraft(mine), CalendarState(shifts = listOf(mine)), emptyMap(), {}) {} }
+        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-row-name")); click("shift-row-name"); compose.waitForIdle(); compose.onNodeWithTag("shift-name").assertExists()
         compose.onNodeWithTag("shift-partner").assertDoesNotExist()
     }
 

@@ -30,7 +30,7 @@ class ShiftRestoreTest {
         val days = (0L until 4000).associate { today.minusDays(it).toString() to ShiftRecord("06:00", "14:00", note = "Notiz zu diesem Tag mit etwas mehr Text $it") }
         ShiftStore(app).write(listOf(plan(1, "Werk").copy(records = days), plan(2, "Zweitjob"))); SettingsStore(app).write(AppSettings(shiftNav = true))
         val first = Robolectric.buildActivity(MainActivity::class.java).setup(); click("nav-shifts"); click("shift-edit-1", "shift-list")
-        click("shift-fold-pay", "shift-editor"); click("shift-pay-guide", "shift-editor"); wait { compose.onNodeWithTag("shift-guide-next").assertExists() }
+        click("shift-row-pay", "shift-editor"); click("shift-pay-guide"); wait { compose.onNodeWithTag("shift-guide-next").assertExists() }
         val bundle = android.os.Bundle(); first.pause().stop().saveInstanceState(bundle); val parcel = android.os.Parcel.obtain(); parcel.writeBundle(bundle); assertTrue("${parcel.dataSize()}", parcel.dataSize() in 1_000..400_000)
         parcel.setDataPosition(0); val stored = parcel.readBundle(javaClass.classLoader); parcel.recycle(); first.destroy()
         val second = Robolectric.buildActivity(MainActivity::class.java).setup(stored); click("shift-edit-2", "shift-list"); wait { compose.onNodeWithTag("shift-editor").assertExists() }; compose.onNodeWithTag("shift-guide-next").assertDoesNotExist()

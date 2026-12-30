@@ -85,10 +85,10 @@ class ShiftPayTest {
     @Test fun theEditorTakesRatesAndWage() {
         var saved: ShiftPlan? = null
         compose.setContent { ShiftPlanEditor(ShiftDraft(plan(ShiftPay())), CalendarState(), emptyMap(), { saved = it }) {} }
-        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-fold-pay")); click("shift-fold-pay"); compose.waitForIdle()
-        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-pay-wage"))
+        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-row-pay")); click("shift-row-pay"); compose.waitForIdle()
+        click("shift-setup-extras"); compose.waitForIdle()
         compose.onNodeWithTag("shift-pay-night").performTextReplacement("25"); compose.onNodeWithTag("shift-pay-wage").performTextReplacement("18,50")
-        compose.onNodeWithTag("shift-pay-wage").performTextReplacement("18,505"); click("shift-save"); compose.waitForIdle()
-        assertEquals(ShiftPay(wage = 1850, night = 2500), saved!!.pay)
+        compose.onNodeWithTag("shift-pay-wage").performTextReplacement("18,505"); click("shift-setup-save"); compose.waitForIdle(); click("shift-save"); compose.waitForIdle()
+        assertEquals(ShiftPay(settled = listOf("net"), wage = 1850, night = 2500), saved!!.pay)
     }
 }

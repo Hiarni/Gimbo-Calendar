@@ -116,7 +116,7 @@ class UndoUiTest {
         plan(); click("nav-overview"); await { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag("day-planner"))
         compose.onNodeWithTag("day-planner").onChildren().filter(hasClickAction() and !hasText("Kalender")).onFirst().performClick()
-        click("shift-edit-1"); await { shown("shift-name") }; compose.onNodeWithTag("shift-name").performTextReplacement("Spät")
+        click("shift-edit-1"); compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-row-name")); click("shift-row-name"); await { shown("shift-name") }; compose.onNodeWithTag("shift-name").performTextReplacement("Spät"); click("shift-page-done")
         compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-remove")); click("shift-remove")
         compose.onNodeWithTag("ask-text").assertTextContains("Nicht gespeicherte Änderungen gehen verloren."); assertEquals(1, state.shifts.size)
         click("delete-confirm"); settled { state.shifts.isEmpty() }

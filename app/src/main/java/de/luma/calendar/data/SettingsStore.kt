@@ -58,6 +58,8 @@ class SettingsStore(private val context: Context) {
         inks = TextInks.read(prefs.getString("text-colors", null), prefs.getBoolean("text-readable", true)),
         pinnedTemplates = prefs.getStringSet("pinned-templates", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
         shiftNav = prefs.getBoolean("shift-nav", false),
+        shiftView = ShiftView(prefs.getBoolean("shift-two-weeks", false), ShiftCells.entries.firstOrNull { it.name == prefs.getString("shift-cells", null) } ?: ShiftCells.CODE, prefs.getBoolean("shift-week-numbers", false),
+            prefs.getBoolean("shift-holidays", true), prefs.getBoolean("shift-legend", true), prefs.getBoolean("shift-hours", true), prefs.getBoolean("shift-dim-past", true)),
         currency = prefs.getString("currency", null)?.takeIf { runCatching { java.util.Currency.getInstance(it) }.isSuccess }.orEmpty(),
         templateOrder = order("template-order"),
         categoryOrder = order("category-order"),
@@ -69,7 +71,9 @@ class SettingsStore(private val context: Context) {
             .putBoolean("holidays", settings.holidays).putString("holiday-country", settings.holidayCountry)
             .putString("holiday-region", settings.holidayRegion).putBoolean("holiday-import", settings.importedHolidays).putLong("default-calendar", settings.defaultCalendarId).putBoolean("month-list", settings.monthList)
             .putString("shift-style", settings.shiftStyle.name).putBoolean("shifts-in-lists", settings.shiftsInLists).putBoolean("holiday-auto", settings.holidayAuto)
-            .putStringSet("pinned-templates", settings.pinnedTemplates.map { it.toString() }.toSet()).putBoolean("shift-nav", settings.shiftNav).putString("currency", settings.currency)
+            .putStringSet("pinned-templates", settings.pinnedTemplates.map { it.toString() }.toSet()).putBoolean("shift-nav", settings.shiftNav)
+            .putBoolean("shift-two-weeks", settings.shiftView.twoWeeks).putString("shift-cells", settings.shiftView.cells.name).putBoolean("shift-week-numbers", settings.shiftView.weekNumbers).putBoolean("shift-holidays", settings.shiftView.holidays)
+            .putBoolean("shift-legend", settings.shiftView.legend).putBoolean("shift-hours", settings.shiftView.hours).putBoolean("shift-dim-past", settings.shiftView.dimPast).putString("currency", settings.currency)
             .putString("template-order", settings.templateOrder.joinToString(",")).putString("category-order", settings.categoryOrder.joinToString(","))
             .putInt("week-days", settings.weekDays.takeIf { it in WEEK_DAYS } ?: 7).putInt("day-start", settings.dayStart.coerceIn(0, 12))
             .putBoolean("day-grid", settings.dayGrid).putInt("month-entries", settings.monthEntries.coerceIn(2, 4)).putBoolean("month-times", settings.monthTimes)

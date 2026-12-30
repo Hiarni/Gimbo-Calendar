@@ -191,4 +191,21 @@ class ShiftTest {
         assertEquals(listOf(true, false, true), ShiftPartner.enabled(plans, 3, true).map { it.enabled })
         assertEquals(listOf(false, true, false), ShiftPartner.enabled(plans, 1, false).map { it.enabled })
     }
+
+    @Test fun aLongerRhythmKeepsTodayButNeverTouchesASpecialPhase() {
+        val today = LocalDate.parse("2026-12-30"); val plain = ShiftPresets.plan(1, ShiftPresets.models[0], LocalDate.parse("2026-06-01"), { it }); val at = plain.positionAt(today)
+        assertEquals(at, plain.withCycle(plain.cycle + "F", today).positionAt(today)); assertEquals(minOf(at!!, 10), plain.withCycle(plain.cycle.dropLast(1), today).positionAt(today))
+        val regie = ShiftBreak("Regie", "2026-07-06", 3, ShiftEvery.MONTHS, 21, listOf("X")); val longer = plain.copy(breaks = listOf(regie)).withCycle(plain.cycle + "F", today)
+        assertEquals(13, longer.cycle.size); assertEquals(listOf(regie), longer.breaks); assertEquals(0, longer.day(LocalDate.parse("2027-01-27")).position)
+        val later = plain.copy(breaks = listOf(regie.copy(first = "2027-02-01", position = 11))); assertEquals(at, later.withCycle(plain.cycle + "F", today).positionAt(today)); assertEquals(10, later.withCycle(plain.cycle.dropLast(1), today).breaks.single().position)
+    }
+
+    @Test fun theShownMonthLeadsToAPayPeriodWithShifts() {
+        val plan = ShiftPresets.plan(1, ShiftPresets.models[0], LocalDate.parse("2026-06-01"), { it }).let { it.copy(pay = it.pay.copy(cut = 15)) }
+        fun month(text: String) = java.time.YearMonth.parse(text)
+        val today = LocalDate.parse("2026-12-30")
+        assertEquals(month("2027-01"), plan.periodOf(month("2026-12"), today)); assertEquals(month("2026-12"), plan.periodOf(month("2026-11"), today)); assertEquals(month("2026-12"), plan.periodOf(month("2026-12"), LocalDate.parse("2026-12-10")))
+        assertEquals(month("2026-10"), plan.copy(end = "2026-10-10").periodOf(month("2026-10"), today)); assertEquals(month("2027-02"), plan.copy(from = "2027-01-20").periodOf(month("2027-01"), LocalDate.parse("2026-12-10")))
+        assertEquals(month("2026-12"), plan.copy(pay = plan.pay.copy(cut = 1)).periodOf(month("2026-12"), today))
+    }
 }

@@ -57,7 +57,8 @@ class ShiftWageUiTest {
     private val month = YearMonth.from(today)
     private fun slip() = de.luma.calendar.model.ShiftWork.month(state.shifts.single().landed(PayLand.AT), month, emptySet()).slip!!
     private fun account(value: ShiftPay = ShiftPay(wage = 2000)) { open(plan(1, "Werk").copy(pay = value)); click("shift-hours-1"); await { shown("shift-net") } }
-    private fun fromAccount(tag: String) { var tries = 0; while (runCatching { reach(tag, "shift-hours") }.isFailure && tries++ < 200) { Thread.sleep(50); Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle() }; click(tag) }
+    private fun overview() { click("shift-span-OVERVIEW"); await { shown("shift-net") } }
+    private fun fromAccount(tag: String) { val first = tag in setOf("shift-entry-add", "shift-check-open", "shift-whatif-open"); click(if (first) "shift-span-OVERVIEW" else "shift-span-PAY"); var tries = 0; while (runCatching { reach(tag, if (first) "shift-overview" else "shift-pay") }.isFailure && tries++ < 200) { Thread.sleep(50); Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); compose.waitForIdle() }; click(tag) }
 
     @Test fun theAccountShowsTheNetPayOfTheDevicesCountryAndExplainsIt() {
         account(); assertEquals(slip().net, cents(texts("shift-net"))); compose.onNodeWithTag("shift-gross").assertTextContains("Österreich", substring = true)
@@ -66,12 +67,12 @@ class ShiftWageUiTest {
     }
     @Test fun theDetailsForTheNetPayAreSavedWithoutTouchingTheShifts() {
         open(plan(1, "Werk").withRecord(today, ShiftRecord("06:00", "15:00", 30))); click("shift-hours-1"); await { shown("shift-net") }; val before = cents(texts("shift-net"))
-        click("shift-setup-open"); await { shown("shift-net-km") }; type("shift-net-km", "25"); compose.onNodeWithTag("shift-net-kids-more").performScrollTo(); click("shift-net-kids-more"); compose.onNodeWithTag("shift-net-kids").assertTextEquals("1"); click("shift-net-bonus-50")
+        click("shift-account-menu"); click("shift-setup-open"); await { shown("shift-net-km") }; type("shift-net-km", "25"); compose.onNodeWithTag("shift-net-kids-more").performScrollTo(); click("shift-net-kids-more"); compose.onNodeWithTag("shift-net-kids").assertTextEquals("1"); click("shift-net-bonus-50")
         click("shift-setup-save"); settled { pay.tax.km == 25 }; assertEquals(PayTax(kids = 1, km = 25, bonus = 50), pay.tax); assertTrue("net" in pay.settled); assertEquals(1, state.shifts.single().records.size)
         await { shown("shift-net") }; assertTrue(cents(texts("shift-net")) > before)
     }
     @Test fun aHalfFilledSetupIsNotLostWithoutAsking() {
-        account(); click("shift-setup-open"); await { shown("shift-net-km") }; type("shift-net-km", "30"); compose.activityRule.scenario.recreate(); await { !state.loading && shown("shift-net-km") }; compose.onNodeWithTag("shift-net-km").assertTextContains("30")
+        account(); click("shift-account-menu"); click("shift-setup-open"); await { shown("shift-net-km") }; type("shift-net-km", "30"); compose.activityRule.scenario.recreate(); await { !state.loading && shown("shift-net-km") }; compose.onNodeWithTag("shift-net-km").assertTextContains("30")
         back(); compose.onNodeWithText("Verwerfen").performClick(); await { shown("shift-net") }; assertEquals(0, pay.tax.km)
     }
     @Test fun theHoursAlwaysBelongToTheShownMonth() {
@@ -80,7 +81,7 @@ class ShiftWageUiTest {
         repeat(4) { compose.waitForIdle(); at = at.plusMonths(if (it == 2) -2 else 1) }; compose.waitForIdle(); assertTrue(seen.size > 4); seen.forEach { assertEquals(it.first, it.second) }
     }
     @Test fun openQuestionsAreAnsweredOnce() {
-        account(); click("shift-pay-questions"); await { shown("shift-ask-bonus-no") }; click("shift-ask-bonus-no"); click("shift-ask-net"); await { !shown("shift-setup-questions") }
+        account(); reach("shift-question-BONUS", "shift-overview"); click("shift-question-BONUS"); await { shown("shift-ask-bonus-no") }; click("shift-ask-bonus-no"); click("shift-ask-net"); await { !shown("shift-setup-questions") }
         click("shift-setup-save"); settled { "bonus" in pay.settled }; await { shown("shift-net") }; assertFalse(shown("shift-pay-questions"))
     }
     @Test fun theChristmasBonusIsAddedChangedAndEnded() {
@@ -89,7 +90,7 @@ class ShiftWageUiTest {
         reach2("shift-entry-net"); val added = cents(texts2("shift-entry-net")); click("shift-entry-save"); settled { pay.items.size == 1 }
         assertEquals(PayItem(1, PayKind.CHRISTMAS, month.toString(), every = PayEvery.YEAR), pay.items.single()); await { shown("shift-net") && cents(texts("shift-net")) == before + added }
         fromAccount("shift-entry-1"); type("shift-entry-amount", "1000"); click("shift-entry-save"); settled { pay.items.single().amount == 100_000 }
-        click("shift-span-YEAR"); await { shown("shift-year-total") }; compose.onNodeWithTag("shift-year").performScrollToNode(hasTestTag("shift-year-parts")); compose.onNodeWithText("Weihnachtsgeld").assertExists(); click("shift-span-MONTH")
+        click("shift-span-YEAR"); await { shown("shift-year-total") }; compose.onNodeWithTag("shift-year").performScrollToNode(hasTestTag("shift-year-parts")); compose.onNodeWithText("Weihnachtsgeld").assertExists(); click("shift-span-OVERVIEW")
         fromAccount("shift-entry-1"); await { shown("shift-entry-delete") }; click("shift-entry-delete"); settled { pay.items.isEmpty() }
     }
     @Test fun aMonthlyEntryChangesFromAMonthOnAndKeepsThePast() {
@@ -131,7 +132,7 @@ class ShiftWageUiTest {
         assertEquals(emptyList<Any>(), de.luma.calendar.ui.PayCheck.causes(other, other.slip!!, PaySheet(gross = (other.slip!!.gross - 12_000).toInt())))
     }
     @Test fun choosingTheSameOvertimeRuleAgainKeepsSwitchedMonths() {
-        account(ShiftPay(wage = 2000, flipped = listOf(month.minusMonths(1).toString()))); click("shift-setup-open"); await { shown("shift-setup-leave") }; compose.onNodeWithTag("shift-setup-leave").performScrollTo()
+        account(ShiftPay(wage = 2000, flipped = listOf(month.minusMonths(1).toString()))); click("shift-account-menu"); click("shift-setup-open"); await { shown("shift-setup-leave") }; compose.onNodeWithTag("shift-setup-leave").performScrollTo()
         if (!shown("shift-pay-paid")) compose.onNode(hasClickAction() and hasAnyDescendant(hasText("Überstunden, Urlaub, Krankheit")) or hasText("Überstunden, Urlaub, Krankheit") and hasClickAction()).performClick(); await { shown("shift-pay-paid") }
         click("shift-pay-paid"); click("shift-setup-save"); settled { "net" in pay.settled }; assertEquals(listOf(month.minusMonths(1).toString()), pay.flipped)
     }
@@ -300,10 +301,10 @@ class ShiftWageUiTest {
         open(plan(1, "Werk").copy(target = 0, pay = ShiftPay(salary = 300_000))); click("shift-hours-1"); await { shown("shift-net") }; fromAccount("shift-entry-add"); click("shift-entry-OVERTIME"); await { shown("shift-entry-unrated") }; type("shift-entry-hours", "2"); compose.onNodeWithTag("shift-entry-save").assertIsNotEnabled()
     }
     @Test fun aLargeSalaryIsAccepted() {
-        account(); click("shift-setup-open"); await { shown("shift-pay-wage") }; compose.onNodeWithText("Monatsgehalt").performClick(); type("shift-pay-salary", "3000000"); click("shift-setup-save"); settled { pay.salary == 300_000_000 }
+        account(); click("shift-account-menu"); click("shift-setup-open"); await { shown("shift-pay-wage") }; compose.onNodeWithText("Monatsgehalt").performClick(); type("shift-pay-salary", "3000000"); click("shift-setup-save"); settled { pay.salary == 300_000_000 }
     }
     @Test fun anOpenWindowSurvivesTurningTheDevice() {
-        account(); click("shift-setup-open"); await { shown("shift-net-land") }; compose.onNodeWithTag("shift-net-land").performScrollTo(); click("shift-net-land"); await { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
+        account(); click("shift-account-menu"); click("shift-setup-open"); await { shown("shift-net-land") }; compose.onNodeWithTag("shift-net-land").performScrollTo(); click("shift-net-land"); await { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
         org.robolectric.RuntimeEnvironment.setQualifiers("+land"); compose.activityRule.scenario.recreate(); await { !state.loading && compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
     }
     @Test fun withoutTaxRulesPartTimeShowsTheGross() {
@@ -317,11 +318,11 @@ class ShiftWageUiTest {
     }
     @Test fun overtimeOfAMonthMovesToTheHoursAccount() {
         open(plan(1, "Werk").copy(pay = ShiftPay(wage = 2000, overtime = 5000)).withRecord(today, ShiftRecord("06:00", "17:00", 30))); click("shift-hours-1"); await { shown("shift-net") }; val before = cents(texts("shift-net"))
-        reach("shift-bank", "shift-hours"); click("shift-bank-true"); settled { pay.flipped == listOf(month.toString()) }; reach("shift-total", "shift-hours"); await { shown("shift-net") && cents(texts("shift-net")) < before }
-        reach("shift-bank", "shift-hours"); click("shift-bank-false"); settled { pay.flipped.isEmpty() }
+        click("shift-span-HOURS"); reach("shift-bank", "shift-hours"); click("shift-bank-true"); settled { pay.flipped == listOf(month.toString()) }; overview(); await { shown("shift-net") && cents(texts("shift-net")) < before }
+        click("shift-span-HOURS"); reach("shift-bank", "shift-hours"); click("shift-bank-false"); settled { pay.flipped.isEmpty() }
     }
     @Test fun aDayOffInLieuIsChosenOnTheDay() {
-        open(plan(1, "Werk")); click("shift-today-1"); await { shown("shift-day-ZA") }; click("shift-day-ZA"); settled { state.shifts.single().overrides[today.toString()] == "ZA" }; assertEquals("Zeitausgleich", state.shifts.single().day(today).type?.name)
+        open(plan(1, "Werk")); click("shift-strip-1-$today"); await { shown("shift-day-ZA") }; click("shift-day-ZA"); settled { state.shifts.single().overrides[today.toString()] == "ZA" }; assertEquals("Zeitausgleich", state.shifts.single().day(today).type?.name)
     }
     @Test fun everyTextOfThePayslipIsTranslated() {
         val keys = (PayCutKind.entries.map { it.title } + PayKind.entries.map { it.title }).toMutableSet()

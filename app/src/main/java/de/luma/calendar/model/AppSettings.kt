@@ -9,6 +9,8 @@ enum class ShiftStyle(val label: String) { CHIP("Als Eintrag"), TINT("Als Tagesf
 enum class DayGesture(val label: String) { NONE("Nichts"), SELECT("Tag auswählen"), OPEN("Tagesansicht öffnen"), CREATE("Neuer Termin") }
 enum class TaskGesture(val label: String) { NONE("Nichts"), COMPLETE("Erledigen"), POSTPONE("Einen Tag später"), IMPORTANT("Wichtig umschalten"), DELETE("Löschen") }
 enum class MonthStyle(val label: String) { DETAILED("Titel und Farben"), COMPACT("Markierungen") }
+enum class ShiftCells(val label: String) { CODE("Kürzel"), TIME("Mit Uhrzeit"), COLOR("Nur Farbe") }
+data class ShiftView(val twoWeeks: Boolean = false, val cells: ShiftCells = ShiftCells.CODE, val weekNumbers: Boolean = false, val holidays: Boolean = true, val legend: Boolean = true, val hours: Boolean = true, val dimPast: Boolean = true)
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val accent: Long = 0xFF40CCBE,
@@ -62,6 +64,7 @@ data class AppSettings(
     val noteColumns: Int = 0,
     val trashDays: Int = Trash.DAYS,
     val currency: String = "",
+    val shiftView: ShiftView = ShiftView(),
 ) {
     fun withCountry(code: String) = copy(holidayCountry = code, holidayRegion = if (code == holidayCountry) holidayRegion else "", schoolCountry = code,
         schoolRegion = if (code == schoolCountry) schoolRegion else "", schoolGroup = if (code == schoolCountry) schoolGroup else "")

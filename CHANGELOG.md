@@ -12,6 +12,26 @@
 
 </div>
 
+## 2.54.0
+
+- Neue Seite „Stunden & Lohn“: Stundenlohn oder Monatsgehalt, Pausen, Zuschläge, Zulagen und Lohnänderungen, mit Hilfe beim Ausfüllen
+- Tatsächliche Zeiten und Notizen je Tag, zusätzliche Schichten zählen als Mehrarbeit oder Ersatzruhe
+- Eigene Schichtvorlagen und auf Wunsch der Knopf „Schichten“ in der unteren Leiste
+- Kategorien zusammenführen, sortieren und ihre Termine anzeigen, Terminvorlagen direkt anlegen und bearbeiten
+- Woche und Jahr blättern flüssiger, geteilte Kalender brauchen weniger Akku
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-2.svg" alt="2 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Bei offener Tastatur bleiben die Knöpfe in Eingabefenstern sichtbar |
+| <picture><img src="https://img.shields.io/badge/Termine_%26_Vorlagen-6366F1?style=flat-square" alt="Termine & Vorlagen"></picture> | Eine Geburtstagsvorlage übernimmt im Editor jetzt auch das Geburtsjahr |
+
+</details>
+
 ## 2.53.2
 
 - Jedes Widget öffnet seine eigenen Einstellungen, auch wenn die eines anderen noch offen sind

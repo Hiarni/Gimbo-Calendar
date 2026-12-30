@@ -31,7 +31,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 ## Highlights
 
-- **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto mit Zuschlägen und Export als CSV oder PDF, Plan der Partnerin oder des Partners daneben
+- **Schichtplan, der sitzt:** alle gängigen Schichtsysteme, Sonderphasen wie „alle 3 Monate 3 Wochen Regie“, Startpunkt per Tipp, Urlaub und Krank über mehrere Tage, Stundenkonto mit Lohn oder Gehalt, Export als CSV oder PDF, Plan der Partnerin oder des Partners daneben
 - **Gemeinsame Kalender:** Google-, Microsoft- und CalDAV-Kalender vom Gerät einbinden und zusammen planen, mit Anleitung auch für iPhones, Kalender von Schule, Verein oder Müllabfuhr per Link abonnieren
 - **Mein Tag:** Schicht, Termine und fällige Aufgaben auf einen Blick, Aufgaben in die nächste freie Zeit einplanen
 - **Neun Widgets nach Wunsch:** vom Monat bis zur einzelnen Notiz, bis zu vier Bereiche mit dem Finger anordnen, Listen durchwischen, eigene Farben und Schriftfarben, Aufgaben, Unteraufgaben und Checklisten direkt abhaken, Knöpfe der Kopfzeile frei wählbar
@@ -54,7 +54,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | **Termine** | Schnelleingabe („Zahnarzt morgen 10 Uhr“, „Yoga jeden Montag 18 Uhr“, „Urlaub 18.10.-20.10.“, „Messe 9-17 Uhr“), Vorlagen, Serien (alle paar Tage, mehrere Wochentage, „2. Sonntag im Monat“), Kategorien, Geburtstage mit Alter, bis zu fünf Erinnerungen, direkt in der Benachrichtigung verschieben |
 | **Notizen & Aufgaben** | Farbige Karten mit Text, Checkliste und bis zu zehn Bildern, Erinnerung, Etiketten, Archiv, Sperre, in Aufgabe oder Termin umwandelbar; Aufgaben mit Unteraufgaben, Fälligkeit, Serie, Stern und Notiz, Suche, Wischen zum Erledigen; zwei eigene Seiten, beides mit dem Finger verschieben |
 | **Widgets** | Monat, Woche, Agenda, Planer, Aufgaben, Notizen, einzelne Notiz, Nächster Termin und Countdown; Unteraufgaben aufklappen, Aufgaben über das Punktmenü bearbeiten, Notizen in bis zu drei Spalten; vier Bereiche samt Seitenspalte in voller Höhe, freie Farben samt Deckkraft, Schriftgröße und Schriftfarbe je Bereich |
-| **Schichten** | Stundenkonto mit Soll und Saldo; Zuschläge für Nacht, Sonntag und Feiertag mit eigenem Satz und eigener Nachtzeit, auf Wunsch mit Stundenlohn; Export als CSV oder PDF |
+| **Schichten** | Stundenkonto mit Soll und Saldo; Stundenlohn oder Monatsgehalt mit Pausen, Lohnänderungen, Zulagen und Zuschlägen für Nacht, Samstag, Sonntag, Feiertag und Überstunden, mit Hilfe beim Ausfüllen; tatsächliche Zeiten und Notizen je Tag, Zusatzschichten als Mehrarbeit oder Ersatzruhe; eigene Vorlagen, Knopf in der unteren Leiste zuschaltbar; Export als CSV oder PDF |
 | **Extras** | Feiertage für 205 Länder und Gebiete, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
 | **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Papierkorb mit einstellbarer Frist (ab Werk 30 Tage), Austausch per ICS und VTODO, Abos per Link |
 | **Bedienung** | Mehrere Einträge durch langes Tippen markieren und zusammen löschen, verschieben oder ändern, mit „Rückgängig“; Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat (auch mit Notch), Einstellungen nach Themen mit Suche; Deutsch und Englisch |
@@ -64,7 +64,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 - **Android 10 oder neuer**, Handy und Tablet.
 - Bis zu 100 Kalender und 2.000 Notizen, Sicherungen bis 64 MB; Bilder und Anhänge sichert nur die ZIP-Datei.
 - Die Sperre schützt Notizen vor Blicken in der App und im Widget, sie verschlüsselt sie nicht. Sicherungen enthalten auch gesperrte Notizen.
-- Zuschläge und Lohn sind eine Orientierung aus den geplanten Zeiten, keine Lohnabrechnung.
+- Zuschläge und Lohn sind eine Orientierung aus geplanten und eingetragenen Zeiten, das Netto ist geschätzt, keine Lohnabrechnung.
 - Kontokalender gleicht Android selbst ab; die App hat keinen eigenen Cloud-Dienst.
 - Hersteller mit strengem Energiesparen (etwa Samsung) können Erinnerungen bremsen, bis „Akku nicht einschränken“ erlaubt ist.
 

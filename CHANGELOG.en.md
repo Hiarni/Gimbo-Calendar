@@ -12,6 +12,26 @@
 
 </div>
 
+## 2.54.0
+
+- New “Hours & pay” page: hourly wage or monthly salary, breaks, supplements, allowances and pay changes, with help filling it in
+- Actual times and notes for each day, extra shifts count as extra work or time off in lieu
+- Your own shift templates and, if you like, a “Shifts” button in the bottom bar
+- Merge and sort categories and show their events, create and edit event templates directly
+- Week and year page more smoothly, shared calendars use less battery
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-2.svg" alt="2 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Controls-EF4444?style=flat-square" alt="Controls"></picture> | Buttons in input dialogs stay visible while the keyboard is open |
+| <picture><img src="https://img.shields.io/badge/Events_%26_templates-6366F1?style=flat-square" alt="Events & templates"></picture> | A birthday template now also fills in the year of birth in the editor |
+
+</details>
+
 ## 2.53.2
 
 - Every widget opens its own settings, even while those of another one are still open

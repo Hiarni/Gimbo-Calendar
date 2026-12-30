@@ -566,7 +566,7 @@ private val extraTypes = listOf("U", "K")
         }
     }
 
-    if (guiding) { ShiftPayGuide(plan, holidays.keys, { guiding = false }) { plan = it; guiding = false }; return }
+    if (guiding) { ShiftPayGuide(plan, holidays.keys, kept.value, { guiding = false }) { plan = it; guiding = false }; return }
     if (removing && onRemove != null) AskDialog(t("%1\$s löschen?", t("Schichtplan")), t("Nicht gespeicherte Änderungen gehen verloren."), t("Löschen"), { removing = false }, !state.busy) { onRemove() }
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(verticalAlignment = Alignment.CenterVertically) {

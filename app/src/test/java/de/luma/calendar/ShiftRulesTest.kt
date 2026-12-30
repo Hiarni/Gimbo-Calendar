@@ -48,6 +48,13 @@ class ShiftRulesTest {
         assertTrue(onDay(occurrence, sunday, berlin)); assertFalse(onDay(occurrence, sunday.plusDays(1), berlin))
         assertTrue(ShiftEngine.moved(listOf(event), sunday.plusDays(1), sunday.plusDays(8), berlin).isEmpty())
     }
+    @Test fun completelyMovedTimesTakeTheNearestNight() {
+        fun start(from: String, to: String, begin: String, end: String) = day(single(ShiftType("T", "Dienst", "T", 0xFF4C8BF5, from, to), saturday).withRecord(saturday, ShiftRecord(begin, end)), saturday).start!!.toLocalDate()
+        assertEquals(saturday.plusDays(1), start("16:00", "00:00", "00:30", "04:00")); assertEquals(saturday.plusDays(1), start("14:00", "22:00", "00:30", "04:00"))
+        assertEquals(saturday.minusDays(1), start("00:00", "06:00", "20:00", "23:30"))
+        assertEquals(saturday, start("06:00", "14:00", "00:30", "04:00")); assertEquals(saturday, start("06:00", "14:00", "18:00", "23:00")); assertEquals(saturday, start("06:00", "14:00", "22:00", "23:30"))
+        assertEquals(saturday, start("22:00", "06:00", "06:00", "14:00")); assertEquals(saturday, start("22:00", "06:00", "14:00", "20:00"))
+    }
     @Test fun otherTimesStayOnTheirDay() {
         fun start(type: ShiftType, from: String, to: String) = day(single(type, saturday).withRecord(saturday, ShiftRecord(from, to)), saturday).start!!.toLocalDate()
         assertEquals(saturday, start(night, "20:00", "04:00")); assertEquals(saturday, start(early, "22:00", "06:00")); assertEquals(saturday, start(early, "15:00", "23:00"))

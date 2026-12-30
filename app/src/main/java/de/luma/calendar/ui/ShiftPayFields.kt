@@ -61,7 +61,7 @@ internal fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberF
 internal enum class PayMode(val label: String) { HOUR("Stundenlohn"), MONTH("Monatsgehalt"), HOURS("Nur Stunden") }
 
 internal typealias KeptPay = MutableState<Map<PayMode, ShiftPay>>
-@Composable internal fun rememberKeptPay(): KeptPay = rememberSaveable { mutableStateOf(emptyMap()) }
+@Composable internal fun rememberKeptPay(start: Map<PayMode, ShiftPay> = emptyMap()): KeptPay = rememberSaveable { mutableStateOf(start) }
 
 internal fun ShiftPay.withSalary(value: Int, before: ShiftPay?) = when {
     value == 0 -> copy(salary = 0, wage = 0, raises = emptyList())

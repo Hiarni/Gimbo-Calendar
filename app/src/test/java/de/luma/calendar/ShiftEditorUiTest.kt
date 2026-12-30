@@ -65,6 +65,16 @@ class ShiftEditorUiTest {
         type("shift-actual-note", "Neu"); click("shift-day-range"); await { compose.onAllNodesWithText("Übernehmen").fetchSemanticsNodes().isNotEmpty() }; compose.onNodeWithText("Übernehmen").performClick(); compose.waitForIdle()
         compose.onNodeWithText("Schließen").performClick(); compose.onNodeWithText("Änderungen verwerfen?").assertExists()
     }
+    @Test fun aNightStartedAfterMidnightStaysOnItsDayInTheMonth() {
+        val night = ShiftType("N", "Nacht", "N", 0xFF6A6FD8, "22:00", "06:00")
+        model.settings(state.settings.copy(shiftStyle = ShiftStyle.CODE)); plans(ShiftPlan(1, "Werk", listOf(night, free), listOf("N"), today.toString(), end = today.toString()).checked().withRecord(today, ShiftRecord("00:30", "06:00")))
+        fun code(date: LocalDate) = compose.onAllNodesWithTag("shift-code-$date", useUnmergedTree = true).fetchSemanticsNodes().size
+        await { code(today) == 1 }; assertEquals(0, code(today.plusDays(1)))
+    }
+    @Test fun theGuideKnowsTheRateOfAnEmptiedSalary() {
+        open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000))); pay(); reach("shift-pay-salary"); type("shift-pay-salary", ""); reach("shift-pay-guide"); click("shift-pay-guide"); click("shift-pay-mode-MONTH")
+        type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertTextContains("18,75")
+    }
     @Test fun aRestoredRateIsVisible() {
         open(plan(1, "Werk").copy(pay = ShiftPay(wage = 1875, salary = 300_000))); pay(); reach("shift-pay-salary"); type("shift-pay-salary", "")
         reach("shift-pay-mode-HOUR"); click("shift-pay-mode-HOUR"); click("shift-pay-mode-MONTH"); type("shift-pay-salary", "3100"); compose.onNodeWithTag("shift-pay-rate").assertTextContains("18,75")

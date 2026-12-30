@@ -77,7 +77,11 @@ data class ShiftDay(val date: LocalDate, val type: ShiftType?, val position: Int
         val planned = worked?.takeIf { it.minutes > 0 } ?: return 0
         if (record?.start == null || length == 0) return 0
         val begin = shiftMinute(planned.start!!); val actual = shiftMinute(record.start)
-        return longArrayOf(0, 1, -1).maxBy { days -> (actual + days * 1440).let { minOf(it + length, begin + planned.minutes) - maxOf(it, begin) }.coerceAtLeast(0) }
+        fun shared(days: Long) = (actual + days * 1440).let { minOf(it + length, begin + planned.minutes) - maxOf(it, begin) }
+        val best = longArrayOf(0, 1, -1).maxBy { shared(it).coerceAtLeast(0) }
+        if (shared(best) > 0) return best
+        val near = if (actual < 360) 1L else if (actual + length <= 1440) -1L else 0L
+        return if (shared(near) >= -240 && shared(near) > shared(0)) near else 0
     }
     val length: Int get() { val from = start; val to = end; return if (from == null || to == null) 0 else shiftLength(from, to) }
     val rest: Int get() = (record?.pause ?: type?.pause ?: 0).coerceIn(0, length)

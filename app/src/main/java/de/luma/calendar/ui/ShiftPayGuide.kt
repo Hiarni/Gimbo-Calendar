@@ -32,7 +32,7 @@ private enum class GuideStep(val title: String, val hint: String) {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun ShiftPayGuide(start: ShiftPlan, holidays: Set<LocalDate>, onCancel: () -> Unit, onDone: (ShiftPlan) -> Unit) {
+@Composable internal fun ShiftPayGuide(start: ShiftPlan, holidays: Set<LocalDate>, held: Map<PayMode, ShiftPay>, onCancel: () -> Unit, onDone: (ShiftPlan) -> Unit) {
     val t = texts()
     var plan by rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver({ it.copy(overrides = emptyMap(), records = emptyMap()) }, { it.copy(overrides = start.overrides, records = start.records) })) { mutableStateOf(start) }
     var index by rememberSaveable { mutableIntStateOf(0) }
@@ -40,7 +40,7 @@ private enum class GuideStep(val title: String, val hint: String) {
     var mode by rememberSaveable { mutableStateOf(payMode(start.pay)) }
     var filled by rememberSaveable { mutableIntStateOf(0) }
     var samples by rememberSaveable { mutableStateOf(emptyList<Int>()) }
-    val kept = rememberKeptPay()
+    val kept = rememberKeptPay(held)
     fun sample(rates: List<Int>) { plan.pay.sampled(rates, samples).let { (pay, used) -> plan = plan.copy(pay = pay); samples = used }; filled++ }
     val step = GuideStep.entries[index]
     fun leave() { if (plan != start) discard = true else onCancel() }

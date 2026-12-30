@@ -228,6 +228,35 @@ class ShiftWageUiTest {
         series(council(4, -4, until = -2), council(6, -1, 1000, skip = listOf(0)), once(5, 0, of = 6)); fromAccount("shift-rest-5"); click("shift-entry-MONTH"); click("shift-entry-earlier"); compose.onNodeWithTag("shift-entry-earlier").assertIsNotEnabled(); click("shift-entry-save"); turned()
         assertEquals(listOf(listOf(900), listOf(900), listOf(900), listOf(300), listOf(300)), at(-4, -3, -2, -1, 0))
     }
+    private fun entry(id: Int, every: String?, vararg moves: Pair<String, Int>) { fromAccount("shift-rest-$id"); if (every != null) click("shift-entry-$every") else await { shown("shift-entry-later") }; moves.forEach { (tag, n) -> repeat(n) { click("shift-entry-$tag") } } }
+    private fun save() { click("shift-entry-save"); settled { !shown("shift-entry-save") } }
+    @Test fun aSeriesStartingOnASkippedMonthCounts() {
+        series(council(4, 0, skip = listOf(2))); entry(4, null, "later" to 2); save(); assertEquals(listOf(emptyList(), emptyList(), listOf(900), listOf(900)), at(0, 1, 2, 3))
+    }
+    @Test fun aYearlyPaymentStartingInASkippedYearCounts() {
+        series(council(4, -12, skip = listOf(12)).copy(every = PayEvery.YEAR)); entry(4, null, "later" to 12); save(); assertEquals(listOf(listOf(900), emptyList(), listOf(900), listOf(900)), at(-12, 0, 12, 24))
+    }
+    @Test fun anExceptionMovedFirstCannotOverlapTheFirstPart() {
+        series(council(4, -4, until = -2), council(6, -1, 1000, skip = listOf(0)), once(5, 0, of = 6)); entry(5, null, "earlier" to 3); click("shift-entry-MONTH"); save(); assertEquals(listOf(1, 1, 1, 1, 1), at(-4, -3, -2, -1, 0).map { it.size })
+    }
+    @Test fun anExceptionMovedPastTheEndStaysLimited() {
+        series(council(4, -1, until = 2, skip = listOf(0)), once(5, 0)); entry(5, null, "later" to 5); click("shift-entry-MONTH"); save(); assertEquals("until=${pay.items.single { it.id == 5 }.until}", listOf(emptyList<Int>(), emptyList()), at(20, 40))
+    }
+    @Test fun theSecondYearlyPartCanMoveOneMonthEarlier() {
+        series(council(4, -12, until = -1).copy(every = PayEvery.YEAR), council(6, 0, 1000).copy(every = PayEvery.YEAR)); entry(6, null); compose.onNodeWithTag("shift-entry-earlier").assertIsEnabled()
+    }
+    @Test fun aYearlyPaymentStartingAYearLaterKeepsItsEnd() {
+        series(council(4, 0, until = 24).copy(every = PayEvery.YEAR)); entry(4, null, "later" to 12); save(); assertEquals(listOf(emptyList(), listOf(900), listOf(900), emptyList()), at(0, 12, 24, 36))
+    }
+    @Test fun aYearlyPaymentStartingAMonthLaterMovesItsEnd() {
+        series(council(4, 0, until = 24).copy(every = PayEvery.YEAR)); entry(4, null, "later" to 1); save(); assertEquals(listOf(emptyList(), listOf(900), listOf(900), listOf(900), emptyList()), at(0, 1, 13, 25, 37))
+    }
+    @Test fun aDetourOverYearlyKeepsTheEnd() {
+        series(council(4, -1, until = 12, skip = listOf(0)), once(5, 0)); entry(5, "YEAR", "later" to 2); click("shift-entry-MONTH"); save(); assertEquals(listOf(listOf(900), listOf(900), listOf(900), listOf(300), listOf(300), emptyList()), at(-1, 0, 1, 2, 12, 13))
+    }
+    @Test fun aReplacedYearlyPaymentStartingAMonthEarlierMovesItsEnd() {
+        series(council(4, -12, until = 12, skip = listOf(0)).copy(every = PayEvery.YEAR), once(5, 0)); entry(5, "YEAR", "earlier" to 1); save(); assertEquals(listOf(listOf(900), listOf(300), emptyList(), listOf(300), emptyList(), emptyList()), at(-12, -1, 0, 11, 12, 23))
+    }
     @Test fun aMovedYearlyPaymentTakesItsExceptionsAlong() {
         val next = council(4, -12, skip = listOf(12)).copy(every = PayEvery.YEAR)
         series(next, once(5, 12)); fromAccount("shift-rest-4"); await { shown("shift-entry-later") }; click("shift-entry-later"); click("shift-entry-save"); settled { pay.items.size == 3 }

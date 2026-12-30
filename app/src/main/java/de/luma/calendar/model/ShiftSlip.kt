@@ -21,6 +21,7 @@ data class PayItem(val id: Int, val kind: PayKind, val month: String, val amount
     }
     fun at(at: YearMonth): Boolean = YearMonth.parse(month).let { start -> at >= start && (until == null || at <= YearMonth.parse(until)) && at.toString() !in skip && when (every) { PayEvery.ONCE -> at == start; PayEvery.YEAR -> at.month == start.month; PayEvery.MONTH -> true } }
     fun times(first: YearMonth, last: YearMonth): Int = if (last < first) 0 else generateSequence(first) { it.plusMonths(1) }.takeWhile { it <= last }.count(::at)
+    val last: String? get() = until?.let { end -> if (every == PayEvery.YEAR) YearMonth.parse(month).let { first -> first.plusMonths(java.time.temporal.ChronoUnit.MONTHS.between(first, YearMonth.parse(end)) / 12 * 12).toString() } else end }
     fun without(month: YearMonth) = copy(skip = skip + month.toString())
     fun exception(series: PayItem) = every == PayEvery.ONCE && of == series.id
     companion object { const val MAX_NAME = 40; const val MAX_MINUTES = 60_000 }

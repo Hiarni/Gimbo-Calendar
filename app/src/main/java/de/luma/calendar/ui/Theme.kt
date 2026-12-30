@@ -121,7 +121,7 @@ internal val SecureFieldDialog = androidx.compose.ui.window.DialogProperties(use
             if (!tight) CompositionLocalProvider(LocalContentColor provides scheme.onSurface) { ProvideTextStyle(type.headlineSmall) { Box(Modifier.padding(bottom = 16.dp)) { title() } } }
             CompositionLocalProvider(LocalContentColor provides scheme.onSurfaceVariant) { ProvideTextStyle(type.bodyMedium) { Box(Modifier.weight(1f, fill = false).padding(bottom = if (tight) 0.dp else 24.dp)) { text() } } }
             CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides turned) {
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(if (tight) 0.dp else 12.dp)) {
+                FlowRow(Modifier.align(androidx.compose.ui.Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(if (tight) 0.dp else 4.dp)) {
                     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides direction) { confirmButton(); dismissButton?.invoke() }
                 }
             }

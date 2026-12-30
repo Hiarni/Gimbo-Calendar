@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
@@ -74,6 +76,28 @@ class InputDialogTest {
         listOf("Übernehmen", "Abbrechen").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         keyboard(0); compose.onNodeWithText("Lohnänderung eintragen").assertIsDisplayed(); compose.onNodeWithTag("field").assertTextContains("21")
     }
+
+    private fun places(own: Boolean, field: Dp, save: String): List<DpRect> {
+        val title: @Composable () -> Unit = { Text("Eigene Erinnerung") }
+        val text: @Composable () -> Unit = { OutlinedTextField("5", {}, Modifier.width(field).testTag("field"), label = { Text("Vorlauf") }) }
+        val confirm: @Composable () -> Unit = { TextButton({}, Modifier.testTag("save")) { Text(save) } }
+        val dismiss: @Composable () -> Unit = { TextButton({}, Modifier.testTag("cancel")) { Text("Abbrechen") } }
+        compose.runOnUiThread { compose.activity.setContent { key(own, field, save) { GimboTheme(AppSettings()) {
+            if (own) InputDialog({}, title = title, text = text, confirmButton = confirm, dismissButton = dismiss)
+            else AlertDialog({}, confirm, Modifier.safeDrawingPadding().padding(24.dp).widthIn(max = 560.dp), dismiss, title = title, text = text, properties = FieldDialog)
+        } } } }
+        compose.waitForIdle()
+        return listOf(compose.onNodeWithText("Eigene Erinnerung"), compose.onNodeWithTag("field"), compose.onNodeWithTag("save"), compose.onNodeWithTag("cancel")).map { it.getBoundsInRoot() }
+    }
+
+    private fun same() = listOf(200.dp to "Hinzufügen", 2000.dp to "Hinzufügen", 200.dp to "Alle gewählten Erinnerungen jetzt hinzufügen").forEach { (field, save) ->
+        val before = places(false, field, save); val now = places(true, field, save)
+        before.zip(now).forEachIndexed { i, (a, b) -> assertTrue("$field $save $i: $a $b", listOf(a.left - b.left, a.top - b.top, a.right - b.right, a.bottom - b.bottom).all { it.value in -1f..1f }) }
+    }
+
+    @Test fun phoneLooksLikeTheStandardDialog() = same()
+
+    @Test @Config(qualifiers = "de-rDE-w1280dp-h800dp-land") fun tabletLooksLikeTheStandardDialog() = same()
 
     @Test fun uprightKeepsTheTitleAndTheButtonOrder() {
         show(); keyboard(300); compose.onNodeWithText("Lohnänderung eintragen").assertIsDisplayed()

@@ -68,8 +68,9 @@ object ShiftExportFiles {
     val is24Hour = remember(context) { de.luma.calendar.i18n.Formats.is24Hour(context) }
     var monthly by rememberSaveable { mutableStateOf(true) }
     var month by rememberSaveable { mutableStateOf(initial.toString()) }
-    var fromText by rememberSaveable { mutableStateOf(initial.atDay(1).toString()) }
-    var untilText by rememberSaveable { mutableStateOf(initial.atEndOfMonth().toString()) }
+    val range = de.luma.calendar.model.ShiftPayroll.range(initial, plan.pay.cut)
+    var fromText by rememberSaveable { mutableStateOf(range.first.toString()) }
+    var untilText by rememberSaveable { mutableStateOf(range.second.toString()) }
     var pdf by rememberSaveable { mutableStateOf(false) }
     var paid by rememberSaveable { mutableStateOf(true) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }

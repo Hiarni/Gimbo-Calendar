@@ -51,22 +51,31 @@ internal fun plain(value: Int, locale: Locale) = if (value == 0) "" else NumberF
         .filter { it.second > 0 }.map { (name, rate) -> "$name ${ShiftExports.percent(rate, t.locale)}" }).joinToString(" · ").ifEmpty { t("Keine") }
 }
 
-@Composable internal fun AmountField(tag: String, label: String, unit: String, start: Int, digits: Int, modifier: Modifier = Modifier.width(150.dp), hint: String? = null, change: (Int) -> Unit) {
+@Composable internal fun AmountField(tag: String, label: String, unit: String, start: Int, digits: Int, modifier: Modifier = Modifier.width(150.dp), hint: String? = null, most: Int = Int.MAX_VALUE, enabled: Boolean = true, change: (Int) -> Unit) {
     val first = plain(start, texts().locale)
     var text by rememberSaveable { mutableStateOf(first) }
-    OutlinedTextField(text, { value -> hundredths(value, digits)?.let { number -> text = value; change(number) } }, modifier.testTag(tag), label = { Text(label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+    OutlinedTextField(text, { value -> hundredths(value, digits)?.takeIf { it <= most }?.let { number -> text = value; change(number) } }, modifier.testTag(tag), enabled = enabled, label = { Text(label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
         suffix = { Text(unit) }, singleLine = true, supportingText = hint?.let { { Text(it) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
 
 internal enum class PayMode(val label: String) { HOUR("Stundenlohn"), MONTH("Monatsgehalt"), HOURS("Nur Stunden") }
 
+internal typealias KeptPay = MutableState<Map<PayMode, ShiftPay>>
+@Composable internal fun rememberKeptPay(): KeptPay = rememberSaveable { mutableStateOf(emptyMap()) }
+
+internal fun ShiftPay.withSalary(value: Int, before: ShiftPay?) = when {
+    value == 0 -> copy(salary = 0, wage = 0, raises = emptyList())
+    salary == 0 && before != null -> copy(salary = value, wage = before.wage, raises = before.raises)
+    else -> copy(salary = value)
+}
+
 internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if (pay.active && pay.wage == 0) PayMode.HOURS else PayMode.HOUR
 
-@Composable internal fun PayFields(plan: ShiftPlan, onGuide: () -> Unit, onChange: (ShiftPay) -> Unit) {
+@Composable internal fun PayFields(plan: ShiftPlan, kept: KeptPay, onGuide: () -> Unit, onChange: (ShiftPay) -> Unit) {
     val t = texts(); val pay = plan.pay
     var mode by rememberSaveable { mutableStateOf(payMode(pay)) }
     FilledTonalButton(onGuide, Modifier.fillMaxWidth().testTag("shift-pay-guide")) { Icon(Icons.Info, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Hilfe beim Ausfüllen")) }
-    WageFields(plan, mode, { mode = it }, onChange)
+    WageFields(plan, mode, kept, { mode = it }, onChange)
     HorizontalDivider()
     Text(t("Zuschläge"), style = MaterialTheme.typography.titleSmall)
     SurchargeFields(pay, onChange)
@@ -81,28 +90,28 @@ internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if 
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun WageFields(plan: ShiftPlan, mode: PayMode, onMode: (PayMode) -> Unit, onChange: (ShiftPay) -> Unit) {
+@Composable internal fun WageFields(plan: ShiftPlan, mode: PayMode, held: KeptPay, onMode: (PayMode) -> Unit, onChange: (ShiftPay) -> Unit) {
     val t = texts(); val pay = plan.pay
     var raising by rememberSaveable { mutableStateOf(false) }
-    var kept by rememberSaveable { mutableStateOf<Map<PayMode, ShiftPay>>(emptyMap()) }
+    var kept by held
     val sign = payCurrency(t.context).getSymbol(t.locale)
     SwitchRow(PayMode.entries, mode, { t(it.label) }, Modifier.fillMaxWidth(), { "shift-pay-mode-${it.name}" }) { next ->
         if (next != mode) {
-            kept = kept + (mode to pay)
+            if (mode != PayMode.MONTH || pay.salary > 0) kept = kept + (mode to pay)
             val old = kept[next]
-            onMode(next); onChange(if (next == PayMode.HOURS) pay.copy(wage = 0, salary = 0, raises = emptyList()) else pay.copy(wage = old?.wage ?: 0, salary = old?.salary ?: 0, raises = old?.raises.orEmpty()))
+            onMode(next); onChange(if (next == PayMode.HOURS) pay.copy(wage = 0, salary = 0, raises = emptyList()) else if (next == PayMode.MONTH) pay.withSalary(old?.salary ?: 0, old) else pay.copy(wage = old?.wage ?: 0, salary = old?.salary ?: 0, raises = old?.raises.orEmpty()))
         }
     }
     key(mode) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (mode == PayMode.HOUR) AmountField("shift-pay-wage", t("Stundenlohn"), sign, pay.wage, 6) { onChange(pay.copy(wage = it)) }
             if (mode == PayMode.MONTH) {
-                AmountField("shift-pay-salary", t("Monatsgehalt"), sign, pay.salary, 6) { onChange(pay.copy(salary = it)) }
+                AmountField("shift-pay-salary", t("Monatsgehalt"), sign, pay.salary, 6) { if (it == 0 && pay.salary > 0) kept = kept + (mode to pay.copy(salary = 0)); onChange(pay.withSalary(it, kept[mode])) }
                 val derived = pay.copy(wage = 0).hourly(LocalDate.now(), plan.target, plan.weekly)
-                AmountField("shift-pay-rate", t("Stundensatz"), sign, pay.wage, 6, Modifier.width(150.dp), if (pay.wage > 0 || pay.salary == 0) null else if (derived > 0) t("Berechnet: %1\$s", money(derived.toLong(), t)) else t("Fehlt für Zuschläge")) { onChange(pay.copy(wage = it)) }
+                AmountField("shift-pay-rate", t("Stundensatz"), sign, pay.wage, 6, Modifier.width(150.dp), enabled = pay.salary > 0, hint = if (pay.wage > 0 || pay.salary == 0) null else if (derived > 0) t("Berechnet: %1\$s", money(derived.toLong(), t)) else t("Fehlt für Zuschläge")) { onChange(pay.copy(wage = it)) }
             }
         }
-        if (mode == PayMode.MONTH) Text(t("Der Stundensatz gilt für Zuschläge. Bleibt er leer, wird er aus Gehalt und Soll-Stunden berechnet. Überstunden kommen mit Stundensatz und Zuschlag zum Gehalt dazu."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (mode == PayMode.MONTH) Text(t("Der Stundensatz gilt für Zuschläge und steigt bei einer Lohnänderung mit. Bleibt er leer, wird er aus Gehalt und Soll-Stunden berechnet. Überstunden kommen mit Stundensatz und Zuschlag zum Gehalt dazu."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (mode == PayMode.HOURS) Text(t("Ohne Betrag erscheinen die Zuschläge in Stunden."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (mode != PayMode.HOURS) {
             pay.raises.forEach { raise ->
@@ -137,7 +146,7 @@ internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if 
             AssistChip({ picking = "deepTo" }, { Text(t("Tiefe Nacht bis %1\$s", Formats.timeText(context, t.locale, pay.deepTo))) }, Modifier.testTag("shift-pay-deep-to"))
         }
     }
-    Text(t("Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden zählen nur an Tagen mit eingetragener Zeit."),
+    Text(t("Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden zählen nur an Tagen mit eingetragener Zeit, die länger ist als die Schicht."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     picking?.let { side ->
         TimeDialog(t("Nachtstunden"), LocalTime.parse(when (side) { "from" -> pay.nightFrom; "to" -> pay.nightTo; "deepFrom" -> pay.deepFrom; else -> pay.deepTo }), { picking = null }) { time ->
@@ -156,7 +165,7 @@ internal fun payMode(pay: ShiftPay) = if (pay.salary > 0) PayMode.MONTH else if 
         var day by rememberSaveable { mutableStateOf(pay.cut.toString()) }
         OutlinedTextField(day, { value -> if (value.length <= 2 && value.all(Char::isDigit) && (value.toIntOrNull() ?: 1) in 1..28) { day = value; onChange(pay.copy(cut = value.toIntOrNull() ?: 1)) } }, Modifier.width(150.dp).testTag("shift-pay-cut"), label = { Text(t("Beginnt am Tag")) },
             singleLine = true, supportingText = { Text(if (pay.cut == 1) t("1. bis Monatsende") else t("%1\$s. bis %2\$s.", pay.cut, pay.cut - 1)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        if (paid) AmountField("shift-pay-deduct", t("Abzüge für Netto"), "%", pay.deduct, 3, Modifier.width(150.dp), t("Eigener Schätzwert")) { if (it <= 10_000) onChange(pay.copy(deduct = it)) }
+        if (paid) AmountField("shift-pay-deduct", t("Abzüge für Netto"), "%", pay.deduct, 3, Modifier.width(150.dp), t("Eigener Schätzwert"), most = 10_000) { onChange(pay.copy(deduct = it)) }
     }
 }
 
@@ -205,7 +214,7 @@ private val allowanceIdeas = listOf("Schichtzulage" to AllowanceUnit.MONTH, "Wec
     val t = texts(); val sign = payCurrency(t.context).getSymbol(t.locale)
     var value by rememberSaveable { mutableStateOf(start ?: ShiftAllowance("", 0)) }
     val valid = runCatching { value.checked() }.isSuccess
-    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = FieldDialog, title = { Text(t(if (start == null) "Zulage hinzufügen" else "Zulage bearbeiten")) }, text = {
+    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = fieldDialogUnless(value != (start ?: ShiftAllowance("", 0))), title = { Text(t(if (start == null) "Zulage hinzufügen" else "Zulage bearbeiten")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (start == null && value.name.isEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 allowanceIdeas.forEachIndexed { index, (name, unit) -> val label = t(name); AssistChip({ value = value.copy(name = label, unit = unit, types = if (name == "Spätzulage") types.filter { it.id == "S" }.map { it.id } else emptyList()) }, { Text(label) }, Modifier.testTag("shift-allowance-idea-$index")) }
@@ -214,7 +223,7 @@ private val allowanceIdeas = listOf("Schichtzulage" to AllowanceUnit.MONTH, "Wec
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AllowanceUnit.entries.forEach { unit -> ChoiceChip(value.unit == unit, { value = value.copy(unit = unit) }, { Text(t(unit.label)) }, Modifier.testTag("shift-allowance-${unit.name}")) }
             }
-            AmountField("shift-allowance-amount", t(if (value.unit == AllowanceUnit.PERCENT) "Prozentsatz" else "Betrag"), if (value.unit == AllowanceUnit.PERCENT) "%" else sign, value.amount, 6, Modifier.fillMaxWidth()) { value = value.copy(amount = it) }
+            AmountField("shift-allowance-amount", t(if (value.unit == AllowanceUnit.PERCENT) "Prozentsatz" else "Betrag"), if (value.unit == AllowanceUnit.PERCENT) "%" else sign, value.amount, 6, Modifier.fillMaxWidth(), most = if (value.unit == AllowanceUnit.PERCENT) ShiftPay.MAX_RATE else ShiftPay.MAX_WAGE) { value = value.copy(amount = it) }
             if (value.unit != AllowanceUnit.MONTH && types.size > 1) {
                 Text(t("Gilt für"), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -228,11 +237,12 @@ private val allowanceIdeas = listOf("Schichtzulage" to AllowanceUnit.MONTH, "Wec
 
 @Composable private fun RaiseDialog(pay: ShiftPay, sign: String, onDismiss: () -> Unit, onSave: (ShiftRaise) -> Unit) {
     val t = texts()
-    var from by rememberSaveable { mutableStateOf(LocalDate.now().plusMonths(1).withDayOfMonth(1).toString()) }
+    val first = rememberSaveable { LocalDate.now().plusMonths(1).withDayOfMonth(1).toString() }
+    var from by rememberSaveable { mutableStateOf(first) }
     var amount by rememberSaveable { mutableIntStateOf(0) }
     var dating by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = FieldDialog, title = { Text(t("Lohnänderung eintragen")) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AlertDialog(onDismiss, modifier = Modifier.fieldDialog(), properties = fieldDialogUnless(from != first || amount > 0), title = { Text(t("Lohnänderung eintragen")) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(t("Gilt ab dem gewählten Tag. Frühere Monate behalten ihren Lohn."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             AssistChip({ dating = true }, { Text(t("Gilt ab %1\$s", LocalDate.parse(from).format(Formats.mediumDate(t.locale)))) }, Modifier.testTag("shift-raise-from"))
             AmountField("shift-raise-amount", t(if (pay.salary > 0) "Monatsgehalt" else "Stundenlohn"), sign, 0, 6, Modifier.fillMaxWidth()) { amount = it }

@@ -32,6 +32,8 @@ class ShiftPayTest {
     private fun csv(export: ShiftExport) = ShiftExports.csv(export, ShiftExportLabels(), Locale.GERMANY).replace('\u00A0', ' ').split("\r\n")
     private fun click(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick) { it() }
 
+    private fun ShiftPay.payout(total: Int, minutes: ShiftMinutes) = settle(listOf(ShiftSlice(total, minutes, wage)), 0)
+
     @Test fun nightAddsUpAndOnlyTheHigherOfSundayAndHolidayCounts() {
         val period = export(pay).period
         assertEquals(ShiftMinutes(480, 480, 360, 360, 360), period.days.single().minutes)

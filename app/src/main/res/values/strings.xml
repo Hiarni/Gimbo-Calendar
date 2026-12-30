@@ -1562,7 +1562,6 @@
     <string name="gimbo_bcda9ab9b00d">Special hours</string>
     <string name="gimbo_38893248d9db">Gross</string>
     <string name="gimbo_2e2b6d2e8b97">Gross for the year</string>
-    <string name="gimbo_8e0829ec96ad">The hourly rate is used for supplements. If it is empty, it is calculated from the salary and target hours. Overtime is added to the salary at the hourly rate plus supplement.</string>
     <string name="gimbo_5cf7d286a383">The break must be shorter than the shift.</string>
     <string name="gimbo_66216de2426a">Difference %1$s</string>
     <string name="gimbo_206297c4d0b4">Custom</string>
@@ -1578,7 +1577,6 @@
     <string name="gimbo_610adf54f0f8">Unpin</string>
     <string name="gimbo_eb0c2069195f">My templates</string>
     <string name="gimbo_b2de83d21be4">Monthly salary</string>
-    <string name="gimbo_673b94ae8b57">Night is added to Saturday, Sunday or holiday. If a holiday falls on a weekend, only the higher rate counts. Deep night replaces the night supplement during its hours. Overtime only counts on days with recorded times.</string>
     <string name="gimbo_bc81ad2f14e3">Template name</string>
     <string name="gimbo_4cc65290a942">Net about %1$s</string>
     <string name="gimbo_4d0b6cbd79f8">Net about %1$s, estimated with your %2$s deduction</string>
@@ -1690,4 +1688,9 @@
     <string name="gimbo_b190db58e78e">All shifts</string>
     <string name="gimbo_5a79d1403207">Germany: premiums stay tax-free up to these rates, which is not an entitlement. Austria: at least 50 percent for overtime. Your contract decides everything else.</string>
     <string name="gimbo_4876b74c4be6">Percent of pay</string>
+    <string name="gimbo_bffc5d19ccbf">The hourly rate is used for supplements and rises with a pay change. If you leave it empty, it is calculated from salary and target hours. Overtime is added to the salary at the hourly rate plus supplement.</string>
+    <string name="gimbo_d0a7dbd00e37">Night is added to Saturday, Sunday or holiday. If a holiday falls on a weekend, only the higher rate counts. Deep night replaces the night supplement during its hours. Overtime only counts on days with a recorded time that is longer than the shift.</string>
+    <string name="gimbo_2d6db0b0eca1">This day is outside the shift plan.</string>
+    <string name="gimbo_92f736a23016">Used in allowances</string>
+    <string name="gimbo_914e831b5d59">The chosen break time does not fit into the shift. The break counts in the middle.</string>
 </resources>

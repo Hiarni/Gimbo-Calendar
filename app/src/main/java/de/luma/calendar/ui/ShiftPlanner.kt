@@ -120,6 +120,8 @@ private val extraTypes = listOf("U", "K")
     val draft by model.shiftDraft.collectAsState()
     var choosing by rememberSaveable { mutableStateOf(false) }
     var accountOf by rememberSaveable { mutableStateOf<Long?>(null) }
+    val accountMonth = rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.shifts, state.loading) { if (!state.loading && state.shifts.none { it.id == accountOf }) accountOf = null }
     var sharing by rememberSaveable { mutableStateOf<Long?>(null) }
     var dayOf by rememberSaveable { mutableStateOf<Pair<Long, String>?>(null) }
     var templating by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -133,7 +135,7 @@ private val extraTypes = listOf("U", "K")
     var restoring by remember { mutableStateOf(true) }
     LaunchedEffect(draft) {
         val current = draft
-        if (current != null) { restoring = false; backupNew = current.new; snapshotFlow { current.plan.value }.collect { backup = arrayListOf(current.initial, it) } }
+        if (current != null) { restoring = false; backupNew = current.new; snapshotFlow { current.plan.value }.collect { backup = if (it.bulk > MAX_SAVED) null else arrayListOf(current.initial, it) } }
         else if (restoring && backup != null) { restoring = false; backup?.let { saved -> model.shiftDraft.value = ShiftDraft(saved[0], backupNew).apply { plan.value = saved[1] } } }
         else { restoring = false; backup = null }
     }
@@ -154,7 +156,7 @@ private val extraTypes = listOf("U", "K")
     }
     fun edit(plan: ShiftPlan, new: Boolean = false, section: String? = null) { model.clearFormError(); model.shiftDraft.value = ShiftDraft(plan, new, section) }
     val account = state.shifts.firstOrNull { it.id == accountOf }
-    if (account != null) ShiftAccountPage(account, holidays, { model.state.first { it.holidaysLoaded }.let { ShiftWork.holidays(it.holidays.visible(it.settings), locale) } }, { edit(account, section = "pay") }, { dayOf = account.id to it.toString() }) { accountOf = null }
+    if (account != null) ShiftAccountPage(account, accountMonth, holidays, { model.state.first { it.holidaysLoaded }.let { ShiftWork.holidays(it.holidays.visible(it.settings), locale) } }, { edit(account, section = "pay") }, { dayOf = account.id to it.toString() }) { accountOf = null }
     else if (choosing) ShiftSystemPage(state.shiftTemplates, today, state.busy, model::renameShiftTemplate, model::removeShiftTemplate, { choosing = false }, { edit(it.started(nextId, it.name, today), new = true); choosing = false }) { preset ->
         edit(ShiftPresets.plan(nextId, preset, today, { t(it) }, if (state.shifts.isEmpty()) t("Mein Schichtplan") else t("Schichtplan %1\$s", nextId)), new = true); choosing = false
     }
@@ -176,7 +178,7 @@ private val extraTypes = listOf("U", "K")
                 }
             }
             items(state.shifts, key = { it.id }) { plan ->
-                ShiftPlanCard(plan, today, holidays, state, { edit(plan) }, { accountOf = plan.id }, { model.setShiftPlanEnabled(plan.id, it) }, { dayOf = plan.id to it.toString() }) { run ->
+                ShiftPlanCard(plan, today, holidays, state, { edit(plan) }, { accountMonth.value = null; accountOf = plan.id }, { model.setShiftPlanEnabled(plan.id, it) }, { dayOf = plan.id to it.toString() }) { run ->
                     MenuEntry(t("Bearbeiten"), Icons.Edit, enabled = !state.busy) { run { edit(plan) } }
                     MenuEntry(t("Duplizieren"), Icons.Copy, "shift-copy", enabled = !state.busy && state.shifts.size < 20) { run { edit(plan.copy(id = nextId, name = t("%1\$s (Kopie)", plan.name.take(30)).take(40)), new = true) } }
                     MenuEntry(t("Als Vorlage speichern"), Icons.Bookmark, "shift-template", enabled = !state.busy && state.shiftTemplates.size < 20) { run { templating = plan.id } }
@@ -263,7 +265,7 @@ private val extraTypes = listOf("U", "K")
             }
             ShiftDayGrid(strip, if (monthly) weekOffset(start, mondayFirst) else 0, today, holidays, mondayFirst, "shift-strip-${plan.id}", onDay)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip({ onDay(today) }, { Text(t("Heute eintragen")) }, Modifier.testTag("shift-today-${plan.id}"), leadingIcon = { Icon(Icons.Clock, null, Modifier.size(16.dp)) })
+                AssistChip({ onDay(today) }, { Text(t("Heute eintragen")) }, Modifier.testTag("shift-today-${plan.id}"), enabled = today >= LocalDate.parse(plan.from) && plan.end?.let { today <= LocalDate.parse(it) } != false, leadingIcon = { Icon(Icons.Clock, null, Modifier.size(16.dp)) })
                 AssistChip({ monthly = !monthly; month = YearMonth.from(today).toString() }, { Text(t(if (monthly) "Zwei Wochen" else "Ganzer Monat")) }, Modifier.testTag("shift-month-${plan.id}"), leadingIcon = { Icon(Icons.Calendar, null, Modifier.size(16.dp)) })
             }
             val tiles = listOfNotNull(Triple(if (plan.pay.cut == 1) account.month.atDay(1).format(Formats.pattern(locale, "LLLL")) else t("Zeitraum"), t("%1\$s Std.", hours(account.total)), t.plural("%1\$s Schichten", account.shifts)),
@@ -296,8 +298,8 @@ private val extraTypes = listOf("U", "K")
 
 @Composable internal fun rememberShiftHours(plan: ShiftPlan, month: YearMonth, holidays: Set<LocalDate>): ShiftHours {
     val quick = remember(plan, month, holidays) { ShiftWork.month(plan, month, holidays) }
-    val full by produceState<ShiftHours?>(null, plan, month, holidays) { value = null; if (plan.target > 0) value = withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) } }
-    return full ?: quick
+    val full by produceState<Pair<ShiftHours, ShiftHours>?>(null, quick) { value = if (plan.target > 0) quick to withContext(Dispatchers.Default) { ShiftWork.account(plan, month, holidays) } else null }
+    return full?.takeIf { it.first === quick }?.second ?: quick
 }
 @Composable private fun SectionCard(title: String, hint: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder(), modifier = modifier) {
@@ -367,6 +369,7 @@ private val extraTypes = listOf("U", "K")
         scroll.scrollToItem(count - 1 - listOf(onRemove != null, plan.overrides.isNotEmpty() || plan.records.isNotEmpty()).count { it }); landed = true
     }
     var addType by remember { mutableStateOf(false) }
+    val kept = rememberKeptPay()
     fun isOpen(key: String) = key in open.split(',')
     fun toggle(key: String) { open = (if (isOpen(key)) open.split(',') - key else open.split(',') + key).filter(String::isNotEmpty).joinToString(",") }
     val problem = runCatching { plan.checked() }.exceptionOrNull()?.message?.let { t(it) }
@@ -380,7 +383,7 @@ private val extraTypes = listOf("U", "K")
         val shown = YearMonth.parse(month)
         val first = shown.atDay(1)
         val days = remember(plan, shown) { runCatching { plan.checked().days(first, shown.plusMonths(1).atDay(1)) }.getOrDefault(emptyList()) }
-        val counts = remember(plan, shown) { runCatching { ShiftWork.month(plan.checked(), shown, emptySet()) }.getOrNull() }
+        val counts = remember(plan, shown) { runCatching { ShiftWork.month(plan.checked().let { it.copy(pay = it.pay.copy(cut = 1)) }, shown, emptySet()) }.getOrNull() }
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = cardBorder()) { Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -543,7 +546,7 @@ private val extraTypes = listOf("U", "K")
             }
         }
         item {
-            FoldCard(t("Zuschläge und Lohn"), paySummary(plan.pay), isOpen("pay"), "shift-fold-pay", { toggle("pay") }) { PayFields(plan, { guiding = true }) { plan = plan.copy(pay = it) } }
+            FoldCard(t("Zuschläge und Lohn"), paySummary(plan.pay), isOpen("pay"), "shift-fold-pay", { toggle("pay") }) { PayFields(plan, kept, { guiding = true }) { plan = plan.copy(pay = it) } }
         }
         if (plan.overrides.isNotEmpty() || plan.records.isNotEmpty()) item {
             val dates = (plan.overrides.keys + plan.records.keys).sorted()
@@ -615,8 +618,12 @@ private val extraTypes = listOf("U", "K")
     val edited = onRecord != null && last == null && (record?.takeUnless { it.empty } != day.record)
     val recordProblem = if (edited) runCatching { record?.checked() }.exceptionOrNull()?.message?.let { t(it) } else null
     val choices = plan.types + extraTypes.filter { id -> plan.types.none { it.id == id } }.map { id -> ShiftPresets.types.getValue(id).let { it.copy(name = t(it.name)) } }
-    fun choose(id: String?) { if (last != null && onRange != null) onRange(last, id) else onSet(id) }
-    AlertDialog(modifier = Modifier.fieldDialog(), properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = !edited, usePlatformDefaultWidth = false, decorFitsSystemWindows = false), onDismissRequest = onDismiss, title = { Text(date.pretty(locale)) }, text = {
+    val outside = date < LocalDate.parse(plan.from) || plan.end?.let { date > LocalDate.parse(it) } == true
+    var leaving by rememberSaveable { mutableStateOf<String?>(null) }
+    fun apply(id: String?) { if (last != null && onRange != null) onRange(last, id) else onSet(id) }
+    fun choose(id: String?) { if (edited) leaving = id ?: LEAVE_PLANNED else apply(id) }
+    fun leave() { if (edited) leaving = LEAVE_CLOSED else onDismiss() }
+    AlertDialog(modifier = Modifier.fieldDialog(), properties = fieldDialogUnless(false), onDismissRequest = ::leave, title = { Text(date.pretty(locale)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             holiday?.let { Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.testTag("shift-day-holiday")) {
                 Text(t("Feiertag") + ": " + it, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.labelLarge)
@@ -629,7 +636,8 @@ private val extraTypes = listOf("U", "K")
                 }
                 if (last != null) Text(t("Urlaub und Krank ersetzen nur Arbeitstage."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (outside && last == null) Text(t("Dieser Tag liegt außerhalb des Schichtplans."), Modifier.testTag("shift-day-outside"))
+            else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 choices.forEach { type ->
                     Surface(onClick = { choose(type.id) }, shape = RoundedCornerShape(14.dp), color = if (last == null && day.type == type) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.testTag("shift-day-${type.id}")) {
@@ -641,14 +649,15 @@ private val extraTypes = listOf("U", "K")
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton({ choose("") }, Modifier.testTag("shift-day-none")) { Text(t("Keine Schicht an diesem Tag")) }
+                if (!outside || last != null) TextButton({ choose("") }, Modifier.testTag("shift-day-none")) { Text(t("Keine Schicht an diesem Tag")) }
                 if (day.changed || last != null) TextButton({ choose(null) }, Modifier.testTag("shift-day-reset")) { Text(t("Wie geplant")) }
                 onPlanner?.let { TextButton(it) { Text(t("Schichtplan öffnen")) } }
             }
             if (onRecord != null && last == null && day.type != null) ShiftRecordFields(day, record) { record = it }
             recordProblem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-    }, confirmButton = { if (edited) TextButton({ onRecord!!(record?.checked()?.takeUnless { it.empty }) }, Modifier.testTag("shift-record-save"), enabled = recordProblem == null) { Text(t("Speichern")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Schließen")) } })
+    }, confirmButton = { if (edited) TextButton({ onRecord!!(record?.checked()?.takeUnless { it.empty }) }, Modifier.testTag("shift-record-save"), enabled = recordProblem == null) { Text(t("Speichern")) } }, dismissButton = { TextButton(::leave) { Text(t("Schließen")) } })
+    leaving?.let { next -> DiscardChangesDialog({ leaving = null; when (next) { LEAVE_CLOSED -> onDismiss(); LEAVE_PLANNED -> apply(null); else -> apply(next) } }, { leaving = null }) }
     if (picking) DatePickerDialog(last ?: date.plusDays(1), { picking = false }) { d ->
         until = d.takeIf { it > date }?.let { minOf(it, date.plusDays(365)).toString() }; picking = false
     }
@@ -688,9 +697,15 @@ private val extraTypes = listOf("U", "K")
     OutlinedTextField(text, { value -> if (value.length <= 3 && value.all(Char::isDigit)) { text = value; change(value.toIntOrNull() ?: 0) } }, Modifier.width(150.dp).testTag(tag), label = { Text(texts()("Pause in Minuten"), maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 }
 
+private const val LEAVE_CLOSED = "schliessen ohne sichern"
+private const val LEAVE_PLANNED = "wieder wie geplant"
+private const val MAX_SAVED = 100_000
+private val ShiftPlan.bulk: Int get() = overrides.size * 20 + records.values.sumOf { 60 + it.note.length }
+
 private fun freeType(plan: ShiftPlan) = generateSequence(1) { it + 1 }.map { "C$it" }.first { id -> plan.types.none { it.id == id } }
 private fun ShiftPlan.turns(id: String) = cycle.contains(id) || breaks.any { id in it.pattern }
-private fun ShiftPlan.uses(id: String) = turns(id) || shiftTypeDays(this, id) > 0
+private fun ShiftPlan.funds(id: String) = pay.allowances.any { id in it.types }
+private fun ShiftPlan.uses(id: String) = turns(id) || funds(id) || shiftTypeDays(this, id) > 0
 
 internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count { it.value == id }
 
@@ -702,9 +717,10 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
     var ownPause by rememberSaveable { mutableStateOf(initial.pause !in listOf(0, 30, 45, 60)) }
     val inRhythm = plan.turns(initial.id)
     val days = shiftTypeDays(plan, initial.id)
-    val used = inRhythm || days > 0
+    val funded = plan.funds(initial.id)
+    val used = inRhythm || days > 0 || funded
     val problem = runCatching { value.checked() }.exceptionOrNull()?.message?.let { t(it) }
-    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = value == initial, dismissOnClickOutside = value == initial, usePlatformDefaultWidth = false, decorFitsSystemWindows = false), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
+    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = fieldDialogUnless(value != initial), title = { Text(t(if (plan.types.any { it.id == initial.id }) "Schicht bearbeiten" else "Schicht hinzufügen")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value.name, { name -> value = value.copy(name = name.take(30), short = if (value.short.isEmpty() || value.short == value.name.take(1).uppercase()) name.take(1).uppercase() else value.short) }, Modifier.weight(1f).testTag("shift-type-name"), label = { Text(t("Name")) }, singleLine = true)
@@ -737,9 +753,10 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
                 }
                 if (ownPause) MinutesField("shift-type-pause", value.pause) { value = value.copy(pause = it, pauseAt = value.pauseAt.takeIf { _ -> it > 0 }) }
                 if (value.pause > 0) Row(verticalAlignment = Alignment.CenterVertically) {
-                    AssistChip({ timeField = "pause" }, { Text(value.pauseAt?.let { t("Pause ab %1\$s", Formats.timeText(t.context, t.locale, it)) } ?: t("Pause in der Mitte der Schicht")) }, Modifier.testTag("shift-type-pause-at"))
+                    AssistChip({ timeField = "pause" }, { Text(value.breakAt?.let { t("Pause ab %1\$s", Formats.timeText(t.context, t.locale, it)) } ?: t("Pause in der Mitte der Schicht")) }, Modifier.testTag("shift-type-pause-at"))
                     if (value.pauseAt != null) IconButton({ value = value.copy(pauseAt = null) }) { Icon(Icons.Close, t("Entfernen")) }
                 }
+                if (value.pauseAt != null && value.breakAt == null) Text(t("Die gewählte Pausenzeit passt nicht in die Schicht. Die Pause zählt in der Mitte."), Modifier.testTag("shift-type-pause-misfit"), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             if (!value.off) AmountField("shift-type-bonus", t("Zulage je Schicht"), payCurrency(t.context).getSymbol(t.locale), value.bonus, 6, Modifier.fillMaxWidth()) { value = value.copy(bonus = it) }
             if (value.minutes > 0) Text(t("%1\$s Std.", hours(value.paid)) + (if (value.rest > 0) " " + t("ohne Pause") else "") + if (value.end!! <= value.start!!) " · " + t("endet am Folgetag") else "", style = MaterialTheme.typography.bodySmall)
@@ -748,12 +765,12 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
                 Switch(value.shown, { value = value.copy(shown = it) })
             }
             ColorPicker(value.color) { value = value.copy(color = it) }
-            if (plan.types.any { it.id == initial.id }) TextButton(onRemove, enabled = !used && plan.types.size > 1) { Text(if (inRhythm) t("Wird im Rhythmus verwendet") else if (days > 0) t("In Tagesänderungen verwendet (%1\$s)", days) else t("Schicht entfernen")) }
+            if (plan.types.any { it.id == initial.id }) TextButton(onRemove, enabled = !used && plan.types.size > 1) { Text(if (inRhythm) t("Wird im Rhythmus verwendet") else if (days > 0) t("In Tagesänderungen verwendet (%1\$s)", days) else if (funded) t("In Zulagen verwendet") else t("Schicht entfernen")) }
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }, confirmButton = { TextButton({ onSave(value.checked()) }, enabled = problem == null, modifier = Modifier.testTag("shift-type-save")) { Text(t("Übernehmen")) } }, dismissButton = { TextButton(onDismiss) { Text(t("Abbrechen")) } })
     timeField?.let { field ->
-        TimeDialog(t(when (field) { "start" -> "Beginn"; "end" -> "Ende"; else -> "Unbezahlte Pause" }), when (field) { "start" -> LocalTime.parse(value.start!!); "end" -> LocalTime.parse(value.end!!); else -> value.pauseAt?.let(LocalTime::parse) ?: LocalTime.parse(value.start!!).plusMinutes(((value.minutes - value.rest) / 2).toLong()) }, { timeField = null }) { picked ->
+        TimeDialog(t(when (field) { "start" -> "Beginn"; "end" -> "Ende"; else -> "Unbezahlte Pause" }), when (field) { "start" -> LocalTime.parse(value.start!!); "end" -> LocalTime.parse(value.end!!); else -> value.breakAt?.let(LocalTime::parse) ?: LocalTime.parse(value.start!!).plusMinutes(((value.minutes - value.rest) / 2).toLong()) }, { timeField = null }) { picked ->
             val text = picked.toString(); value = when (field) { "start" -> value.copy(start = text); "end" -> value.copy(end = text); else -> value.copy(pauseAt = text) }; timeField = null }
     }
 }
@@ -770,7 +787,7 @@ internal fun shiftTypeDays(plan: ShiftPlan, id: String) = plan.overrides.count {
     val result = value.copy(every = every, days = days)
     val problem = runCatching { result.checked(plan.types.map { it.id }.toSet(), plan.cycle.size) }.exceptionOrNull()?.message?.let { t(it) }
     val weekdays = (1..7).map { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
-    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = result == initial, dismissOnClickOutside = result == initial, usePlatformDefaultWidth = false, decorFitsSystemWindows = false), title = { Text(t("Sonderphase")) }, text = {
+    AlertDialog(modifier = Modifier.fieldDialog(), onDismissRequest = onDismiss, properties = fieldDialogUnless(result != initial), title = { Text(t("Sonderphase")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value.name, { value = value.copy(name = it.take(30)) }, Modifier.fillMaxWidth().testTag("shift-break-name"), label = { Text(t("Name")) }, singleLine = true)
             AssistChip({ picking = "first" }, { Text(t("Erstmals ab %1\$s", LocalDate.parse(value.first).pretty(locale))) })

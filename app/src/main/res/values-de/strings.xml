@@ -1562,7 +1562,6 @@
     <string name="gimbo_bcda9ab9b00d">Besondere Stunden</string>
     <string name="gimbo_38893248d9db">Brutto</string>
     <string name="gimbo_2e2b6d2e8b97">Brutto im Jahr</string>
-    <string name="gimbo_8e0829ec96ad">Der Stundensatz gilt für Zuschläge. Bleibt er leer, wird er aus Gehalt und Soll-Stunden berechnet. Überstunden kommen mit Stundensatz und Zuschlag zum Gehalt dazu.</string>
     <string name="gimbo_5cf7d286a383">Die Pause muss kürzer sein als die Schicht.</string>
     <string name="gimbo_66216de2426a">Differenz %1$s</string>
     <string name="gimbo_206297c4d0b4">Eigene</string>
@@ -1578,7 +1577,6 @@
     <string name="gimbo_610adf54f0f8">Lösen</string>
     <string name="gimbo_eb0c2069195f">Meine Vorlagen</string>
     <string name="gimbo_b2de83d21be4">Monatsgehalt</string>
-    <string name="gimbo_673b94ae8b57">Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden zählen nur an Tagen mit eingetragener Zeit.</string>
     <string name="gimbo_bc81ad2f14e3">Name der Vorlage</string>
     <string name="gimbo_4cc65290a942">Netto etwa %1$s</string>
     <string name="gimbo_4d0b6cbd79f8">Netto etwa %1$s, geschätzt mit deinen %2$s Abzug</string>
@@ -1690,4 +1688,9 @@
     <string name="gimbo_b190db58e78e">Alle Schichten</string>
     <string name="gimbo_5a79d1403207">Deutschland: bis zu diesen Sätzen bleiben Zuschläge steuerfrei, ein Anspruch ist das nicht. Österreich: Überstunden mindestens 50 Prozent. Alles andere regelt dein Vertrag.</string>
     <string name="gimbo_4876b74c4be6">Prozent vom Lohn</string>
+    <string name="gimbo_bffc5d19ccbf">Der Stundensatz gilt für Zuschläge und steigt bei einer Lohnänderung mit. Bleibt er leer, wird er aus Gehalt und Soll-Stunden berechnet. Überstunden kommen mit Stundensatz und Zuschlag zum Gehalt dazu.</string>
+    <string name="gimbo_d0a7dbd00e37">Nacht kommt zu Samstag, Sonntag oder Feiertag dazu. Fällt ein Feiertag auf ein Wochenende, zählt nur der höhere Satz. Die tiefe Nacht ersetzt in ihrer Zeit den Nachtzuschlag. Überstunden zählen nur an Tagen mit eingetragener Zeit, die länger ist als die Schicht.</string>
+    <string name="gimbo_2d6db0b0eca1">Dieser Tag liegt außerhalb des Schichtplans.</string>
+    <string name="gimbo_92f736a23016">In Zulagen verwendet</string>
+    <string name="gimbo_914e831b5d59">Die gewählte Pausenzeit passt nicht in die Schicht. Die Pause zählt in der Mitte.</string>
 </resources>

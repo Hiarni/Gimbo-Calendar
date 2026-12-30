@@ -34,11 +34,14 @@ private enum class GuideStep(val title: String, val hint: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun ShiftPayGuide(start: ShiftPlan, holidays: Set<LocalDate>, onCancel: () -> Unit, onDone: (ShiftPlan) -> Unit) {
     val t = texts()
-    var plan by rememberSaveable { mutableStateOf(start) }
+    var plan by rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver({ it.copy(overrides = emptyMap(), records = emptyMap()) }, { it.copy(overrides = start.overrides, records = start.records) })) { mutableStateOf(start) }
     var index by rememberSaveable { mutableIntStateOf(0) }
     var discard by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf(payMode(start.pay)) }
     var filled by rememberSaveable { mutableIntStateOf(0) }
+    var samples by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    val kept = rememberKeptPay()
+    fun sample(rates: List<Int>) { plan.pay.sampled(rates, samples).let { (pay, used) -> plan = plan.copy(pay = pay); samples = used }; filled++ }
     val step = GuideStep.entries[index]
     fun leave() { if (plan != start) discard = true else onCancel() }
     BackHandler { if (index > 0) index-- else leave() }
@@ -54,7 +57,7 @@ private enum class GuideStep(val title: String, val hint: String) {
                 Text(t(step.title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                 Text(t(step.hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (step) {
-                    GuideStep.WAGE -> WageFields(plan, mode, { mode = it }) { plan = plan.copy(pay = it) }
+                    GuideStep.WAGE -> WageFields(plan, mode, kept, { mode = it }) { plan = plan.copy(pay = it) }
                     GuideStep.TARGET -> {
                         TargetFields(plan) { plan = it }
                         if (plan.target > 0) GuideNote(if (plan.weekly) t("Das sind im Schnitt %1\$s Stunden im Monat.", hours(Math.round(plan.target * 52 / 12.0).toInt())) else t("Das sind im Schnitt %1\$s Stunden pro Woche.", hours(Math.round(plan.target * 12 / 52.0).toInt())))
@@ -63,8 +66,8 @@ private enum class GuideStep(val title: String, val hint: String) {
                     GuideStep.EXTRAS -> {
                         Text(t("Beispielwerte einsetzen"), style = MaterialTheme.typography.titleSmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AssistChip({ plan = plan.copy(pay = plan.pay.copy(night = 2500, deep = 4000, sunday = 5000, holiday = 12500)); filled++ }, { Text(t("Deutschland")) }, Modifier.testTag("shift-guide-de"))
-                            AssistChip({ plan = plan.copy(pay = plan.pay.copy(overtime = 5000)); filled++ }, { Text(t("Österreich")) }, Modifier.testTag("shift-guide-at"))
+                            AssistChip({ sample(listOf(2500, 4000, 0, 5000, 12500, 0)) }, { Text(t("Deutschland")) }, Modifier.testTag("shift-guide-de"))
+                            AssistChip({ sample(listOf(0, 0, 0, 0, 0, 5000)) }, { Text(t("Österreich")) }, Modifier.testTag("shift-guide-at"))
                         }
                         GuideNote(t("Deutschland: bis zu diesen Sätzen bleiben Zuschläge steuerfrei, ein Anspruch ist das nicht. Österreich: Überstunden mindestens 50 Prozent. Alles andere regelt dein Vertrag."))
                         key(filled) { SurchargeFields(plan.pay) { plan = plan.copy(pay = it) } }

@@ -17,6 +17,7 @@ object ShiftExportPdf {
     const val WIDTH = 595
     const val HEIGHT = 842
     private const val MARGIN = 36f
+    private const val SUMMARY = 300f
     private const val FIRST_TOP = 118f
     private const val OTHER_TOP = 62f
     private const val BOTTOM = 800f
@@ -127,8 +128,8 @@ object ShiftExportPdf {
                     canvas.cells(ShiftExports.sumRow(export, labels, locale), y + 9.5f, bold, widths)
                     y += ROW + 14f
                     summary.forEach { (label, value) ->
-                        canvas.drawText(label, MARGIN, y + 10f, body)
-                        canvas.drawText(value, MARGIN + 220f - bold.measureText(value), y + 10f, bold)
+                        canvas.drawText(fit(label, body, SUMMARY - bold.measureText(value) - 8f), MARGIN, y + 10f, body)
+                        canvas.drawText(value, MARGIN + SUMMARY - bold.measureText(value), y + 10f, bold)
                         y += LINE
                     }
                 }

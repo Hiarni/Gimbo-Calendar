@@ -40,12 +40,12 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
     return first.format(Formats.pattern(locale, "MMMd")) + " – " + last.format(Formats.mediumDate(locale))
 }
 
-@Composable internal fun ShiftAccountPage(plan: ShiftPlan, holidays: Map<LocalDate, String>, known: suspend () -> Map<LocalDate, String>, onEdit: () -> Unit, onDay: (LocalDate) -> Unit, onBack: () -> Unit) {
+@Composable internal fun ShiftAccountPage(plan: ShiftPlan, chosen: MutableState<String?>, holidays: Map<LocalDate, String>, known: suspend () -> Map<LocalDate, String>, onEdit: () -> Unit, onDay: (LocalDate) -> Unit, onBack: () -> Unit) {
     val t = texts(); val today = rememberToday()
     var span by rememberSaveable { mutableStateOf(AccountSpan.MONTH) }
-    var month by rememberSaveable { mutableStateOf(ShiftPayroll.month(today, plan.pay.cut).toString()) }
     var exporting by rememberSaveable { mutableStateOf(false) }
-    val shown = YearMonth.parse(month)
+    val shown = chosen.value?.let(YearMonth::parse) ?: ShiftPayroll.month(today, plan.pay.cut)
+    fun show(value: YearMonth) { chosen.value = value.toString() }
     BackHandler { if (span == AccountSpan.YEAR) span = AccountSpan.MONTH else onBack() }
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -60,12 +60,12 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
         SwitchRow(AccountSpan.entries, span, { t(it.label) }, narrow.padding(horizontal = 16.dp), { "shift-span-${it.name}" }) { span = it }
         Row(narrow.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val step = if (span == AccountSpan.MONTH) 1L else 12L
-            IconButton({ month = shown.minusMonths(step).toString() }, Modifier.testTag("shift-account-back"), enabled = shown.year > 1900) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
+            IconButton({ show(shown.minusMonths(step)) }, Modifier.testTag("shift-account-back"), enabled = shown.year > 1900) { Icon(Icons.Left, t("Vorheriger Zeitraum")) }
             Text(if (span == AccountSpan.MONTH) shiftPeriodTitle(plan, shown) else shown.year.toString(), Modifier.weight(1f).testTag("shift-account-title"), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-            IconButton({ month = shown.plusMonths(step).toString() }, Modifier.testTag("shift-account-next"), enabled = shown.year < 2100) { Icon(Icons.Right, t("Nächster Zeitraum")) }
+            IconButton({ show(shown.plusMonths(step)) }, Modifier.testTag("shift-account-next"), enabled = shown.year < 2100) { Icon(Icons.Right, t("Nächster Zeitraum")) }
         }
         if (span == AccountSpan.MONTH) MonthAccount(plan, shown, holidays, narrow.weight(1f), onEdit, onDay)
-        else YearAccount(plan, shown, holidays, narrow.weight(1f)) { month = it.toString(); span = AccountSpan.MONTH }
+        else YearAccount(plan, shown, holidays, narrow.weight(1f)) { show(it); span = AccountSpan.MONTH }
     }
     if (exporting) ShiftExportDialog(plan, holidays, shown, known) { exporting = false }
 }

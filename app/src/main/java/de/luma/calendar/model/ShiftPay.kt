@@ -29,6 +29,9 @@ data class ShiftPayout(val base: Long?, val extras: List<ShiftExtra>, val bonuse
     val allowances: List<ShiftAllowanceSum> = emptyList()) {
     val total: Long get() = (base ?: 0) + extras.sumOf { it.value } + bonuses.sumOf { it.value } + allowances.sumOf { it.value }
     val net: Long? get() = if (base == null || deduct == 0) null else total - ShiftPay.rounded(total * deduct, 10_000)
+    operator fun plus(other: ShiftPayout) = copy(base = base?.plus(other.base ?: 0) ?: other.base, extras = extras.mapIndexed { i, extra -> extra.copy(minutes = extra.minutes + other.extras[i].minutes, value = extra.value + other.extras[i].value) },
+        bonuses = (bonuses + other.bonuses).groupBy { it.type }.map { (type, all) -> ShiftBonus(type, all.sumOf { it.count }) }, parts = (parts + other.parts).groupBy { it.rate }.map { (rate, all) -> ShiftPart(rate, all.sumOf { it.minutes }) },
+        allowances = allowances.mapIndexed { i, sum -> sum.copy(count = sum.count + other.allowances[i].count, value = sum.value + other.allowances[i].value) })
     val unrated: Boolean get() = monthly && (extras.any { it.minutes > 0 } || allowances.any { it.allowance.unit == AllowanceUnit.PERCENT && it.count > 0 }) && parts.any { it.rate == 0 }
 }
 
@@ -42,6 +45,13 @@ data class ShiftPay(val wage: Int = 0, val night: Int = 0, val sunday: Int = 0, 
     val paid: Boolean get() = wage > 0 || salary > 0
     val active: Boolean get() = paid || listOf(night, sunday, holiday, saturday, deep, overtime).any { it > 0 }
     val extended: Boolean get() = this != ShiftPay(wage, night, sunday, holiday, nightFrom, nightTo)
+
+    fun sampled(sample: List<Int>, used: List<Int>): Pair<ShiftPay, List<Int>> {
+        val own = listOf(night, deep, saturday, sunday, holiday, overtime)
+        val free = own.mapIndexed { i, rate -> rate == 0 || rate == used.getOrNull(i) }
+        val next = own.mapIndexed { i, rate -> if (free[i]) sample[i] else rate }
+        return copy(night = next[0], deep = next[1], saturday = next[2], sunday = next[3], holiday = next[4], overtime = next[5]) to sample.mapIndexed { i, rate -> if (free[i]) rate else 0 }
+    }
 
     fun withoutAmounts() = ShiftPay(nightFrom = nightFrom, nightTo = nightTo, cut = cut)
 
@@ -60,13 +70,11 @@ data class ShiftPay(val wage: Int = 0, val night: Int = 0, val sunday: Int = 0, 
 
     fun hourly(date: LocalDate, target: Int, weekly: Boolean): Int = when {
         salary == 0 -> if (wage == 0) 0 else amountAt(date)
-        wage > 0 -> wage
+        wage > 0 -> rounded(wage.toLong() * amountAt(date), salary.toLong()).coerceAtMost(MAX_WAGE.toLong()).toInt()
         target <= 0 -> 0
         weekly -> rounded(amountAt(date) * 60L * 12, target * 52L).toInt()
         else -> rounded(amountAt(date) * 60L, target.toLong()).toInt()
     }
-
-    fun payout(total: Int, minutes: ShiftMinutes): ShiftPayout? = settle(listOf(ShiftSlice(total, minutes, wage)), salary.toLong())
 
     fun settle(slices: List<ShiftSlice>, fixed: Long, bonuses: List<ShiftBonus> = emptyList(), sums: List<ShiftAllowanceSum> = emptyList()): ShiftPayout? {
         if (!active) return null
@@ -100,24 +108,24 @@ object ShiftPayroll {
     fun month(date: LocalDate, cut: Int): YearMonth = YearMonth.from(date).let { if (cut > 1 && date.dayOfMonth >= cut) it.plusMonths(1) else it }
     fun length(month: YearMonth, cut: Int): Int = range(month, cut).let { (first, last) -> ChronoUnit.DAYS.between(first, last).toInt() + 1 }
 
-    fun payout(plan: ShiftPlan, period: ShiftPeriod): ShiftPayout? {
+    fun payout(plan: ShiftPlan, period: ShiftPeriod): ShiftPayout? = if (!plan.pay.active) null else period.days.groupBy { month(it.day.date, plan.pay.cut) }.values.mapNotNull { part(plan, it) }.reduceOrNull(ShiftPayout::plus)
+
+    private fun part(plan: ShiftPlan, days: List<ShiftDayHours>): ShiftPayout? {
         val pay = plan.pay
-        if (!pay.active) return null
+        val length = length(month(days.first().day.date, pay.cut), pay.cut).toLong()
         val from = LocalDate.parse(plan.from); val end = plan.end?.let(LocalDate::parse)
-        fun monthly(amount: (LocalDate) -> Int) = period.days.map { it.day.date }.groupBy { month(it, pay.cut) }.entries.sumOf { (month, dates) ->
-            ShiftPay.rounded(dates.filter { it >= from && (end == null || it <= end) }.sumOf { amount(it).toLong() }, length(month, pay.cut).toLong())
-        }
+        fun monthly(amount: (LocalDate) -> Int) = ShiftPay.rounded(days.map { it.day.date }.filter { it >= from && (end == null || it <= end) }.sumOf { amount(it).toLong() }, length)
         val fixed = if (pay.salary == 0) 0L else monthly(pay::amountAt)
-        val bonuses = plan.types.filter { it.bonus > 0 }.mapNotNull { type -> period.days.count { it.day.type?.id == type.id && ShiftWork.works(it.day) }.takeIf { it > 0 }?.let { ShiftBonus(type, it) } }
-        val slices = period.days.map { ShiftSlice(it.total, it.minutes, pay.hourly(it.day.date, plan.target, plan.weekly)) }
+        val bonuses = plan.types.filter { it.bonus > 0 }.mapNotNull { type -> days.count { it.day.type?.id == type.id && ShiftWork.works(it.day) }.takeIf { it > 0 }?.let { ShiftBonus(type, it) } }
+        val slices = days.map { ShiftSlice(it.total, it.minutes, pay.hourly(it.day.date, plan.target, plan.weekly)) }
         val sums = pay.allowances.map { allowance ->
-            val days = period.days.indices.filter { i -> period.days[i].day.let { day -> ShiftWork.works(day) && (allowance.types.isEmpty() || day.type?.id in allowance.types) } }
-            val minutes = days.sumOf { slices[it].minutes.worked }
+            val chosen = days.indices.filter { i -> days[i].day.let { day -> ShiftWork.works(day) && (allowance.types.isEmpty() || day.type?.id in allowance.types) } }
+            val minutes = chosen.sumOf { slices[it].minutes.worked }
             when (allowance.unit) {
                 AllowanceUnit.MONTH -> ShiftAllowanceSum(allowance, 1, monthly { allowance.amount })
-                AllowanceUnit.SHIFT -> ShiftAllowanceSum(allowance, days.size, allowance.amount.toLong() * days.size)
+                AllowanceUnit.SHIFT -> ShiftAllowanceSum(allowance, chosen.size, allowance.amount.toLong() * chosen.size)
                 AllowanceUnit.HOUR -> ShiftAllowanceSum(allowance, minutes, ShiftPay.rounded(allowance.amount.toLong() * minutes, 60))
-                AllowanceUnit.PERCENT -> ShiftAllowanceSum(allowance, minutes, ShiftPay.rounded(days.sumOf { slices[it].minutes.worked.toLong() * slices[it].rate } * allowance.amount, 60L * 10_000))
+                AllowanceUnit.PERCENT -> ShiftAllowanceSum(allowance, minutes, ShiftPay.rounded(chosen.sumOf { slices[it].minutes.worked.toLong() * slices[it].rate } * allowance.amount, 60L * 10_000))
             }
         }
         return pay.settle(slices, fixed, bonuses, sums)

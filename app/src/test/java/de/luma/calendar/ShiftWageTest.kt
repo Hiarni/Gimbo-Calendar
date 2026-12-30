@@ -88,7 +88,7 @@ class ShiftWageTest {
         assertEquals(540, plan.day(day).paid); assertEquals(90, plan.day(day).overtime); assertEquals("07:00", plan.day(day).start)
         assertEquals(450, plan.day(day.plusDays(1)).paid); assertEquals(plan, plan.withRecord(day.plusDays(2), ShiftRecord()))
         val event = ShiftEngine.events(listOf(plan), day, day.plusDays(1), berlin).single(); assertTrue(event.start, event.start.endsWith("07:00")); assertTrue(event.end, event.end.endsWith("17:00"))
-        assertTrue(plan.withDays(day, day, "X") { it }.records.isEmpty()); assertEquals(1, plan.withDays(day, day, "F") { it }.records.size)
+        assertEquals(listOf(ShiftRecord(note = "Vertretung")), plan.withDays(day, day, "X") { it }.records.values.toList()); assertEquals(1, plan.withDays(day, day, "F") { it }.records.size)
         assertThrows(IllegalArgumentException::class.java) { plan.withRecord(day, ShiftRecord("07:00", "08:00", 60)) }
     }
 

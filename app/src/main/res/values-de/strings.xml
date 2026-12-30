@@ -1763,8 +1763,6 @@
     <string name="gimbo_ee0dd405de0c">Was gilt für dein Netto?</string>
     <string name="gimbo_93f76dd4d0fc">Daraus rechnet die App Steuern und Abgaben. Lass stehen, was du nicht weißt; du kannst es später ändern.</string>
     <string name="gimbo_77be6e7eb7e3">Lohn einrichten</string>
-    <string name="gimbo_2ca28a3d97bc">Dein Monat netto</string>
-    <string name="gimbo_22d3e01feb6f">Dein Monat brutto</string>
     <string name="gimbo_802e53695a78">Bezahlung</string>
     <string name="gimbo_a3e4284d7053">Bekomme ich nicht</string>
     <string name="gimbo_283c735c8901">Ja</string>
@@ -1940,4 +1938,6 @@
     <string name="gimbo_7528f8929cfc">Zum ersten Mal im</string>
     <string name="gimbo_9c52ab5061fe">Vorheriger Monat</string>
     <string name="gimbo_fa1acec6a525">Bleibt vor Steuern</string>
+    <string name="gimbo_cb2a846cea39">Netto, %1$s</string>
+    <string name="gimbo_41e5c1fa1571">Brutto, %1$s</string>
 </resources>

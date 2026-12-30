@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -87,18 +88,20 @@ internal fun payQuestions(plan: ShiftPlan): List<PayQuestion> = with(plan.pay) {
     val slip = rememberCounted(listOf(landed, month, holidays)) { ShiftWork.month(landed.checked(), month, holidays).slip }
     val finished = if (draft.pay.paid) draft.copy(pay = draft.pay.copy(settled = (draft.pay.settled + "net").distinct())) else draft
     fun leave() { if (draft != plan) discard = true else onBack() }
-    PayPage(t("Lohn einrichten"), plan.name, "shift-setup", ::leave, close = true, bottom = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+    val low = LocalConfiguration.current.screenHeightDp < 480
+    val result: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(if (low) Modifier.widthIn(max = 260.dp) else Modifier.weight(1f)) {
                 if (problem != null) Text(t(problem), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 else {
-                    Text(if (slip?.exact == true) t("Dein Monat netto") else t("Dein Monat brutto"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (slip?.exact == true) t("Netto, %1\$s", shiftPeriodTitle(plan, month)) else t("Brutto, %1\$s", shiftPeriodTitle(plan, month)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(slip?.let { signedMoney(if (it.exact) it.net else it.gross, t) } ?: "–", Modifier.testTag("shift-setup-net"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Button({ onSave(finished) }, Modifier.testTag("shift-setup-save"), enabled = problem == null && !busy) { Text(t("Fertig")) }
+            Button({ onSave(finished) }, Modifier.padding(end = if (low) 12.dp else 0.dp).testTag("shift-setup-save"), enabled = problem == null && !busy) { Text(t("Fertig")) }
         }
-    }) {
+    }
+    PayPage(t("Lohn einrichten"), plan.name, "shift-setup", ::leave, close = true, action = if (low) result else null, bottom = if (low) null else result) {
         AccountCard("shift-setup-pay") {
             Title(t("Bezahlung"))
             WageFields(draft, mode, kept, window, { mode = it }, ::pay)
@@ -251,6 +254,7 @@ internal object PayCheck {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun PayCheckPage(plan: ShiftPlan, hours: ShiftHours, busy: Boolean, onBack: () -> Unit, onDay: (LocalDate) -> Unit, onSetup: () -> Unit, onSave: (ShiftPay, Boolean) -> Unit) {
     val t = texts(); val slip = hours.slip ?: return; val key = hours.month.toString()
     val start = plan.pay.slips[key] ?: PaySheet()
@@ -262,8 +266,8 @@ internal object PayCheck {
     PayPage(t("Mit Lohnzettel prüfen"), shiftPeriodTitle(plan, hours.month), "shift-check", ::leave, action = { Button({ onSave(kept(), true) }, Modifier.padding(end = 12.dp).testTag("shift-check-save"), enabled = sheet != start && !busy) { Text(t("Speichern")) } }) {
         AccountCard("shift-check-fields") {
             Faint(t("Trage nur ein, was du prüfen willst. Die Werte bleiben auf dem Gerät."))
-            @Composable fun row(label: String, app: String, difference: String?, right: Boolean, field: @Composable () -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) {
+            @Composable fun row(label: String, app: String, difference: String?, right: Boolean, field: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).widthIn(min = 110.dp)) {
                     Text(label, fontWeight = FontWeight.SemiBold)
                     Faint(t("App: %1\$s", app))
                     difference?.let { Text(it, Modifier.testTag("shift-difference"), style = MaterialTheme.typography.bodySmall, color = if (right) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }

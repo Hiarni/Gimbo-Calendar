@@ -1763,8 +1763,6 @@
     <string name="gimbo_ee0dd405de0c">What applies to your net pay?</string>
     <string name="gimbo_93f76dd4d0fc">The app uses this to calculate tax and contributions. Leave what you do not know; you can change it later.</string>
     <string name="gimbo_77be6e7eb7e3">Set up pay</string>
-    <string name="gimbo_2ca28a3d97bc">Your month, net</string>
-    <string name="gimbo_22d3e01feb6f">Your month, gross</string>
     <string name="gimbo_802e53695a78">Pay</string>
     <string name="gimbo_a3e4284d7053">I don\'t get it</string>
     <string name="gimbo_283c735c8901">Yes</string>
@@ -1940,4 +1938,6 @@
     <string name="gimbo_7528f8929cfc">First paid in</string>
     <string name="gimbo_9c52ab5061fe">Previous month</string>
     <string name="gimbo_fa1acec6a525">Left before tax</string>
+    <string name="gimbo_cb2a846cea39">Net, %1$s</string>
+    <string name="gimbo_41e5c1fa1571">Gross, %1$s</string>
 </resources>

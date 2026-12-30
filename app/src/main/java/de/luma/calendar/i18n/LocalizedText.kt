@@ -1667,8 +1667,6 @@ object LocalizedText {
         "Was gilt für dein Netto?" to R.string.gimbo_ee0dd405de0c,
         "Daraus rechnet die App Steuern und Abgaben. Lass stehen, was du nicht weißt; du kannst es später ändern." to R.string.gimbo_93f76dd4d0fc,
         "Lohn einrichten" to R.string.gimbo_77be6e7eb7e3,
-        "Dein Monat netto" to R.string.gimbo_2ca28a3d97bc,
-        "Dein Monat brutto" to R.string.gimbo_22d3e01feb6f,
         "Bezahlung" to R.string.gimbo_802e53695a78,
         "Bekomme ich nicht" to R.string.gimbo_a3e4284d7053,
         "Ja" to R.string.gimbo_283c735c8901,
@@ -1836,6 +1834,8 @@ object LocalizedText {
         "Zum ersten Mal im" to R.string.gimbo_7528f8929cfc,
         "Vorheriger Monat" to R.string.gimbo_9c52ab5061fe,
         "Bleibt vor Steuern" to R.string.gimbo_fa1acec6a525,
+        "Netto, %1\$s" to R.string.gimbo_cb2a846cea39,
+        "Brutto, %1\$s" to R.string.gimbo_41e5c1fa1571,
     )
 }
 fun Context.text(source: String, vararg arguments: Any): String =

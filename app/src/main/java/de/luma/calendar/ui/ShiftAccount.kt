@@ -1,6 +1,7 @@
 package de.luma.calendar.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,11 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -93,7 +96,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
     Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         dot?.let { Box(Modifier.padding(end = 10.dp).size(10.dp).background(it, CircleShape)) }
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(label)
+            Text(label, style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto))
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Text(value, fontWeight = FontWeight.SemiBold)
@@ -119,6 +122,7 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun MonthAccount(plan: ShiftPlan, month: YearMonth, holidays: Map<LocalDate, String>, modifier: Modifier, onPage: (String) -> Unit, onBank: (YearMonth) -> Unit, onDay: (LocalDate) -> Unit) {
     val t = texts(); val locale = t.locale
     val account = rememberShiftHours(plan, month, holidays.keys)
@@ -136,10 +140,10 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
                 Text(t("Stunden gesamt"), style = MaterialTheme.typography.labelLarge)
                 Text(t("%1\$s Std.", hours(account.total)), Modifier.testTag("shift-gross"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                 Text(t("Trage Lohn oder Gehalt ein, um dein Brutto zu sehen."), style = MaterialTheme.typography.bodySmall)
-                FilledTonalButton({ onPage("setup") }, Modifier.testTag("shift-pay-setup")) { Text(t("Lohn eintragen")) }
+                Button({ onPage("setup") }, Modifier.testTag("shift-pay-setup")) { Text(t("Lohn eintragen")) }
             }
             val questions = payQuestions(plan).size
-            if (questions > 0) FilledTonalButton({ onPage("setup") }, Modifier.testTag("shift-pay-questions")) { Icon(Icons.Info, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t.plural("Noch %1\$s Angaben offen", questions)) }
+            if (questions > 0) OutlinedButton({ onPage("setup") }, Modifier.testTag("shift-pay-questions"), colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current), border = BorderStroke(1.dp, LocalContentColor.current.copy(alpha = .5f))) { Icon(Icons.Info, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t.plural("Noch %1\$s Angaben offen", questions)) }
         } }
         item { AccountCard("shift-target-card") {
             val target = account.target
@@ -156,12 +160,11 @@ private enum class AccountSpan(val label: String) { MONTH("Monat"), YEAR("Jahr")
         } }
         if (payout != null) item { if (ready) SlipCard(payout, slip!!, { open = it }) { onPage("entry:" + it.id) } else PayCard(payout) }
         if (slip != null) {
-            item { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton({ onPage("entry") }, Modifier.weight(1f).testTag("shift-entry-add")) { Icon(Icons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Eintragen"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    OutlinedButton({ onPage("check") }, Modifier.weight(1f).testTag("shift-check-open")) { Text(t("Lohnzettel prüfen"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-                OutlinedButton({ onPage("whatif") }, Modifier.fillMaxWidth().testTag("shift-whatif-open")) { Text(t("Was wäre, wenn …")) }
+            item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val wide = Modifier.weight(1f).widthIn(min = 160.dp * LocalDensity.current.fontScale)
+                FilledTonalButton({ onPage("entry") }, wide.testTag("shift-entry-add")) { Icon(Icons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Eintragen")) }
+                OutlinedButton({ onPage("check") }, wide.testTag("shift-check-open")) { Text(t("Lohnzettel prüfen")) }
+                OutlinedButton({ onPage("whatif") }, wide.testTag("shift-whatif-open")) { Text(t("Was wäre, wenn …")) }
             } }
             val extra = account.period?.days?.sumOf { it.minutes.overtime } ?: 0
             if (extra > 0) item { AccountCard("shift-bank") {

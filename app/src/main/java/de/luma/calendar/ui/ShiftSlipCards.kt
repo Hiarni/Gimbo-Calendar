@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import de.luma.calendar.i18n.Texts
 import de.luma.calendar.i18n.texts
@@ -52,7 +53,7 @@ internal fun PayItem.label(t: Texts) = name.ifEmpty { t(kind.title) }
 @Composable internal fun PayLine(label: String, value: String, note: String? = null, strong: Boolean = false, tag: String? = null, room: Boolean = false, onClick: (() -> Unit)? = null) {
     Row((if (tag == null) Modifier else Modifier.testTag(tag)).fillMaxWidth().then(if (onClick == null) Modifier else Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp)).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(label, fontWeight = if (strong) FontWeight.SemiBold else null)
+            Text(label, fontWeight = if (strong) FontWeight.SemiBold else null, style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto))
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Text(value, fontWeight = FontWeight.SemiBold)

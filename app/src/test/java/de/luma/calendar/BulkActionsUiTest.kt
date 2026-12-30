@@ -72,6 +72,20 @@ class BulkActionsUiTest {
         click("task-more-$id"); click("task-delete"); assertTrue(gone("delete-confirm")); settled { state.tasks.none { it.id == id } }
         undo(); settled { state.tasks.firstOrNull { it.title == "Umzug" }?.steps?.size == 2 }
     }
+    @Test fun openSubtasksStayOpenAfterLeavingAndRestarting() {
+        listOf("Umzug", "Garten").forEach { model.saveTask(CalendarTask(title = it, steps = listOf(NoteItem("a", "Kisten")))); settled { state.tasks.any { task -> task.title == it } } }
+        model.saveTask(CalendarTask(title = "Leer")); settled { state.tasks.size == 3 }
+        val open = task("Umzug").id; val closed = task("Garten").id; val empty = task("Leer").id
+        OpenTasks(compose.activity)[open] = true
+        click("nav-tasks"); await { !gone("task-step-$open-a") }; assertTrue(gone("task-step-$closed-a"))
+        compose.onNodeWithTag("task-steps-$open").performClick(); compose.onNodeWithTag("task-steps-$closed").performClick(); compose.waitForIdle()
+        assertEquals(listOf(closed), OpenTasks(compose.activity).all())
+        click("nav-calendar"); click("nav-tasks"); await { !gone("task-step-$closed-a") }; assertTrue(gone("task-step-$open-a"))
+        click("task-more-$empty"); click("task-add-step"); compose.waitForIdle()
+        assertEquals(listOf(closed), OpenTasks(compose.activity).all())
+        compose.onNodeWithTag("task-step-new-$empty").performTextInput("Neu"); click("task-step-add-$empty"); settled { task("Leer").steps.size == 1 }
+        await { OpenTasks(compose.activity).all() == listOf(closed, empty) }
+    }
     @Test fun withoutATrashEveryDeletionAsksFirst() {
         tasks(CalendarTask(title = "Alt"), CalendarTask(title = "Neu"))
         model.deleteTask(task("Alt")); settled { state.tasks.size == 1 }; click("nav-calendar")

@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import de.luma.calendar.*
+import de.luma.calendar.data.OpenTasks
 import de.luma.calendar.i18n.*
 import de.luma.calendar.model.*
 import java.time.DayOfWeek
@@ -216,7 +217,9 @@ private val TaskSection.label get() = when (this) {
     var menu by remember { mutableStateOf(false) }
     var entry by rememberSaveable(task.id) { mutableStateOf("") }
     fun addStep() { if (!state.busy && entry.isNotBlank() && task.steps.size < CalendarTask.MAX_STEPS) { onSteps(task.steps + NoteItem(text = entry.trim())); entry = "" } }
-    var opened by rememberSaveable(task.id) { mutableStateOf(false) }
+    val store = remember(t.context) { OpenTasks(t.context) }
+    var opened by rememberSaveable(task.id) { mutableStateOf(task.id in store) }
+    LaunchedEffect(task.id, opened, task.steps.isEmpty()) { store[task.id] = opened && task.steps.isNotEmpty() }
     val canPostpone = task.repeat == Repeat.NONE && !task.completed
     fun allowed(g: TaskGesture) = when (g) { TaskGesture.NONE -> false; TaskGesture.COMPLETE -> !task.completed; TaskGesture.POSTPONE -> canPostpone; else -> true }
     val run by rememberUpdatedState({ g: TaskGesture -> if (!state.busy) when (g) { TaskGesture.COMPLETE -> onToggle(); TaskGesture.POSTPONE -> onPostpone(); TaskGesture.IMPORTANT -> onStar(); TaskGesture.DELETE -> onDelete(); TaskGesture.NONE -> Unit } })

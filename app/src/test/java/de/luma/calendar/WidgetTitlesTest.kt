@@ -48,6 +48,9 @@ class WidgetTitlesTest {
         val shown = chips(render(month, titles.mapIndexed { i, title -> day(i + 1L, title, 2 + i) })).map { it.text.toString() }
         assertTrue("$shown", shown.containsAll(listOf("Physiotherapie", "Johanna", "Anlernen neue…"))); assertTrue("$shown", shown.any { it.startsWith("Versicherung") })
     }
+    @Test fun boldSystemTextIsMeasuredBold() {
+        assertEquals(300, ChipTitles.bold(android.content.res.Configuration().apply { fontWeightAdjustment = 300 })); assertEquals(0, ChipTitles.bold(android.content.res.Configuration()))
+    }
     @Test fun aRunningEventIsOneBarWithItsTitleOncePerWeek() {
         val events = listOf(day(1, "Semesterferien", 11, 6), day(2, "Zahnarzt", 12), day(3, "Friseur", 16))
         val view = render(month, events); val shown = chips(view)

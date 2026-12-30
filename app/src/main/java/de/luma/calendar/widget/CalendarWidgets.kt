@@ -290,7 +290,7 @@ object CalendarWidgets {
         val now = ZonedDateTime.now()
         val today = now.toLocalDate()
         val configuration = local.resources.configuration
-        val appearance = java.util.Objects.hash(configuration.uiMode, configuration.locales.toLanguageTags(), configuration.fontScale, configuration.densityDpi, Formats.is24Hour(local), now.zone, System.identityHashCode(manager))
+        val appearance = java.util.Objects.hash(configuration.uiMode, configuration.locales.toLanguageTags(), configuration.fontScale, ChipTitles.bold(configuration), configuration.densityDpi, Formats.is24Hour(local), now.zone, System.identityHashCode(manager))
         var refresh: Instant? = if (calendar.isNotEmpty() || countdown.isNotEmpty()) nextMidnight(now) else null
         val store = WidgetSettingsStore(context)
         var followsSystem = false
@@ -562,7 +562,7 @@ object CalendarWidgets {
                 val dayInk = ink(TextArea.DAYS, surface, foreground)
                 fun entryInk(fill: Int) = ink(TextArea.ENTRIES, fill or 0xFF000000.toInt(), textOnAccent(fill or 0xFF000000.toInt()))
                 val density = context.resources.displayMetrics.density
-                val titles = ChipTitles(chipSize * font * density, ((cellWidth - 7.5f) * density).toInt())
+                val titles = ChipTitles(chipSize * font * density, ((cellWidth - 7.5f) * density).toInt(), ChipTitles.bold(context.resources.configuration))
                 fun entries(date: LocalDate) = onDay(date).let { all -> if (shiftStyle == WidgetShiftStyle.CHIP) all else all.filterNot { ShiftEngine.isShift(it.event) } }
                 fun before(o: Occurrence, date: LocalDate): String { val local = o.start.withZoneSameInstant(zone); return if (options.chipTimes && !o.event.allDay && (ShiftEngine.isShift(o.event) || local.toLocalDate() == date)) local.format(time) + " " else "" }
                 fun chip(layout: Int, text: String, lines: Int, event: Event?, bar: Boolean = false): RemoteViews {

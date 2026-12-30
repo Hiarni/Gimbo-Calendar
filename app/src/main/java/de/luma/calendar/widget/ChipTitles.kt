@@ -6,8 +6,8 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 
-internal class ChipTitles(size: Float, private val room: Int) {
-    private val paint = TextPaint().apply { textSize = size; typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL) }
+internal class ChipTitles(size: Float, private val room: Int, bold: Int = 0) {
+    private val paint = TextPaint().apply { textSize = size; typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL).let { if (bold == 0) it else Typeface.create(it, (400 + bold).coerceIn(1, 1000), false) } }
     private val known = HashMap<Triple<String, Int, Int>, String?>()
 
     private fun layout(text: String, room: Int) = StaticLayout.Builder.obtain(text, 0, text.length, paint, room).setIncludePad(false).setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_FULL).setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY).build()
@@ -28,6 +28,7 @@ internal class ChipTitles(size: Float, private val room: Int) {
     }
 
     companion object {
+        fun bold(configuration: android.content.res.Configuration): Int = if (android.os.Build.VERSION.SDK_INT < 31) 0 else configuration.fontWeightAdjustment.takeIf { it != android.content.res.Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED } ?: 0
         private val suffix = Regex("\\s*\\([^()]*\\)\\s*$")
         private fun Int.symbol() = Character.isWhitespace(this) || Character.getType(this).toByte().let { it == Character.OTHER_SYMBOL || it == Character.MODIFIER_SYMBOL || it == Character.SURROGATE || it == Character.FORMAT || it == Character.NON_SPACING_MARK || it == Character.ENCLOSING_MARK }
         fun plain(text: String): String {

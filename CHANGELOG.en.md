@@ -12,6 +12,43 @@
 
 </div>
 
+## 2.57.0
+
+- The shift plan shows the whole month, tap a day to edit it; the new dot menu sets up the view, such as colours only, week numbers or two weeks
+- “Hours & pay” split into overview, hours, pay and year, with a note on what is still missing
+- Edit shift plans with an overview and separate pages, and tap in the rotation in three steps
+- Month widget: events over several days run as one continuous bar, titles in one or two lines as you like
+- Gimbo Home finds your events in its search, title and place only, never notes
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-19.svg" alt="19 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | When you turn an exception outside its series into a monthly or yearly entry, the end shown is right and no month counts twice |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Adding or removing a day in the rotation no longer shifts today's position |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | If holidays are not loaded, pay, payslip check and export now say so, and earlier years are loaded from the start of the plan |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | When you change the plan or pay, the app points out if past months change as a result |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | A newly imported second person replaces the previous one without their plan becoming yours |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Shift plans shared twice no longer create duplicate events for the recipient |
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Moving the start earlier keeps the rotation, paid-out hours are explained later, and an ended plan shows its last days in “Two weeks” |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Long titles in the month widget wrap readably or are shortened sensibly instead of showing only the first word |
+| <picture><img src="https://img.shields.io/badge/Trash-EF4444?style=flat-square" alt="Trash"></picture> | A wrong clock no longer empties the trash early |
+| <picture><img src="https://img.shields.io/badge/Trash-EF4444?style=flat-square" alt="Trash"></picture> | When you delete a calendar, its deleted entries can still be restored |
+| <picture><img src="https://img.shields.io/badge/Trash-EF4444?style=flat-square" alt="Trash"></picture> | The app tells you when the trash is full or when a single event of a series does not go there |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | An incomplete automatic backup never replaces the last complete one |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Failed backups leave no empty file behind, and calendar colours are restored |
+| <picture><img src="https://img.shields.io/badge/Repeats-6366F1?style=flat-square" alt="Repeats"></picture> | Unselecting a weekday no longer moves “every two weeks” to the other week |
+| <picture><img src="https://img.shields.io/badge/Repeats-6366F1?style=flat-square" alt="Repeats"></picture> | When a series ends earlier, the app warns about individual changes that are lost |
+| <picture><img src="https://img.shields.io/badge/Import_%26_export-3B82F6?style=flat-square" alt="Import & export"></picture> | All-day series from other calendars end on the right day and skip the right days |
+| <picture><img src="https://img.shields.io/badge/Tasks-84CC16?style=flat-square" alt="Tasks"></picture> | Expanded or collapsed subtasks stay the way you left them |
+| <picture><img src="https://img.shields.io/badge/Reminders-F59E0B?style=flat-square" alt="Reminders"></picture> | Reminders arrive reliably after several days off, a clock change, blocked notifications and just before midnight |
+| <picture><img src="https://img.shields.io/badge/Connections-14B8A6?style=flat-square" alt="Connections"></picture> | “Plan together” states the right interval for background sync: about every hour, not at night |
+
+</details>
+
 ## 2.56.1
 
 - Automatic backups from another device or from before a reinstall stay in the folder

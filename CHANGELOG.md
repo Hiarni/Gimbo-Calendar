@@ -12,6 +12,43 @@
 
 </div>
 
+## 2.57.0
+
+- Schichtplan zeigt den ganzen Monat, ein Tipp auf den Tag trägt ein; im neuen Punktemenü stellst du die Ansicht ein, etwa nur Farben, Kalenderwochen oder zwei Wochen
+- „Stunden & Lohn“ aufgeteilt in Übersicht, Stunden, Lohn und Jahr, mit Hinweis, was noch fehlt
+- Schichtplan bearbeiten mit Übersicht und eigenen Seiten, den Rhythmus tippst du in drei Schritten ein
+- Monats-Widget: Mehrtägige Termine laufen als durchgehender Balken, Titel wahlweise in einer oder zwei Zeilen
+- Gimbo Home findet deine Termine in seiner Suche, nur Titel und Ort, ohne Notizen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-19.svg" alt="19 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Machst du aus einer Ausnahme außerhalb ihrer Serie einen monatlichen oder jährlichen Eintrag, stimmt das angezeigte Ende und kein Monat zählt doppelt |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Ein Tag mehr oder weniger im Rhythmus verschiebt den heutigen Tag nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Fehlen geladene Feiertage, sagen Lohn, Lohnzettel-Vergleich und Export das jetzt, und frühere Jahre werden ab Planbeginn nachgeladen |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Änderst du Plan oder Lohn, weist die App darauf hin, wenn sich dadurch vergangene Monate ändern |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Eine neu übernommene zweite Person ersetzt die bisherige, ohne dass deren Plan zu deinem wird |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Zweimal geteilte Schichtpläne legen beim Empfänger keine doppelten Termine mehr an |
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Beginn vorziehen behält den Rhythmus, ausbezahlte Stunden werden später erklärt, und ein beendeter Plan zeigt in „Zwei Wochen“ seine letzten Tage |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Lange Titel im Monats-Widget brechen lesbar um oder werden sinnvoll gekürzt, statt nur das erste Wort zu zeigen |
+| <picture><img src="https://img.shields.io/badge/Papierkorb-EF4444?style=flat-square" alt="Papierkorb"></picture> | Eine falsch gehende Uhr leert den Papierkorb nicht mehr vorzeitig |
+| <picture><img src="https://img.shields.io/badge/Papierkorb-EF4444?style=flat-square" alt="Papierkorb"></picture> | Löschst du einen Kalender, bleiben seine gelöschten Einträge wiederherstellbar |
+| <picture><img src="https://img.shields.io/badge/Papierkorb-EF4444?style=flat-square" alt="Papierkorb"></picture> | Ist der Papierkorb voll oder kommt ein einzelner Serientermin nicht hinein, sagt die App das |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Eine unvollständige automatische Sicherung ersetzt nie mehr die letzte vollständige |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Abgebrochene Sicherungen lassen keine leere Datei zurück, und Kalenderfarben kommen beim Wiederherstellen mit |
+| <picture><img src="https://img.shields.io/badge/Wiederholungen-6366F1?style=flat-square" alt="Wiederholungen"></picture> | Wochentag abwählen verschiebt „alle zwei Wochen“ nicht mehr in die andere Woche |
+| <picture><img src="https://img.shields.io/badge/Wiederholungen-6366F1?style=flat-square" alt="Wiederholungen"></picture> | Endet eine Serie früher, warnt die App vor Einzeländerungen, die dadurch wegfallen |
+| <picture><img src="https://img.shields.io/badge/Import_%26_Export-3B82F6?style=flat-square" alt="Import & Export"></picture> | Ganztägige Serien aus anderen Kalendern enden am richtigen Tag und lassen die richtigen Tage aus |
+| <picture><img src="https://img.shields.io/badge/Aufgaben-84CC16?style=flat-square" alt="Aufgaben"></picture> | Auf- oder zugeklappte Unteraufgaben bleiben so, wie du sie verlassen hast |
+| <picture><img src="https://img.shields.io/badge/Erinnerungen-F59E0B?style=flat-square" alt="Erinnerungen"></picture> | Erinnerungen kommen auch nach mehreren Tagen Pause, einem Uhrsprung, gesperrten Benachrichtigungen und kurz vor Mitternacht zuverlässig |
+| <picture><img src="https://img.shields.io/badge/Verbindungen-14B8A6?style=flat-square" alt="Verbindungen"></picture> | „Gemeinsam planen“ nennt den richtigen Abstand für den Abgleich im Hintergrund: etwa stündlich, nachts nicht |
+
+</details>
+
 ## 2.56.1
 
 - Automatische Sicherungen von einem anderen Gerät oder vor einer Neuinstallation bleiben im Ordner erhalten

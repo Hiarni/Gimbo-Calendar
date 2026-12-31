@@ -9,7 +9,7 @@ class SettingsStore(private val context: Context) {
     fun storedLanguage() = AppLanguage.entries.firstOrNull { it.name == prefs.getString("language", "SYSTEM") } ?: AppLanguage.SYSTEM
     fun trashDays() = prefs.getInt("trash-days", Trash.DAYS).takeIf { it in Trash.CHOICES } ?: Trash.DAYS
     fun read() = AppSettings(
-        theme = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", "SYSTEM") } ?: ThemeMode.SYSTEM,
+        theme = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.LIGHT,
         accent = prefs.getLong("accent", 0xFF40CCBE),
         dynamicColor = prefs.getBoolean("dynamic-color", false),
         startToday = prefs.getBoolean("start-today", false),

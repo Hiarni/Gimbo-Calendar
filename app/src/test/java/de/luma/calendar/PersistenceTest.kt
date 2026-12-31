@@ -40,6 +40,13 @@ class PersistenceTest {
         context.deleteDatabase(name)
         Unit
     }
+    @Test @Config(qualifiers = "night") fun theAppStartsLightUntilAnotherThemeIsChosen() {
+        val store = SettingsStore(context); val prefs = context.getSharedPreferences("calendar-settings", 0)
+        assertEquals(ThemeMode.LIGHT, store.read().theme); assertEquals(ThemeMode.LIGHT, AppSettings().theme)
+        ThemeMode.entries.forEach { store.write(store.read().copy(theme = it)); assertEquals(it, store.read().theme) }
+        prefs.edit().putString("theme", "SYSTEM").commit(); assertEquals(ThemeMode.SYSTEM, store.read().theme)
+        prefs.edit().clear().commit()
+    }
     @Test fun settingsSurviveNewStoreInstance() {
         val settings = AppSettings(ThemeMode.DARK, 0xFFA5D6BE, mondayFirst = false, weekNumbers = false, startView = CalendarView.DAY)
         SettingsStore(context).write(settings)

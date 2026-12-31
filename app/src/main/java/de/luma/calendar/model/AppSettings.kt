@@ -12,7 +12,7 @@ enum class MonthStyle(val label: String) { DETAILED("Titel und Farben"), COMPACT
 enum class ShiftCells(val label: String) { CODE("Kürzel"), TIME("Mit Uhrzeit"), COLOR("Nur Farbe") }
 data class ShiftView(val twoWeeks: Boolean = false, val cells: ShiftCells = ShiftCells.CODE, val weekNumbers: Boolean = false, val holidays: Boolean = true, val legend: Boolean = true, val hours: Boolean = true, val dimPast: Boolean = true)
 data class AppSettings(
-    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val theme: ThemeMode = ThemeMode.LIGHT,
     val accent: Long = 0xFF40CCBE,
     val dynamicColor: Boolean = false,
     val startToday: Boolean = false,

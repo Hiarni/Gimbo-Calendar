@@ -69,6 +69,7 @@ class AuditRound15Test {
     @Test fun changingTheClockForgetsRemindersThatAreStillToCome(): Unit = runBlocking {
         val prefs = context.getSharedPreferences("reminder-delivery", 0); val key = "${(System.currentTimeMillis() + 36_000_000).toString().padStart(15, '0')}|task|1|"
         prefs.edit().putStringSet("delivered", setOf(key)).commit()
+        kotlinx.coroutines.withTimeout(10000) { while (!context.getSharedPreferences("maintenance", 0).contains("attachments-cleaned")) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); kotlinx.coroutines.delay(20) } }
         val db = de.luma.calendar.data.CalendarDatabase.get(context); val now = System.currentTimeMillis(); val month = 30 * 86_400_000L
         val id = db.trash().insert(de.luma.calendar.model.TrashItem(kind = de.luma.calendar.model.TrashKind.NOTE, itemId = 1, title = "Alt", payload = ByteArray(1), files = "", bytes = 0, deletedAt = now - month - 5_000))
         de.luma.calendar.data.TrashClock(context).remember(now - month)

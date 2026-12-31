@@ -264,6 +264,7 @@ class WidgetWindowTest {
         assertEquals(listOf("Nach oben", "Nach unten"), compose.onNode(hasText("Heute") and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label })
         tap("button-remove-NEW_EVENT")
         compose.onNodeWithTag("button-TODAY").assertExists(); compose.onNodeWithTag("button-add-NEW_EVENT").assertExists()
+        wait { compose.onAllNodes(hasText("Speichern") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Speichern").performClick(); wait { store.read(id).buttons == listOf(WidgetButton.NOTES, WidgetButton.TODAY) }; store.remove(id)
     }
 }

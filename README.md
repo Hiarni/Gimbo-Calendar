@@ -61,7 +61,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 | **Lohn & Netto** | „Stunden & Lohn“ mit Übersicht, Stunden, Lohn und Jahr; Stundenlohn oder Monatsgehalt in wählbarer Währung, Lohnänderungen, Zulagen und Zuschläge für Nacht, Samstag, Sonntag, Feiertag und Überstunden, mit Hilfe beim Ausfüllen; Lohnsteuer und Sozialversicherung für Österreich und Deutschland nach den Werten 2026 und 2027, etwa mit Steuerklasse, Kindern oder Pendlerpauschale, Schweiz mit Sozialabgaben und eigenen Sätzen, andere Länder mit eigenem Prozentsatz; Urlaubs- und Weihnachtsgeld, Prämien, Spesen, Sachbezug und Abzüge; Überstunden auszahlen oder als Zeitausgleich ansparen; Vergleich mit dem Lohnzettel und „Was wäre, wenn“ für Zusatzschicht, mehr Lohn und Teilzeit |
 | **Extras** | Feiertage für 205 Länder und Gebiete, Schulferien, Wetter, Anhänge und Reiseplanung, jeweils optional |
 | **Daten** | Sicherung als JSON oder ZIP, auf Wunsch mit Passwort verschlüsselt und wöchentlich automatisch, Papierkorb mit einstellbarer Frist (ab Werk 30 Tage), Austausch per ICS und VTODO, Abos per Link |
-| **Bedienung** | Mehrere Einträge durch langes Tippen markieren und zusammen löschen, verschieben oder ändern, mit „Rückgängig“; Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell, dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat (auch mit Notch), Einstellungen nach Themen mit Suche; Deutsch und Englisch |
+| **Bedienung** | Mehrere Einträge durch langes Tippen markieren und zusammen löschen, verschieben oder ändern, mit „Rückgängig“; Gesten frei einstellbar, Schnellkachel „Neuer Termin“, hell (Standard), dunkel oder Tiefschwarz, Akzentfarbe, Anzeigegröße, Tablet und Querformat (auch mit Notch), Einstellungen nach Themen mit Suche; Deutsch und Englisch |
 
 <details>
 <summary><b>Alle Funktionen im Detail</b></summary>
@@ -117,6 +117,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 - Lange auf das App-Symbol drücken: Neuer Termin, Neue Notiz, Heute, Schichtplan.
 - Die Update-Datei bleibt auf Wunsch unter Downloads liegen.
+- Die App startet hell. Unter „Design & Farben“ wählst du „Dunkel“ oder „System“, dann richtet sie sich nach dem Handy.
 - Schriftfarben je Bereich, Farben aus dem Hintergrundbild (ab Android 12).
 - Erinnerungen um zehn Minuten oder eine Stunde verschieben, Aufgaben direkt aus der Benachrichtigung abhaken.
 

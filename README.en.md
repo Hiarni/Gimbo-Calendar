@@ -61,7 +61,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 | **Pay & net** | "Hours & pay" with overview, hours, pay and year; hourly wage or monthly salary in the currency you choose, pay changes, allowances and supplements for night, Saturday, Sunday, holiday and overtime, with help filling it in; income tax and social insurance for Austria and Germany with the 2026 and 2027 values, based on details such as tax class, children or commuter allowance, Switzerland with social contributions and your own rates, other countries with your own percentage; holiday and Christmas bonuses, other bonuses, expenses, benefits in kind and deductions; have overtime paid out or save it as time off in lieu; comparison with your payslip and "What if" for an extra shift, a pay rise and part-time work |
 | **Extras** | Public holidays for 205 countries and territories, school holidays, weather, attachments and travel planning, each optional |
 | **Data** | Backup as JSON or ZIP, password-encrypted and weekly automatic if you like, trash with a period you choose (30 days by default), exchange via ICS and VTODO, subscriptions by link |
-| **Controls** | Press and hold to select several entries and delete, move or change them together, with "Undo"; configurable gestures, "New event" quick settings tile, light, dark or pure black, accent colour, display size, tablet and landscape (notch-aware), settings sorted by topic and searchable; German and English |
+| **Controls** | Press and hold to select several entries and delete, move or change them together, with "Undo"; configurable gestures, "New event" quick settings tile, light (default), dark or pure black, accent colour, display size, tablet and landscape (notch-aware), settings sorted by topic and searchable; German and English |
 
 <details>
 <summary><b>All features in detail</b></summary>
@@ -117,6 +117,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 
 - Press and hold the app icon: New event, New note, Today, Shift plan.
 - The update file stays in Downloads if you like.
+- The app starts light. Under "Theme & colours" you can choose "Dark", or "System" to follow the phone.
 - Text colours per area, colours from your wallpaper (Android 12 and later).
 - Snooze reminders by ten minutes or an hour, tick off tasks right from the notification.
 

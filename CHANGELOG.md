@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.58.0
+
+- Die App startet jetzt im hellen Design; hast du schon eine Darstellung gespeichert, bleibt sie, und „Dunkel“ oder „System“ wählst du weiter unter „Design & Farben“
+
 ## 2.57.0
 
 - Schichtplan zeigt den ganzen Monat, ein Tipp auf den Tag trägt ein; im neuen Punktemenü stellst du die Ansicht ein, etwa nur Farben, Kalenderwochen oder zwei Wochen

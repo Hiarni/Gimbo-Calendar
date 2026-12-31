@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.58.0
+
+- The app now starts in the light design; if you already have a saved appearance it stays, and you can still choose “Dark” or “System” under “Theme & colours”
+
 ## 2.57.0
 
 - The shift plan shows the whole month, tap a day to edit it; the new dot menu sets up the view, such as colours only, week numbers or two weeks

@@ -130,11 +130,12 @@ data class ShiftPlan(val id: Long, val name: String, val types: List<ShiftType>,
     }
 
     fun rewritesPast(before: ShiftPlan, today: LocalDate): Boolean {
-        if (LocalDate.parse(before.from) >= today) return false
+        val current = ShiftPayroll.range(ShiftPayroll.month(today, before.pay.cut), before.pay.cut).first
+        if (LocalDate.parse(before.from) >= current) return false
         val shared = before.types.map { it.id }.filter { type(it) != null }
         fun kinds(plan: ShiftPlan) = shared.map { id -> plan.type(id)!!.copy(name = "", short = "", color = 0, shown = true) }
-        fun rates(plan: ShiftPlan) = plan.pay.copy(items = emptyList(), slips = emptyMap(), settled = emptyList(), flipped = emptyList(), raises = emptyList())
-        fun special(plan: ShiftPlan) = plan.breaks.filter { LocalDate.parse(it.first) < today }.map { rule -> rule.copy(name = "", until = rule.until?.takeIf { LocalDate.parse(it) < today }) }
+        fun rates(plan: ShiftPlan) = plan.pay.copy(items = emptyList(), slips = emptyMap(), settled = emptyList(), flipped = emptyList(), banked = false, raises = plan.pay.raises.filter { LocalDate.parse(it.from) < current }.sortedBy { it.from })
+        fun special(plan: ShiftPlan) = plan.breaks.filter { LocalDate.parse(it.first) < current }.map { rule -> rule.copy(name = "", until = rule.until?.takeIf { LocalDate.parse(it) < current }) }
         return kinds(this) != kinds(before) || cycle != before.cycle || anchor != before.anchor || special(this) != special(before) || before.target > 0 && (target != before.target || weekly != before.weekly) || before.pay.active && rates(this) != rates(before)
     }
 
@@ -653,7 +654,9 @@ object ShiftWork {
 
     fun holidayGap(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Set<LocalDate>): Boolean {
         val begin = maxOf(first, LocalDate.parse(plan.from)); val finish = plan.end?.let { minOf(last, LocalDate.parse(it)) } ?: last
-        return plan.pay.holiday > 0 && begin <= finish && (begin.year..finish.year).any { year -> holidays.none { it.year == year } }
+        if (plan.pay.holiday <= 0 || begin > finish) return false
+        val over = plan.days(finish, finish.plusDays(1)).any { day -> day.type?.let { it.minutes > 0 && it.end!! <= it.start!! && it.end > "00:00" } == true }
+        return (begin.year..(if (over) finish.plusDays(1) else finish).year).any { year -> holidays.none { it.year == year } }
     }
 
     private fun paidOut(plan: ShiftPlan, start: YearMonth, month: YearMonth, last: LocalDate, zone: ZoneId): Int {

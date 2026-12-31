@@ -296,7 +296,7 @@ internal object PayCheck {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun PayWaitPage(subtitle: String, onBack: () -> Unit) = PayPage(texts()("Mit Lohnzettel prüfen"), subtitle, "shift-check-wait", onBack) { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
 
-@Composable internal fun PayCheckPage(plan: ShiftPlan, hours: ShiftHours, busy: Boolean, onBack: () -> Unit, onDay: (LocalDate) -> Unit, onSetup: () -> Unit, onSave: ((ShiftPay) -> ShiftPay, Boolean) -> Unit) {
+@Composable internal fun PayCheckPage(holidays: Set<LocalDate>, plan: ShiftPlan, hours: ShiftHours, busy: Boolean, onBack: () -> Unit, onDay: (LocalDate) -> Unit, onSetup: () -> Unit, onSave: ((ShiftPay) -> ShiftPay, Boolean) -> Unit) {
     val t = texts(); val slip = hours.slip ?: return; val key = hours.month.toString()
     val start = plan.pay.slips[key] ?: PaySheet()
     var sheet by rememberSaveable { mutableStateOf(start) }
@@ -305,6 +305,7 @@ internal object PayCheck {
     val sign = payCurrency(t).getSymbol(t.locale)
     fun leave() { if (sheet != start) discard = true else onBack() }
     PayPage(t("Mit Lohnzettel prüfen"), shiftPeriodTitle(plan, hours.month), "shift-check", ::leave, action = { Button({ onSave(::kept, true) }, Modifier.padding(end = 12.dp).testTag("shift-check-save"), enabled = sheet != start && !busy) { Text(t("Speichern")) } }) {
+        if (holidayGap(plan, hours.month, holidays)) HolidayNote()
         AccountCard("shift-check-fields") {
             Faint(t("Trage nur ein, was du prüfen willst. Die Werte bleiben auf dem Gerät."))
             @Composable fun row(label: String, app: String, difference: String?, right: Boolean, field: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -376,6 +377,7 @@ private fun raisedBy(value: Int, rate: Int) = ShiftPay.rounded(value.toLong() * 
         Triple(kind, before, after)
     }?.takeIf { it.first == kind }
     PayPage(t("Was wäre, wenn …"), shiftPeriodTitle(plan, month), "shift-whatif", onBack) {
+        if (holidayGap(plan, month, holidays)) HolidayNote()
         SwitchRow(WhatIf.entries, kind, { t(it.label) }, Modifier.fillMaxWidth(), { "shift-whatif-${it.name}" }) { kind = it }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when (kind) {

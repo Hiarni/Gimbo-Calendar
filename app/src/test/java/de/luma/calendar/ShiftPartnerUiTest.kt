@@ -66,6 +66,11 @@ class ShiftPartnerUiTest {
         compose.onNodeWithTag("shift-partner").assertDoesNotExist()
     }
 
+    @Test fun theExportMentionsMissingHolidaysOnlyWhenPayIsIncluded() {
+        val paid = mine.copy(pay = ShiftPay(wage = 2000, holiday = 10000))
+        compose.setContent { ShiftExportDialog(paid, emptyMap(), YearMonth.from(java.time.LocalDate.parse(paid.from))) {} }
+        compose.onNodeWithTag("shift-holiday-gap").assertExists(); compose.onNodeWithTag("shift-export-pay").performScrollTo().performClick(); compose.onNodeWithTag("shift-holiday-gap").assertDoesNotExist()
+    }
     @Test fun exportDialogSwitchesBetweenMonthAndFreeRange() {
         compose.setContent { ShiftExportDialog(mine, emptyMap(), YearMonth.of(2026, 3)) {} }
         compose.onNodeWithTag("shift-export-title").assertTextContains("März 2026")

@@ -25,6 +25,7 @@ class RescheduleReceiver : BroadcastReceiver() {
         launchAsync(context) {
                 if (intent.action == "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED") ReminderScheduler.forgetArmed(context)
                 if (intent.action == Intent.ACTION_TIME_CHANGED) ReminderLedger.forgetFuture(context)
+                if (intent.action == Intent.ACTION_TIME_CHANGED) logged("Cannot align the trash") { de.luma.calendar.data.TrashRepository.of(context).align() }
                 rebuildAll(context)
                 if (intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) CalendarWidgets.forgetAll()
                 logged("Cannot update widgets") { CalendarWidgets.update(context) }

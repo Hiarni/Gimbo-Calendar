@@ -188,6 +188,7 @@ internal fun ShiftPlan.firstMonth(today: LocalDate): YearMonth = YearMonth.from(
             }
         }
     } }
+    if (holidayGap(landed, period, holidays)) HolidayNote()
     if (plan.pay.cut != 1 || named) Text(if (plan.pay.cut != 1) t("Abrechnung %1\$s", shiftPeriodTitle(plan, period)) else shiftPeriodTitle(plan, period), Modifier.testTag("shift-period-${plan.id}"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

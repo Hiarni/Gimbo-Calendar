@@ -59,6 +59,20 @@ class NotificationActionsTest {
         assertNull(notifications.getNotification(ExtraReminderScheduler.identity("task", task.id), 1))
     }
 
+    @Test fun doneClosesTheReminderBeforeTheTaskMovesOn() = runBlocking {
+        val (task, notification) = remindedTask(Repeat.DAILY); val tag = ExtraReminderScheduler.identity("task", task.id)
+        val done = Shadows.shadowOf(action(notification, TaskActions.DONE).actionIntent).savedIntent
+        val free = java.util.concurrent.CountDownLatch(1); val held = java.util.concurrent.CountDownLatch(1)
+        val writer = launch(Dispatchers.IO) { db.runInTransaction { held.countDown(); free.await(20, java.util.concurrent.TimeUnit.SECONDS) } }
+        try {
+            withContext(Dispatchers.IO) { held.await() }
+            val handled = async(Dispatchers.IO) { TaskActions.handle(context, done) }
+            withTimeout(10_000) { while (notifications.getNotification(tag, 1) != null) delay(10) }
+            assertEquals(task.due, db.tasks().find(task.id)!!.due); free.countDown(); assertTrue(handled.await())
+        } finally { free.countDown(); writer.join() }
+        assertNotEquals(task.due, db.tasks().find(task.id)!!.due)
+    }
+
     @Test fun doneOnARepeatingTaskMovesExactlyOneStep() = runBlocking {
         val (task, notification) = remindedTask(Repeat.DAILY)
         val done = Shadows.shadowOf(action(notification, TaskActions.DONE).actionIntent).savedIntent

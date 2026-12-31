@@ -129,6 +129,7 @@ object ShiftExportFiles {
                 ChoiceChip(!pdf, { pdf = false }, { Text(t("CSV für Excel")) }, Modifier.testTag("shift-export-csv"))
                 ChoiceChip(pdf, { pdf = true }, { Text("PDF") }, Modifier.testTag("shift-export-pdf"))
             }
+            if (paid && valid && remember(plan, first, last, holidays) { de.luma.calendar.model.ShiftWork.holidayGap(plan, first, last, holidays.keys) }) HolidayNote()
             if (plan.pay.active) ChoiceChip(paid, { paid = !paid }, { Text(t("Zuschläge und Lohn mitgeben")) }, Modifier.testTag("shift-export-pay"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ status = null; if (pdf) pdfSaver.launch(name) else csvSaver.launch(name) }, Modifier.weight(1f).testTag("shift-export-save"), enabled = valid && !working) { Text(t("Speichern")) }

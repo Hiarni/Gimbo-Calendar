@@ -159,6 +159,12 @@ class ShiftWageUiTest {
         account(ShiftPay(wage = 2000, holiday = 10000)); await { shown("shift-holiday-gap") }
         click("shift-span-PAY"); await { shown("shift-holiday-gap") }; click("shift-span-YEAR"); await { shown("shift-year-total") && shown("shift-holiday-gap") }; click("shift-account-menu"); click("shift-setup-open"); await { shown("shift-setup") && shown("shift-holiday-gap") }
     }
+    @Test fun everyPageThatComparesPayMentionsMissingHolidays() {
+        open(plan(1, "Werk").copy(pay = ShiftPay(wage = 2000, holiday = 10000))); await { shown("shift-balance-1") && shown("shift-holiday-gap") }
+        click("shift-hours-1"); await { shown("shift-net") }; click("shift-span-HOURS"); await { shown("shift-hours") && shown("shift-holiday-gap") }
+        fromAccount("shift-check-open"); await { shown("shift-check") && shown("shift-holiday-gap") }; back()
+        fromAccount("shift-whatif-open"); await { shown("shift-whatif") && shown("shift-holiday-gap") }
+    }
     @Test fun changingThePayMentionsPastMonths() {
         account(); click("shift-account-menu"); click("shift-setup-open"); await { shown("shift-pay-wage") }; assertFalse(shown("shift-past")); assertFalse(shown("shift-holiday-gap"))
         type("shift-pay-wage", "25"); await { shown("shift-past") }

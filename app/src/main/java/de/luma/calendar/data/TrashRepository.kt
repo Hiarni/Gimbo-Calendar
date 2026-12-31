@@ -1,6 +1,7 @@
 package de.luma.calendar.data
 
 import androidx.room.*
+import kotlinx.coroutines.sync.withLock
 import de.luma.calendar.model.*
 import org.json.JSONObject
 
@@ -25,25 +26,32 @@ class TrashClock(context: android.content.Context, private val elapsed: () -> Lo
     fun jump(now: Long): Long = synchronized(LOCK) {
         val wall = prefs.getLong("wall", 0); val up = prefs.getLong("up", 0); val current = elapsed(); val boot = boots()
         val passed = if (boot == prefs.getInt("boot", 0) && current >= up) current - up else (now - wall).coerceAtLeast(0)
-        prefs.edit().putLong("wall", now).putLong("up", current).putInt("boot", boot).commit()
         if (wall == 0L) 0 else (now - wall - passed).takeIf { kotlin.math.abs(it) > TOLERANCE } ?: 0
     }
-    private companion object { const val TOLERANCE = 3_600_000L; val LOCK = Any() }
+    fun remember(now: Long) { synchronized(LOCK) { prefs.edit().putLong("wall", now).putLong("up", elapsed()).putInt("boot", boots()).commit() } }
+    companion object { private const val TOLERANCE = 3_600_000L; private val LOCK = Any(); internal val turn = kotlinx.coroutines.sync.Mutex() }
 }
 
-class TrashRepository(private val db: CalendarDatabase, private val days: () -> Int = { Trash.DAYS }, private val jump: (Long) -> Long = { 0L }) {
-    private suspend fun align(now: Long) { val by = jump(now); if (by != 0L) db.trash().shift(by); db.trash().settle(now) }
+class TrashRepository(private val db: CalendarDatabase, private val days: () -> Int = { Trash.DAYS }, private val clock: TrashClock? = null) {
+    suspend fun align(now: Long = System.currentTimeMillis()) {
+        if (db.inTransaction()) return
+        TrashClock.turn.withLock {
+            val by = clock?.jump(now) ?: 0
+            if (by < 0) clock?.remember(now)
+            db.withTransaction { if (by != 0L) db.trash().shift(by); db.trash().settle(now) }
+            if (by >= 0) clock?.remember(now)
+        }
+    }
     private suspend fun keep(kind: TrashKind, id: Long, title: String, value: JSONObject, files: List<Pair<String, Long>>, now: Long) {
         if (days() == 0) return
         val payload = Trash.pack(value)
         require(payload.size <= Trash.MAX_PAYLOAD) { "Dieser Eintrag ist zu groß für den Papierkorb. Zum Löschen dort bitte „Sofort löschen“ wählen." }
         db.trash().insert(TrashItem(kind = kind, itemId = id, title = title.take(200), payload = payload, files = files.joinToString(",") { it.first }, bytes = files.sumOf { it.second }, deletedAt = now))
     }
-    suspend fun all(items: List<Pair<TrashKind, Long>>, now: Long = System.currentTimeMillis()): Int = db.withTransaction {
-        align(now)
+    suspend fun all(items: List<Pair<TrashKind, Long>>, now: Long = System.currentTimeMillis()): Int { align(now); return db.withTransaction {
         items.forEach { (kind, id) -> when (kind) { TrashKind.EVENT -> moveEvent(id, now); TrashKind.NOTE -> moveNote(id, now); TrashKind.TASK -> moveTask(id, now) } }
         purge(now)
-    }
+    } }
     suspend fun event(id: Long, now: Long = System.currentTimeMillis()) = all(listOf(TrashKind.EVENT to id), now)
     suspend fun note(id: Long, now: Long = System.currentTimeMillis()) = all(listOf(TrashKind.NOTE to id), now)
     suspend fun task(id: Long, now: Long = System.currentTimeMillis()) = all(listOf(TrashKind.TASK to id), now)
@@ -107,19 +115,21 @@ class TrashRepository(private val db: CalendarDatabase, private val days: () -> 
     suspend fun restoreAll(ids: List<Long>): Unit = db.withTransaction { ids.forEach { restore(it) } }
     suspend fun remove(ids: List<Long>): Unit = db.withTransaction { ids.forEach { db.trash().delete(it) } }
     suspend fun remove(id: Long) = remove(listOf(id))
-    suspend fun expiring(days: Int, now: Long = System.currentTimeMillis()): Int = db.withTransaction { align(now); db.trash().all().count { expired(it, days, now) } }
+    suspend fun expiring(days: Int, now: Long = System.currentTimeMillis()): Int { align(now); return db.trash().all().count { expired(it, days, now) } }
     private fun expired(item: TrashEntry, days: Int, now: Long) = days == 0 || days < Trash.FOREVER && now - item.deletedAt >= days * Trash.DAY
-    suspend fun purge(now: Long = System.currentTimeMillis()): Int = db.withTransaction {
-        var bytes = 0L; var kept = 0; var displaced = 0; val days = days()
-        align(now)
+    suspend fun purge(now: Long = System.currentTimeMillis()): Int { align(now); return db.withTransaction {
+        var bytes = 0L; var kept = 0; var displaced = 0; val days = days(); val steady = (clock?.jump(now) ?: 0) == 0L
         db.trash().all().forEachIndexed { index, item ->
             val full = index > 0 && item.bytes > 0 && bytes + item.bytes > MAX_FILES
-            val gone = expired(item, days, now)
+            val gone = (steady || days == 0) && expired(item, days, now)
             if (gone || kept >= Trash.MAX_COUNT || full) { db.trash().delete(item.id); if (!gone) displaced++ } else { bytes += item.bytes; kept++ }
         }
         displaced
+    } }
+    companion object {
+        const val MAX_FILES = 100L * 1024 * 1024
+        fun of(context: android.content.Context) = TrashRepository(CalendarDatabase.get(context), { SettingsStore(context).trashDays() }, TrashClock(context))
     }
-    companion object { const val MAX_FILES = 100L * 1024 * 1024 }
 }
 
 internal suspend fun CalendarDatabase.storedFiles(): List<Pair<String, Long>> = integrations().attachments().map { it.fileId to it.bytes } + notes().images().flatMap { NotePayloadConverter().readImages(it) }.map { it.id to it.bytes }

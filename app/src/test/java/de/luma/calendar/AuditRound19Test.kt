@@ -2,13 +2,14 @@ package de.luma.calendar
 
 import android.app.*
 import android.content.Context
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import de.luma.calendar.data.*
 import de.luma.calendar.integrations.*
 import de.luma.calendar.model.*
 import de.luma.calendar.reminders.*
 import de.luma.calendar.ui.RepeatChoice
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import org.json.*
 import org.junit.*
 import org.junit.Assert.*
@@ -98,6 +99,9 @@ class AuditRound19ShiftTest {
         val phase = ShiftBreak("Regie", "2027-01-04", 3, ShiftEvery.MONTHS, 21, List(7) { "X" }); val past = phase.copy(first = "2026-11-30")
         assertFalse(plan.copy(breaks = listOf(phase)).rewritesPast(plan, today)); assertTrue(plan.copy(breaks = listOf(past)).rewritesPast(plan, today))
         assertFalse(plan.copy(breaks = listOf(past.copy(name = "Neu"))).rewritesPast(plan.copy(breaks = listOf(past)), today)); assertFalse(plan.rewritesPast(plan.copy(types = plan.types + early.copy(id = "N")), today))
+        val raised = paid.copy(pay = paid.pay.copy(raises = listOf(ShiftRaise("2026-03-01", 2200))))
+        assertTrue(paid.rewritesPast(raised, today)); assertTrue(raised.rewritesPast(paid, today)); assertFalse(paid.copy(pay = paid.pay.copy(banked = true)).rewritesPast(paid, today))
+        assertFalse(plan.copy(target = 7200, from = "2026-12-28").rewritesPast(plan.copy(from = "2026-12-28"), today))
         assertFalse(plan.copy(target = 7200, from = "2027-01-01").rewritesPast(plan.copy(from = "2027-01-01"), today))
     }
 
@@ -105,6 +109,7 @@ class AuditRound19ShiftTest {
         val paid = plan.copy(pay = ShiftPay(wage = 2000, holiday = 10000)); val known = setOf(d("2026-12-25"))
         assertTrue(ShiftWork.holidayGap(paid, d("2026-12-01"), d("2026-12-31"), emptySet())); assertFalse(ShiftWork.holidayGap(paid, d("2026-12-01"), d("2026-12-31"), known))
         assertTrue(ShiftWork.holidayGap(paid, d("2026-12-15"), d("2027-01-14"), known)); assertFalse(ShiftWork.holidayGap(paid, d("2026-01-01"), d("2026-10-31"), emptySet()))
+        val night = paid.copy(types = listOf(early.copy(start = "22:00", end = "06:00")), cycle = listOf("F")); assertTrue(ShiftWork.holidayGap(night, d("2026-12-01"), d("2026-12-31"), known)); assertFalse(ShiftWork.holidayGap(night, d("2026-12-01"), d("2026-12-30"), known))
         assertFalse(ShiftWork.holidayGap(paid.copy(end = "2026-12-31"), d("2026-12-15"), d("2027-01-14"), known)); assertFalse(ShiftWork.holidayGap(plan, d("2026-12-01"), d("2026-12-31"), emptySet()))
     }
 
@@ -126,7 +131,7 @@ class AuditRound19TrashTest {
     private fun count() = runBlocking { db.trash().all().size }
 
     private var up = 1_000L; private var boot = 1; private var days = 30
-    private val clocked get() = TrashRepository(db, { days }, TrashClock(context, { up }, { boot })::jump)
+    private val clocked get() = TrashRepository(db, { days }, TrashClock(context, { up }, { boot }))
     private suspend fun drop(at: Long) = clocked.note(db.notes().insert(CalendarNote(title = "Bilder")), at)
 
     @Test fun aClockSetForwardAgesNothing() = runBlocking {
@@ -141,6 +146,16 @@ class AuditRound19TrashTest {
         clocked.purge(start); up = 5_000; boot = 2; drop(start - 60 * Trash.DAY); assertEquals(1, count())
         up += 60_000; clocked.purge(start); up += 25 * 3_600_000L; clocked.purge(start + 25 * 3_600_000L); assertEquals(1, count())
         up += 29 * Trash.DAY; clocked.purge(start + 30 * Trash.DAY + 7_200_000L); assertEquals(0, count())
+    }
+
+    @Test fun aFailedDeleteAfterAClockJumpLosesNothing() = runBlocking {
+        clocked.purge(start); drop(start); up += 60_000; val later = start + 46 * Trash.DAY
+        val huge = db.events().insert(Event(title = "Groß", start = "2027-01-12T09:00", end = "2027-01-12T10:00"))
+        assertTrue(runCatching { db.withTransaction { clocked.event(huge, later); error("Abbruch") } }.isFailure); assertEquals(1, count()); assertNotNull(db.events().find(huge))
+        clocked.purge(later); assertEquals(1, count())
+        up += 60_000; db.withTransaction { clocked.purge(later + 60 * Trash.DAY) }; assertEquals(1, count())
+        clocked.align(later + 60 * Trash.DAY); clocked.purge(later + 60 * Trash.DAY); assertEquals(1, count())
+        up += 31 * Trash.DAY; clocked.purge(later + 91 * Trash.DAY); assertEquals(0, count())
     }
 
     @Test fun aPhoneSwitchedOffStillEmptiesTheTrash() = runBlocking {
@@ -216,8 +231,8 @@ class AuditRound19TrashTest {
 class AuditRound19BackupTest {
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
     private val prefs get() = context.getSharedPreferences("auto-backup", 0)
-    private fun provider(): FolderProvider {
-        val folder = File(context.cacheDir, "folder-${System.nanoTime()}").apply { mkdirs() }; val provider = FolderProvider().apply { dir = folder }
+    private fun provider(kind: () -> FolderProvider = ::FolderProvider): FolderProvider {
+        val folder = File(context.cacheDir, "folder-${System.nanoTime()}").apply { mkdirs() }; val provider = kind().apply { dir = folder }
         provider.attachInfo(context, android.content.pm.ProviderInfo().apply { authority = "test.folder"; exported = true; grantUriPermissions = true; readPermission = android.Manifest.permission.MANAGE_DOCUMENTS; writePermission = android.Manifest.permission.MANAGE_DOCUMENTS })
         org.robolectric.shadows.ShadowContentResolver.registerProviderInternal("test.folder", provider)
         prefs.edit().putString("folder", android.provider.DocumentsContract.buildTreeDocumentUri("test.folder", "root").toString()).commit()
@@ -244,6 +259,16 @@ class AuditRound19BackupTest {
             assertTrue(AutoBackup.incomplete(context)); assertTrue(whole in provider.files.keys); assertEquals(2, provider.files.size)
         } finally { db.events().delete(id) }
         AutoBackup.run(context); assertFalse(AutoBackup.incomplete(context)); assertEquals(today, prefs.getString("whole", null))
+    }
+
+    @Test fun twoBackupsAtTheSameTimeLeaveOneFile() = runBlocking {
+        val provider = provider { object : FolderProvider() {
+            override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String = synchronized(this) {
+                super.createDocument(parentDocumentId, mimeType, generateSequence(0) { it + 1 }.map { if (it == 0) displayName else displayName.replace(".", " ($it).") }.first { it !in files }).also { Thread.sleep(200) }
+            }
+        } }
+        List(2) { launch(Dispatchers.IO) { AutoBackup.run(context) } }.joinAll()
+        assertEquals(1, provider.files.size); assertEquals(provider.files.keys.toSet(), prefs.getStringSet("mine", null))
     }
 
     @Test fun aFirstIncompleteBackupPromisesNoCompleteOne() = runBlocking {

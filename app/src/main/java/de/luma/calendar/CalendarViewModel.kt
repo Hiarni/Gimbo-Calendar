@@ -446,7 +446,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         database.tasks().insert(value)
         mutableMessages.emit(t("Aufgabe gespeichert"))
     }
-    private val trashRepository = TrashRepository(database, { mutableState.value.settings.trashDays }, de.luma.calendar.data.TrashClock(application)::jump)
+    private val trashRepository = TrashRepository(database, { mutableState.value.settings.trashDays }, de.luma.calendar.data.TrashClock(application))
     suspend fun trashExpiring(days: Int): Int = withContext(Dispatchers.IO) { trashRepository.expiring(days) }
     val trash = database.trash().observe().retrying().stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000), null)
     fun restoreTrash(ids: List<Long>) = noteOperation { trashRepository.restoreAll(ids); mutableMessages.emit(t("Wiederhergestellt")) }
@@ -515,7 +515,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val single = chosen.mapNotNull { o -> o.originalStart?.let { o.event.id to it } }.distinct()
         require((whole.map { it.event.id } + single.map { it.first }).all { it > 0 }) { "Ungültige Feiertagsdaten." }
         val undoable = whole.isEmpty() || mutableState.value.settings.trashDays != 0
-        var displaced = 0
+        var displaced = 0; trashRepository.align()
         val before = database.withTransaction {
             whole.forEach { o -> require(!database.subscriptions().subscribed(database.events().find(o.event.id)?.calendarId ?: o.event.calendarId)) { SubscriptionRepository.READ_ONLY } }
             val old = single.map { (id, start) -> val before = exceptionAt(id, start)

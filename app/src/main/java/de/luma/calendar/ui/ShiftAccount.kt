@@ -55,7 +55,7 @@ private enum class AccountSpan(val label: String) { OVERVIEW("Übersicht"), HOUR
         "setup", "ask" -> { fun keep(value: ShiftPlan) = onPay { it.copy(pay = value.pay.basedOn(it.pay), target = value.target, weekly = value.weekly, types = it.types.map { own -> value.types.firstOrNull { type -> type.id == own.id }?.let { type -> own.copy(pause = type.pause, pauseAt = type.pauseAt) } ?: own }) }
             return PaySetupPage(raw, shown, holidays.keys, busy, { page = detail }, { keep(it); page = "entry:$detail" }, named == "ask") { keep(it); page = detail } }
         "entry" -> return PayEntryPage(raw, shown, raw.pay.items.firstOrNull { it.id.toString() == detail }, bonusLeft(raw.pay) ?: PayKind.BONUS, holidays.keys, busy, { page = if (detail == "check") detail else "" }) { pay(it); page = if (detail == "check") detail else "" }
-        "check" -> { val account = rememberShiftHours(plan, shown, holidays.keys); if (account.pending) return PayWaitPage(shiftPeriodTitle(raw, shown)) { page = "" } else if (account.slip == null) LaunchedEffect(Unit) { page = "" } else return PayCheckPage(raw, account, busy, { page = "" }, onDay, { page = "setup:check" }) { value, done -> pay(value); if (done) page = "" } }
+        "check" -> { val account = rememberShiftHours(plan, shown, holidays.keys); if (account.pending) return PayWaitPage(shiftPeriodTitle(raw, shown)) { page = "" } else if (account.slip == null) LaunchedEffect(Unit) { page = "" } else return PayCheckPage(holidays.keys, raw, account, busy, { page = "" }, onDay, { page = "setup:check" }) { value, done -> pay(value); if (done) page = "" } }
         "whatif" -> return PayWhatIfPage(plan, shown, holidays.keys, today) { page = "" }
     }
     BackHandler { if (span != AccountSpan.OVERVIEW) span = AccountSpan.OVERVIEW else onBack() }
@@ -202,7 +202,9 @@ private class Tile(val title: String, val note: String, val icon: androidx.compo
     val days = account.period?.days.orEmpty(); val extra = days.sumOf { it.minutes.overtime }
     val changes = remember(account.period) { days.filter { it.day.timed || it.day.extra != null || it.day.record?.note?.isNotEmpty() == true || it.credited > 0 } }
     val weeks = remember(account.period) { days.groupBy { it.day.date.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)) }.map { (start, week) -> start.get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear()) to week.sumOf { it.total } } }
+    val gap = remember(plan, month, holidays) { holidayGap(plan, month, holidays) }
     AccountList("shift-hours", modifier) {
+        if (gap) item { HolidayNote() }
         item { AccountCard("shift-kinds") {
             AccountRow(t("Stunden gesamt"), t("%1\$s Std.", hours(account.total)), account.target?.let { t("Soll %1\$s Std.", hours(it)) })
             if (extra > 0) AccountRow(t("Normalstunden"), t("%1\$s Std.", hours(account.total - extra)))

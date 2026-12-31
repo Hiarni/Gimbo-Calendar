@@ -40,7 +40,7 @@ class CalendarApplication : Application(), androidx.work.Configuration.Provider 
                 de.luma.calendar.integrations.AttachmentStore.dropDeadTemps(this@CalendarApplication)
                 val maintenance = getSharedPreferences("maintenance", MODE_PRIVATE); val now = System.currentTimeMillis()
                 if (now - maintenance.getLong("attachments-cleaned", 0) !in 0 until 86_400_000L) {
-                    de.luma.calendar.data.TrashRepository(CalendarDatabase.get(this@CalendarApplication), { de.luma.calendar.data.SettingsStore(this@CalendarApplication).trashDays() }, de.luma.calendar.data.TrashClock(this@CalendarApplication)::jump).purge()
+                    de.luma.calendar.data.TrashRepository.of(this@CalendarApplication).purge()
                     de.luma.calendar.integrations.NoteImages.dropOld(this@CalendarApplication)
                     de.luma.calendar.integrations.AttachmentStore(this@CalendarApplication).collectGarbage()
                     maintenance.edit().putLong("attachments-cleaned", now).apply()

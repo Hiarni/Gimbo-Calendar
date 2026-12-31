@@ -71,7 +71,7 @@ class SourceReloadTest {
     }
 }
 
-class FolderProvider : android.provider.DocumentsProvider() {
+open class FolderProvider : android.provider.DocumentsProvider() {
     val files = linkedMapOf<String, java.io.File>()
     var renames = true
     var broken = false

@@ -128,6 +128,7 @@ private enum class GuideStep(val title: String, val hint: String) {
     }
     val account = rememberShiftHours(rememberLanded(plan), month, holidays)
     val payout = account.payout; val slip = account.slip
+    if (holidayGap(plan, month, holidays)) HolidayNote()
     AccountCard("shift-guide-result", accent = true) {
         Text(t(if (payout?.base != null) "Brutto gesamt" else "Stunden gesamt"), style = MaterialTheme.typography.labelLarge)
         Text(if (payout?.base != null) if (account.pending) "…" else money(slip?.gross ?: payout.total, t) else t("%1\$s Std.", hours(account.total)), Modifier.testTag("shift-guide-gross-result"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)

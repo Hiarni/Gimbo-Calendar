@@ -60,6 +60,8 @@ Contacts, attachments, pay details and full event texts are never sent automatic
 
 Account calendars (for example Google, Microsoft, CalDAV) are synchronised by the calendar provider on your Android device. Maps, meeting links and sharing open other apps with the selected content. The privacy policies of the respective providers apply.
 
+Only apps with the Gimbo key, such as Gimbo Home, may read the title, place and time of your events for their search. This happens on your device only. Notes are never included, shifts only if they also appear in Agenda and Search.
+
 ## Your rights
 
 As the developer does not process any personal data about you, all data stays in your hands: you can change, export or delete it in the app at any time. For data held by the online services listed above, contact the respective provider. You also have the right to lodge a complaint with a data protection authority.

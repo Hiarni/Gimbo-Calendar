@@ -60,6 +60,8 @@ Kontakte, Anhänge, Lohnangaben und vollständige Termintexte werden nie automat
 
 Kontokalender (zum Beispiel Google, Microsoft, CalDAV) synchronisiert der Kalenderanbieter auf deinem Android-Gerät. Karten, Besprechungslinks und Teilen öffnen andere Apps mit dem gewählten Inhalt. Dafür gelten die Datenschutzbestimmungen der jeweiligen Anbieter.
 
+Nur Apps mit dem Gimbo-Schlüssel, etwa Gimbo Home, dürfen Titel, Ort und Zeit deiner Termine für ihre Suche lesen. Das passiert nur auf deinem Gerät. Notizen sind nie dabei, Schichten nur, wenn sie auch in Agenda und Suche erscheinen.
+
 ## Deine Rechte
 
 Da der Entwickler keine personenbezogenen Daten von dir verarbeitet, liegen alle Daten in deiner Hand: Du kannst sie in der App jederzeit ändern, exportieren oder löschen. Für Daten bei den genannten Online-Diensten wende dich an den jeweiligen Anbieter. Du hast außerdem das Recht, dich bei einer Datenschutzbehörde zu beschweren.

@@ -469,7 +469,7 @@
     <string name="gimbo_74b0ddf3bb7c">Aktuell bleiben</string>
     <string name="gimbo_4846601bc08e">Änderungen erscheinen, sobald Android sie vom Anbieter empfängt. Während die App geöffnet ist, werden Kalenderänderungen beobachtet und regelmäßig neu gelesen. Die Verbindung und der Anbieter bestimmen, wie schnell andere Personen Änderungen sehen.</string>
     <string name="gimbo_5bbd11434509">Abgleich im Hintergrund</string>
-    <string name="gimbo_8876b02cd35d">Optional alle 30 Minuten einen Anbieterabgleich anfordern und Widgets erneuern. Android kann den Zeitpunkt verschieben. Lokale Kalender werden dadurch nicht geteilt; Gruppen sind persönliche Zuordnungen.</string>
+    <string name="gimbo_8876b02cd35d">Optional etwa stündlich, außer zwischen 0 und 6 Uhr, einen Anbieterabgleich anfordern und Widgets erneuern. Android kann den Zeitpunkt verschieben. Lokale Kalender werden dadurch nicht geteilt; Gruppen sind persönliche Zuordnungen.</string>
     <string name="gimbo_224319763943">Anbieterabgleich angefordert</string>
     <string name="gimbo_8e6c3f4412e9">Für dieses Konto ist kein Kalenderabgleich eingerichtet. Android-Kontoeinstellungen prüfen.</string>
     <string name="gimbo_3c3b045f4206">Kalender oder Freigabe nicht verfügbar.</string>
@@ -2001,4 +2001,5 @@
     <string name="gimbo_39fe1e3d38a9">Dieser Serientermin hat eigene Änderungen. Er kommt nicht in den Papierkorb.</string>
     <string name="gimbo_d598daf836eb">In der letzten automatischen Sicherung fehlen Anhänge oder Schichtpläne, die sich nicht lesen ließen.</string>
     <string name="gimbo_10169d16bacc">Die letzte vollständige Sicherung bleibt erhalten.</string>
+    <string name="gimbo_870cfb1014b3">Nur Apps mit dem Gimbo-Schlüssel, etwa Gimbo Home, dürfen Titel, Ort und Zeit deiner Termine für ihre Suche lesen. Notizen sind nie dabei.</string>
 </resources>

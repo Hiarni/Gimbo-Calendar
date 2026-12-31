@@ -264,6 +264,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
             }
             else if (page == "shared") SharedCalendarHub(state, model, onConnectDeviceCalendars) { navigate("subscriptions") }
             else if (page == "categories") CategoryManager(state, model, { id -> filterBefore = CalendarFilter(activeCalendar, activeCategory, search, searchScope); activeCalendar = null; activeCategory = id; search = ""; searchScope = 0; navigate("search") }) { back() }
+            else if (page == "shifts" && !state.holidaysLoaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             else if (page == "shifts") ShiftPlanner(state, model, root = state.settings.shiftNav && pages.size <= 2) { back() }
             else if (page == "sources") DeviceSourceManager(state, model, { back() }, onConnectDeviceCalendars)
             else if (page == "subscriptions") SubscriptionManager(state, model) { back() }

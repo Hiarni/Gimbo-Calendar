@@ -110,6 +110,8 @@ class AuditRound19ShiftTest {
         assertTrue(ShiftWork.holidayGap(paid, d("2026-12-01"), d("2026-12-31"), emptySet())); assertFalse(ShiftWork.holidayGap(paid, d("2026-12-01"), d("2026-12-31"), known))
         assertTrue(ShiftWork.holidayGap(paid, d("2026-12-15"), d("2027-01-14"), known)); assertFalse(ShiftWork.holidayGap(paid, d("2026-01-01"), d("2026-10-31"), emptySet()))
         val night = paid.copy(types = listOf(early.copy(start = "22:00", end = "06:00")), cycle = listOf("F")); assertTrue(ShiftWork.holidayGap(night, d("2026-12-01"), d("2026-12-31"), known)); assertFalse(ShiftWork.holidayGap(night, d("2026-12-01"), d("2026-12-30"), known))
+        val long = paid.copy(cycle = listOf("S")); assertFalse(ShiftWork.holidayGap(long, d("2026-12-01"), d("2026-12-31"), known)); assertTrue(ShiftWork.holidayGap(long.withRecord(d("2026-12-31"), ShiftRecord("14:00", "02:00", 0)), d("2026-12-01"), d("2026-12-31"), known))
+        assertFalse(ShiftWork.holidayGap(night.withRecord(d("2026-12-31"), ShiftRecord("22:00", "23:30", 0)), d("2026-12-01"), d("2026-12-31"), known))
         assertFalse(ShiftWork.holidayGap(paid.copy(end = "2026-12-31"), d("2026-12-15"), d("2027-01-14"), known)); assertFalse(ShiftWork.holidayGap(plan, d("2026-12-01"), d("2026-12-31"), emptySet()))
     }
 

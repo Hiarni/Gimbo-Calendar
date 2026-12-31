@@ -655,7 +655,7 @@ object ShiftWork {
     fun holidayGap(plan: ShiftPlan, first: LocalDate, last: LocalDate, holidays: Set<LocalDate>): Boolean {
         val begin = maxOf(first, LocalDate.parse(plan.from)); val finish = plan.end?.let { minOf(last, LocalDate.parse(it)) } ?: last
         if (plan.pay.holiday <= 0 || begin > finish) return false
-        val over = plan.days(finish, finish.plusDays(1)).any { day -> day.type?.let { it.minutes > 0 && it.end!! <= it.start!! && it.end > "00:00" } == true }
+        val over = plan.days(finish, finish.plusDays(1)).any { it.length > 0 && it.end!! <= it.start!! && it.end!! > "00:00" }
         return (begin.year..(if (over) finish.plusDays(1) else finish).year).any { year -> holidays.none { it.year == year } }
     }
 

@@ -87,7 +87,8 @@ class ShiftWageUiTest {
     @Test fun theChristmasBonusIsAddedChangedAndEnded() {
         account(); val before = cents(texts("shift-net")); fromAccount("shift-entry-add"); await { shown("shift-entry") }; compose.onNodeWithText("Leer: ein Monatslohn", substring = true).assertExists()
         while (texts("shift-entry-month") != month.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", java.util.Locale.forLanguageTag("de-AT")))) click(if (month.monthValue > 11) "shift-entry-later" else "shift-entry-earlier")
-        reach2("shift-entry-net"); val added = cents(texts2("shift-entry-net")); click("shift-entry-save"); settled { pay.items.size == 1 }
+        reach2("shift-entry-net"); val added = state.shifts.single().let { it.copy(pay = it.pay.copy(items = listOf(PayItem(1, PayKind.CHRISTMAS, month.toString(), every = PayEvery.YEAR)))) }.landed(PayLand.AT).let { de.luma.calendar.model.ShiftWork.month(it, month, emptySet()).slip!!.net } - before
+        await { cents(texts2("shift-entry-net")) == added }; click("shift-entry-save"); settled { pay.items.size == 1 }
         assertEquals(PayItem(1, PayKind.CHRISTMAS, month.toString(), every = PayEvery.YEAR), pay.items.single()); await { shown("shift-net") && cents(texts("shift-net")) == before + added }
         fromAccount("shift-entry-1"); type("shift-entry-amount", "1000"); click("shift-entry-save"); settled { pay.items.single().amount == 100_000 }
         click("shift-span-YEAR"); await { shown("shift-year-total") }; compose.onNodeWithTag("shift-year").performScrollToNode(hasTestTag("shift-year-parts")); compose.onNodeWithText("Weihnachtsgeld").assertExists(); click("shift-span-OVERVIEW")

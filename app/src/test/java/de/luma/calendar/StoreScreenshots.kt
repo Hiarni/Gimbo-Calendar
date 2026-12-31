@@ -75,6 +75,14 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.runOnUiThread { view.draw(android.graphics.Canvas(bitmap)) }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+    private fun closeDialog() { compose.runOnUiThread { @Suppress("DEPRECATION") org.robolectric.shadows.ShadowDialog.getLatestDialog().onBackPressed() }; settle() }
+    private fun captureOver(name: String) {
+        settle()
+        val page = compose.activity.window.decorView; val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888); val canvas = android.graphics.Canvas(bitmap)
+        compose.runOnUiThread { page.draw(canvas); canvas.drawColor(0x99000000.toInt()); canvas.translate((page.width - dialog.width) / 2f, (page.height - dialog.height) / 2f); dialog.draw(canvas) }
+        output.mkdirs(); File(output, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
     private fun at(day: LocalDate, time: String) = day.atTime(LocalTime.parse(time)).toString()
     private fun event(title: String, day: LocalDate, from: String, to: String, category: Category, repeat: Repeat = Repeat.NONE, location: String = "", categoryId: Long? = null) =
         Event(title = title, start = at(day, from), end = at(day, to), category = category, repeat = repeat, location = location, categoryId = categoryId)
@@ -291,6 +299,8 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.onNodeWithTag("nav-notes").performClick()
         model.settings(model.state.value.settings.copy(notesGrid = true, noteColumns = 2)); await { model.state.value.settings.notesGrid }
         settle(); Thread.sleep(600); capture("05-notes")
+        val ideas = model.state.value.notes.first { it.title == s("Projekt-Ideen", "Project ideas") }.id
+        click("note-menu-$ideas"); settle(); click("note-transfer-$ideas"); captureOver("14-note-transfer"); closeDialog()
         model.settings(model.state.value.settings.copy(notesGrid = false, noteColumns = 0)); await { !model.state.value.settings.notesGrid }
         compose.onNodeWithTag("nav-tasks").performClick()
         capture("06-tasks")
@@ -298,7 +308,7 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.onNodeWithTag("view-YEAR").performClick()
         capture("07-year")
         compose.onNodeWithTag("view-MONTH").performClick()
-        model.saveShiftPlan(ShiftPresets.plan(1, ShiftPresets.models[0], today.minusDays(4), { compose.activity.text(it) }, s("Team A", "Team A")))
+        model.saveShiftPlan(ShiftPresets.plan(1, ShiftPresets.models[0], today.minusDays(40), { compose.activity.text(it) }, s("Team A", "Team A")))
         await { !model.state.value.busy && model.state.value.shifts.isNotEmpty() }
         compose.onNodeWithTag("nav-settings").performClick()
         compose.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-group-shifts"))
@@ -306,12 +316,17 @@ abstract class StoreScreenshots(private val english: Boolean, private val landsc
         compose.waitForIdle(); compose.onNodeWithText(s("Schichtpläne verwalten", "Manage shift plans")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         capture("08-shifts")
         val planId = model.state.value.shifts.single().id
+        click("shift-menu"); settle(); click("shift-view"); captureOver("12-shift-view"); closeDialog()
+        click("shift-edit-$planId"); capture("10-shift-edit")
+        compose.onNodeWithTag("shift-editor").performScrollToNode(hasTestTag("shift-row-rhythm")); click("shift-row-rhythm"); capture("11-shift-rhythm")
+        back(); back()
         model.settings(model.state.value.settings.copy(currency = "EUR")); await { !model.state.value.busy && model.state.value.settings.currency == "EUR" }
         model.setShiftPay(planId) { it.copy(from = today.withDayOfMonth(1).toString(), target = 176 * 60, pay = ShiftPay(settled = listOf("net", "bonus", "average"), wage = 2_150, night = 2_500, sunday = 5_000, tax = PayTax(PayLand.DE, extra = 290), items = listOf(PayItem(1, PayKind.BONUS, java.time.YearMonth.from(today).toString(), 25_000)))) }
         await { !model.state.value.busy && model.state.value.shifts.single().pay.active }
         compose.onNodeWithTag("shift-hours-$planId").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         await { compose.onAllNodesWithTag("shift-net").fetchSemanticsNodes().isNotEmpty() }
         capture("09-pay")
+        click("shift-account-menu"); settle(); click("shift-export"); captureOver("13-shift-export"); closeDialog()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
         compose.onNodeWithTag("nav-calendar").performClick()
         if (english) return

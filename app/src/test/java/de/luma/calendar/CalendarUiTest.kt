@@ -29,6 +29,7 @@ class CalendarUiTest {
         compose.onNodeWithTag("nav-calendar").performClick(); compose.onNodeWithTag("nav-agenda").performClick()
         compose.waitUntil(10000) { compose.onAllNodesWithText("Kalender UI Prüftermin").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Kalender UI Prüftermin").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Bearbeiten").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Bearbeiten").performClick()
         compose.onNodeWithText("Titel").performTextReplacement("Kalender UI aktualisiert")
         compose.onNodeWithText("Speichern").performClick()

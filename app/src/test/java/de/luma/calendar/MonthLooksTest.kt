@@ -129,10 +129,12 @@ class MonthLooksTest {
         }
         assertEquals(top(emptyList()), top(listOf(later)), .5f)
     }
-    @Test fun longImportedHolidaysStayHolidaysInTheYear() {
+    @Test fun longImportsAreJudgedAlikeInTheYearAndTheShiftPlan() {
         val feast = Holiday("import/3", first, first.plusDays(6), "Fest", imported = true).event(Locale.GERMAN)
         val year = yearData(EventEngine.occurrences(listOf(feast), first, first.plusYears(1)), 2027, zone, true)
-        assertEquals(6, year.holidays.size); assertTrue(year.breaks.isEmpty())
+        assertTrue(year.holidays.isEmpty() && year.school.isEmpty()); assertEquals(6, year.breaks.size)
+        assertTrue(ShiftWork.holidays(listOf(Holiday("import/3", first, first.plusDays(6), "Fest", imported = true)), Locale.GERMAN).isEmpty())
+        assertEquals("Feiertage & Ferien", feast.calendarLabel(emptyList()) { it })
         assertTrue(Holiday("import/4", first, first.plusDays(4), "Fest", imported = true).event(Locale.GERMAN).publicHoliday)
     }
     @Config(qualifiers = "ar-ldrtl-w411dp-h891dp-420dpi")

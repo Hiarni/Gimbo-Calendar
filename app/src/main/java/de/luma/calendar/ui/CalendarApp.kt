@@ -665,7 +665,7 @@ private fun YearGrid(year: Int, data: YearData, settings: AppSettings, currentDa
                         for (day in 1..month.lengthOfMonth()) {
                             val date = month.atDay(day)
                             Box(Modifier.clip(CircleShape).clickable { onDay(date) }.testTag("year-day-$date").semantics {
-                                contentDescription = listOfNotNull(date.pretty(locale), t("Heute").takeIf { date == currentDay }, t("Feiertag").takeIf { date in holidays }, t("Schulferien").takeIf { date in breaks }, t.plural("%1\$s Termine", counts[date] ?: 0).takeIf { (counts[date] ?: 0) > 0 }, t("Schicht").takeIf { shifts[date] != null }).joinToString(" · ")
+                                contentDescription = listOfNotNull(date.pretty(locale), t("Heute").takeIf { date == currentDay }, t("Feiertag").takeIf { date in holidays }, t(if (date in data.school) "Schulferien" else "Feiertage & Ferien").takeIf { date in breaks }, t.plural("%1\$s Termine", counts[date] ?: 0).takeIf { (counts[date] ?: 0) > 0 }, t("Schicht").takeIf { shifts[date] != null }).joinToString(" · ")
                             })
                         }
                     }, Modifier.fillMaxWidth().height(layout.cellHeight * weeks).drawBehind {
@@ -888,7 +888,7 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(occurrence.title, style = MaterialTheme.typography.titleSmall, color = ink ?: MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(listOf(occurrence.timeLabel(t), occurrence.event.location).filter { it.isNotBlank() }.joinToString(" · "), color = ink?.copy(alpha = .85f) ?: MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                val tags = listOfNotNull(t("Jetzt").takeIf { ongoing }, t(if (occurrence.event.schoolBreak) "Schulferien" else "Feiertag").takeIf { holiday }, LocalCategories.current.firstOrNull { it.id == occurrence.event.categoryId }?.name)
+                val tags = listOfNotNull(t("Jetzt").takeIf { ongoing }, t(occurrence.event.holidayLabel).takeIf { holiday }, LocalCategories.current.firstOrNull { it.id == occurrence.event.categoryId }?.name)
                 if (tags.isNotEmpty()) Text(tags.joinToString(" · "), Modifier.padding(top = 2.dp), color = if (ongoing) MaterialTheme.colorScheme.primary else Color(readableAccent(tint.toArgb(), fill.toArgb())), style = MaterialTheme.typography.labelSmall)
             }
             if (occurrence.originalStart != null) Icon(Icons.Repeat, t(if (occurrence.changed) "Einzeländerung einer Serie" else "Serientermin"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -899,13 +899,13 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
 
 internal fun listLoad(events: List<Event>) = events.sumOf { when (it.repeat) { Repeat.DAILY -> 365; Repeat.WEEKLY -> 52; Repeat.MONTHLY -> 12; else -> 1 }.toInt() }
 internal fun countedInYear(events: List<Occurrence>) = events.filter { !ShiftEngine.isShift(it.event) && it.event.category != Category.HOLIDAY }
-internal class YearData(val occurrences: Int, val days: Map<LocalDate, Int>, val months: IntArray, val holidays: Set<LocalDate>, val breaks: Set<LocalDate> = emptySet())
+internal class YearData(val occurrences: Int, val days: Map<LocalDate, Int>, val months: IntArray, val holidays: Set<LocalDate>, val breaks: Set<LocalDate> = emptySet(), val school: Set<LocalDate> = emptySet())
 internal fun yearData(events: List<Occurrence>, year: Int, zone: ZoneId, holidays: Boolean): YearData {
     val counted = countedInYear(events)
     val months = IntArray(12)
     counted.forEach { o -> val (a, b) = daySpan(o, zone); if (a.year <= year && b.year >= year) for (m in (if (a.year < year) 1 else a.monthValue)..(if (b.year > year) 12 else b.monthValue)) months[m - 1]++ }
-    val (public, breaks) = (if (holidays) events.filter { it.event.category == Category.HOLIDAY } else emptyList()).partition { !it.event.schoolBreak }
-    return YearData(events.size, dayCounts(counted, year, zone), months, busyDays(public, year, zone), busyDays(breaks, year, zone))
+    val (public, breaks) = (if (holidays) events.filter { it.event.category == Category.HOLIDAY } else emptyList()).partition { it.event.publicHoliday }
+    return YearData(events.size, dayCounts(counted, year, zone), months, busyDays(public, year, zone), busyDays(breaks, year, zone), busyDays(breaks.filter { it.event.schoolBreak }, year, zone))
 }
 internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<YearMonth, List<Pair<LocalDate, List<Occurrence>>>>> {
     val days = mutableListOf<Pair<LocalDate, MutableList<Occurrence>>>()

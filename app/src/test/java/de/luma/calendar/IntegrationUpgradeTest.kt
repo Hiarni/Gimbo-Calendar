@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29,35], application = Application::class)
 class IntegrationUpgradeTest {
-    @Test fun actualSchemaFourUpgradePreservesIdsAndAddsAlarmAttachmentAndOriginConstraints() = runBlocking {
+    @Test fun schemaFourUpgradeKeepsIdsAndAddsConstraints() = runBlocking {
         val context: Context = ApplicationProvider.getApplicationContext(); val name="integration-upgrade.db"; context.deleteDatabase(name)
         val schema=javaClass.classLoader!!.getResourceAsStream("de.luma.calendar.data.CalendarDatabase/4.json")!!.use { JSONObject(it.bufferedReader().readText()).getJSONObject("database") }
         val old=android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name),null); val entities=schema.getJSONArray("entities")

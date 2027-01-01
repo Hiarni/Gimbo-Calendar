@@ -58,7 +58,7 @@ class PlanningPersistenceTest {
         val backup = CalendarFiles.readCalendarBackup(root.toString())
         assertTrue(backup.tasks.isEmpty()); assertTrue(backup.templates.isEmpty()); assertEquals(Repeat.WEEKLY, backup.events.single().repeat)
     }
-    @Test fun actualSchema3UpgradePreservesAnExistingMovedExceptionAndAddsTasksAndTemplates() = runBlocking {
+    @Test fun schemaThreeUpgradeKeepsMovedExceptions() = runBlocking {
         val context: android.content.Context = ApplicationProvider.getApplicationContext()
         val name = "planning-upgrade.db"; context.deleteDatabase(name)
         val schema = javaClass.classLoader!!.getResourceAsStream("de.luma.calendar.data.CalendarDatabase/3.json")!!.use {

@@ -109,7 +109,7 @@ class GimboPlanningTest {
         assertEquals(CalendarAccess.UNKNOWN, SharedCalendars.capabilities(context, calendar).access)
         assertEquals(SyncRequest.UNAVAILABLE, SharedCalendars.requestSync(context, calendar))
     }
-    @Test fun actualSchemaFiveMigrationPreservesExistingValuesAndAddsNullableCategoryAndReminderDefaults() = runBlocking {
+    @Test fun schemaFiveUpgradeKeepsValuesAndAddsDefaults() = runBlocking {
         val context: android.content.Context = ApplicationProvider.getApplicationContext()
         val name = "gimbo-schema-five.db"
         context.deleteDatabase(name)

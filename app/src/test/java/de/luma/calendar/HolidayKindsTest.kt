@@ -7,6 +7,8 @@ import de.luma.calendar.integrations.*
 import de.luma.calendar.model.*
 import de.luma.calendar.ui.*
 import de.luma.calendar.widget.*
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
@@ -29,6 +31,32 @@ class HolidayKindsTest {
         assertEquals(2, paid(imported(2, "Zuckerfest"))); assertEquals(4, paid(imported(4, "Opferfest")))
         assertEquals(1, paid(Holiday("DE/1", day, name = "Holiday", country = "DE")))
         listOf(imported(7, "Betriebsruhe"), imported(2, "Herbstferien"), imported(2, "Zuckerfest"), imported(4, "Opferfest")).forEach { assertEquals(it.name, it.public, it.event(Locale.GERMAN).publicHoliday) }
+    }
+    @Test fun aPublicHolidayCalledNeujahrsferienStaysAPublicHoliday() {
+        val holiday = Holiday("api/x", day, name = "New Year Holiday", localName = "Neujahrsferien", country = "RU")
+        listOf(Locale.GERMAN, Locale.ENGLISH).forEach { val event = holiday.event(it); assertTrue(holiday.public && event.publicHoliday); assertFalse(event.schoolBreak) }
+    }
+    @Test fun aRenamedDeviceEventKeepsItsOwnCountdown() {
+        fun device(id: Long, date: LocalDate) = Event(id = id, title = "Training", start = "${date}T18:00", end = "${date}T19:00", calendarId = -7)
+        val options = WidgetSettings(countdownEvent = -20, countdownCalendar = -7, countdownTitle = "Arzt", countdownDate = "2027-01-20")
+        assertEquals(LocalDate.of(2027, 1, 20), CalendarWidgets.countdownTarget(options, listOf(device(-10, LocalDate.of(2027, 1, 2)), device(-20, LocalDate.of(2027, 1, 20))), emptyList(), LocalDate.of(2027, 1, 1))?.second)
+    }
+    @Test fun aSecondLinkWaitsUntilTheErrorOfTheFirstWasSeen() {
+        val app = ApplicationProvider.getApplicationContext<CalendarApplication>(); val model = CalendarViewModel(app); val feeds = SubscriptionViewModel(app)
+        val store = androidx.lifecycle.ViewModelStore()
+        val factory = object : androidx.lifecycle.ViewModelProvider.Factory { @Suppress("UNCHECKED_CAST") override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T = feeds as T }
+        val owner = object : androidx.lifecycle.ViewModelStoreOwner, androidx.lifecycle.HasDefaultViewModelProviderFactory { override val viewModelStore = store; override val defaultViewModelProviderFactory = factory }
+        de.luma.calendar.data.SubscriptionLinks.pending.value = "https://example.org/a.ics"
+        compose.setContent { androidx.compose.runtime.CompositionLocalProvider(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { GimboTheme(AppSettings()) { SubscriptionManager(CalendarState(), model) {} } } }
+        compose.onNodeWithTag("subscription-link").assertTextContains("https://example.org/a.ics")
+        feeds.adding.value = true; compose.waitForIdle()
+        de.luma.calendar.data.SubscriptionLinks.pending.value = "https://example.org/b.ics"; compose.waitForIdle()
+        compose.onNodeWithTag("subscription-link").assertTextContains("https://example.org/a.ics")
+        feeds.dialogError.value = "Fehler A"; feeds.adding.value = false; compose.waitForIdle()
+        compose.onNodeWithText("Fehler A").assertExists(); compose.onNodeWithTag("subscription-link").assertTextContains("https://example.org/a.ics")
+        feeds.clearDialog(); compose.waitForIdle()
+        compose.onNodeWithTag("subscription-link").assertTextContains("https://example.org/b.ics")
+        assertNull(de.luma.calendar.data.SubscriptionLinks.pending.value); model.viewModelScope.cancel(); app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
     @Test fun schoolBreaksAreNamedAsSuch() {
         val school = SchoolPeriod("1", day, day.plusDays(7), "Herbst", "Autumn", "DE", "DE-BY", "").event(Locale.GERMAN)

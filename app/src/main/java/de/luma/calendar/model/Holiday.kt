@@ -5,9 +5,10 @@ import java.util.Locale
 
 const val SCHOOL_SOURCE = "OpenHolidays · ODbL 1.0"
 private const val LONGEST_HOLIDAY = 4L
+private const val IMPORTED = "Quelle: importierte ICS-Datei"
 private val BREAK = Regex("ferien|school (holiday|break|vacation)|half[- ]term", RegexOption.IGNORE_CASE)
 
-val Event.schoolBreak: Boolean get() = category == Category.HOLIDAY && (notes.endsWith(SCHOOL_SOURCE) || BREAK.containsMatchIn(title))
+val Event.schoolBreak: Boolean get() = category == Category.HOLIDAY && (notes.endsWith(SCHOOL_SOURCE) || notes == IMPORTED && BREAK.containsMatchIn(title))
 val Event.publicHoliday: Boolean get() = category == Category.HOLIDAY && !schoolBreak &&
     java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(start.take(10)), LocalDate.parse(end.take(10))) <= LONGEST_HOLIDAY
 
@@ -27,7 +28,7 @@ data class Holiday(
         val number = (hashLong(uid) and Long.MAX_VALUE) or 1L
         return Event(id = -maxOf(3L, number), title = if (locale.language == "de") localName else name,
             start = date.atStartOfDay().toString(), end = end.atStartOfDay().toString(), allDay = true,
-            notes = if (imported) "Quelle: importierte ICS-Datei" else "Quelle: Nager.Date",
+            notes = if (imported) IMPORTED else "Quelle: Nager.Date",
             category = Category.HOLIDAY, reminderMinutes = -1)
     }
 }

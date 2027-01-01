@@ -398,6 +398,15 @@ class CalendarSubscriptionTest {
             assertEquals(3, other.subscriptions().events(feed.calendarId).size); assertTrue(other.events().all().none { it.calendarId == own })
         } finally { other.close() }
     }
+    @Test fun anOwnCalendarOfTheBackupNeverLandsInAJustRestoredSubscription(): Unit = runBlocking {
+        val red = 0xFF51CAA4; val own = UserCalendar(50, "Abfall (Import 2)", red)
+        val backup = CalendarBackup(listOf(UserCalendar(40, "Abfall", red), own), listOf(Event(id = 1, title = "Eigener", start = "2030-01-05T10:00", end = "2030-01-05T11:00", calendarId = 50)), subscriptions = mapOf(40L to "https://example.org/waste.ics"))
+        CalendarRepository(db).save(UserCalendar(name = "Abfall", color = red)); CalendarRepository(db).import(backup)
+        responses += body(first); sync().refreshAll(onlyNew = true)
+        val kept = db.events().all().single { it.title == "Eigener" }
+        assertFalse(db.subscriptions().subscribed(kept.calendarId))
+        assertEquals(3, db.subscriptions().events(db.subscriptions().all().single().calendarId).size)
+    }
     @Test fun removingWaitsOnlyForTheRunningFetchAndNewFeedsLoadOnce(): Unit = runBlocking {
         val ids = (1..3).map { responses += body(first); sync().add("https://example.org/$it.ics", "Abo $it", 0xFF51CAA4) }
         requests.clear(); var removal: kotlinx.coroutines.Deferred<Long>? = null

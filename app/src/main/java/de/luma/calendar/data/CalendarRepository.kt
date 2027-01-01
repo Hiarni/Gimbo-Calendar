@@ -30,7 +30,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
         val ids = mutableMapOf<Long, Long>()
         val created = mutableSetOf<Long>()
         val local = database.subscriptions().all()
-        val localCalendars = local.map { it.calendarId }.toSet()
+        val localCalendars = local.map { it.calendarId }.toMutableSet()
         val feeds = local.associate { it.url to it.calendarId }
         val skip = backup.subscriptions.mapNotNull { (source, url) -> feeds[url]?.let { source to it } }.toMap()
         ids += skip
@@ -62,6 +62,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
                     require(existing.size < UserCalendar.MAX_COUNT) { "Maximal 100 Kalender." }
                     val id = database.calendars().insert(candidate.checked())
                     existing += candidate.copy(id = id); ids[source.id] = id; created += id
+                    if (original.id in backup.subscriptions) localCalendars += id
                 }
             }
         }

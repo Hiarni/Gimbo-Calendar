@@ -106,6 +106,20 @@ class MonthLooksTest {
             compose.onNodeWithTag("shift-code-${first.plusDays(11)}", useUnmergedTree = true).assertExists()
         }
     }
+    @Config(qualifiers = "w360dp-h640dp-420dpi")
+    @Test fun codesNeverCoverTheDayNumberInLowRows() {
+        show(emptyList(), fill = 262.dp, plans = listOf(plan)); val day = first.plusDays(11)
+        val code = compose.onNodeWithTag("shift-code-$day", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val number = bars("12").single { cell(day).contains(it.center) }
+        assertTrue("$code $number", code.width > 0 && !code.overlaps(number))
+    }
+    @Config(qualifiers = "ar-ldrtl-w411dp-h891dp-420dpi")
+    @Test fun longRightToLeftTitlesShowTheirStart() {
+        show(listOf(event(1, "פגישה ארוכה מאוד עם כל המשפחה בבית", first.plusDays(11))), settings = AppSettings())
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithText("פגישה", substring = true, useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(results)
+        val result = results.single(); assertTrue("${result.multiParagraph.width} ${result.size}", result.multiParagraph.width <= result.size.width + 1f)
+    }
     @Test fun shiftsOutsideTheShownWeeksReserveNoRoom() {
         val february = LocalDate.of(2027, 2, 1); val later = ShiftPresets.plan(1, ShiftPresets.models.first(), LocalDate.of(2027, 3, 1), { it })
         fun top(plans: List<ShiftPlan>): Float {

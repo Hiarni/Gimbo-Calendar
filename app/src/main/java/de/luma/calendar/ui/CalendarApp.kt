@@ -55,7 +55,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import de.luma.calendar.model.*
-import androidx.compose.ui.text.style.ResolvedTextDirection
 import de.luma.calendar.widget.planBars
 import de.luma.calendar.widget.planEntries
 import de.luma.calendar.i18n.*
@@ -618,11 +617,11 @@ fun move(date: LocalDate, view: CalendarView, step: Long, weekDays: Int = 7, tod
 fun onDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = if (de.luma.calendar.model.ShiftEngine.isShift(o.event)) o.start.withZoneSameInstant(zone).toLocalDate().minusDays(de.luma.calendar.model.ShiftEngine.lag(o.event)) == date else overlapsDay(o, date, zone)
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()
 
-private fun Modifier.fadeEnd(cut: () -> ResolvedTextDirection?) = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+private fun Modifier.fadeEnd(cut: () -> Boolean) = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
     drawContent()
-    val direction = cut() ?: return@drawWithContent
-    val edge = 6.dp.toPx(); val left = if (direction == ResolvedTextDirection.Rtl) 0f else size.width - edge
-    drawRect(Brush.horizontalGradient(if (left == 0f) listOf(Color.Transparent, Color.Black) else listOf(Color.Black, Color.Transparent), startX = left, endX = left + edge), topLeft = androidx.compose.ui.geometry.Offset(left, 0f), size = androidx.compose.ui.geometry.Size(edge, size.height), blendMode = BlendMode.DstIn)
+    if (!cut()) return@drawWithContent
+    val edge = 6.dp.toPx(); val left = size.width - edge
+    drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = left, endX = left + edge), topLeft = androidx.compose.ui.geometry.Offset(left, 0f), size = androidx.compose.ui.geometry.Size(edge, size.height), blendMode = BlendMode.DstIn)
 }
 
 @Composable
@@ -788,9 +787,10 @@ internal fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occur
             fun chipColor(event: Event, outside: Boolean, tile: Color) = Color(paint(event)).copy(alpha = if (outside) .26f else .9f).compositeOver(tile)
             fun title(o: Occurrence, day: LocalDate) = (if (settings.monthTimes && !o.event.allDay && day == spans.getValue(o.key).first) o.start.withZoneSameInstant(zone).format(Formats.time(t.context, locale)) + " " else "") + o.title
             @Composable fun Entry(text: String, color: Color, outside: Boolean, modifier: Modifier) {
-                var cut by remember { mutableStateOf<ResolvedTextDirection?>(null) }
+                var cut by remember { mutableStateOf(false) }
+                val rtl = android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length)
                 val ink = LocalTextInks.current.on(TextArea.ENTRIES, color.toArgb())?.let(::Color)
-                Text(text, modifier.height(entryHeight).padding(top = 2.dp).background(color, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).fadeEnd { cut }, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, onTextLayout = { cut = if (it.didOverflowWidth) it.getParagraphDirection(0) else null },
+                Text(text, modifier.height(entryHeight).padding(top = 2.dp).background(color, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).fadeEnd { cut }, maxLines = 1, softWrap = false, overflow = if (rtl) TextOverflow.Ellipsis else TextOverflow.Clip, onTextLayout = { cut = !rtl && it.didOverflowWidth },
                     fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = if (outside) (ink ?: scheme.onSurfaceVariant).copy(alpha = .7f) else ink ?: Color(textOnAccent(color.toArgb())))
             }
             Row(if (rowHeight.isSpecified) Modifier else Modifier.height(IntrinsicSize.Max), verticalAlignment = Alignment.Top) {
@@ -832,14 +832,14 @@ internal fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occur
                             fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, color = if (outside) scheme.onSurfaceVariant.copy(alpha = .7f) else Color(textOnAccent(codeFill.toArgb())), maxLines = 1)
                     }
                     if (codeHeight > 0.dp) Box(Modifier.fillMaxWidth().height(codeHeight)) { Code(Modifier.align(Alignment.TopEnd)) }
-                    val beside = coded && codeHeight == 0.dp && shift != null
+                    val beside = coded && codeHeight == 0.dp
                     Box(Modifier.fillMaxWidth().height(28.dp)) {
-                        if (beside) Code(Modifier.align(Alignment.TopEnd))
-                        Box(Modifier.align(Alignment.Center).size(28.dp).background(if (today) scheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                        if (beside) Code(Modifier.align(Alignment.TopEnd).padding(start = 28.dp))
+                        Box(Modifier.align(if (beside) Alignment.CenterStart else Alignment.Center).size(28.dp).background(if (today) scheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                             Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = if (today || active) FontWeight.Bold else if (outside) FontWeight.Normal else FontWeight.Medium,
                                 color = when { today -> scheme.onPrimary; outside -> dayInk?.copy(alpha = .5f) ?: quiet; dayInk != null -> dayInk; active -> scheme.onPrimaryContainer; weekend -> scheme.onSurfaceVariant; else -> scheme.onSurface })
                         }
-                        if (rowHeight.isSpecified && detailed && hidden > 0) Text("+$hidden", Modifier.align(if (beside) Alignment.TopStart else Alignment.TopEnd), fontSize = 9.sp, lineHeight = 11.sp, color = quiet)
+                        if (rowHeight.isSpecified && detailed && hidden > 0) Text("+$hidden", Modifier.align(if (beside) Alignment.BottomEnd else Alignment.TopEnd), fontSize = 9.sp, lineHeight = 11.sp, color = quiet)
                     }
                     if (detailed) {
                         plan.forEach { o -> if (o == null) Spacer(Modifier.height(entryHeight)) else Entry(title(o, day), chipColor(o.event, outside, tile), outside, Modifier.fillMaxWidth()) }

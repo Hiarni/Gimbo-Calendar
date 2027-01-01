@@ -145,7 +145,10 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     dialog?.let { initial -> SubscriptionDialog(initial, subscriptions, onDismiss = { if (!adding) { dialog = null; subscriptions.clearDialog() } }) }
     val completed by subscriptions.added.collectAsState()
     CompletionEffect(completed) { dialog = null }
-    LaunchedEffect(pending, adding) { if (!adding) pending?.let { link -> subscriptions.clearDialog(); dialog = link; SubscriptionLinks.pending.value = null } }
+    val failed by subscriptions.dialogError.collectAsState()
+    var queued by remember { mutableStateOf(false) }
+    LaunchedEffect(pending) { queued = pending != null && adding }
+    LaunchedEffect(pending, adding, failed) { if (!adding && !(queued && failed != null)) pending?.let { link -> subscriptions.clearDialog(); dialog = link; SubscriptionLinks.pending.value = null } }
     removing?.let { id ->
         val name = state.calendars.firstOrNull { it.id == id }?.displayName { t(it) } ?: ""
         AlertDialog(onDismissRequest = { removing = null }, title = { Text(t("Abo entfernen?")) },

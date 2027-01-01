@@ -95,18 +95,18 @@ class SubscriptionSync(private val context: Context, private val database: Calen
             (sequenceOf(base) + generateSequence(2) { it + 1 }.map { "$base ($it)" }).first { it.lowercase() !in taken }
         }
         val now = clock()
-        repository.create(UserCalendar(name = title, color = color), url, feed, now, fetched.etag, fetched.modified, translate).also { if (feed.skipped > 0) repository.checked(it, now, SubscriptionRepository.PARTIAL) }
+        repository.create(UserCalendar(name = title, color = color), url, feed, now, fetched.etag, fetched.modified, translate)
     }
 
     suspend fun refresh(calendarId: Long): SubscriptionRepository.Changes = lock.withLock { refreshLocked(calendarId) }
 
-    suspend fun refreshAll(): Int = lock.withLock {
-        database.subscriptions().all().count { subscription ->
-            try { refreshLocked(subscription.calendarId); false }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { true }
-        }
-    }
+    suspend fun refreshAll(onlyNew: Boolean = false): Int = database.subscriptions().all().count { (calendarId) -> lock.withLock {
+        val current = database.subscriptions().find(calendarId)
+        if (current == null || onlyNew && current.checkedAt != 0L) false
+        else try { refreshLocked(calendarId); false }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { true }
+    } }
 
     suspend fun remove(calendarId: Long, preferred: Long): Long = lock.withLock {
         val fallback = repository.fallback(preferred) ?: error("Mindestens ein Kalender muss erhalten bleiben.")
@@ -123,8 +123,8 @@ class SubscriptionSync(private val context: Context, private val database: Calen
             val body = fetched.body ?: return SubscriptionRepository.Changes().also { repository.checked(calendarId, now, subscription.error?.takeIf { it == SubscriptionRepository.PARTIAL }) }
             val (_, feed) = parse(body)
             if (feed.events.isEmpty() && database.subscriptions().events(calendarId).isNotEmpty()) {
-                if (subscription.error != SubscriptionRepository.EMPTY) return SubscriptionRepository.Changes(empty = true).also { repository.checked(calendarId, now, SubscriptionRepository.EMPTY) }
-                if (now - subscription.checkedAt in 0 until 3_600_000L) return SubscriptionRepository.Changes(empty = true)
+                if (subscription.error != SubscriptionRepository.EMPTY || now < subscription.checkedAt) return SubscriptionRepository.Changes(empty = true).also { repository.checked(calendarId, now, SubscriptionRepository.EMPTY) }
+                if (now - subscription.checkedAt < 3_600_000L) return SubscriptionRepository.Changes(empty = true)
             }
             return repository.replace(calendarId, feed) { it.copy(etag = fetched.etag, modified = fetched.modified, updatedAt = now, checkedAt = now, error = SubscriptionRepository.PARTIAL.takeIf { feed.skipped > 0 }) }
         } catch (cancelled: CancellationException) { throw cancelled }
@@ -154,7 +154,7 @@ object SubscriptionSchedule {
         work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<SubscriptionWorker>(6, TimeUnit.HOURS, 2, TimeUnit.HOURS).setConstraints(network.setRequiresBatteryNotLow(true).build()).build())
         if (subscriptions.any { it.checkedAt == 0L }) work.enqueueUniqueWork(NOW, ExistingWorkPolicy.APPEND_OR_REPLACE,
-            OneTimeWorkRequestBuilder<SubscriptionWorker>().setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build())
+            OneTimeWorkRequestBuilder<SubscriptionWorker>().setInputData(androidx.work.workDataOf(SubscriptionWorker.ONLY_NEW to true)).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build())
     }
 }
 
@@ -166,9 +166,13 @@ internal suspend fun synced(context: Context) {
 
 class SubscriptionWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = try {
-        SubscriptionSync(applicationContext).refreshAll()
-        synced(applicationContext)
+        val onlyNew = inputData.getBoolean(ONLY_NEW, false)
+        if (!onlyNew || CalendarDatabase.get(applicationContext).subscriptions().all().any { it.checkedAt == 0L }) {
+            SubscriptionSync(applicationContext).refreshAll(onlyNew)
+            synced(applicationContext)
+        }
         Result.success()
     } catch (cancelled: CancellationException) { throw cancelled }
     catch (_: Exception) { Result.success() }
+    companion object { const val ONLY_NEW = "only-new" }
 }

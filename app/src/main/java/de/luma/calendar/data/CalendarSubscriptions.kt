@@ -39,7 +39,9 @@ object SubscriptionLinks {
         val text = input.trim()
         require(text.isNotEmpty() && text.length <= 2048 && text.none { it.isWhitespace() || it.isISOControl() }) { INVALID }
         val scheme = if ("://" in text) text.substringBefore("://").lowercase(Locale.ROOT) else ""
-        val rest = if ("://" in text) text.substringAfter("://") else text
+        val typed = if ("://" in text) text.substringAfter("://") else text
+        val authority = typed.takeWhile { it != '/' && it != '?' && it != '#' }
+        val rest = if (authority.all { it.code < 128 }) typed else try { java.net.IDN.toASCII(authority) + typed.drop(authority.length) } catch (error: IllegalArgumentException) { throw IllegalArgumentException(INVALID, error) }
         val secure = when (scheme) {
             "https", "webcal", "webcals" -> "https://$rest"
             "" -> if (rest.substringBefore('/').contains('.') && ':' !in rest.substringBefore('/')) "https://$rest" else throw IllegalArgumentException(INVALID)
@@ -76,7 +78,7 @@ class SubscriptionRepository(private val database: CalendarDatabase) {
     suspend fun create(calendar: UserCalendar, url: String, feed: CalendarBackup, now: Long, etag: String? = null, modified: String? = null, translate: (String) -> String = { it }): Long = database.withTransaction {
         require(dao.all().none { it.url == url }) { SubscriptionLinks.DUPLICATE }
         val id = CalendarRepository(database).save(calendar.copy(id = 0, defaultCategory = null), translate)
-        dao.insert(CalendarSubscription(id, url, etag, modified, now, now))
+        dao.insert(CalendarSubscription(id, url, etag, modified, now, now, error = PARTIAL.takeIf { feed.skipped > 0 }))
         replace(id, feed) { it }
         id
     }

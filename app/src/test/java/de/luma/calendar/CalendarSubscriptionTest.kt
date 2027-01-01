@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import de.luma.calendar.data.*
 import de.luma.calendar.integrations.*
 import de.luma.calendar.model.*
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -374,6 +375,51 @@ class CalendarSubscriptionTest {
         val event = db.subscriptions().events(id).first()
         val error = runCatching { AttachmentStore(context, db).add(event.id, android.net.Uri.parse("content://test/file.pdf")) }.exceptionOrNull()
         assertEquals(AttachmentStore.SUBSCRIBED, error?.message)
+    }
+
+    @Test fun aSetBackClockKeepsTheEventsOfAnEmptyFeed(): Unit = runBlocking {
+        responses += body(first); now = 10_000_000L
+        val id = sync().add("https://example.org/waste.ics", "Abfall", 0xFF51CAA4)
+        val empty = body("BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR")
+        responses += empty; assertTrue(sync().refresh(id).empty)
+        now -= 120_000; responses += empty; assertTrue(sync().refresh(id).empty)
+        assertEquals(3, db.subscriptions().events(id).size); assertEquals(now, db.subscriptions().find(id)!!.checkedAt)
+    }
+    @Test fun restoringNextToAnOwnCalendarOfTheSameNameKeepsTheSubscription(): Unit = runBlocking {
+        responses += body(first)
+        sync().add("https://example.org/waste.ics", "Abfall", 0xFF51CAA4)
+        val backup = CalendarFiles.readCalendarBackup(CalendarFiles.backup(db.events().all(), db.calendars().all(), db.exceptions().all(), subscriptions = db.subscriptions().all()))
+        val other = Room.inMemoryDatabaseBuilder(context, CalendarDatabase::class.java).addCallback(CalendarDatabase.defaultsCallback).allowMainThreadQueries().build()
+        try {
+            val own = CalendarRepository(other).save(UserCalendar(name = "Abfall", color = 0xFF51CAA4))
+            CalendarRepository(other).import(backup)
+            val feed = other.subscriptions().all().single()
+            assertNotEquals(own, feed.calendarId); assertEquals("https://example.org/waste.ics", feed.url)
+            assertEquals(3, other.subscriptions().events(feed.calendarId).size); assertTrue(other.events().all().none { it.calendarId == own })
+        } finally { other.close() }
+    }
+    @Test fun removingWaitsOnlyForTheRunningFetchAndNewFeedsLoadOnce(): Unit = runBlocking {
+        val ids = (1..3).map { responses += body(first); sync().add("https://example.org/$it.ics", "Abo $it", 0xFF51CAA4) }
+        requests.clear(); var removal: kotlinx.coroutines.Deferred<Long>? = null
+        responses += { etag, modified ->
+            removal = kotlinx.coroutines.GlobalScope.async(kotlinx.coroutines.Dispatchers.Default) { sync().remove(ids[2], 1) }
+            Thread.sleep(500); body(first)(etag, modified)
+        }
+        responses += body(first); responses += body(first)
+        assertEquals(0, sync().refreshAll()); removal!!.await()
+        assertEquals(listOf("https://example.org/1.ics", "https://example.org/2.ics"), requests.map { it.first })
+        db.subscriptions().update(db.subscriptions().find(ids[1])!!.copy(checkedAt = 0)); requests.clear()
+        repeat(3) { sync().refreshAll(onlyNew = true) }
+        assertEquals(listOf("https://example.org/2.ics"), requests.map { it.first })
+    }
+    @Test fun umlautDomainsAreAccepted() {
+        assertEquals("https://xn--mll-hoa.example.org/a.ics", SubscriptionLinks.normalize("webcal://müll.example.org/a.ics"))
+        assertEquals("https://xn--mll-hoa.example.org:8443/?k=1", SubscriptionLinks.normalize("https://müll.example.org:8443?k=1"))
+    }
+    @Test fun skippedEventsAreRecordedTogetherWithTheSubscription(): Unit = runBlocking {
+        val feed = CalendarBackup(emptyList(), emptyList(), skipped = 1)
+        val id = SubscriptionRepository(db).create(UserCalendar(name = "Uni", color = 0xFF51CAA4), "https://example.org/uni.ics", feed, now)
+        assertEquals(SubscriptionRepository.PARTIAL, db.subscriptions().find(id)!!.error)
     }
 
     @Test fun unreadableEventsInAFeedAreShownInsteadOfSilentlyMissing(): Unit = runBlocking {

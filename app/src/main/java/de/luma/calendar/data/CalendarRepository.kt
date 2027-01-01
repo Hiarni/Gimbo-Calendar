@@ -37,7 +37,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
         backup.calendars.forEach { original ->
             if (original.id in skip) return@forEach
             val source = original.checked()
-            val match = existing.firstOrNull { it.id !in localCalendars &&
+            val match = existing.firstOrNull { original.id !in backup.subscriptions && it.id !in localCalendars &&
                 (if (source.defaultCategory != null) it.defaultCategory == source.defaultCategory
                 else it.defaultCategory == null && it.color == source.color && it.name.equals(source.name, true))
             }
@@ -53,7 +53,7 @@ class CalendarRepository(private val database: CalendarDatabase) {
                 var reused: UserCalendar? = null
                 while (true) {
                     val conflict = existing.firstOrNull { it.displayName(translate).equals(candidate.displayName(translate), true) } ?: break
-                    if (conflict.id !in localCalendars && conflict.color == candidate.color && conflict.defaultCategory == candidate.defaultCategory) {
+                    if (original.id !in backup.subscriptions && conflict.id !in localCalendars && conflict.color == candidate.color && conflict.defaultCategory == candidate.defaultCategory) {
                         reused = conflict; break
                     }
                     candidate = source.copy(id = 0, name = source.displayName(translate).take(45) + " (Import ${suffix++})", defaultCategory = null)

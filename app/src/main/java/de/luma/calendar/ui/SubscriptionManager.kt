@@ -93,7 +93,6 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     val pending by SubscriptionLinks.pending.collectAsState()
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var removing by rememberSaveable { mutableStateOf<Long?>(null) }
-    LaunchedEffect(pending) { pending?.let { link -> subscriptions.clearDialog(); dialog = link; SubscriptionLinks.pending.value = null } }
     val format = remember(t.locale, Formats.is24Hour(t.context)) { Formats.dateTime(t.context, t.locale) }
     fun time(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(format)
     Column(Modifier.fillMaxSize().testTag("subscription-manager")) {
@@ -146,6 +145,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     dialog?.let { initial -> SubscriptionDialog(initial, subscriptions, onDismiss = { if (!adding) { dialog = null; subscriptions.clearDialog() } }) }
     val completed by subscriptions.added.collectAsState()
     CompletionEffect(completed) { dialog = null }
+    LaunchedEffect(pending, adding) { if (!adding) pending?.let { link -> subscriptions.clearDialog(); dialog = link; SubscriptionLinks.pending.value = null } }
     removing?.let { id ->
         val name = state.calendars.firstOrNull { it.id == id }?.displayName { t(it) } ?: ""
         AlertDialog(onDismissRequest = { removing = null }, title = { Text(t("Abo entfernen?")) },
@@ -160,7 +160,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     val adding by subscriptions.adding.collectAsState()
     val remote by subscriptions.dialogError.collectAsState()
     var link by rememberSaveable(initial) { mutableStateOf(initial) }
-    var name by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable(initial) { mutableStateOf("") }
     var color by rememberSaveable { mutableLongStateOf(gimboPalette[12]) }
     val local = remember(link) { if (link.isBlank()) null else runCatching { SubscriptionLinks.normalize(link) }.exceptionOrNull()?.message }
     var discard by rememberSaveable { mutableStateOf(false) }

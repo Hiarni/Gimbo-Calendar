@@ -680,9 +680,10 @@ object CalendarWidgets {
                         rv.addView(R.id.widget_week_row, day)
                     }
                     if (bars.isEmpty()) return rv
+                    val mirrored = android.content.res.Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
                     val week = RemoteViews(context.packageName, R.layout.widget_week)
                     week.addView(R.id.widget_week_days, rv)
-                    week.setViewPadding(R.id.widget_week_bars, if (numbered) px(18f) else 0, px(numberHeight.toFloat()), 0, 0)
+                    week.setViewPadding(R.id.widget_week_bars, if (numbered && !mirrored) px(18f) else 0, px(numberHeight.toFloat()), if (numbered && mirrored) px(18f) else 0, 0)
                     (0..bars.maxOf { it.lane }).forEach { number ->
                         val lane = RemoteViews(context.packageName, R.layout.widget_lane); var at = 0
                         fun gap(until: Int) { if (until > at) { lane.addView(R.id.widget_lane, chip(barLayouts[until - at - 1], "", 1, null)); at = until } }

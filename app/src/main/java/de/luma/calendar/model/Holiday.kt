@@ -4,9 +4,10 @@ import java.time.LocalDate
 import java.util.Locale
 
 const val SCHOOL_SOURCE = "OpenHolidays · ODbL 1.0"
-private const val LONGEST_HOLIDAY = 3L
+private const val LONGEST_HOLIDAY = 4L
 
-val Event.publicHoliday: Boolean get() = category == Category.HOLIDAY && !notes.endsWith(SCHOOL_SOURCE) &&
+val Event.schoolBreak: Boolean get() = category == Category.HOLIDAY && notes.endsWith(SCHOOL_SOURCE)
+val Event.publicHoliday: Boolean get() = category == Category.HOLIDAY && !schoolBreak &&
     java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(start.take(10)), LocalDate.parse(end.take(10))) <= LONGEST_HOLIDAY
 
 data class Holiday(

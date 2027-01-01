@@ -55,6 +55,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import de.luma.calendar.model.*
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import de.luma.calendar.widget.planBars
 import de.luma.calendar.widget.planEntries
 import de.luma.calendar.i18n.*
@@ -617,10 +618,11 @@ fun move(date: LocalDate, view: CalendarView, step: Long, weekDays: Int = 7, tod
 fun onDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = if (de.luma.calendar.model.ShiftEngine.isShift(o.event)) o.start.withZoneSameInstant(zone).toLocalDate().minusDays(de.luma.calendar.model.ShiftEngine.lag(o.event)) == date else overlapsDay(o, date, zone)
 fun overlapsDay(o: Occurrence, date: LocalDate, zone: ZoneId = ZoneId.systemDefault()) = o.start.toInstant() < date.plusDays(1).atStartOfDay(zone).toInstant() && o.end.toInstant() > date.atStartOfDay(zone).toInstant()
 
-private fun Modifier.fadeEnd() = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+private fun Modifier.fadeEnd(cut: () -> ResolvedTextDirection?) = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
     drawContent()
-    val edge = 6.dp.toPx()
-    drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - edge, endX = size.width), topLeft = androidx.compose.ui.geometry.Offset(size.width - edge, 0f), size = androidx.compose.ui.geometry.Size(edge, size.height), blendMode = BlendMode.DstIn)
+    val direction = cut() ?: return@drawWithContent
+    val edge = 6.dp.toPx(); val left = if (direction == ResolvedTextDirection.Rtl) 0f else size.width - edge
+    drawRect(Brush.horizontalGradient(if (left == 0f) listOf(Color.Transparent, Color.Black) else listOf(Color.Black, Color.Transparent), startX = left, endX = left + edge), topLeft = androidx.compose.ui.geometry.Offset(left, 0f), size = androidx.compose.ui.geometry.Size(edge, size.height), blendMode = BlendMode.DstIn)
 }
 
 @Composable
@@ -772,8 +774,9 @@ internal fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occur
         val rows = ((YearMonth.from(selected).lengthOfMonth() + java.time.temporal.ChronoUnit.DAYS.between(start, selected.withDayOfMonth(1)) + 6) / 7).toInt()
         val rowHeight = if (fill.isSpecified) ((fill - 22.dp) / rows).coerceAtLeast(48.dp) else Dp.Unspecified
         val entryHeight = with(LocalDensity.current) { 13.sp.toDp() } + 2.dp
-        val coded = settings.shiftStyle == ShiftStyle.CODE && remember(byDay) { byDay.values.any { day -> day.any { ShiftEngine.isShift(it.event) } } }
-        val codeHeight = if (coded) with(LocalDensity.current) { 10.sp.toDp() } else 0.dp
+        val coded = settings.shiftStyle == ShiftStyle.CODE && remember(byDay, start, rows) { byDay.any { (day, all) -> day < start.plusDays(rows * 7L) && all.any { ShiftEngine.isShift(it.event) } } }
+        val codeLine = with(LocalDensity.current) { 10.sp.toDp() }
+        val codeHeight = if (coded && (!rowHeight.isSpecified || rowHeight >= 39.dp + codeLine + entryHeight)) codeLine else 0.dp
         val limit = if (!rowHeight.isSpecified) settings.monthEntries else ((rowHeight - 39.dp - codeHeight) / entryHeight).toInt().coerceIn(0, maxOf(settings.monthEntries, 6))
         val scheme = MaterialTheme.colorScheme
         val numberWidth = if (settings.weekNumbers) 22.dp else 0.dp
@@ -785,8 +788,9 @@ internal fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occur
             fun chipColor(event: Event, outside: Boolean, tile: Color) = Color(paint(event)).copy(alpha = if (outside) .26f else .9f).compositeOver(tile)
             fun title(o: Occurrence, day: LocalDate) = (if (settings.monthTimes && !o.event.allDay && day == spans.getValue(o.key).first) o.start.withZoneSameInstant(zone).format(Formats.time(t.context, locale)) + " " else "") + o.title
             @Composable fun Entry(text: String, color: Color, outside: Boolean, modifier: Modifier) {
+                var cut by remember { mutableStateOf<ResolvedTextDirection?>(null) }
                 val ink = LocalTextInks.current.on(TextArea.ENTRIES, color.toArgb())?.let(::Color)
-                Text(text, modifier.height(entryHeight).padding(top = 2.dp).background(color, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).fadeEnd(), maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                Text(text, modifier.height(entryHeight).padding(top = 2.dp).background(color, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).fadeEnd { cut }, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, onTextLayout = { cut = if (it.didOverflowWidth) it.getParagraphDirection(0) else null },
                     fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = if (outside) (ink ?: scheme.onSurfaceVariant).copy(alpha = .7f) else ink ?: Color(textOnAccent(color.toArgb())))
             }
             Row(if (rowHeight.isSpecified) Modifier else Modifier.height(IntrinsicSize.Max), verticalAlignment = Alignment.Top) {
@@ -822,23 +826,26 @@ internal fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occur
                     .combinedClickable(onClickLabel = gestureLabel(settings.dayTap) ?: day.pretty(locale), onLongClickLabel = gestureLabel(settings.dayLongPress),
                         onLongClick = if (settings.dayLongPress == DayGesture.NONE) null else ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); act(settings.dayLongPress, day) }),
                         onDoubleClick = if (settings.dayDoubleTap == DayGesture.NONE) null else ({ act(settings.dayDoubleTap, day) })) { act(settings.dayTap, day) }.padding(horizontal = 2.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (coded) Box(Modifier.fillMaxWidth().height(codeHeight)) {
+                    @Composable fun Code(modifier: Modifier) {
                         val codeFill = shiftColor?.copy(alpha = if (outside) .26f else 1f)?.compositeOver(tile)
-                        if (shift != null && codeFill != null) Text(de.luma.calendar.widget.CalendarWidgets.shiftCode(shift.event, plans), Modifier.align(Alignment.TopEnd).background(codeFill, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
+                        if (shift != null && codeFill != null) Text(de.luma.calendar.widget.CalendarWidgets.shiftCode(shift.event, plans), modifier.background(codeFill, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
                             fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, color = if (outside) scheme.onSurfaceVariant.copy(alpha = .7f) else Color(textOnAccent(codeFill.toArgb())), maxLines = 1)
                     }
+                    if (codeHeight > 0.dp) Box(Modifier.fillMaxWidth().height(codeHeight)) { Code(Modifier.align(Alignment.TopEnd)) }
+                    val beside = coded && codeHeight == 0.dp && shift != null
                     Box(Modifier.fillMaxWidth().height(28.dp)) {
+                        if (beside) Code(Modifier.align(Alignment.TopEnd))
                         Box(Modifier.align(Alignment.Center).size(28.dp).background(if (today) scheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                             Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = if (today || active) FontWeight.Bold else if (outside) FontWeight.Normal else FontWeight.Medium,
                                 color = when { today -> scheme.onPrimary; outside -> dayInk?.copy(alpha = .5f) ?: quiet; dayInk != null -> dayInk; active -> scheme.onPrimaryContainer; weekend -> scheme.onSurfaceVariant; else -> scheme.onSurface })
                         }
-                        if (rowHeight.isSpecified && detailed && hidden > 0) Text("+$hidden", Modifier.align(Alignment.TopEnd), fontSize = 9.sp, lineHeight = 11.sp, color = quiet)
+                        if (rowHeight.isSpecified && detailed && hidden > 0) Text("+$hidden", Modifier.align(if (beside) Alignment.TopStart else Alignment.TopEnd), fontSize = 9.sp, lineHeight = 11.sp, color = quiet)
                     }
                     if (detailed) {
                         plan.forEach { o -> if (o == null) Spacer(Modifier.height(entryHeight)) else Entry(title(o, day), chipColor(o.event, outside, tile), outside, Modifier.fillMaxWidth()) }
                         if (!rowHeight.isSpecified && hidden > 0) Text("+$hidden", Modifier.padding(top = 1.dp), fontSize = 9.sp, lineHeight = 11.sp, color = quiet)
                     } else {
-                        Row(Modifier.height(10.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(Modifier.height(10.dp).padding(top = 4.dp).testTag("day-dots-$day"), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             values.map { paint(it.event) }.distinct().take(3).forEach { color -> Box(Modifier.size(width = 10.dp, height = 4.dp).background(Color(color).copy(alpha = if (outside) .35f else 1f), CircleShape)) }
                         }
                         if (values.size > 3 && settings.eventCounts) Text("+${values.size - 3}", fontSize = 9.sp, lineHeight = 11.sp, color = quiet)
@@ -897,7 +904,7 @@ internal fun yearData(events: List<Occurrence>, year: Int, zone: ZoneId, holiday
     val counted = countedInYear(events)
     val months = IntArray(12)
     counted.forEach { o -> val (a, b) = daySpan(o, zone); if (a.year <= year && b.year >= year) for (m in (if (a.year < year) 1 else a.monthValue)..(if (b.year > year) 12 else b.monthValue)) months[m - 1]++ }
-    val (public, breaks) = (if (holidays) events.filter { it.event.category == Category.HOLIDAY } else emptyList()).partition { it.event.publicHoliday }
+    val (public, breaks) = (if (holidays) events.filter { it.event.category == Category.HOLIDAY } else emptyList()).partition { !it.event.schoolBreak }
     return YearData(events.size, dayCounts(counted, year, zone), months, busyDays(public, year, zone), busyDays(breaks, year, zone))
 }
 internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<YearMonth, List<Pair<LocalDate, List<Occurrence>>>>> {

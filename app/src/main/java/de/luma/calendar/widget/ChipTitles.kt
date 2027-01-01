@@ -85,10 +85,16 @@ internal fun <T> planBars(days: List<List<T>?>, fit: Int, shift: (T) -> Boolean,
     days.flatMap { it.orEmpty() }.distinct().filterNot(shift).forEach { value ->
         val span = days.indices.filter { days[it]?.contains(value) == true }
         if (span.size < 2) return@forEach
-        val base = span.maxOf { days[it]!!.count(shift) }
         val limit = if (counted && fit >= 2 && span.any { days[it]!!.size > fit }) fit - 1 else fit
-        val lane = (base until limit).firstOrNull { lane -> bars.none { it.lane == lane && it.from <= span.last() && it.from + it.days > span.first() } } ?: return@forEach
-        bars += ChipBar(value, span.first(), span.size, lane)
+        fun free(day: Int, lane: Int) = lane >= days[day]!!.count(shift) && bars.none { it.lane == lane && day - it.from in 0 until it.days }
+        fun run(from: Int, lane: Int) = span.dropWhile { it < from }.takeWhile { free(it, lane) }.size
+        var at = span.first()
+        while (at <= span.last()) {
+            val lane = (0 until limit).maxByOrNull { run(at, it) } ?: return@forEach
+            val length = run(at, lane)
+            if (length >= 2) bars += ChipBar(value, at, length, lane)
+            at += maxOf(length, 1)
+        }
     }
     return bars
 }

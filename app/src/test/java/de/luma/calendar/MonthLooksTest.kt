@@ -92,6 +92,46 @@ class MonthLooksTest {
         assertEquals(2, (2..6).sumOf { bars("T$it").size }); compose.onNodeWithText("+3", useUnmergedTree = true).assertExists()
     }
 
+    @Test fun aFullDayOnlyInterruptsTheBar() {
+        fun bars(days: List<List<String>>) = planBars(days, 2, { it.startsWith("S") }, counted = false).filter { it.value == "C" }.map { Triple(it.from, it.days, it.lane) }
+        assertEquals(listOf(Triple(3, 4, 0)), bars(listOf(listOf("A", "B"), listOf("A", "B"), listOf("A", "B", "C"), listOf("C"), listOf("C"), listOf("C"), listOf("C"))))
+        assertEquals(listOf(Triple(0, 2, 0), Triple(3, 2, 0)), bars(listOf(listOf("C"), listOf("C"), listOf("S1", "S2", "C"), listOf("C"), listOf("C"), emptyList(), emptyList())))
+    }
+    @Test fun lowRowsKeepEntriesVisibleBesideShiftCodes() {
+        listOf(262.dp, 292.dp, 340.dp).forEach { height ->
+            show(listOf(event(1, "Arzt", first.plusDays(11))), fill = height, plans = listOf(plan))
+            val day = cell(first.plusDays(11)); val title = bars("Arzt")
+            val dots = compose.onAllNodesWithTag("day-dots-${first.plusDays(11)}", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+            assertTrue("$height $title $dots $day", title.any { it.bottom <= day.bottom + .5f } || dots.any { it.height >= 10f && it.bottom <= day.bottom + .5f })
+            compose.onNodeWithTag("shift-code-${first.plusDays(11)}", useUnmergedTree = true).assertExists()
+        }
+    }
+    @Test fun shiftsOutsideTheShownWeeksReserveNoRoom() {
+        val february = LocalDate.of(2027, 2, 1); val later = ShiftPresets.plan(1, ShiftPresets.models.first(), LocalDate.of(2027, 3, 1), { it })
+        fun top(plans: List<ShiftPlan>): Float {
+            val settings = AppSettings(shiftStyle = ShiftStyle.CODE); val all = EventEngine.occurrences(ShiftEngine.events(plans, february, february.plusDays(42)), february, february.plusDays(42))
+            compose.runOnUiThread { compose.activity.setContent { GimboTheme(settings) { MonthGrid(february.plusDays(9), february, all, settings, february, plans, {}, {}) {} } } }; compose.waitForIdle()
+            return compose.onAllNodes(hasText("15"), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot.top
+        }
+        assertEquals(top(emptyList()), top(listOf(later)), .5f)
+    }
+    @Test fun longImportedHolidaysStayHolidaysInTheYear() {
+        val feast = Holiday("import/3", first, first.plusDays(6), "Fest", imported = true).event(Locale.GERMAN)
+        val year = yearData(EventEngine.occurrences(listOf(feast), first, first.plusYears(1)), 2027, zone, true)
+        assertEquals(6, year.holidays.size); assertTrue(year.breaks.isEmpty())
+        assertTrue(Holiday("import/4", first, first.plusDays(4), "Fest", imported = true).event(Locale.GERMAN).publicHoliday)
+    }
+    @Config(qualifiers = "ar-ldrtl-w411dp-h891dp-420dpi")
+    @Test fun barsLieOverTheirDaysInRightToLeftWidgets() {
+        val view = widget(listOf(event(1, "Kur", first.plusDays(10), 3)), WidgetSettings(layout = WidgetLayout.MONTH, weekNumbers = true)) as ViewGroup
+        view.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        view.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.EXACTLY)); view.layout(0, 0, 1000, 1600)
+        fun place(v: View) = android.graphics.Rect(0, 0, v.width, v.height).also { view.offsetDescendantRectToMyCoords(v, it) }
+        val bar = place(all(view).filterIsInstance<TextView>().single { it.id == R.id.widget_chip_text && it.text.toString() == "Kur" })
+        val days = all(view).filter { it.id == R.id.widget_day_root && it.findViewById<TextView>(R.id.widget_day_number).text.toString() in listOf("11", "13") }.map(::place)
+        assertEquals(2, days.size); assertTrue("$bar $days", kotlin.math.abs(bar.left - days.minOf { it.left }) < 8 && kotlin.math.abs(bar.right - days.maxOf { it.right }) < 8)
+    }
+
     private fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
     private fun widget(events: List<Event>, options: WidgetSettings = WidgetSettings(layout = WidgetLayout.MONTH), month: Boolean = true, calendars: List<UserCalendar> = UserCalendar.defaults(), size: Pair<Int, Int> = 376 to 600) =
         CalendarWidgets.render(context, 81, month, AppSettings(theme = ThemeMode.DARK), events, calendars, emptyList(), emptyList(), false, options = options, size = size, shown = YearMonth.from(first), week = first).apply(context, FrameLayout(context))

@@ -66,7 +66,7 @@ import java.time.*
     val todayTint = MaterialTheme.colorScheme.primary.copy(alpha = .04f); val weekendTint = if (lightTheme()) MaterialTheme.colorScheme.surfaceDim.copy(alpha = .7f) else MaterialTheme.colorScheme.surfaceContainerLow; val holidayTint = Color(de.luma.calendar.model.Category.HOLIDAY.color).copy(alpha = .08f)
     fun dayTint(day: LocalDate) = when {
         day == today -> todayTint
-        settings.highlightHolidays && allDay[day].orEmpty().any { it.event.category == de.luma.calendar.model.Category.HOLIDAY } -> holidayTint
+        settings.highlightHolidays && allDay[day].orEmpty().any { it.event.publicHoliday } -> holidayTint
         settings.highlightWeekends && day.dayOfWeek in weekendSet -> weekendTint
         else -> Color.Transparent
     }

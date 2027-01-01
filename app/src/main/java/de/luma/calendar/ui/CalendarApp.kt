@@ -12,7 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.*
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -35,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +55,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import de.luma.calendar.model.*
+import de.luma.calendar.widget.planBars
+import de.luma.calendar.widget.planEntries
 import de.luma.calendar.i18n.*
 import java.time.*
 import java.time.temporal.WeekFields
@@ -626,7 +628,7 @@ private fun YearGrid(year: Int, data: YearData, settings: AppSettings, currentDa
     val t = texts()
     val locale = t.locale
     val counts = data.days
-    val holidays = data.holidays
+    val holidays = data.holidays; val breaks = data.breaks
     val shifts = remember(plans, year) { yearShifts(plans, year) }
     val weekend = remember(locale) { weekendDays(locale) }
     val weekdays = (0L..6L).map { LocalDate.of(2024, 1, if (settings.mondayFirst) 1 else 7).plusDays(it) }
@@ -643,7 +645,7 @@ private fun YearGrid(year: Int, data: YearData, settings: AppSettings, currentDa
         val numbers = remember(style, density, locale) { (1..31).map { measurer.measure(it.toString(), style, maxLines = 1, softWrap = false) } }
         val mirrored = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl
         val primary = MaterialTheme.colorScheme.primary; val onPrimary = MaterialTheme.colorScheme.onPrimary; val ink = MaterialTheme.colorScheme.onSurface
-        val faint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f); val holidayFill = Color(Category.HOLIDAY.color).copy(alpha = .35f)
+        val faint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f); val holidayFill = Color(Category.HOLIDAY.color).copy(alpha = .35f); val breakFill = Color(Category.HOLIDAY.color).copy(alpha = .15f)
         LazyVerticalGrid(GridCells.Fixed(layout.columns), Modifier.fillMaxSize().testTag("year-grid"), contentPadding = PaddingValues(start = YEAR_EDGE, end = YEAR_EDGE, top = 4.dp, bottom = if (layout.fill) 8.dp else 100.dp),
             horizontalArrangement = Arrangement.spacedBy(YEAR_GAP), verticalArrangement = Arrangement.spacedBy(YEAR_ROW_GAP)) {
             items(12) { index ->
@@ -662,7 +664,7 @@ private fun YearGrid(year: Int, data: YearData, settings: AppSettings, currentDa
                         for (day in 1..month.lengthOfMonth()) {
                             val date = month.atDay(day)
                             Box(Modifier.clip(CircleShape).clickable { onDay(date) }.testTag("year-day-$date").semantics {
-                                contentDescription = listOfNotNull(date.pretty(locale), t("Heute").takeIf { date == currentDay }, t("Feiertag").takeIf { date in holidays }, t.plural("%1\$s Termine", counts[date] ?: 0).takeIf { (counts[date] ?: 0) > 0 }, t("Schicht").takeIf { shifts[date] != null }).joinToString(" · ")
+                                contentDescription = listOfNotNull(date.pretty(locale), t("Heute").takeIf { date == currentDay }, t("Feiertag").takeIf { date in holidays }, t("Schulferien").takeIf { date in breaks }, t.plural("%1\$s Termine", counts[date] ?: 0).takeIf { (counts[date] ?: 0) > 0 }, t("Schicht").takeIf { shifts[date] != null }).joinToString(" · ")
                             })
                         }
                     }, Modifier.fillMaxWidth().height(layout.cellHeight * weeks).drawBehind {
@@ -670,7 +672,7 @@ private fun YearGrid(year: Int, data: YearData, settings: AppSettings, currentDa
                         for (day in 1..month.lengthOfMonth()) {
                             val date = month.atDay(day); val place = day + offset - 1; val n = counts[date] ?: 0
                             val left = wide * (if (mirrored) 6 - place % 7 else place % 7); val top = high * (place / 7)
-                            val fill = when { date == currentDay -> primary; date in holidays -> holidayFill; n >= 4 -> primary.copy(alpha = .5f); n >= 2 -> primary.copy(alpha = .32f); n == 1 -> primary.copy(alpha = .17f); else -> Color.Transparent }
+                            val fill = when { date == currentDay -> primary; date in holidays -> holidayFill; n >= 4 -> primary.copy(alpha = .5f); n >= 2 -> primary.copy(alpha = .32f); n == 1 -> primary.copy(alpha = .17f); date in breaks -> breakFill; else -> Color.Transparent }
                             if (fill != Color.Transparent) drawCircle(fill, round / 2, Offset(left + wide / 2, top + high / 2))
                             val text = numbers[day - 1]
                             drawText(text, if (date == currentDay) onPrimary else if (settings.highlightWeekends && date.dayOfWeek in weekend) faint else ink, Offset(left + (wide - text.size.width) / 2, top + (high - text.size.height) / 2))
@@ -734,14 +736,8 @@ internal fun busyDays(events: List<Occurrence>, year: Int, zone: ZoneId): Set<Lo
 
 internal fun daySpan(o: Occurrence, zone: ZoneId) = o.start.withZoneSameInstant(zone).toLocalDate() to o.end.withZoneSameInstant(zone).minusNanos(1).toLocalDate()
 
-private fun Modifier.bleed(start: androidx.compose.ui.unit.Dp, end: androidx.compose.ui.unit.Dp) = if (start == 0.dp && end == 0.dp) this else layout { measurable, constraints ->
-    val left = start.roundToPx(); val width = constraints.maxWidth + left + end.roundToPx()
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-left, 0) }
-}
-
 @Composable
-private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, plans: List<ShiftPlan>, onSelect: (LocalDate) -> Unit, onOpen: (LocalDate) -> Unit, fill: Dp = Dp.Unspecified, onCreate: (LocalDate) -> Unit) {
+internal fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurrence>, settings: AppSettings, currentDay: LocalDate, plans: List<ShiftPlan>, onSelect: (LocalDate) -> Unit, onOpen: (LocalDate) -> Unit, fill: Dp = Dp.Unspecified, onCreate: (LocalDate) -> Unit) {
     val haptic = LocalHapticFeedback.current
     val t = texts()
     val locale = t.locale
@@ -776,68 +772,91 @@ private fun MonthGrid(selected: LocalDate, start: LocalDate, events: List<Occurr
         val rows = ((YearMonth.from(selected).lengthOfMonth() + java.time.temporal.ChronoUnit.DAYS.between(start, selected.withDayOfMonth(1)) + 6) / 7).toInt()
         val rowHeight = if (fill.isSpecified) ((fill - 22.dp) / rows).coerceAtLeast(48.dp) else Dp.Unspecified
         val entryHeight = with(LocalDensity.current) { 13.sp.toDp() } + 2.dp
-        repeat(rows) { row -> Row(verticalAlignment = Alignment.Top) {
-            if (settings.weekNumbers) Text(start.plusDays(row * 7L + if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()).toString(), Modifier.width(22.dp).padding(top = 12.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f))
-            repeat(7) { col ->
-                val day = start.plusDays(row * 7L + col)
+        val coded = settings.shiftStyle == ShiftStyle.CODE && remember(byDay) { byDay.values.any { day -> day.any { ShiftEngine.isShift(it.event) } } }
+        val codeHeight = if (coded) with(LocalDensity.current) { 10.sp.toDp() } else 0.dp
+        val limit = if (!rowHeight.isSpecified) settings.monthEntries else ((rowHeight - 39.dp - codeHeight) / entryHeight).toInt().coerceIn(0, maxOf(settings.monthEntries, 6))
+        val scheme = MaterialTheme.colorScheme
+        val numberWidth = if (settings.weekNumbers) 22.dp else 0.dp
+        repeat(rows) { row -> Box {
+            val dates = (0L..6L).map { start.plusDays(row * 7L + it) }
+            val shown = remember(byDay, start, row, settings.shiftStyle) { dates.map { day -> byDay[day].orEmpty().let { all -> if (settings.shiftStyle == ShiftStyle.CHIP) all.sortedByDescending { ShiftEngine.isShift(it.event) } else all.filterNot { ShiftEngine.isShift(it.event) } } } }
+            val bars = remember(shown, limit, settings.monthStyle) { if (settings.monthStyle == MonthStyle.DETAILED && limit > 0) planBars(shown, limit, { ShiftEngine.isShift(it.event) }, counted = false) else emptyList() }
+            fun outside(day: LocalDate) = day.month != selected.month
+            fun chipColor(event: Event, outside: Boolean, tile: Color) = Color(paint(event)).copy(alpha = if (outside) .26f else .9f).compositeOver(tile)
+            fun title(o: Occurrence, day: LocalDate) = (if (settings.monthTimes && !o.event.allDay && day == spans.getValue(o.key).first) o.start.withZoneSameInstant(zone).format(Formats.time(t.context, locale)) + " " else "") + o.title
+            @Composable fun Entry(text: String, color: Color, outside: Boolean, modifier: Modifier) {
+                val ink = LocalTextInks.current.on(TextArea.ENTRIES, color.toArgb())?.let(::Color)
+                Text(text, modifier.height(entryHeight).padding(top = 2.dp).background(color, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).fadeEnd(), maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                    fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = if (outside) (ink ?: scheme.onSurfaceVariant).copy(alpha = .7f) else ink ?: Color(textOnAccent(color.toArgb())))
+            }
+            Row(if (rowHeight.isSpecified) Modifier else Modifier.height(IntrinsicSize.Max), verticalAlignment = Alignment.Top) {
+            if (settings.weekNumbers) Text(start.plusDays(row * 7L + if (settings.mondayFirst) 0 else 1).get(WeekFields.ISO.weekOfWeekBasedYear()).toString(), Modifier.width(numberWidth).padding(top = 12.dp + codeHeight), fontSize = 10.sp, color = scheme.onSurfaceVariant.copy(alpha = .7f))
+            dates.forEachIndexed { col, day ->
                 val active = day == selected
                 val today = day == currentDay
-                val dayAll = byDay[day].orEmpty()
-                val shift = dayAll.firstOrNull { ShiftEngine.isShift(it.event) }
-                val values = if (settings.shiftStyle == ShiftStyle.CHIP) dayAll else dayAll.filterNot { ShiftEngine.isShift(it.event) }
+                val shift = byDay[day].orEmpty().firstOrNull { ShiftEngine.isShift(it.event) }
+                val values = shown[col]
                 val shiftColor = shift?.let { Color(it.event.calendarColor(calendars)) }
-                val holidayCount = values.count { it.event.category == Category.HOLIDAY }
-                val room = rowHeight - 39.dp - if (shift != null && settings.shiftStyle == ShiftStyle.CODE) 10.dp else 0.dp
-                val limit = if (!rowHeight.isSpecified) settings.monthEntries else (room / entryHeight).toInt().coerceIn(0, maxOf(settings.monthEntries, 6))
-                val hidden = if (settings.eventCounts) values.size - limit else 0
+                val holidayCount = values.count { it.event.publicHoliday }
                 val detailed = settings.monthStyle == MonthStyle.DETAILED && (limit > 0 || values.isEmpty())
+                val own = bars.filter { col - it.from in 0 until it.days }
+                val plan = if (detailed) planEntries(values.filter { value -> own.none { it.value == value } }, own.mapTo(hashSetOf()) { it.lane }, limit) else emptyList()
+                val hidden = if (settings.eventCounts) values.size - own.size - plan.count { it != null } else 0
                 val weekend = day.dayOfWeek in weekendSet
-                val outside = day.month != selected.month
-                val base = if (light) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.background
+                val outside = outside(day)
+                val base = if (light && !outside) scheme.surfaceContainer else scheme.background
                 val tileColor = when {
-                    active -> MaterialTheme.colorScheme.primaryContainer
-                    shiftColor != null && settings.shiftStyle == ShiftStyle.TINT -> shiftColor.copy(alpha = if (outside) .12f else .26f)
+                    active -> scheme.primaryContainer
+                    shiftColor != null && settings.shiftStyle == ShiftStyle.TINT -> shiftColor.copy(alpha = if (outside) .08f else .26f)
+                    outside -> Color.Transparent
                     holidayCount > 0 && settings.highlightHolidays -> Color(Category.HOLIDAY.color).copy(alpha = .14f)
-                    weekend && settings.highlightWeekends || light && outside -> if (light) lerp(MaterialTheme.colorScheme.background, base, .4f) else MaterialTheme.colorScheme.surfaceContainerLow
+                    weekend && settings.highlightWeekends -> if (light) lerp(scheme.background, base, .4f) else scheme.surfaceContainerLow
                     else -> Color.Transparent
                 }
                 val tile = tileColor.compositeOver(base)
                 val dayInk = textInk(TextArea.DAYS, tile)
-                Column(Modifier.weight(1f).then(if (rowHeight.isSpecified) Modifier.height(rowHeight) else Modifier.heightIn(min = if (detailed) 76.dp + 15.dp * (settings.monthEntries - 2) else 56.dp)).padding(1.5.dp)
-                    .then(if (light) Modifier.dayTile(tile, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (outside) .6f else 1f), if (active) 1.5.dp else 1.dp, 10.dp) else Modifier.background(tileColor, RoundedCornerShape(12.dp))).partnerMark(partner, day, outside)
+                val quiet = if (outside) scheme.onSurfaceVariant.copy(alpha = .5f) else scheme.onSurfaceVariant
+                Column(Modifier.weight(1f).then(if (rowHeight.isSpecified) Modifier.height(rowHeight) else Modifier.fillMaxHeight().heightIn(min = if (settings.monthStyle == MonthStyle.DETAILED && limit > 0) 76.dp + 15.dp * (settings.monthEntries - 2) else 56.dp)).padding(1.5.dp)
+                    .then(if (light) Modifier.dayTile(tile, if (active) scheme.primary else if (outside) Color.Transparent else scheme.outlineVariant, if (active) 1.5.dp else 1.dp, 10.dp) else Modifier.background(tileColor, RoundedCornerShape(12.dp))).partnerMark(partner, day, outside)
                     .testTag("calendar-day-$day").semantics { contentDescription = day.pretty(locale) + (shift?.let { " · " + it.event.title }.orEmpty()) + (partner?.view?.get(day)?.let { " · " + partnerText(t, partner.view, it) }.orEmpty()) + " · " + t.plural("%1\$s Termine", values.size) + " · " + t.plural("%1\$s Feiertage", holidayCount); this.selected = active }
                     .combinedClickable(onClickLabel = gestureLabel(settings.dayTap) ?: day.pretty(locale), onLongClickLabel = gestureLabel(settings.dayLongPress),
                         onLongClick = if (settings.dayLongPress == DayGesture.NONE) null else ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); act(settings.dayLongPress, day) }),
                         onDoubleClick = if (settings.dayDoubleTap == DayGesture.NONE) null else ({ act(settings.dayDoubleTap, day) })) { act(settings.dayTap, day) }.padding(horizontal = 2.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val codeFill = shiftColor?.copy(alpha = if (outside) .45f else 1f)?.compositeOver(tile)
-                    if (shift != null && codeFill != null && settings.shiftStyle == ShiftStyle.CODE) Text(de.luma.calendar.widget.CalendarWidgets.shiftCode(shift.event, plans), Modifier.align(Alignment.End).background(codeFill, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
-                        fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, color = Color(textOnAccent(codeFill.toArgb())), maxLines = 1)
+                    if (coded) Box(Modifier.fillMaxWidth().height(codeHeight)) {
+                        val codeFill = shiftColor?.copy(alpha = if (outside) .26f else 1f)?.compositeOver(tile)
+                        if (shift != null && codeFill != null) Text(de.luma.calendar.widget.CalendarWidgets.shiftCode(shift.event, plans), Modifier.align(Alignment.TopEnd).background(codeFill, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp).testTag("shift-code-$day"),
+                            fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, color = if (outside) scheme.onSurfaceVariant.copy(alpha = .7f) else Color(textOnAccent(codeFill.toArgb())), maxLines = 1)
+                    }
                     Box(Modifier.fillMaxWidth().height(28.dp)) {
-                        Box(Modifier.align(Alignment.Center).size(28.dp).background(if (today) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
-                            Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = if (today || active) FontWeight.Bold else FontWeight.Medium,
-                                color = when { today -> MaterialTheme.colorScheme.onPrimary; outside -> (dayInk ?: MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = .65f); dayInk != null -> dayInk; active -> MaterialTheme.colorScheme.onPrimaryContainer; weekend -> MaterialTheme.colorScheme.onSurfaceVariant; else -> MaterialTheme.colorScheme.onSurface })
+                        Box(Modifier.align(Alignment.Center).size(28.dp).background(if (today) scheme.primary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = if (today || active) FontWeight.Bold else if (outside) FontWeight.Normal else FontWeight.Medium,
+                                color = when { today -> scheme.onPrimary; outside -> dayInk?.copy(alpha = .5f) ?: quiet; dayInk != null -> dayInk; active -> scheme.onPrimaryContainer; weekend -> scheme.onSurfaceVariant; else -> scheme.onSurface })
                         }
-                        if (rowHeight.isSpecified && detailed && hidden > 0) Text("+$hidden", Modifier.align(Alignment.TopEnd), fontSize = 9.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (rowHeight.isSpecified && detailed && hidden > 0) Text("+$hidden", Modifier.align(Alignment.TopEnd), fontSize = 9.sp, lineHeight = 11.sp, color = quiet)
                     }
                     if (detailed) {
-                        values.take(limit).forEach { occurrence ->
-                            val color = Color(paint(occurrence.event))
-                            val (first, last) = spans.getValue(occurrence.key)
-                            val chip = color.copy(alpha = if (outside) .45f else .9f).compositeOver(tile)
-                            val left = day > first && col > 0
-                            val right = day < last && col < 6
-                            val shape = RoundedCornerShape(topStart = if (left) 0.dp else 4.dp, bottomStart = if (left) 0.dp else 4.dp, topEnd = if (right) 0.dp else 4.dp, bottomEnd = if (right) 0.dp else 4.dp)
-                            Text(if (left) " " else (if (settings.monthTimes && !occurrence.event.allDay && day == first) occurrence.start.withZoneSameInstant(zone).format(Formats.time(t.context, locale)) + " " else "") + occurrence.title, Modifier.fillMaxWidth().padding(top = 2.dp).bleed(if (left) 3.5.dp else 0.dp, if (right) 3.5.dp else 0.dp).background(chip, shape).padding(horizontal = 3.dp).fadeEnd(),
-                                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, fontSize = 9.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, color = textInk(TextArea.ENTRIES, chip) ?: Color(textOnAccent(chip.toArgb())))
-                        }
-                        if (!rowHeight.isSpecified && hidden > 0) Text("+$hidden", Modifier.padding(top = 1.dp), fontSize = 9.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        plan.forEach { o -> if (o == null) Spacer(Modifier.height(entryHeight)) else Entry(title(o, day), chipColor(o.event, outside, tile), outside, Modifier.fillMaxWidth()) }
+                        if (!rowHeight.isSpecified && hidden > 0) Text("+$hidden", Modifier.padding(top = 1.dp), fontSize = 9.sp, lineHeight = 11.sp, color = quiet)
                     } else {
                         Row(Modifier.height(10.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            values.map { paint(it.event) }.distinct().take(3).forEach { color -> Box(Modifier.size(width = 10.dp, height = 4.dp).background(Color(color), CircleShape)) }
+                            values.map { paint(it.event) }.distinct().take(3).forEach { color -> Box(Modifier.size(width = 10.dp, height = 4.dp).background(Color(color).copy(alpha = if (outside) .35f else 1f), CircleShape)) }
                         }
-                        if (values.size > 3 && settings.eventCounts) Text("+${values.size - 3}", fontSize = 9.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (values.size > 3 && settings.eventCounts) Text("+${values.size - 3}", fontSize = 9.sp, lineHeight = 11.sp, color = quiet)
                     }
                 }
+            }
+            }
+            val parts = bars.flatMap { bar -> bar.split { outside(dates[it]) } }
+            if (parts.isNotEmpty()) Layout({
+                parts.forEach { part ->
+                    val day = dates[part.from]; val outside = outside(day)
+                    val base = if (light && !outside) scheme.surfaceContainer else scheme.background
+                    Entry(if (part.titled || !outside) title(part.value, day) else "", chipColor(part.value.event, outside, base), outside, Modifier.testTag("month-bar-$day").semantics { hideFromAccessibility() })
+                }
+            }, Modifier.matchParentSize().padding(start = numberWidth)) { items, constraints ->
+                val cell = constraints.maxWidth / 7f; val edge = 3.5.dp.toPx(); val line = entryHeight.roundToPx(); val top = 1.5.dp.roundToPx() + 4.dp.roundToPx() + codeHeight.roundToPx() + 28.dp.roundToPx()
+                val placed = items.mapIndexed { index, item -> item.measure(Constraints.fixedWidth((cell * parts[index].days - edge * 2).roundToInt().coerceAtLeast(0))) }
+                layout(constraints.maxWidth, constraints.maxHeight) { placed.forEachIndexed { index, item -> item.placeRelative((cell * parts[index].from + edge).roundToInt(), top + line * parts[index].lane) } }
             }
         } }
     }
@@ -873,12 +892,13 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
 
 internal fun listLoad(events: List<Event>) = events.sumOf { when (it.repeat) { Repeat.DAILY -> 365; Repeat.WEEKLY -> 52; Repeat.MONTHLY -> 12; else -> 1 }.toInt() }
 internal fun countedInYear(events: List<Occurrence>) = events.filter { !ShiftEngine.isShift(it.event) && it.event.category != Category.HOLIDAY }
-internal class YearData(val occurrences: Int, val days: Map<LocalDate, Int>, val months: IntArray, val holidays: Set<LocalDate>)
+internal class YearData(val occurrences: Int, val days: Map<LocalDate, Int>, val months: IntArray, val holidays: Set<LocalDate>, val breaks: Set<LocalDate> = emptySet())
 internal fun yearData(events: List<Occurrence>, year: Int, zone: ZoneId, holidays: Boolean): YearData {
     val counted = countedInYear(events)
     val months = IntArray(12)
     counted.forEach { o -> val (a, b) = daySpan(o, zone); if (a.year <= year && b.year >= year) for (m in (if (a.year < year) 1 else a.monthValue)..(if (b.year > year) 12 else b.monthValue)) months[m - 1]++ }
-    return YearData(events.size, dayCounts(counted, year, zone), months, if (holidays) busyDays(events.filter { it.event.category == Category.HOLIDAY }, year, zone) else emptySet())
+    val (public, breaks) = (if (holidays) events.filter { it.event.category == Category.HOLIDAY } else emptyList()).partition { it.event.publicHoliday }
+    return YearData(events.size, dayCounts(counted, year, zone), months, busyDays(public, year, zone), busyDays(breaks, year, zone))
 }
 internal fun agendaSections(events: List<Occurrence>, zone: ZoneId): List<Pair<YearMonth, List<Pair<LocalDate, List<Occurrence>>>>> {
     val days = mutableListOf<Pair<LocalDate, MutableList<Occurrence>>>()

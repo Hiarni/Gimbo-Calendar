@@ -103,6 +103,9 @@ object CalendarWidgets {
     const val STEP = "de.luma.calendar.widget.STEP"
     const val EXPAND = "de.luma.calendar.widget.EXPAND"
     private const val SOURCE_JOB = 0x6A1D0001
+    private const val FADED_FILL = 52
+    private const val FADED_TEXT = 130
+    private const val FADED_NUMBER = 100
     private const val MAX_ROWS = 30
     internal const val MAX_LINES = 60
     internal const val NOTE_PICTURES = 6
@@ -418,7 +421,7 @@ object CalendarWidgets {
             else (chosen.color or 0xFF000000).let { color -> given.copy(background = color, foregroundColor = given.foregroundColor ?: (textOnAccent(color.toInt()).toLong() and 0xFFFFFFFF), accentColor = given.accentColor ?: (textOnAccent(color.toInt()).toLong() and 0xFFFFFFFF)) }
         val configuration = context.resources.configuration
         val (width, height) = size ?: size(AppWidgetManager.getInstance(context).getAppWidgetOptions(id) ?: Bundle(), configuration.orientation == Configuration.ORIENTATION_LANDSCAPE, monthProvider)
-        val (_, foreground, background, accent, weekend, plainAccent) = look(configuration, settings, options)
+        val (lightInk, foreground, background, accent, weekend, plainAccent) = look(configuration, settings, options)
         val weekendDays = de.luma.calendar.ui.weekendDays(configuration.locales[0])
         fun dim(color: Int, alpha: Int) = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
         fun paint(event: Event) = (categories.firstOrNull { it.id == event.categoryId }?.color ?: event.calendarColor(calendars)).toInt()
@@ -565,7 +568,7 @@ object CalendarWidgets {
                 val titles = ChipTitles(chipSize * font * density, ((cellWidth - 7.5f) * density).toInt(), ChipTitles.bold(context.resources.configuration))
                 fun entries(date: LocalDate) = onDay(date).let { all -> if (shiftStyle == WidgetShiftStyle.CHIP) all else all.filterNot { ShiftEngine.isShift(it.event) } }
                 fun before(o: Occurrence, date: LocalDate): String { val local = o.start.withZoneSameInstant(zone); return if (options.chipTimes && !o.event.allDay && (ShiftEngine.isShift(o.event) || local.toLocalDate() == date)) local.format(time) + " " else "" }
-                fun chip(layout: Int, text: String, lines: Int, event: Event?, bar: Boolean = false): RemoteViews {
+                fun chip(layout: Int, text: String, lines: Int, event: Event?, bar: Boolean = false, faded: Boolean = false): RemoteViews {
                     val chip = RemoteViews(context.packageName, layout)
                     chip.setTextViewText(R.id.widget_chip_text, text)
                     chip.setTextViewTextSize(R.id.widget_chip_text, TypedValue.COMPLEX_UNIT_SP, chipSize)
@@ -573,16 +576,17 @@ object CalendarWidgets {
                     val color = event?.let(::paint)
                     if (color != null && options.chips == WidgetChips.FILLED) {
                         chip.setInt(R.id.widget_chip_background, "setColorFilter", color)
-                        chip.setTextColor(R.id.widget_chip_text, entryInk(color))
+                        if (faded) chip.setInt(R.id.widget_chip_background, "setImageAlpha", FADED_FILL)
+                        chip.setTextColor(R.id.widget_chip_text, if (faded) dim(dayInk, FADED_TEXT) else entryInk(color))
                     } else {
-                        if (color != null && bar) { chip.setInt(R.id.widget_chip_background, "setColorFilter", color); chip.setInt(R.id.widget_chip_background, "setImageAlpha", 56) }
+                        if (color != null && bar) { chip.setInt(R.id.widget_chip_background, "setColorFilter", color); chip.setInt(R.id.widget_chip_background, "setImageAlpha", if (faded) 26 else 56) }
                         else chip.setViewVisibility(R.id.widget_chip_background, View.GONE)
-                        chip.setTextColor(R.id.widget_chip_text, if (color == null) dim(dayInk, 220) else ink(TextArea.ENTRIES, surface, readableAccent(color or 0xFF000000.toInt(), background)))
+                        chip.setTextColor(R.id.widget_chip_text, if (color == null) dim(dayInk, if (faded) FADED_TEXT else 220) else if (faded) dim(dayInk, FADED_TEXT) else ink(TextArea.ENTRIES, surface, readableAccent(color or 0xFF000000.toInt(), background)))
                     }
                     return chip
                 }
                 fun row(dates: List<LocalDate>, header: Boolean): RemoteViews {
-                    val bars = if (header || !chips) emptyList() else planBars(dates.map { date -> if (showMonth && date.month != first.month && !options.outsideDays) null else entries(date) }, fit) { ShiftEngine.isShift(it.event) }
+                    val bars = if (header || !chips) emptyList() else planBars(dates.map { date -> if (showMonth && date.month != first.month && !options.outsideDays) null else entries(date) }, fit, { ShiftEngine.isShift(it.event) })
                     val rv = RemoteViews(context.packageName, R.layout.widget_week_row)
                     if (numbered) {
                         val number = RemoteViews(context.packageName, R.layout.widget_week_number)
@@ -616,27 +620,27 @@ object CalendarWidgets {
                         val all = onDay(date)
                         val shift = all.firstOrNull { ShiftEngine.isShift(it.event) }
                         val values = if (shiftStyle == WidgetShiftStyle.CHIP) all else all.filterNot { ShiftEngine.isShift(it.event) }
-                        val holiday = options.weekend && values.any { it.event.category == Category.HOLIDAY }
-                        val ink = if (weekendDay || holiday) weekend else dayInk
+                        val holiday = options.weekend && values.any { it.event.publicHoliday }
+                        val ink = if ((weekendDay || holiday) && !outside) weekend else dayInk
                         if (shift != null && shiftStyle == WidgetShiftStyle.TINT) {
                             day.setViewVisibility(R.id.widget_day_tint, View.VISIBLE)
                             day.setInt(R.id.widget_day_tint, "setColorFilter", paint(shift.event) or 0xFF000000.toInt())
-                            day.setInt(R.id.widget_day_tint, "setImageAlpha", if (outside) 36 else 76)
+                            day.setInt(R.id.widget_day_tint, "setImageAlpha", if (outside) 24 else 76)
                         }
                         if (shift != null && shiftStyle == WidgetShiftStyle.CODE) {
                             val color = paint(shift.event) or 0xFF000000.toInt()
                             day.setViewVisibility(R.id.widget_day_code, View.VISIBLE)
                             day.setInt(R.id.widget_day_code_background, "setColorFilter", color)
-                            day.setInt(R.id.widget_day_code_background, "setImageAlpha", if (outside) 115 else 255)
+                            day.setInt(R.id.widget_day_code_background, "setImageAlpha", if (outside) FADED_FILL else 255)
                             day.setTextViewText(R.id.widget_day_code_text, shiftCode(shift.event, plans))
-                            day.setTextColor(R.id.widget_day_code_text, entryInk(color))
+                            day.setTextColor(R.id.widget_day_code_text, if (outside) dim(dayInk, FADED_TEXT) else entryInk(color))
                             day.setTextViewTextSize(R.id.widget_day_code_text, TypedValue.COMPLEX_UNIT_SP, minOf(8f * options.textScale / 100f, numberSize * .75f))
                         }
                         if (date == today) {
                             day.setViewVisibility(R.id.widget_day_mark, View.VISIBLE)
                             day.setInt(R.id.widget_day_mark, "setColorFilter", accent)
                             day.setTextColor(R.id.widget_day_number, textOnAccent(accent or 0xFF000000.toInt()))
-                        } else day.setTextColor(R.id.widget_day_number, if (outside) dim(ink, 150) else ink)
+                        } else day.setTextColor(R.id.widget_day_number, if (outside) dim(ink, FADED_NUMBER) else ink)
                         day.setTextViewText(R.id.widget_day_number, date.dayOfMonth.toString())
                         day.setTextViewTextSize(R.id.widget_day_number, TypedValue.COMPLEX_UNIT_SP, numberSize)
                         day.setInt(R.id.widget_day_number, "setHeight", px((if (dots) minOf(numberHeight + 4, cellHeight - dotRoom) else numberHeight).toFloat()))
@@ -654,13 +658,13 @@ object CalendarWidgets {
                             fun reach(slot: Int) { while (line < slot) { day.addView(R.id.widget_day_chips, chip(R.layout.widget_chip, "", 1, null)); line++ } }
                             plan.chips.sortedBy { it.second }.forEach { (o, slot, lines) ->
                                 reach(slot); line += lines
-                                day.addView(R.id.widget_day_chips, chip(if (lines == 2) R.layout.widget_chip_two else R.layout.widget_chip, titles.best(before(o, date), o.title.take(40), lines), lines, o.event))
+                                day.addView(R.id.widget_day_chips, chip(if (lines == 2) R.layout.widget_chip_two else R.layout.widget_chip, titles.best(before(o, date), o.title.take(40), lines), lines, o.event, faded = outside))
                             }
-                            if (more) { reach(fit - 1); day.addView(R.id.widget_day_chips, chip(R.layout.widget_chip, "+" + plan.hidden, 1, null)) }
+                            if (more) { reach(fit - 1); day.addView(R.id.widget_day_chips, chip(R.layout.widget_chip, "+" + plan.hidden, 1, null, faded = outside)) }
                             else if (plan.hidden > 0) {
                                 day.setViewVisibility(R.id.widget_day_more, View.VISIBLE)
                                 day.setTextViewText(R.id.widget_day_more, "+" + plan.hidden)
-                                day.setTextColor(R.id.widget_day_more, dim(dayInk, 220))
+                                day.setTextColor(R.id.widget_day_more, dim(dayInk, if (outside) FADED_TEXT else 220))
                                 day.setTextViewTextSize(R.id.widget_day_more, TypedValue.COMPLEX_UNIT_SP, minOf(8f * options.textScale / 100f, numberSize * .75f))
                             }
                         } else if (!dots) day.setViewVisibility(R.id.widget_day_dots, View.GONE)
@@ -668,7 +672,7 @@ object CalendarWidgets {
                             day.setTextViewText(R.id.widget_day_dots, if (values.isEmpty()) "" else "●".repeat(minOf(3, values.size)))
                             day.setInt(R.id.widget_day_dots, "setHeight", px(dotRoom.toFloat()))
                             day.setTextViewTextSize(R.id.widget_day_dots, TypedValue.COMPLEX_UNIT_SP, dotRoom * .9f / font)
-                            day.setTextColor(R.id.widget_day_dots, values.firstOrNull()?.event?.let(::paint) ?: accent)
+                            day.setTextColor(R.id.widget_day_dots, (values.firstOrNull()?.event?.let(::paint) ?: accent).let { if (outside) dim(it, FADED_TEXT) else it })
                         }
                         day.setContentDescription(R.id.widget_day_root, listOfNotNull(date.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL).withLocale(locale)),
                             shift?.takeIf { shiftStyle != WidgetShiftStyle.CHIP }?.title, context.plural("%1\$s Termine", values.size)).joinToString(", "))
@@ -682,9 +686,10 @@ object CalendarWidgets {
                     (0..bars.maxOf { it.lane }).forEach { number ->
                         val lane = RemoteViews(context.packageName, R.layout.widget_lane); var at = 0
                         fun gap(until: Int) { if (until > at) { lane.addView(R.id.widget_lane, chip(barLayouts[until - at - 1], "", 1, null)); at = until } }
-                        bars.filter { it.lane == number }.sortedBy { it.from }.forEach { bar ->
+                        bars.filter { it.lane == number }.sortedBy { it.from }.flatMap { bar -> bar.split { showMonth && dates[it].month != first.month } }.forEach { bar ->
                             gap(bar.from); at += bar.days
-                            lane.addView(R.id.widget_lane, chip(barLayouts[bar.days - 1], titles.best(before(bar.value, dates[bar.from]), bar.value.title.take(80), 1, ((cellWidth * bar.days - 7.5f) * density).toInt()), 1, bar.value.event, true))
+                            val faded = showMonth && dates[bar.from].month != first.month
+                            lane.addView(R.id.widget_lane, chip(barLayouts[bar.days - 1], if (faded && !bar.titled) "" else titles.best(before(bar.value, dates[bar.from]), bar.value.title.take(80), 1, ((cellWidth * bar.days - 7.5f) * density).toInt()), 1, bar.value.event, true, faded))
                         }
                         gap(7); week.addView(R.id.widget_week_bars, lane)
                     }
@@ -696,6 +701,7 @@ object CalendarWidgets {
             }
         }
         class Entry(val date: LocalDate?, val title: String, val detail: String, val color: Int, val open: Intent, val check: CalendarTask? = null)
+        val behind = if (solid) background or 0xFF000000.toInt() else if (lightInk) Color.BLACK else Color.WHITE
         val listInk = ink(TextArea.LISTS, surface, foreground); val taskInk = ink(TextArea.TASKS, surface, foreground)
         fun taskText(area: TextArea) = if (area == TextArea.TASKS) taskInk else listInk
         fun detailInk(area: TextArea) = options.inks[area]?.let { dim(if (area == TextArea.TASKS) taskInk else listInk, 210) } ?: accent
@@ -711,6 +717,9 @@ object CalendarWidgets {
         }
         fun entry(value: Entry, area: TextArea): RemoteViews = line(value.title, value.detail, area).apply {
             setInt(R.id.widget_calendar_color, "setColorFilter", value.color)
+            val rim = if (androidx.core.graphics.ColorUtils.calculateContrast(value.color or 0xFF000000.toInt(), behind) >= 1.7) 0 else if (textOnAccent(behind) == Color.WHITE) R.drawable.widget_rim_light else R.drawable.widget_rim_dark
+            setInt(R.id.widget_calendar_color, "setBackgroundResource", rim)
+            px(if (rim == 0) 0f else 1f).let { setViewPadding(R.id.widget_calendar_color, it, it, it, it) }
             setOnClickFillInIntent(R.id.widget_event_root, fill(value.open))
             if (value.check != null) {
                 setViewVisibility(R.id.widget_event_check, View.VISIBLE)

@@ -68,15 +68,25 @@ internal fun <T> planChips(values: List<T>, taken: Set<Int>, fit: Int, long: Set
     return ChipPlan(place(fit) { item, _ -> if (item in doubled) 2 else 1 }, 0)
 }
 
-internal class ChipBar<T>(val value: T, val from: Int, val days: Int, val lane: Int)
+internal class ChipBar<T>(val value: T, val from: Int, val days: Int, val lane: Int, val titled: Boolean = true) {
+    fun split(side: (Int) -> Boolean): List<ChipBar<T>> {
+        val cuts = (from + 1 until from + days).filter { side(it) != side(it - 1) }
+        return (listOf(from) + cuts).zip(cuts + (from + days)).map { (start, end) -> ChipBar(value, start, end - start, lane, start == from) }
+    }
+}
 
-internal fun <T> planBars(days: List<List<T>?>, fit: Int, shift: (T) -> Boolean): List<ChipBar<T>> {
+internal fun <T> planEntries(values: List<T>, taken: Set<Int>, limit: Int): List<T?> {
+    val waiting = ArrayDeque(values)
+    return (0 until limit).map { if (it in taken) null else waiting.removeFirstOrNull() }.take(maxOf((taken.maxOrNull() ?: -1) + 1, minOf(limit, values.size + taken.size)))
+}
+
+internal fun <T> planBars(days: List<List<T>?>, fit: Int, shift: (T) -> Boolean, counted: Boolean = true): List<ChipBar<T>> {
     val bars = mutableListOf<ChipBar<T>>()
     days.flatMap { it.orEmpty() }.distinct().filterNot(shift).forEach { value ->
         val span = days.indices.filter { days[it]?.contains(value) == true }
         if (span.size < 2) return@forEach
         val base = span.maxOf { days[it]!!.count(shift) }
-        val limit = if (fit >= 2 && span.any { days[it]!!.size > fit }) fit - 1 else fit
+        val limit = if (counted && fit >= 2 && span.any { days[it]!!.size > fit }) fit - 1 else fit
         val lane = (base until limit).firstOrNull { lane -> bars.none { it.lane == lane && it.from <= span.last() && it.from + it.days > span.first() } } ?: return@forEach
         bars += ChipBar(value, span.first(), span.size, lane)
     }

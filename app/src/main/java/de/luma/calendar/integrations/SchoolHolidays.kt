@@ -14,7 +14,7 @@ import java.util.Locale
 fun openHolidaysLanguage(locale: Locale) = when (locale.language) { "iw" -> "HE"; "in" -> "ID"; "nb", "nn", "no" -> "NO"; else -> locale.language.uppercase(Locale.ROOT) }
 data class HolidayChoice(val code: String, val de: String, val en: String, val names: Map<String, String> = emptyMap()) { fun label(locale: Locale) = names[openHolidaysLanguage(locale)] ?: if (locale.language == "de") de else en }
 data class SchoolPeriod(val id: String, val start: LocalDate, val end: LocalDate, val de: String, val en: String, val country: String, val region: String, val group: String, val names: Map<String, String> = emptyMap()) {
-    fun event(locale: Locale) = Holiday("school/$country/$region/$group/$id", start, end, en, de).event(locale).let { it.copy(title = names[openHolidaysLanguage(locale)] ?: it.title) }.copy(notes = if (locale.language == "de") "Quelle: OpenHolidays · ODbL 1.0" else "Source: OpenHolidays · ODbL 1.0")
+    fun event(locale: Locale) = Holiday("school/$country/$region/$group/$id", start, end, en, de).event(locale).let { it.copy(title = names[openHolidaysLanguage(locale)] ?: it.title) }.copy(notes = if (locale.language == "de") "Quelle: $SCHOOL_SOURCE" else "Source: $SCHOOL_SOURCE")
 }
 data class SchoolSnapshot(val periods: List<SchoolPeriod> = emptyList(), val countries: List<HolidayChoice> = emptyList(), val regions: List<HolidayChoice> = emptyList(), val groups: List<HolidayChoice> = emptyList(), val loadedYears: List<Int> = emptyList()) {
     fun groupNeeded(settings: AppSettings) = regions.isEmpty() && groups.isNotEmpty() && settings.schoolGroup.isEmpty()

@@ -1,8 +1,10 @@
 package de.luma.calendar
 
+import de.luma.calendar.i18n.text
 import de.luma.calendar.data.SubscriptionLinks
 import de.luma.calendar.data.IcsFiles
 import org.junit.Assert.assertEquals
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +78,20 @@ class AuditRound5ModelTest {
         val model = CalendarViewModel(app)
         model.removeCalendar(1, 999)
         kotlinx.coroutines.withTimeout(30_000) { model.state.first { it.calendarError != null && !it.busy } }
+        app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        Unit
+    }
+
+    @Test fun removingASubscriptionNeverClaimsItsEventsWereMoved() = kotlinx.coroutines.runBlocking {
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as CalendarApplication
+        val database = de.luma.calendar.data.CalendarDatabase.get(app); val model = CalendarViewModel(app)
+        val own = de.luma.calendar.data.CalendarRepository(database).save(de.luma.calendar.model.UserCalendar(name = "Eigener", color = 0xFF51CAA4))
+        val feed = de.luma.calendar.data.SubscriptionRepository(database).create(de.luma.calendar.model.UserCalendar(name = "Abo", color = 0xFF51CAA4), "https://example.org/a.ics", de.luma.calendar.model.CalendarBackup(emptyList(), emptyList()), 1)
+        listOf(feed to "Abo entfernt", own to "Kalender gelöscht. Termine wurden übernommen.").forEach { (id, text) ->
+            val message = async(kotlinx.coroutines.Dispatchers.Default, kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { kotlinx.coroutines.withTimeout(30_000) { model.messages.first() } }
+            model.removeCalendar(id, 1)
+            org.junit.Assert.assertEquals(app.text(text), message.await())
+        }
         app.scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         Unit
     }

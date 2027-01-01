@@ -334,7 +334,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             if (ShiftEngine.own(state.shifts).isNotEmpty()) ChoiceChip(activeCalendar == ShiftEngine.CALENDAR_BASE, { activeCalendar = if (activeCalendar == ShiftEngine.CALENDAR_BASE) null else ShiftEngine.CALENDAR_BASE },
                                 modifier = Modifier.testTag("filter-shifts"), label = { Text(t("Schichten")) }, leadingIcon = { Icon(Icons.Shift, null, Modifier.size(16.dp)) })
                             if (calendarEvents.any { it.category == Category.HOLIDAY }) ChoiceChip(activeCalendar == 0L, { activeCalendar = if (activeCalendar == 0L) null else 0L },
-                                label = { Text(t("Feiertag")) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(Category.HOLIDAY.color), CircleShape)) })
+                                label = { Text(t(if (calendarEvents.any { it.schoolBreak }) "Feiertage & Ferien" else "Feiertag")) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(Category.HOLIDAY.color), CircleShape)) })
                         }
                         if (state.categories.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ChoiceChip(activeCategory == null, { activeCategory = null }, { Text(t("Alle Kategorien")) })
@@ -888,7 +888,7 @@ fun EventCard(occurrence: Occurrence, onClick: () -> Unit) {
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(occurrence.title, style = MaterialTheme.typography.titleSmall, color = ink ?: MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(listOf(occurrence.timeLabel(t), occurrence.event.location).filter { it.isNotBlank() }.joinToString(" · "), color = ink?.copy(alpha = .85f) ?: MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                val tags = listOfNotNull(t("Jetzt").takeIf { ongoing }, t("Feiertag").takeIf { holiday }, LocalCategories.current.firstOrNull { it.id == occurrence.event.categoryId }?.name)
+                val tags = listOfNotNull(t("Jetzt").takeIf { ongoing }, t(if (occurrence.event.schoolBreak) "Schulferien" else "Feiertag").takeIf { holiday }, LocalCategories.current.firstOrNull { it.id == occurrence.event.categoryId }?.name)
                 if (tags.isNotEmpty()) Text(tags.joinToString(" · "), Modifier.padding(top = 2.dp), color = if (ongoing) MaterialTheme.colorScheme.primary else Color(readableAccent(tint.toArgb(), fill.toArgb())), style = MaterialTheme.typography.labelSmall)
             }
             if (occurrence.originalStart != null) Icon(Icons.Repeat, t(if (occurrence.changed) "Einzeländerung einer Serie" else "Serientermin"), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

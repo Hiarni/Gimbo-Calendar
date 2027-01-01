@@ -216,7 +216,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun retryHolidays() {
         if (!mutableState.value.holidaysLoaded) return
         autoHolidays(mutableState.value.settings)
-        if (mutableState.value.schoolLoad.problem != null && android.os.SystemClock.elapsedRealtime() - schoolTried > 60_000) loadSchool()
+        if (schoolDay != LocalDate.now() || mutableState.value.schoolLoad.problem != null && android.os.SystemClock.elapsedRealtime() - schoolTried > 60_000) loadSchool()
     }
     fun loadHolidays() = autoHolidays(mutableState.value.settings, force = true)
     private fun autoHolidays(value: AppSettings, force: Boolean = false) {
@@ -234,7 +234,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             fun show(load: de.luma.calendar.integrations.SchoolLoad) = mutableState.update { if (isActive && it.settings.holidays && it.settings.holidayCountry == country) it.copy(holidayLoad = load) else it }
             show(de.luma.calendar.integrations.SchoolLoad(busy = true))
             val known = holidayStore.read().years(country); var problem: String? = null; var loaded = 0
-            due.forEach { wanted -> runCatching { holidayStore.fetch(country, wanted) }.onSuccess { loaded++; holidayTried.add("$country-$wanted") }.onFailure { error ->
+            due.forEach { wanted -> if (isActive) runCatching { holidayStore.fetch(country, wanted) }.onSuccess { loaded++; holidayTried.add("$country-$wanted") }.onFailure { error ->
                 android.util.Log.w("GimboCalendar", "Cannot load holidays", error)
                 if (error.message == HolidayStore.NO_YEAR || wanted in known) holidayTried.add("$country-$wanted")
                 if ((force || wanted !in known) && !(error.message == HolidayStore.NO_YEAR && wanted != year)) problem = problem ?: AppLocale.wrap(getApplication()).userError(error.message?.takeIf { it in LocalizedText.resources } ?: HolidayStore.FAILED)
@@ -306,17 +306,18 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun clearWeather() = operation { de.luma.calendar.integrations.WeatherStore(getApplication()).clear(); getApplication<Application>().getSharedPreferences("weather-inputs", 0).edit().clear().commit(); de.luma.calendar.integrations.PlaceSearch(getApplication()).clear(); mutableMessages.emit(t("Wettercache entfernt")) }
     private var schoolJob: kotlinx.coroutines.Job? = null
     private var schoolTried = 0L
+    private var schoolDay: LocalDate? = null
     private fun AppSettings.schoolChoice() = listOf(schoolHolidays, schoolCountry, schoolRegion, schoolGroup)
     fun loadSchool(force: Boolean = false) {
         val wanted = mutableState.value.settings
         if (!force && android.os.Build.FINGERPRINT == "robolectric") return
         schoolJob?.cancel()
         if (!wanted.schoolHolidays) { mutableState.update { it.copy(schoolLoad = de.luma.calendar.integrations.SchoolLoad()) }; return }
-        schoolTried = android.os.SystemClock.elapsedRealtime()
+        schoolTried = android.os.SystemClock.elapsedRealtime(); schoolDay = LocalDate.now()
         mutableState.update { it.copy(schoolLoad = de.luma.calendar.integrations.SchoolLoad(busy = true)) }
         schoolJob = viewModelScope.launch(Dispatchers.IO) {
             var result: de.luma.calendar.integrations.SchoolResult? = null
-            val problem = try { result = schoolStore.ensure(wanted, LocalDate.now().year, force); null }
+            val problem = try { result = schoolStore.ensure(wanted, LocalDate.now().year, force) { isActive }; null }
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (error: Exception) { android.util.Log.w("GimboCalendar", "Cannot load school holidays", error); AppLocale.wrap(getApplication()).userError(error.message) }
             if (!isActive) return@launch
@@ -324,7 +325,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             mutableState.update { if (it.settings.schoolChoice() == wanted.schoolChoice()) it.copy(school = snapshot, schoolLoad = de.luma.calendar.integrations.SchoolLoad(problem = problem)) else it }
             if (result == de.luma.calendar.integrations.SchoolResult.REGION_NEEDED && wanted.holidayCountry == wanted.schoolCountry && snapshot.regions.any { it.code == wanted.holidayRegion })
                 withContext(Dispatchers.Main) { mutableState.value.settings.let { if (it.schoolChoice() == wanted.schoolChoice()) settings(it.copy(schoolRegion = wanted.holidayRegion)) } }
-            else if (problem == null) logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
+            else logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
         }
     }
     fun attach(eventId: Long, uri: Uri) = operation { de.luma.calendar.integrations.AttachmentStore(getApplication()).add(eventId, uri); mutableMessages.emit(t("Anhang gespeichert")) }
@@ -650,12 +651,13 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         mutableMessages.emit(t("Kalender gespeichert"))
     }
     fun removeCalendar(source: Long, target: Long) = calendarOperation {
+        val subscribed = database.subscriptions().subscribed(source)
         calendarRepository.removeAndMove(source, target)
         de.luma.calendar.widget.WidgetSettingsStore(getApplication()).replaceCalendar(source, target)
         val settings = mutableState.value.settings
         if (settings.defaultCalendarId == source) this.settings(settings.copy(defaultCalendarId = target))
         mutableState.update { it.copy(calendarCompletion = it.calendarCompletion + 1) }
-        mutableMessages.emit(t("Kalender gelöscht. Termine wurden übernommen."))
+        mutableMessages.emit(t(if (subscribed) "Abo entfernt" else "Kalender gelöscht. Termine wurden übernommen."))
     }
     fun defaultCalendar(id: Long) = operation {
         require(database.calendars().find(id) != null) { "Bitte einen vorhandenen Kalender wählen." }
@@ -676,9 +678,10 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val country = mutableState.value.settings.holidayCountry
         try { holidayStore.fetch(country, year) }
         catch (error: Exception) { if (error.message == HolidayStore.NO_YEAR) throw error; throw IllegalStateException(HolidayStore.FAILED, error) }
-        mutableState.update { it.copy(holidays = holidayStore.read(), holidayLoad = if (it.holidayLoad.busy) it.holidayLoad else de.luma.calendar.integrations.SchoolLoad(), school = schoolStore.read(mutableState.value.settings), holidaysLoaded = true) }
+        mutableState.update { it.copy(holidays = holidayStore.read(), holidayLoad = if (it.holidayLoad.busy || year - LocalDate.now().year !in 0..1) it.holidayLoad else de.luma.calendar.integrations.SchoolLoad(), school = schoolStore.read(mutableState.value.settings), holidaysLoaded = true) }
         logged("Cannot update widgets") { CalendarWidgets.update(getApplication()) }
         mutableMessages.emit(t("Feiertage geladen"))
+        autoHolidays(mutableState.value.settings)
     }
     fun importHolidays(uri: Uri) = operation {
         val stream = getApplication<Application>().contentResolver.openInputStream(uri) ?: error("Datei kann nicht geöffnet werden.")

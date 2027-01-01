@@ -33,7 +33,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         write("regions-$country.json", regions); write("groups-$country.json", groups)
     }
     private fun age(name: String, now: Long) = AtomicFile(File(directory, name)).let { file -> runCatching { file.openRead().close() }.fold({ (now - file.baseFile.lastModified()).coerceAtLeast(0) }, { Long.MAX_VALUE }) }
-    fun ensure(settings: AppSettings, year: Int, force: Boolean = false, now: Long = System.currentTimeMillis()): SchoolResult {
+    fun ensure(settings: AppSettings, year: Int, force: Boolean = false, now: Long = System.currentTimeMillis(), active: () -> Boolean = { true }): SchoolResult {
         val country = settings.schoolCountry
         fun refresh(name: String, load: () -> Unit) {
             val age = age(name, now)
@@ -43,7 +43,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
         refresh("groups-$country.json") { metadata(country) }
         if (settings.schoolRegion.isEmpty() && read(settings).regions.isNotEmpty()) return SchoolResult.REGION_NEEDED
         if (read(settings).groupNeeded(settings)) return SchoolResult.GROUP_NEEDED
-        for (y in year..minOf(year + 1, 2100)) refresh(file(country, settings.schoolRegion, settings.schoolGroup, y)) { fetch(country, settings.schoolRegion, settings.schoolGroup, y, keep = !force) }
+        for (y in year..minOf(year + 1, 2100)) if (active()) refresh(file(country, settings.schoolRegion, settings.schoolGroup, y)) { fetch(country, settings.schoolRegion, settings.schoolGroup, y, keep = !force) }
         return SchoolResult.READY
     }
     private fun file(country: String, region: String, group: String, year: Int) = "periods-" + java.util.UUID.nameUUIDFromBytes("$country/$region/$group/$year".toByteArray()) + ".json"
@@ -61,7 +61,7 @@ class SchoolHolidays(context: Context, private val download: (String) -> String 
     fun read(settings: AppSettings): SchoolSnapshot = synchronized(lock) {
         fun content(name: String) = runCatching { AtomicFile(File(directory, name)).openRead().use { HolidayStore.boundedText(it) } }.getOrNull()
         val years = mutableListOf<Int>()
-        val periods = directory.listFiles().orEmpty().filter { it.name.startsWith("periods-") && it.extension == "json" }.take(12).flatMap { f -> runCatching {
+        val periods = directory.listFiles().orEmpty().filter { it.name.startsWith("periods-") && it.extension == "json" }.sortedByDescending { it.lastModified() }.take(12).flatMap { f -> runCatching {
             val root = JSONObject(content(f.name) ?: error("cache")); val c = root.getString("country"); val r = root.getString("region"); val g = root.getString("group"); val y = root.getInt("year")
             val values = parse(root.getJSONArray("data").toString(), c, r, g, y)
             if (c == settings.schoolCountry && r == settings.schoolRegion && g == settings.schoolGroup) years += y

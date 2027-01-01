@@ -25,7 +25,7 @@ data class UserCalendar(
 }
 fun Event.calendarColor(calendars: List<UserCalendar>): Long = if (category == Category.HOLIDAY) category.color
     else calendars.firstOrNull { it.id == calendarId }?.color ?: category.color
-fun Event.calendarLabel(calendars: List<UserCalendar>, translate: (String) -> String): String = if (category == Category.HOLIDAY) translate(category.label)
+fun Event.calendarLabel(calendars: List<UserCalendar>, translate: (String) -> String): String = if (category == Category.HOLIDAY) translate(if (schoolBreak) "Schulferien" else category.label)
     else calendars.firstOrNull { it.id == calendarId }?.displayName(translate) ?: translate(category.label)
 
 data class CalendarBackup(val calendars: List<UserCalendar>, val events: List<Event>, val exceptions: List<EventException> = emptyList(), val tasks: List<CalendarTask> = emptyList(), val templates: List<EventTemplate> = emptyList(), val travel: List<TravelPlan> = emptyList(), val categories: List<EventCategory> = emptyList(), val notes: List<CalendarNote> = emptyList(), val taskOrigins: List<TaskOrigin> = emptyList(), val skipped: Int = 0, val shifts: List<ShiftPlan> = emptyList(), val uids: Map<Long, String> = emptyMap(), val subscriptions: Map<Long, String> = emptyMap(), val subscriptionLinks: List<SubscriptionEvent> = emptyList(), val shiftTemplates: List<ShiftPlan> = emptyList())

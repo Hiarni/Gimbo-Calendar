@@ -66,8 +66,8 @@ import java.time.LocalDate
         TextButton({ runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.openholidaysapi.org/"))) } }) { Text(t("Quelle: OpenHolidays · ODbL 1.0")) }
     }
     when (picker) {
-        "country" -> ChoiceDialog(t("Land wählen"), school.countries.ifEmpty { listOf("DE", "AT", "CH").map { HolidayChoice(it, it, it) } }.map { it.code to countryName(it.code, t.locale) }.sortedWith(compareBy(java.text.Collator.getInstance(t.locale)) { it.second }), s.schoolCountry, { picker = null }) { onSettings(s.copy(schoolCountry = it, schoolRegion = "", schoolGroup = "")) }
-        "region" -> ChoiceDialog(t("Region wählen"), schoolRegions(school.regions, t.locale).map { it.code to it.label(t.locale) }, s.schoolRegion, { picker = null }) { onSettings(s.copy(schoolRegion = it, schoolGroup = "")) }
+        "country" -> ChoiceDialog(t("Land wählen"), school.countries.ifEmpty { listOf("DE", "AT", "CH").map { HolidayChoice(it, it, it) } }.map { it.code to countryName(it.code, t.locale) }.sortedWith(compareBy(java.text.Collator.getInstance(t.locale)) { it.second }), s.schoolCountry, { picker = null }) { if (it != s.schoolCountry) onSettings(s.copy(schoolCountry = it, schoolRegion = "", schoolGroup = "")) }
+        "region" -> ChoiceDialog(t("Region wählen"), schoolRegions(school.regions, t.locale).map { it.code to it.label(t.locale) }, s.schoolRegion, { picker = null }) { if (it != s.schoolRegion) onSettings(s.copy(schoolRegion = it, schoolGroup = "")) }
         "group" -> ChoiceDialog(t("Schulgruppe wählen"), (if (school.regions.isEmpty()) emptyList() else listOf("" to t("Alle Gruppen"))) + school.groups.map { it.code to it.label(t.locale) }, s.schoolGroup, { picker = null }) { onSettings(s.copy(schoolGroup = it)) }
     }
 }

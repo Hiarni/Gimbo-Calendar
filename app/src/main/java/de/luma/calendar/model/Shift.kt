@@ -692,7 +692,7 @@ object ShiftWork {
         return if (day.length == 0) type.name else "${type.name} ${time(LocalTime.parse(day.start))}–${time(LocalTime.parse(day.end))}"
     }
 
-    fun holidays(holidays: List<Holiday>, locale: java.util.Locale): Map<LocalDate, String> = holidays.flatMap { h ->
+    fun holidays(holidays: List<Holiday>, locale: java.util.Locale): Map<LocalDate, String> = holidays.filter { it.public }.flatMap { h ->
         generateSequence(h.date) { it.plusDays(1) }.takeWhile { it < h.end }.take(366).map { it to if (locale.language == "de") h.localName else h.name }.toList()
     }.toMap()
 }

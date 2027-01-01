@@ -27,8 +27,8 @@ class HolidayKindsTest {
 
     @Test fun importedSchoolBreaksNeverCountAsPaidHolidays() {
         fun paid(holiday: Holiday) = ShiftWork.holidays(listOf(holiday), Locale.GERMAN).size
-        assertEquals(0, paid(imported(7, "Betriebsruhe"))); listOf("Herbstferien", "Easter break", "Vacances", "Krokusvakantie", "School holidays").forEach { assertEquals(it, 0, paid(imported(2, it))) }
-        assertEquals(2, paid(imported(2, "Zuckerfest"))); assertEquals(4, paid(imported(4, "Opferfest")))
+        assertEquals(0, paid(imported(7, "Betriebsruhe"))); listOf("Herbstferien", "Easter break", "Vacances", "Krokusvakantie", "School holidays", "Easter holidays").forEach { assertEquals(it, 0, paid(imported(2, it))) }
+        listOf("Zuckerfest", "Eid Break", "Easter holiday").forEach { assertEquals(it, 2, paid(imported(2, it))) }; assertEquals(4, paid(imported(4, "Opferfest")))
         assertEquals(1, paid(Holiday("DE/1", day, name = "Holiday", country = "DE")))
         listOf(imported(7, "Betriebsruhe"), imported(2, "Herbstferien"), imported(2, "Zuckerfest"), imported(4, "Opferfest")).forEach { assertEquals(it.name, it.public, it.event(Locale.GERMAN).publicHoliday) }
     }

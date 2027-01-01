@@ -6,7 +6,7 @@ import java.util.Locale
 const val SCHOOL_SOURCE = "OpenHolidays · ODbL 1.0"
 private const val LONGEST_HOLIDAY = 4L
 private const val IMPORTED = "Quelle: importierte ICS-Datei"
-private val BREAK = Regex("ferien|vacances|vacaciones|vacanze|vakantie|vacation|school holiday|\\bbreak\\b|half[- ]term", RegexOption.IGNORE_CASE)
+private val BREAK = Regex("ferien|vacances|vacaciones|vacanze|vakantie|vacation|(school|spring|easter|summer|fall|autumn|winter|christmas|mid[- ]?term) (holidays|break)|half[- ]term", RegexOption.IGNORE_CASE)
 
 val Event.schoolBreak: Boolean get() = category == Category.HOLIDAY && (notes.endsWith(SCHOOL_SOURCE) || notes == IMPORTED && BREAK.containsMatchIn(title))
 val Event.publicHoliday: Boolean get() = category == Category.HOLIDAY && !schoolBreak &&

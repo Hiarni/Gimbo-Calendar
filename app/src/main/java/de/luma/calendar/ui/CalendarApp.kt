@@ -333,7 +333,7 @@ fun CalendarApp(state: CalendarState, model: CalendarViewModel, target: LaunchTa
                             if (ShiftEngine.own(state.shifts).isNotEmpty()) ChoiceChip(activeCalendar == ShiftEngine.CALENDAR_BASE, { activeCalendar = if (activeCalendar == ShiftEngine.CALENDAR_BASE) null else ShiftEngine.CALENDAR_BASE },
                                 modifier = Modifier.testTag("filter-shifts"), label = { Text(t("Schichten")) }, leadingIcon = { Icon(Icons.Shift, null, Modifier.size(16.dp)) })
                             if (calendarEvents.any { it.category == Category.HOLIDAY }) ChoiceChip(activeCalendar == 0L, { activeCalendar = if (activeCalendar == 0L) null else 0L },
-                                label = { Text(t(if (calendarEvents.any { it.schoolBreak }) "Feiertage & Ferien" else "Feiertag")) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(Category.HOLIDAY.color), CircleShape)) })
+                                label = { Text(t(if (calendarEvents.any { it.category == Category.HOLIDAY && !it.publicHoliday }) "Feiertage & Ferien" else "Feiertag")) }, leadingIcon = { Box(Modifier.size(7.dp).background(Color(Category.HOLIDAY.color), CircleShape)) })
                         }
                         if (state.categories.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ChoiceChip(activeCategory == null, { activeCategory = null }, { Text(t("Alle Kategorien")) })

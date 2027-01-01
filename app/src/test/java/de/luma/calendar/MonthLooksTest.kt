@@ -129,6 +129,11 @@ class MonthLooksTest {
         }
         assertEquals(top(emptyList()), top(listOf(later)), .5f)
     }
+    @Test fun theYearTellsSchoolBreaksFromOtherLongImports() {
+        val long = Holiday("import/5", first.plusDays(20), first.plusDays(27), "Betriebsruhe", imported = true).event(Locale.GERMAN)
+        val year = yearData(EventEngine.occurrences(listOf(long, break_(first, 5)), first, first.plusYears(1)), 2027, zone, true)
+        assertEquals(12, year.breaks.size); assertEquals((0L..4L).map { first.plusDays(it) }.toSet(), year.school)
+    }
     @Test fun longImportsAreJudgedAlikeInTheYearAndTheShiftPlan() {
         val feast = Holiday("import/3", first, first.plusDays(6), "Fest", imported = true).event(Locale.GERMAN)
         val year = yearData(EventEngine.occurrences(listOf(feast), first, first.plusYears(1)), 2027, zone, true)

@@ -72,6 +72,8 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 
 - Start with today, month, week, day, agenda or year. The week shows seven days, Monday to Friday or three days.
 - The month shows two to four events per day, with times or as markers only if you like.
+- In the month, events over several days run as one bar across all days, the title uses the full length.
+- Days of the neighbouring months step back, with no tile and pale numbers and entries, in the app and in the widget.
 - Press and hold an event in the time grid and drag it to another time or day.
 - Tap the title to jump to any date from 1900 to 2100.
 - Search covers title, place, note, calendar and category, only upcoming or past events if you like.
@@ -109,7 +111,7 @@ Calendar for Android with shift plans, tasks and notes. Everything stays on the 
 
 - Show up to ten calendars from the device live, your own groups for partner, family and team, background sync if you like.
 - Subscriptions update about every six hours. Birthdays can be taken from your contacts.
-- Public and school holidays for your country and region, detected from SIM card and network, or from your own ICS file.
+- Public and school holidays for your country and region, detected from SIM card and network, or from your own ICS file. School holidays have their own label and do not count as public holidays in the shift plan.
 - [Gimbo Home](https://github.com/Hiarni/Gimbo-Home) finds your events in its search, title, place and time only, never notes. Other apps have no access.
 - The automatic backup keeps four versions, and an incomplete one never replaces the last complete one. Settings and trash are not included.
 

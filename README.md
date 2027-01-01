@@ -72,6 +72,8 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 - Start mit Heute, Monat, Woche, Tag, Agenda oder Jahr. Die Woche zeigt sieben Tage, Montag bis Freitag oder drei Tage.
 - Im Monat stehen zwei bis vier Termine pro Tag, auf Wunsch mit Uhrzeit oder nur als Markierung.
+- Mehrtägige Termine laufen im Monat als ein Balken über alle Tage, der Titel nutzt die ganze Länge.
+- Die Tage der Nachbarmonate treten zurück, ohne Kachel und mit blassen Zahlen und Einträgen, in der App und im Widget.
 - Termine im Zeitraster lange halten und auf eine andere Uhrzeit oder einen anderen Tag ziehen.
 - Tippen auf den Titel springt zu jedem Datum von 1900 bis 2100.
 - Die Suche findet Titel, Ort, Notiz, Kalender und Kategorie, wahlweise nur Kommendes oder Vergangenes.
@@ -109,7 +111,7 @@ Kalender für Android mit Schichtplan, Aufgaben und Notizen. Alles bleibt auf de
 
 - Bis zu zehn Kalender vom Gerät live anzeigen, eigene Gruppen für Partner, Familie und Team, Abgleich im Hintergrund auf Wunsch.
 - Abos aktualisieren sich etwa alle sechs Stunden. Geburtstage lassen sich aus den Kontakten übernehmen.
-- Feiertage und Schulferien für dein Land mit Region, erkannt über SIM-Karte und Netz, oder aus einer eigenen ICS-Datei.
+- Feiertage und Schulferien für dein Land mit Region, erkannt über SIM-Karte und Netz, oder aus einer eigenen ICS-Datei. Ferien sind eigens beschriftet und zählen im Schichtplan nicht als Feiertag.
 - [Gimbo Home](https://github.com/Hiarni/Gimbo-Home) findet deine Termine in seiner Suche, nur Titel, Ort und Zeit, nie Notizen. Andere Apps haben keinen Zugriff.
 - Die automatische Sicherung behält vier Stände, eine unvollständige ersetzt nie die letzte vollständige. Einstellungen und Papierkorb sind nicht enthalten.
 

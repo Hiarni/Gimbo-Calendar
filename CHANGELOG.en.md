@@ -12,6 +12,37 @@
 
 </div>
 
+## 2.59.0
+
+- Days of the neighbouring months step back: no tile, pale numbers and entries, in the app and in the widget
+- Events over several days run through the month as one bar and keep their line, the title uses the full length
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-en-16.svg" alt="16 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Shift_plan-D946EF?style=flat-square" alt="Shift plan"></picture> | Imported school breaks no longer count as public holidays, which made the holiday bonus far too high |
+| <picture><img src="https://img.shields.io/badge/Month-0EA5E9?style=flat-square" alt="Month"></picture> | All days of a week are equally tall, shift codes no longer push the content down |
+| <picture><img src="https://img.shields.io/badge/Month-0EA5E9?style=flat-square" alt="Month"></picture> | With Hebrew and Arabic the start of titles stays readable and widget bars lie over their days |
+| <picture><img src="https://img.shields.io/badge/Holidays-F97316?style=flat-square" alt="Holidays"></picture> | School holidays no longer colour workdays like public holidays, the year view shows them paler |
+| <picture><img src="https://img.shields.io/badge/Holidays-F97316?style=flat-square" alt="Holidays"></picture> | Lists and details now call school holidays by their name instead of "public holiday" |
+| <picture><img src="https://img.shields.io/badge/Holidays-F97316?style=flat-square" alt="Holidays"></picture> | Tapping the selected country or state again no longer clears the region and school group |
+| <picture><img src="https://img.shields.io/badge/Holidays-F97316?style=flat-square" alt="Holidays"></picture> | New school holidays show in the widget at once, arrive on their own after New Year, and corrected dates always win |
+| <picture><img src="https://img.shields.io/badge/Holidays-F97316?style=flat-square" alt="Holidays"></picture> | Switching off or changing the country stops running downloads, a missing year stays reported |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-14B8A6?style=flat-square" alt="Subscriptions"></picture> | Restoring keeps a subscription even next to your own calendar of the same name |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-14B8A6?style=flat-square" alt="Subscriptions"></picture> | Adding and removing no longer wait for every subscription to sync, after a restore each one loads only once |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-14B8A6?style=flat-square" alt="Subscriptions"></picture> | Removing one no longer claims that its events were moved |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-14B8A6?style=flat-square" alt="Subscriptions"></picture> | A second calendar link tapped while the first loads is no longer lost, addresses with umlauts work |
+| <picture><img src="https://img.shields.io/badge/Subscriptions-14B8A6?style=flat-square" alt="Subscriptions"></picture> | A clock set back no longer deletes events when the server briefly returns nothing |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Titles that are too long fade out instead of stopping mid-word |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Dark calendar colours have a light rim in the list |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | The countdown to a public holiday continues next year after a language change |
+
+</details>
+
 ## 2.58.0
 
 - The app now starts in the light design; if you already have a saved appearance it stays, and you can still choose “Dark” or “System” under “Theme & colours”

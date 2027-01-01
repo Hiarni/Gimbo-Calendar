@@ -12,6 +12,37 @@
 
 </div>
 
+## 2.59.0
+
+- Tage der Nachbarmonate treten zurück: ohne Kachel, mit blassen Zahlen und Einträgen, in der App und im Widget
+- Mehrtägige Termine laufen im Monat als ein Balken durch und behalten ihre Zeile, der Titel nutzt die ganze Länge
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Calendar@main/docs/badges/fix-de-16.svg" alt="16 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Schichtplan-D946EF?style=flat-square" alt="Schichtplan"></picture> | Importierte Ferien zählen nicht mehr als Feiertag, der Feiertagszuschlag war dadurch viel zu hoch |
+| <picture><img src="https://img.shields.io/badge/Monat-0EA5E9?style=flat-square" alt="Monat"></picture> | Alle Tage einer Woche sind gleich hoch, Schichtkürzel verschieben den Inhalt nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Monat-0EA5E9?style=flat-square" alt="Monat"></picture> | Bei Hebräisch und Arabisch bleibt der Anfang der Titel lesbar und Balken liegen im Widget über ihren Tagen |
+| <picture><img src="https://img.shields.io/badge/Feiertage_%26_Ferien-F97316?style=flat-square" alt="Feiertage & Ferien"></picture> | Schulferien färben Werktage nicht mehr wie Feiertage, in der Jahresansicht sind sie blasser |
+| <picture><img src="https://img.shields.io/badge/Feiertage_%26_Ferien-F97316?style=flat-square" alt="Feiertage & Ferien"></picture> | Schulferien heißen in Listen und Details jetzt auch so statt „Feiertag“ |
+| <picture><img src="https://img.shields.io/badge/Feiertage_%26_Ferien-F97316?style=flat-square" alt="Feiertage & Ferien"></picture> | Das gewählte Land oder Bundesland erneut antippen löscht Region und Schulgruppe nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Feiertage_%26_Ferien-F97316?style=flat-square" alt="Feiertage & Ferien"></picture> | Neue Ferien erscheinen sofort im Widget, kommen nach Neujahr von selbst dazu und korrigierte Termine gewinnen immer |
+| <picture><img src="https://img.shields.io/badge/Feiertage_%26_Ferien-F97316?style=flat-square" alt="Feiertage & Ferien"></picture> | Ausschalten oder Landwechsel beendet laufende Abrufe, ein fehlendes Jahr bleibt gemeldet |
+| <picture><img src="https://img.shields.io/badge/Abos-14B8A6?style=flat-square" alt="Abos"></picture> | Wiederherstellen behält ein Abo auch neben einem eigenen Kalender mit gleichem Namen |
+| <picture><img src="https://img.shields.io/badge/Abos-14B8A6?style=flat-square" alt="Abos"></picture> | Hinzufügen und Entfernen warten nicht mehr auf den Abgleich aller Abos, nach dem Wiederherstellen lädt jedes nur einmal |
+| <picture><img src="https://img.shields.io/badge/Abos-14B8A6?style=flat-square" alt="Abos"></picture> | Beim Entfernen steht nicht mehr, die Termine seien übernommen worden |
+| <picture><img src="https://img.shields.io/badge/Abos-14B8A6?style=flat-square" alt="Abos"></picture> | Ein zweiter angetippter Kalender-Link geht beim Laden des ersten nicht verloren, Adressen mit Umlauten gehen |
+| <picture><img src="https://img.shields.io/badge/Abos-14B8A6?style=flat-square" alt="Abos"></picture> | Eine zurückgestellte Uhr löscht keine Termine mehr, wenn der Server kurz nichts liefert |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Zu lange Titel laufen weich aus statt mitten im Wort zu enden |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Dunkle Kalenderfarben haben in der Liste einen hellen Rand |
+| <picture><img src="https://img.shields.io/badge/Widgets-06B6D4?style=flat-square" alt="Widgets"></picture> | Der Countdown auf einen Feiertag läuft nach einem Sprachwechsel im nächsten Jahr weiter |
+
+</details>
+
 ## 2.58.0
 
 - Die App startet jetzt im hellen Design; hast du schon eine Darstellung gespeichert, bleibt sie, und „Dunkel“ oder „System“ wählst du weiter unter „Design & Farben“
